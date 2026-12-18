@@ -2,7 +2,7 @@
 
 use GlpiPlugin\Superpowers\TicketDetails;
 
-if (!defined('GLPI_ROOT')) {
+if (!defined('GLPI_ROOT') || !isset($escape, $posted)) {
     exit;
 }
 $deDetails = str_starts_with($_SESSION['glpilanguage'] ?? '', 'de');
@@ -18,13 +18,13 @@ $assetRoot = $GLOBALS['CFG_GLPI']['root_doc'] . '/plugins/superpowers';
 ?>
 <link rel="stylesheet" href="<?= $escape($assetRoot) ?>/css/detail-settings.css">
 <script defer src="<?= $escape($assetRoot) ?>/js/detail-settings.js"></script>
-<section class="my-3" id="sp-detail-settings" data-depends="details"
+<section class="my-3" id="sp-detail-settings"
          data-labels="<?= $escape(json_encode($labelsDetails, JSON_THROW_ON_ERROR)) ?>" data-lang="<?= $deDetails ? 'de' : 'en' ?>">
     <?php
     $features = TicketDetails::features();
     $layout = TicketDetails::layout();
     // Another section may have rejected the transaction. Redisplay valid edits.
-    if ($posted) {
+    if ($posted && isset($_POST['detail_layout'])) {
         try {
             $features = json_decode(TicketDetails::validateFeatures($_POST['detail_features'] ?? []), true);
             $layout = json_decode(TicketDetails::validateLayout($_POST['detail_layout'] ?? null), true)

@@ -560,3 +560,11 @@ body:has(.sp-work #superpowers-dock) #modal_search_knowbaseitem .knowbaseitem-co
 #itil-object-container.sp-work.sp-highlight :is(#superpowers-dock,#new-itilobject-form > .show .timeline-content,.timeline-item:not(.sp-parked):has(.edit-content form) .timeline-content) {
   outline:2px solid #4986d6; outline-offset:-2px;
 }
+
+/* Never wait indefinitely for a missing plugin script. */
+@media (scripting: enabled) {
+  .card-tabs > #tabspanel:not(.sp-ticket-tabs), #navigationheader:not(:has(.sp-options)) {
+    animation: sp-details-start 650ms step-end;
+  }
+  @keyframes sp-details-start { from { visibility: hidden; } }
+}

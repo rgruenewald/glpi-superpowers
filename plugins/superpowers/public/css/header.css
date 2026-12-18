@@ -44,3 +44,19 @@
 @media (max-width: 1199px) {
   .topbar .sp-header-actions .sp-new strong { display: none; }
 }
+
+/* Never wait indefinitely for a missing plugin script. */
+@media (scripting: enabled) {
+  body.horizontal-layout .page:not(:has(> .topbar .sp-header-actions)) > .secondary-bar,
+  html:has(meta[name="ticketworkspace-overview"][data-list="1"]) body.horizontal-layout .page:not(:has(.sp-query)) > .secondary-bar {
+    animation: sp-header-start 650ms step-end;
+  }
+  body.horizontal-layout .topbar:not(:has(.sp-header-actions)) {
+    animation: sp-top-start 650ms step-end;
+  }
+  @keyframes sp-top-start { from { height: 56px; min-height: 56px; overflow: hidden; } }
+  body.horizontal-layout .topbar:not(:has(.sp-header-actions)) > .header-container {
+    animation: sp-header-start 650ms step-end;
+  }
+  @keyframes sp-header-start { from { visibility: hidden; height: 0; min-height: 0; padding-block: 0; overflow: hidden; } }
+}

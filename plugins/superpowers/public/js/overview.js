@@ -258,7 +258,7 @@
     }
     if (context.manageGroups) {
       const groups = element('a', 'dropdown-item sp-manage-groups', t('Set up filters for everyone', 'Suchfilter für alle einrichten'));
-      groups.href = root + '/plugins/superpowers/front/config.php?section=workspace#sp-search-settings';
+      groups.href = root + '/plugins/superpowers/front/config.php?section=workspace#sp-groups';
       menu.append(element('div', 'dropdown-divider'), groups);
     }
   }
@@ -859,6 +859,7 @@
 
   let entityApp;
   let entityFailed = false;
+  let waitingForEntity = true;
   async function changeEntity(id, recursive = false, target = null) {
     try {
       const response = await fetch(root + '/Session/ChangeEntity', {
@@ -970,7 +971,12 @@
     if (!context.multiple || entityFailed) return;
     const target = controls.querySelector('.primary-controls');
     const component = window.Vue?.components?.['EntitySelector/EntitySelector']?.component;
-    if (!target || !component || typeof window.Vue?.createApp !== 'function' || target.querySelector('.sp-entity-quick')) return;
+    if (!target || target.querySelector('.sp-entity-quick')) return;
+    if (!component || typeof window.Vue?.createApp !== 'function') {
+      if (waitingForEntity) target.classList.add('sp-entity-pending');
+      return;
+    }
+    target.classList.remove('sp-entity-pending');
     const wrapper = element('div', 'dropdown sp-entity-quick me-1 me-xl-2');
     target.prepend(wrapper);
     try {
@@ -2104,15 +2110,23 @@
     new MutationObserver(refresh).observe(output, {childList: true});
     // Vue kann auch nach DOMContentLoaded initialisiert werden.
     if (context.multiple && !entityFailed && !output.querySelector('.sp-entity-quick')) {
-      const retry = setInterval(() => {
+      const attach = () => {
         const controls = output.querySelector('.search-controls');
-        if (controls) updateResults(container);
+        if (controls && !entityApp && !entityFailed) mountEntity(controls);
         if (entityApp || entityFailed) clearInterval(retry);
-      }, 200);
-      setTimeout(() => clearInterval(retry), 10000);
+      };
+      const retry = setInterval(attach, 200);
+      document.addEventListener('DOMContentLoaded', attach, {once: true});
+      setTimeout(() => {
+        clearInterval(retry);
+        waitingForEntity = false;
+        output.querySelector('.sp-entity-pending')?.classList.remove('sp-entity-pending');
+      }, 10000);
     }
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once: true});
-  else init();
+  // Start as soon as the server-rendered result card exists.
+  if (document.readyState === 'loading' && !document.querySelector('.search_page > [data-glpi-search-container] .search-display-data')) {
+    document.addEventListener('DOMContentLoaded', init, {once: true});
+  } else init();
 })();

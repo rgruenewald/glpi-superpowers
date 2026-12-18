@@ -660,3 +660,36 @@ summary.sp-heading {
     max-height: 100dvh;
   }
 }
+
+/* Never wait indefinitely for a missing plugin script. */
+@media (scripting: enabled) {
+  html:has(meta[name="ticketworkspace-overview"][data-list="1"]) .search_page:not(:has(.sp-query)) > :is(.search-container,.saved-searches-panel) {
+    animation: sp-list-start 650ms step-end;
+  }
+  @media (min-width: 1200px) {
+    html:has(meta[name="ticketworkspace-overview"][data-list="1"]) .search_page:not(:has(.sp-query))::before {
+      content: ''; width: 0; padding: 0; flex: none;
+      animation: sp-filter-space 650ms step-end;
+    }
+  }
+  .search-controls .primary-controls.sp-entity-pending { display: flex; align-items: center; flex-wrap: nowrap; }
+  .sp-entity-pending::before { margin-inline-end: .5rem; }
+  .search-controls { --sp-entity-space: 9rem; }
+  :is(.sp-entity-pending, .sp-entity-quick:not(:has(.entity-dropdown-toggle)))::before {
+    content: ''; display: block; width: var(--sp-entity-space); height: 2rem; border-radius: .35rem; background: var(--tblr-border-color);
+  }
+  @container (max-width: 1020px) {
+    .search-controls { --sp-entity-space: 7.8rem; }
+  }
+  @container (max-width: 600px) {
+    .search-controls { --sp-entity-space: 7.3rem; }
+  }
+  .sp-sidebar #itemtype-filtered .spinner-border { position: absolute; opacity: 0; }
+  .sp-sidebar #itemtype-filtered:has(.spinner-border)::before {
+    content: ''; display: block; margin: .75rem; height: 7rem;
+    background: repeating-linear-gradient(transparent 0 12px, var(--tblr-border-color) 12px 20px, transparent 20px 32px);
+    max-width: 70%;
+  }
+  @keyframes sp-filter-space { from { width: 240px; background: var(--tblr-bg-surface); } }
+  @keyframes sp-list-start { from { visibility: hidden; } }
+}

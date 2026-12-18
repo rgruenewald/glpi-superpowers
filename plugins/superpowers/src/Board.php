@@ -14,7 +14,7 @@ final class Board
     public static function canUseDetails(): bool
     {
         return Session::getLoginUserID() && Session::getCurrentInterface() === 'central'
-            && WorkspaceSettings::enabled('details') && Navigation::agent() && Ticket::canView();
+            && WorkspaceSettings::enabled('details') && Ticket::canView();
     }
 
     /** Presentation context only. Never a substitute for ticket permissions. */
@@ -35,12 +35,12 @@ final class Board
             return;
         }
 
-        $agent = Navigation::agent();
+        $agent = WorkspaceSettings::allows('details');
         $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
         $front = rtrim($CFG_GLPI['root_doc'], '/') . '/front/';
         $list = $path === $front . 'ticket.php';
         $form = $path === $front . 'ticket.form.php';
-        if (($list || ($form && $agent && WorkspaceSettings::enabled('details'))) && WorkspaceSettings::enabled('overview')) {
+        if (($list || ($form && WorkspaceSettings::enabled('details'))) && WorkspaceSettings::enabled('overview')) {
             $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['superpowers'][] = 'js/workspace-view.js';
         }
         if (($list || $form) && WorkspaceSettings::enabled('overview')) {
@@ -81,6 +81,7 @@ final class Board
                 'tag' => 'meta',
                 'properties' => [
                     'name' => 'ticketworkspace-overview',
+                    'data-list' => $list ? '1' : '0',
                     'content' => json_encode($context, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
                 ],
             ];
@@ -99,7 +100,9 @@ final class Board
                     'tag' => 'meta', 'properties' => ['name' => 'sp-ticket-details',
                         'content' => json_encode($data, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)],
                 ];
-                $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/tiles.css';
+                if (!in_array('css/tiles.css', $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'] ?? [], true)) {
+                    $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/tiles.css';
+                }
             }
             self::assets('details');
         }

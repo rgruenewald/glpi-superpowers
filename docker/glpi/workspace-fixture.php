@@ -12,11 +12,18 @@ require '/usr/local/bin/e2e-fixture.php';
 $data = json_decode(ob_get_clean(), true, flags: JSON_THROW_ON_ERROR);
 $writer = $data['users']['writer'];
 $profileId = (string) $writer['profile'];
-Modules::save([
-    'complete' => '1', 'modules' => ['workspace' => '1', 'navigation' => '1', 'mailer' => '1'],
-    'overview' => '1', 'details' => '1', 'navigation' => '1',
-    'agent_profiles' => [$profileId], 'transfer_present' => '1', 'transfer_profiles' => [$profileId],
-]);
+$save = static function (string $section, array $input): void {
+    Modules::save($section, $input + ['complete' => '1', 'revision' => Modules::revision()]);
+};
+foreach (['workspace', 'interface', 'mailer'] as $module) {
+    $save('toggle', ['module' => $module, 'enabled' => '1']);
+}
+$save('layout', ['header_mode' => 'compact']);
+$save('overview', ['overview' => '1']);
+$save('details', ['details' => '1', 'transfer_present' => '1', 'transfer_profiles' => [$profileId]]);
+foreach (['navigation', 'details'] as $feature) {
+    $save('audience', ['feature' => $feature, 'profiles' => [$profileId]]);
+}
 $owner = (int) array_key_first((new User())->find(['name' => $writer['login']]));
 $groupId = (new Group())->add(['name' => 'Workspace group', 'entities_id' => $data['entity'], 'is_assign' => 1]);
 if (!$owner || !$groupId) {

@@ -210,7 +210,9 @@
     placeActions(bar, remaining);
   }
 
-  // Let GLPI and the optional navigation shortcuts finish rendering first.
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(init, 0), {once: true});
-  else init();
+  // GLPI normally inserts this script after the markup. Keep the ready-event
+  // fallback for early inclusion and for the menu editor's event listener.
+  if (document.readyState === 'loading' && !(document.querySelector('.page > .secondary-bar') && window.bootstrap?.Dropdown && !document.querySelector('#sp-menu-editor'))) {
+    document.addEventListener('DOMContentLoaded', init, {once: true});
+  } else init();
 })();

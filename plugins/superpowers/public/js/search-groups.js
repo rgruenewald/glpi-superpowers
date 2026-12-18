@@ -90,6 +90,11 @@
     // GLPI records are independent of the editable sidebar tree and its redraws.
     const management = document.getElementById('sp-search-management');
     if (management) {
+      raw.addEventListener('sp-search-tokens', ({detail}) => {
+        for (const [id, token] of Object.entries(config.deletable || {})) {
+          if (detail[token]) config.deletable[id] = detail[token];
+        }
+      });
       for (const id of Object.keys(searches).map(Number)) {
         if (!Number.isSafeInteger(id) || id <= 0) continue;
         const leaf = element('div', 'd-flex flex-wrap gap-2 align-items-center border-top py-2');
@@ -654,7 +659,7 @@
     if (serverError) raw.setAttribute('aria-invalid', 'true');
   }
 
-  // Initialize the hidden fields before modules.js takes its unsaved-changes snapshot.
+  // Initialize the hidden fields before autosave.js takes its unsaved-changes snapshot.
   if (!document.getElementById('sp-group-editor') && document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
