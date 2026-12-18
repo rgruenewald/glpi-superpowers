@@ -306,8 +306,8 @@ msgid "Upload failed."
 msgstr "Upload failed."
 
 #: templates/compose.html.twig
-msgid "Start a new conversation"
-msgstr "Start a new conversation"
+msgid "Send without the ticket ID"
+msgstr "Send without the ticket ID"
 
 #: templates/compose.html.twig
 msgid "Replies may create a new ticket."
@@ -856,8 +856,8 @@ msgstr "Use local search IDs, each in one group only. Example:"
 msgid "Save"
 msgstr "Save"
 
-msgid "All entities (%d)"
-msgstr "All entities (%d)"
+msgid "All entities"
+msgstr "All entities"
 
 msgid "Child entities"
 msgstr "Child entities"
@@ -1135,6 +1135,66 @@ msgstr "Off"
 msgid "Saved searches"
 msgstr "Saved searches"
 
+msgid "Sidebar"
+msgstr "Sidebar"
+
+msgid "Use simplified sidebar"
+msgstr "Use simplified sidebar"
+
+msgid "Show tabs for tickets and other areas"
+msgstr "Show tabs for tickets and other areas"
+
+msgid "Show result counts"
+msgstr "Show result counts"
+
+msgid "Remember sidebar width"
+msgstr "Remember sidebar width"
+
+msgid "Remember whether the sidebar is open"
+msgstr "Remember whether the sidebar is open"
+
+msgid "Filter field in the sidebar"
+msgstr "Filter field in the sidebar"
+
+msgid "Automatic (8 or more filters)"
+msgstr "Automatic (8 or more filters)"
+
+msgid "Always"
+msgstr "Always"
+
+msgid "Never"
+msgstr "Never"
+
+msgid "Saved filters"
+msgstr "Saved filters"
+
+msgid "Manage saved searches"
+msgstr "Manage saved searches"
+
+msgid "Set up filters for everyone"
+msgstr "Set up filters for everyone"
+
+msgid "Filter options"
+msgstr "Filter options"
+
+msgid "Collapse sidebar"
+msgstr "Collapse sidebar"
+
+msgid "Find a filter"
+msgstr "Find a filter"
+
+msgid "Other areas"
+msgstr "Other areas"
+
+msgid "Back to ticket filters"
+msgstr "Back to ticket filters"
+
+msgid "Searches in other areas"
+msgstr "Searches in other areas"
+
+msgid "Drag or use arrow keys to resize. Double-click or Home to reset."
+msgstr "Drag or use arrow keys to resize. Double-click or Home to reset."
+
 msgid "Logo and shortcuts"
 msgstr "Logo and shortcuts"
 
@@ -1203,3 +1263,468 @@ msgstr "Active"
 
 msgid "Discard unsaved changes?"
 msgstr "Discard unsaved changes?"
+
+msgid "Assignee"
+msgstr "Assignee"
+
+msgid "Requester"
+msgstr "Requester"
+
+msgid "Last update"
+msgstr "Last update"
+
+msgid "Creation date"
+msgstr "Creation date"
+
+msgid "Priority"
+msgstr "Priority"
+
+msgid "Category"
+msgstr "Category"
+
+msgid "Today"
+msgstr "Today"
+
+msgid "Yesterday"
+msgstr "Yesterday"
+
+msgid "Earlier this week"
+msgstr "Earlier this week"
+
+msgid "Older"
+msgstr "Older"
+
+msgid "Future"
+msgstr "Future"
+
+msgid "Status display"
+msgstr "Status display"
+
+msgid "Icon and text"
+msgstr "Icon and text"
+
+msgid "Icon only"
+msgstr "Icon only"
+
+msgid "Text only"
+msgstr "Text only"
+
+msgid "Unassigned"
+msgstr "Unassigned"
+
+msgid "Not specified"
+msgstr "Not specified"
+
+msgid "Quick filters"
+msgstr "Quick filters"
+
+msgid "Advanced filters"
+msgstr "Advanced filters"
+
+msgid "Search"
+msgstr "Search"
+
+msgid "Filters"
+msgstr "Filters"
+
+msgid "Filter by"
+msgstr "Filter by"
+
+msgid "Filter by …"
+msgstr "Filter by …"
+
+msgid "Remove last filter"
+msgstr "Remove last filter"
+
+msgid "Last 7 days"
+msgstr "Last 7 days"
+
+msgid "Last 30 days"
+msgstr "Last 30 days"
+
+msgid "Loading …"
+msgstr "Loading …"
+
+msgid "No matches"
+msgstr "No matches"
+
+msgid "Use advanced filters."
+msgstr "Use advanced filters."
+
+msgid " of "
+msgstr " of "
+
+msgid "Group by"
+msgstr "Group by"
+
+msgid "No grouping"
+msgstr "No grouping"
+
+msgid "Group: "
+msgstr "Group: "
+
+msgid "Group"
+msgstr "Group"
+
+msgid "Go to group"
+msgstr "Go to group"
+
+msgid "Go to …"
+msgstr "Go to …"
+
+msgid "Groups unavailable"
+msgstr "Groups unavailable"
+
+msgid "Updated"
+msgstr "Updated"
+
+msgid "Created"
+msgstr "Created"
+
+msgid "Ticket number"
+msgstr "Ticket number"
+
+msgid "Sort"
+msgstr "Sort"
+
+msgid "Sort ascending"
+msgstr "Sort ascending"
+
+msgid "Sort descending"
+msgstr "Sort descending"
+
+msgid "Advanced sorting"
+msgstr "Advanced sorting"
+
+msgid "Assigned to me"
+msgstr "Assigned to me"
+
+msgid "New tickets"
+msgstr "New tickets"
+
+msgid "Could not change entity."
+msgstr "Could not change entity."
+
+msgid "Reset entity"
+msgstr "Reset entity"
+
+msgid "Advanced entity selection"
+msgstr "Advanced entity selection"
+
+msgid "Use advanced entity selection."
+msgstr "Use advanced entity selection."
+
+msgid "Reset sorting"
+msgstr "Reset sorting"
+
+msgid "Reset filter"
+msgstr "Reset filter"
+
+msgid "Reset grouping"
+msgstr "Reset grouping"
+
+msgid "Find entity"
+msgstr "Find entity"
+
+msgid "Go to"
+msgstr "Go to"
+
+msgid "Find group"
+msgstr "Find group"
+
+msgid "Below subject"
+msgstr "Below subject"
+
+msgid "Icon before subject"
+msgstr "Icon before subject"
+
+msgid "Change grouping"
+msgstr "Change grouping"
+
+msgid "Show all groups"
+msgstr "Show all groups"
+
+msgid "Active filters"
+msgstr "Active filters"
+
+msgid "Remove filter: "
+msgstr "Remove filter: "
+
+msgid "Clear all quick filters"
+msgstr "Clear all quick filters"
+
+msgid "Search …"
+msgstr "Search …"
+
+msgid "Compact header"
+msgstr "Compact header"
+
+msgid "Use the same top bar across sections. Keep page actions in the workspace or in the original toolbar."
+msgstr "Use the same top bar across sections. Keep page actions in the workspace or in the original toolbar."
+
+msgid "Search GLPI …"
+msgstr "Search GLPI …"
+
+msgid "Ctrl+K"
+msgstr "Ctrl+K"
+
+msgid "Global search"
+msgstr "Global search"
+
+msgid "per page"
+msgstr "per page"
+
+msgid "Open ticket"
+msgstr "Open ticket"
+
+msgid "Sign in again in GLPI to view contact details."
+msgstr "Sign in again in GLPI to view contact details."
+
+msgid "Phone"
+msgstr "Phone"
+
+msgid "Mobile"
+msgstr "Mobile"
+
+msgid "Open profile in GLPI"
+msgstr "Open profile in GLPI"
+
+msgid "No access to contact details."
+msgstr "No access to contact details."
+
+msgid "City"
+msgstr "City"
+
+msgid "Preview unavailable."
+msgstr "Preview unavailable."
+
+msgid "New article"
+msgstr "New article"
+
+msgid "New problem"
+msgstr "New problem"
+
+msgid "New change"
+msgstr "New change"
+
+msgid "New computer"
+msgstr "New computer"
+
+msgid "Standard filters"
+msgstr "Standard filters"
+
+msgid "Check standard filter names and day limits."
+msgstr "Check standard filter names and day limits."
+
+#: public/js/overview.js
+msgid "Save as private filter"
+msgstr "Save as private filter"
+
+#: public/js/overview.js
+msgid "Apply or clear your search first."
+msgstr "Apply or clear your search first."
+
+#: public/js/overview.js
+msgid "Filter name"
+msgstr "Filter name"
+
+#: public/js/overview.js
+msgid "Save not confirmed. Check your filters before retrying."
+msgstr "Save not confirmed. Check your filters before retrying."
+
+#: public/js/overview.js
+msgid "Delete private search"
+msgstr "Delete private search"
+
+#: public/js/overview.js
+msgid "Permanently delete this private search?"
+msgstr "Permanently delete this private search?"
+
+#: public/js/overview.js
+msgid "Deletion not confirmed. Reload the list to check."
+msgstr "Deletion not confirmed. Reload the list to check."
+
+#: public/js/overview.js
+msgid "Saving …"
+msgstr "Saving …"
+
+#: public/js/overview.js
+msgid "Saved"
+msgstr "Saved"
+
+#: public/js/overview.js
+msgid "Close"
+msgstr "Close"
+
+msgid "Ticket transfer"
+msgstr "Ticket transfer"
+
+msgid "Ticket #%d transferred."
+msgstr "Ticket #%d transferred."
+
+msgid "Selected agent profiles can transfer editable tickets to any entity, even without access to the destination. This does not grant read access."
+msgstr "Selected agent profiles can transfer editable tickets to any entity, even without access to the destination. This does not grant read access."
+
+#: front/config.php
+msgid "Project page"
+msgstr "Project page"
+
+#: front/config.php
+msgid "Documentation"
+msgstr "Documentation"
+
+#: inc/detailsettings.php
+msgid "Worklist"
+msgstr "Worklist"
+
+#: inc/detailsettings.php
+msgid "Offer the worklist"
+msgstr "Offer the worklist"
+
+#: inc/detailsettings.php
+msgid "Switch between tickets on the current results page from the ticket header."
+msgstr "Switch between tickets on the current results page from the ticket header."
+
+#: inc/detailsettings.php
+msgid "Recently opened"
+msgstr "Recently opened"
+
+#: inc/detailsettings.php
+msgid "Show up to ten tickets from this session without duplicates."
+msgstr "Show up to ten tickets from this session without duplicates."
+
+#: inc/detailsettings.php
+msgid "Search box"
+msgstr "Search box"
+
+#: inc/detailsettings.php
+msgid "Find tickets by number or subject in the worklist."
+msgstr "Find tickets by number or subject in the worklist."
+
+#: inc/detailsettings.php
+msgid "Filters, grouping and sorting"
+msgstr "Filters, grouping and sorting"
+
+#: inc/detailsettings.php
+msgid "Adjust the worklist without changing the ticket overview."
+msgstr "Adjust the worklist without changing the ticket overview."
+
+#: inc/detailsettings.php
+msgid "Search group heading"
+msgstr "Search group heading"
+
+#: inc/detailsettings.php
+msgid "Example: “All tickets · 19”. Without a group, show “Search results”."
+msgstr "Example: “All tickets · 19”. Without a group, show “Search results”."
+
+#: inc/detailsettings.php
+msgid "Show actions on entries"
+msgstr "Show actions on entries"
+
+#: inc/detailsettings.php
+msgid "Show edit and conversion icons instead of using the … menu."
+msgstr "Show edit and conversion icons instead of using the … menu."
+
+#: inc/detailsettings.php
+msgid "Compact timestamps"
+msgstr "Compact timestamps"
+
+#: inc/detailsettings.php
+msgid "Show creation and update icons with times instead of GLPI’s default dates."
+msgstr "Show creation and update icons with times instead of GLPI’s default dates."
+
+#: inc/detailsettings.php
+msgid "Compact delivery records"
+msgstr "Compact delivery records"
+
+#: inc/detailsettings.php
+msgid "Hide empty copy fields. Keep recipients and subject visible."
+msgstr "Hide empty copy fields. Keep recipients and subject visible."
+
+#: inc/detailsettings.php
+msgid "Show changes on opening"
+msgstr "Show changes on opening"
+
+#: inc/detailsettings.php
+msgid "Show status changes and other edits immediately. The timeline filter remains available."
+msgstr "Show status changes and other edits immediately. The timeline filter remains available."
+
+#: inc/detailsettings.php
+msgid "Tasks"
+msgstr "Tasks"
+
+#: inc/detailsettings.php
+msgid "Show open tasks on the right"
+msgstr "Show open tasks on the right"
+
+#: inc/detailsettings.php
+msgid "Show tasks, assignees and scheduled dates in a card without removing timeline entries."
+msgstr "Show tasks, assignees and scheduled dates in a card without removing timeline entries."
+
+#: inc/detailsettings.php
+msgid "Expand tasks on opening"
+msgstr "Expand tasks on opening"
+
+#: inc/detailsettings.php
+msgid "When off, initially show only the heading and count."
+msgstr "When off, initially show only the heading and count."
+
+#: inc/detailsettings.php
+msgid "Show start time and duration"
+msgstr "Show start time and duration"
+
+#: inc/detailsettings.php
+msgid "In both views: 14:00 +00:30 instead of 14:00 to 14:30."
+msgstr "In both views: 14:00 +00:30 instead of 14:00 to 14:30."
+
+#: inc/detailsettings.php
+msgid "Default new tasks to private"
+msgstr "Default new tasks to private"
+
+#: inc/detailsettings.php
+msgid "When off, use the GLPI default. Existing tasks do not change."
+msgstr "When off, use the GLPI default. Existing tasks do not change."
+
+#: inc/detailsettings.php
+msgid "Expand more options"
+msgstr "Expand more options"
+
+#: inc/detailsettings.php
+msgid "Show task date, category, status and group immediately."
+msgstr "Show task date, category, status and group immediately."
+
+#: inc/detailsettings.php
+msgid "Editing"
+msgstr "Editing"
+
+#: inc/detailsettings.php
+msgid "Edit title on click"
+msgstr "Edit title on click"
+
+#: inc/detailsettings.php
+msgid "Enter or leaving the field saves. Escape cancels the edit."
+msgstr "Enter or leaving the field saves. Escape cancels the edit."
+
+#: inc/detailsettings.php
+msgid "Highlight active editor"
+msgstr "Highlight active editor"
+
+#: inc/detailsettings.php
+msgid "A blue outline marks the active editor, for example an internal note."
+msgstr "A blue outline marks the active editor, for example an internal note."
+
+#: inc/detailsettings.php
+msgid "Ticketmailer article preview"
+msgstr "Ticketmailer article preview"
+
+#: inc/detailsettings.php
+msgid "Hover over an article to read its text before selecting it."
+msgstr "Hover over an article to read its text before selecting it."
+
+#: inc/detailsettings.php
+msgid "Remember layout in browser"
+msgstr "Remember layout in browser"
+
+#: inc/detailsettings.php
+msgid "Reuse sidebar visibility, width and editor height on the next ticket."
+msgstr "Reuse sidebar visibility, width and editor height on the next ticket."

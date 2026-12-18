@@ -12,6 +12,7 @@ namespace Glpi\Plugin {
         public const ITEM_ADD = 'item_add';
         public const ADD_CSS = 'add_css';
         public const ADD_JAVASCRIPT = 'add_javascript';
+        public const ADD_HEADER_TAG = 'add_header_tag';
         public const POST_INIT = 'post_init';
     }
 }
@@ -21,9 +22,13 @@ namespace {
 
     require __DIR__ . '/../setup.php';
     require __DIR__ . '/../hook.php';
-    foreach (['Modules', 'WorkspaceSettings', 'Navigation', 'Board', 'Notifications', 'NotificationSettings', 'KnowledgeSettings'] as $class) {
+    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'Navigation', 'Board', 'Notifications', 'NotificationSettings', 'KnowledgeSettings'] as $class) {
         require __DIR__ . '/../src/' . $class . '.php';
     }
+    class PluginSuperpowersProactive {
+        public static function canUse(int $entity): bool { return false; }
+    }
+    const READ = 1;
     const UPDATE = 2;
     require __DIR__ . '/../inc/config.class.php';
     class Session {
@@ -32,6 +37,8 @@ namespace {
         public static function haveRight($key, $right): bool { return $key === 'config' && $right === UPDATE; }
     }
     class Ticket {
+        public function can(int $id, int $right): bool { return false; }
+        public static function canCreate(): bool { return true; }
         public static function canView(): bool { return true; }
     }
     class Plugin {
@@ -48,7 +55,13 @@ namespace {
         }
         public static function registerClass(...$args): void {}
     }
+    class Profile {
+        public function find(array $criteria, string $order): array {
+            return $criteria === ['interface' => 'central'] ? [['id' => 6, 'name' => 'Agent']] : [];
+        }
+    }
     class Config {
+        public static function setConfigurationValues($context, array $values): void { self::$values = $values + self::$values; }
         public static array $values = [];
         public static function getConfigurationValues($context, $keys = []): array { return self::$values; }
     }
@@ -86,6 +99,7 @@ namespace {
         $css = $PLUGIN_HOOKS['add_css']['superpowers'] ?? [];
         check(in_array('js/logo.js', $scripts, true) === $active['navigation'], 'independent logo');
         check(in_array('js/details.js', $scripts, true) === $active['workspace'], 'workspace');
+        check(in_array('js/header.js', $scripts, true) === $active['navigation'], 'global header follows navigation');
         check(in_array('css/compact.css', $css, true) === $active['appearance'], 'appearance');
         check(in_array('public/js/compose-dock.js', $scripts, true) === $active['mailer'], 'mailer');
         check(!in_array('css/knowledge.css', $css, true), 'no article CSS on tickets');
@@ -131,6 +145,69 @@ namespace {
         plugin_init_superpowers();
         check($_SESSION === [], 'cached menu cleared on conflict');
         check($PLUGIN_HOOKS === $base && !Modules::enabled('mailer'), 'legacy overlap: ' . $old);
+    }
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['overview' => '1', 'compact_header' => '0']);
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['overview' => '1']);
+    check(GlpiPlugin\Superpowers\WorkspaceSettings::get('compact_header') === '0', 'preserve disabled compact header');
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['overview' => '1', 'compact_header' => '1']);
+    check(GlpiPlugin\Superpowers\WorkspaceSettings::get('compact_header') === '1', 'enable compact header');
+    check(GlpiPlugin\Superpowers\WorkspaceSettings::get('sidebar_width') === '1', 'default width preference');
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['sidebar_filter' => 'never', 'sidebar_tabs' => '1']);
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['overview' => '1']);
+    $settings = json_decode(Config::$values['workspace'], true, flags: JSON_THROW_ON_ERROR);
+    check($settings['sidebar_filter'] === 'never' && $settings['sidebar_tabs'] === '1'
+        && $settings['sidebar_width'] === '0', 'preserve omitted sidebar settings');
+    try {
+        GlpiPlugin\Superpowers\WorkspaceSettings::save(['sidebar_filter' => 'invalid']);
+        throw new RuntimeException('invalid sidebar mode accepted');
+    } catch (InvalidArgumentException) {
+        check(GlpiPlugin\Superpowers\WorkspaceSettings::get('sidebar_filter') === 'never', 'keep previous mode');
+    }
+    check(GlpiPlugin\Superpowers\WorkspaceSettings::get('transfer_profiles') === '', 'no transfer by default');
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['transfer_present' => '1', 'transfer_profiles' => ['6']]);
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['overview' => '1']);
+    check(GlpiPlugin\Superpowers\WorkspaceSettings::get('transfer_profiles') === '6', 'preserve omitted transfer profiles');
+    try {
+        GlpiPlugin\Superpowers\WorkspaceSettings::save(['transfer_present' => '1', 'transfer_profiles' => ['1']]);
+        throw new RuntimeException('non-central transfer profile accepted');
+    } catch (InvalidArgumentException) {
+        check(GlpiPlugin\Superpowers\WorkspaceSettings::get('transfer_profiles') === '6', 'reject non-central transfer');
+    }
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['transfer_present' => '1']);
+    check(GlpiPlugin\Superpowers\WorkspaceSettings::get('transfer_profiles') === '', 'revoke transfer');
+    $details = GlpiPlugin\Superpowers\TicketDetails::class;
+    check($details::features() === $details::FEATURES, 'default features for existing installations');
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['detail_features' => ['title' => '0', 'logs' => '1']]);
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['detail_features' => ['agenda' => '0']]);
+    GlpiPlugin\Superpowers\WorkspaceSettings::save([]);
+    check(!$details::features()['title'] && !$details::features()['agenda'] && $details::features()['logs']
+        && $details::features()['private_task'], 'partial detail settings');
+    foreach ([['agenda' => 'false'], ['extra' => '1'], 'bad'] as $bad) {
+        try {
+            $details::validateFeatures($bad);
+            check(false, 'invalid detail switch');
+        } catch (InvalidArgumentException $e) {
+            check($e->getMessage() === 'detail_features', 'detail switch error');
+        }
+    }
+    $layout = GlpiPlugin\Superpowers\TicketDetails::LAYOUT;
+    $layout['groups'] = array_reverse($layout['groups'], true);
+    $layout['groups']['items'] = 'hide';
+    $layout['fields']['date'] = 'show';
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['detail_layout' => json_encode($layout)]);
+    GlpiPlugin\Superpowers\WorkspaceSettings::save([]);
+    check(GlpiPlugin\Superpowers\TicketDetails::layout() === $layout + ['actions' => GlpiPlugin\Superpowers\TicketDetails::ACTIONS], 'preserve detail layout');
+    $layout['actions'] = GlpiPlugin\Superpowers\TicketDetails::ACTIONS;
+    $layout['actions']['document'] = 'hide';
+    $layout['actions']['task'] = 'menu';
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['detail_layout' => json_encode($layout)]);
+    check(GlpiPlugin\Superpowers\TicketDetails::layout() === $layout, 'action settings');
+    $layout['fields']['status'] = 'closed';
+    try {
+        GlpiPlugin\Superpowers\WorkspaceSettings::save(['detail_layout' => json_encode($layout)]);
+        throw new RuntimeException('invalid field mode accepted');
+    } catch (InvalidArgumentException $expected) {
+        check($expected->getMessage() === 'detail_layout', 'invalid field mode');
     }
     echo "64 module combinations and predecessor exclusions passed.\n";
 }

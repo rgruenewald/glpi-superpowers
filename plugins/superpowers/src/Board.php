@@ -31,6 +31,29 @@ final class Board
             ];
             if ($list) {
                 $context += self::entities();
+                $context['privateScopes'] = self::privateScopes();
+                $matches = StandardFilters::matches();
+                $context['standards'] = StandardFilters::available($matches);
+                $context['hiddenSearches'] = StandardFilters::hidden(WorkspaceSettings::get('standards'));
+                $context['reserved'] = array_values($matches);
+                $names = StandardFilters::editor()['groups'];
+                foreach (StandardFilters::groups(WorkspaceSettings::get('standards')) as $key => $group) {
+                    $context['standardGroups'][] = ['label' => $names[$key]] + $group;
+                }
+                foreach ($context['standards'] as $key => $preset) {
+                    $context['standards'][$key]['query'] = http_build_query($preset['query']);
+                }
+                $context['dateFormat'] = (int) ($_SESSION['glpidate_format'] ?? 0);
+                $context['showCounts'] = !empty($_SESSION['glpishow_count_on_tabs']);
+                $context['manageGroups'] = Session::haveRight('config', UPDATE);
+                $context['sidebar'] = [
+                    'compact' => WorkspaceSettings::get('sidebar_compact') !== '0',
+                    'tabs' => WorkspaceSettings::get('sidebar_tabs') === '1',
+                    'counts' => WorkspaceSettings::get('sidebar_counts') !== '0',
+                    'filter' => WorkspaceSettings::get('sidebar_filter') ?: 'auto',
+                    'width' => WorkspaceSettings::get('sidebar_width') !== '0',
+                    'visibility' => WorkspaceSettings::get('sidebar_visibility') !== '0',
+                ];
             }
             $PLUGIN_HOOKS[Hooks::ADD_HEADER_TAG]['superpowers'][] = [
                 'tag' => 'meta',
@@ -39,9 +62,22 @@ final class Board
                     'content' => json_encode($context, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
                 ],
             ];
+            if ($list) {
+                $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/tiles.css';
+            }
             self::assets('overview');
         }
         if ($form && $agent && WorkspaceSettings::enabled('details') && self::positiveId($_GET['id'] ?? null)) {
+            $ticket = new Ticket();
+            if ($ticket->can((int) $_GET['id'], READ)) {
+                $data = TicketDetails::context($ticket, $CFG_GLPI['root_doc']);
+                $data['dateFormat'] = (int) ($_SESSION['glpidate_format'] ?? 0);
+                $PLUGIN_HOOKS[Hooks::ADD_HEADER_TAG]['superpowers'][] = [
+                    'tag' => 'meta', 'properties' => ['name' => 'sp-ticket-details',
+                        'content' => json_encode($data, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)],
+                ];
+                $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/tiles.css';
+            }
             self::assets('details');
         }
     }
@@ -62,26 +98,59 @@ final class Board
         return (int) filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     }
 
+    private static function privateScopes(): array
+    {
+        $table = \SavedSearch::getTable();
+        $scopes = [];
+        foreach ($GLOBALS['DB']->request([
+            'SELECT' => ['id', 'query'], 'FROM' => $table,
+            'WHERE' => [
+                'itemtype' => Ticket::class, 'is_private' => 1, 'users_id' => Session::getLoginUserID(),
+            ] + getEntitiesRestrictCriteria($table, '', '', true),
+        ]) as $row) {
+            parse_str($row['query'], $query);
+            $scope = $query['sp_scope'] ?? null;
+            if (is_string($scope) && preg_match('/^(all|[0-9]+:[01])$/D', $scope)) {
+                $scopes[(int) $row['id']] = $scope;
+            }
+        }
+        return $scopes;
+    }
+
     private static function entities(): array
     {
         $active = Session::getActiveEntities();
-        $all = !empty($_SESSION['glpientity_fullstructure']);
+        // GLPI also lets users select the entire accessible tree via its root.
+        $all = true;
         $multiple = count($active) > 1;
-        if (!$multiple && !$all) {
-            foreach ($_SESSION['glpiactiveprofile']['entities'] ?? [] as $entity) {
-                if ((int) $entity['id'] !== (int) Session::getActiveEntity()
-                    || (!empty($entity['is_recursive']) && count(getSonsOf('glpi_entities', $entity['id'])) > 1)
+        if (empty($_SESSION['glpientity_fullstructure'])) {
+            $grants = $_SESSION['glpiactiveprofile']['entities'] ?? [];
+            $all = !empty($grants);
+            foreach ($grants as $grant) {
+                $id = (int) $grant['id'];
+                // A recursive selection already includes every child of an active root.
+                if (!isset($active[$id]) || (!empty($grant['is_recursive'])
+                    && !Session::getIsActiveEntityRecursive()
+                    && array_diff_key(getSonsOf('glpi_entities', $id), $active))
                 ) {
+                    $all = false;
                     $multiple = true;
                     break;
                 }
             }
         }
-        $name = $all ? sprintf(__('All entities (%d)', 'superpowers'), count($active))
+        $name = $all ? __('All entities', 'superpowers')
             : getTreeLeafValueName('glpi_entities', Session::getActiveEntity());
         if (!$all && Session::getIsActiveEntityRecursive()) {
             $name .= ' + ' . __('Child entities', 'superpowers');
         }
-        return ['multiple' => $multiple, 'all' => $all, 'entity' => $name];
+        return [
+            'multiple' => $multiple,
+            'all' => $all,
+            'activeEntity' => (int) Session::getActiveEntity(),
+            'scope' => $all ? 'all' : Session::getActiveEntity() . ':' . (int) Session::getIsActiveEntityRecursive(),
+            'entity' => $name,
+            'entityTitle' => $_SESSION['glpiactive_entity_name'] ?? $name,
+        ];
     }
 }

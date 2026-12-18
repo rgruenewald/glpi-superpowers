@@ -45,7 +45,7 @@ Prüfen Sie die Empfängermarken vor dem Versand. Über **×** entfernen Sie ein
 
 Schreiben Sie den Betreff neben der festen Kennung **[GLPI #Ticketnummer]**. Diese Kennung bleibt normalerweise im versendeten Betreff, damit GLPI eingehende Antworten dem Ticket zuordnen kann.
 
-Aktivieren Sie unter **Versandoptionen** die Option **Neue Konversation beginnen** nur, wenn Sie die Kennung bewusst weglassen möchten. **Antworten können dadurch ein neues Ticket erzeugen.** Die Option selbst erstellt beim Antworten aus einem bestehenden Ticket kein weiteres Ticket.
+Aktivieren Sie unter **Versandoptionen** die Option **Ohne Ticketnummer senden** nur, wenn Sie die Kennung bewusst weglassen möchten. **Antworten können dadurch ein neues Ticket erzeugen.** Die Option selbst erstellt beim Antworten aus einem bestehenden Ticket kein weiteres Ticket.
 
 Betreff und Nachricht dürfen nicht leer sein. Je nach Einheitskonfiguration kann eine Ticketvorlage Betrefftext und eine bearbeitbare Signatur liefern. Prüfen Sie beides vor dem Versand.
 
@@ -95,8 +95,8 @@ Wählen Sie den Status getrennt von der Art des Beitrags. Eine E-Mail braucht mi
 
 Prüfen Sie **Status danach**, bevor Sie die E-Mail senden oder die Notiz hinzufügen. Die Auswahl hängt vom Modus, dem Ticketstatus und Ihren Rechten ab:
 
-- **Unverändert** behält den aktuellen Status bei, auch bei gelösten oder geschlossenen Tickets, sofern GLPI Folgeeinträge erlaubt.
-- **Wartend** kann bei E-Mails je nach Einheit und persönlichen Einstellungen vorausgewählt sein. Wählen Sie stattdessen **Unverändert**, wenn Sie den Status beibehalten möchten.
+- **Der aktuelle Status** (außerhalb des Ticket Workspace: **Unverändert**) behält den aktuellen Status bei, auch bei gelösten oder geschlossenen Tickets, sofern GLPI Folgeeinträge erlaubt.
+- **Wartend** kann bei E-Mails je nach Einheit und persönlichen Einstellungen vorausgewählt sein. Wählen Sie stattdessen den aktuellen Status, wenn Sie den Status beibehalten möchten.
 - Mit **In Bearbeitung** wechseln Sie zum Status Zugewiesen, sofern GLPI das erlaubt.
 - Um eine Lösung per E-Mail zu schicken, wählen Sie **Gelöst** und dann **Senden und lösen**. Erst nach dem Versand und dem Eintrag im Verlauf legt Ticketmailer die Lösung in GLPI an. Eine eigene Lösungsschaltfläche gibt es in Ticketmailer nicht. Die Auswahl einer Vorlage allein löst das Ticket nicht.
 
@@ -138,7 +138,7 @@ Private Notizen bleiben native GLPI-Ticketbeiträge und erscheinen nicht als E-M
 
 Ist **Nur Ticketmailer** aktiv, wählen Sie **Ticket erstellen** statt **Neue E-Mail**. Schreiben Sie auch bei telefonischen oder persönlichen Meldungen eine Bestätigung. Wählen Sie unter **Ticketdetails** die tatsächliche Anfragequelle. Fehlen Pflichtangaben, öffnet sich der Bereich automatisch. Prüfen Sie nach einem Wechsel von Absender, Typ oder Kategorie die Vorgaben erneut.
 
-Im Standardmodus wählen Sie **Helpdesk → Neue E-Mail**. In der englischen GLPI-Oberfläche heißt das Menü **Assistance → New email**. Diese Aktion ist etwas anderes als **Neue Konversation beginnen** in einer Ticketantwort.
+Im Standardmodus wählen Sie **Helpdesk → Neue E-Mail**. In der englischen GLPI-Oberfläche heißt das Menü **Assistance → New email**. Diese Aktion ist etwas anderes als **Ohne Ticketnummer senden** in einer Ticketantwort.
 
 ![Frühere Seite Neue E-Mail mit Absendereinheit, Empfängerfeldern, Editor und Senden](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/current/new-email-de.png)
 

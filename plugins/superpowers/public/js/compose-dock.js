@@ -318,6 +318,13 @@
         state.trigger = trigger;
         state.anchor = captureScroll(state);
         panel.id = 'superpowers-dock';
+        if (left.closest('.sp-work')) {
+            panel.classList.remove('d-none');
+            left.querySelectorAll('#new-itilobject-form > .show').forEach(item => {
+                window.bootstrap.Collapse.getOrCreateInstance(item, {toggle:false}).hide();
+            });
+            return;
+        }
         panel.before(state.splitter.bar);
         panel.classList.remove('d-none');
         controls.classList.remove('d-none');
@@ -454,7 +461,7 @@
         const draft = drafts.get(entry);
         if (draft && (draft.left !== left || draft.history !== history)) destroy(draft);
         // Unknown GLPI layout: use the protected standalone page instead of nesting forms.
-        if (!history?.querySelector('#new-itilobject-form') || left.closest('form')) return;
+        if (!history || !(left.closest('.sp-work') ? left : history).querySelector('#new-itilobject-form') || left.closest('form')) return;
         event.preventDefault();
         if (!drafts.has(entry)) {
             if (!dock) open(left, history, trigger, entry, mount, fallback);
@@ -471,6 +478,7 @@
         if (input && !input.checked) input.click();
     });
     $(document).on('show.bs.collapse', '#new-itilobject-form > .collapse', function () {
+        if (dock?.left.contains(this) && dock.left.closest('.sp-work')) close(false);
         if (dock?.history.contains(this) && dock.controls.getClientRects().length) switchPanel(dock, 'history');
     }).ajaxComplete(() => {
         drafts.forEach((state) => {

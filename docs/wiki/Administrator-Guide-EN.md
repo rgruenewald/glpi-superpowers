@@ -8,6 +8,8 @@ Open **Setup → Plugins → GLPI Superpowers** with configuration update permis
 
 **Navigation:** Set the logo destination to the ticket list or keep the GLPI default. Selected central agent profiles also get shortcuts and can start on the ticket list once per session. Direct links with query parameters are preserved.
 
+**Compact header:** With the menu at the top, Navigation provides a consistent header with global search in the central interface. The yellow button uses the available GLPI action to create a ticket, article, problem, change or computer. It is omitted when no matching action is available. Find article actions in the knowledge base and templates and Global Kanban under **⋯** or **Ticket options**. GLPI keeps its original toolbar when there is no suitable destination for page actions. The setting is independent of the ticket overview and leaves side navigation unchanged.
+
 **Appearance:** Enable compact tables to fit more rows on screen. Save and reload the view.
 
 Other module guides:

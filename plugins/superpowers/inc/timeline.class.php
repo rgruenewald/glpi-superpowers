@@ -175,7 +175,6 @@ class PluginSuperpowersTimeline
 
         $lines   = [];
         $lines[] = '<div class="superpowers-followup">';
-        $lines[] = '<p><strong>' . $esc(__('GLPI Superpowers', 'superpowers')) . '</strong></p>';
         $lines[] = '<dl>';
         $lines[] = '<dt>' . $esc(__('Sent at', 'superpowers')) . '</dt><dd>' . $esc($sent_at) . '</dd>';
         if ($from !== '') {

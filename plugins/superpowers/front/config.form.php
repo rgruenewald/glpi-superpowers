@@ -67,7 +67,7 @@ echo '<a href="config.php#sp-mailer" class="btn btn-sm btn-outline-secondary mb-
     . '<i class="ti ti-arrow-left" aria-hidden="true"></i>' . $escape(__('Back to modules', 'superpowers')) . '</a>';
 echo '<div id="superpowers-settings" class="row g-3" data-error="'
     . $escape(__('Save could not be confirmed. Check the settings before trying again.', 'superpowers')) . '">';
-echo '<div class="col-12 col-xl-6"><form class="card" method="post" action="' . $escape($config_url) . '">';
+echo '<div class="col-12 col-xl-6"><form class="card sp-glass-tile" method="post" action="' . $escape($config_url) . '">';
 echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken()]);
 echo Html::hidden('entities_id', ['value' => $entities_id]);
 echo Html::hidden('save_global_settings', ['value' => 1]);
@@ -127,7 +127,7 @@ if ($active_entities !== []) {
     }
 }
 
-echo '<div class="col-12 col-xl-6"><div class="card"><div class="card-header"><h2 class="card-title">'
+echo '<div class="col-12 col-xl-6"><div class="card sp-glass-tile"><div class="card-header"><h2 class="card-title">'
     . __('Template by entity', 'superpowers') . '</h2></div><div class="card-body text-secondary">'
     . __('The selected template provides the initial subject and signature.', 'superpowers') . ' '
     . __('Without its own template, an entity can inherit one from a parent entity.', 'superpowers')
@@ -182,7 +182,7 @@ $policies = Config::getConfigurationValues('plugin:superpowers');
 echo '<section class="col-12"><h2>' . __('Ticket creation', 'superpowers') . '</h2><p>'
     . __('Exclusive mode requires ticket creation, read and update rights. Linked creation is unavailable.', 'superpowers') . '</p>';
 foreach ($entities as $id => $entity) {
-    echo '<form class="card mb-3" id="creation-' . $id . '" method="post" action="' . $escape($config_url) . '">'
+    echo '<form class="card sp-glass-tile mb-3" id="creation-' . $id . '" method="post" action="' . $escape($config_url) . '">'
         . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken()])
         . Html::hidden('entities_id', ['value' => $id])
         . '<h3 class="card-header">' . $escape($entity['completename']) . '</h3><div class="card-body row g-3">';

@@ -11,6 +11,20 @@ use Ticket;
 
 final class Navigation
 {
+    private static function mailAction(): array
+    {
+        $page = basename((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH));
+        if (!in_array($page, ['ticket.php', 'ticket.form.php'], true)
+            || !Ticket::canCreate() || !Modules::enabled('mailer')
+            || !\PluginSuperpowersProactive::canUse((int) ($_SESSION['glpiactive_entity'] ?? 0))) {
+            return [];
+        }
+        return [
+            'data-mail' => \PluginSuperpowersConfig::getWebDir() . '/front/new.php',
+            'data-exclusive' => \PluginSuperpowersCreation::exclusive() ? '1' : '0',
+        ];
+    }
+
     public static function register(): void
     {
         global $CFG_GLPI, $PLUGIN_HOOKS;
@@ -19,6 +33,15 @@ final class Navigation
             return;
         }
 
+        if (WorkspaceSettings::get('compact_header') !== '0') {
+            $PLUGIN_HOOKS[Hooks::ADD_HEADER_TAG]['superpowers'][] = [
+                'tag' => 'meta',
+                'properties' => ['name' => 'superpowers-header', 'content' => Ticket::canCreate() ? 'create' : 'view']
+                    + self::mailAction(),
+            ];
+            $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/header.css';
+            $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['superpowers'][] = 'js/header.js';
+        }
         $agent = self::agent();
         $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
         $front = rtrim($CFG_GLPI['root_doc'], '/') . '/front/';

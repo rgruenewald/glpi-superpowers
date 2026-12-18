@@ -61,7 +61,10 @@ final class PluginIdentityTest extends TestCase
                 plugin_superpowers_register_mailer();
                 self::assertSame(array_map(static fn ($name) => "public/js/$name.js", $scripts),
                     $GLOBALS['PLUGIN_HOOKS']['add_javascript']['superpowers'] ?? [], $uri);
-                self::assertSame(in_array('composer', $scripts, true), isset($GLOBALS['PLUGIN_HOOKS']['add_css']['superpowers']), $uri);
+                $styles = $GLOBALS['PLUGIN_HOOKS']['add_css']['superpowers'] ?? [];
+                self::assertSame(in_array('composer', $scripts, true), in_array('public/css/superpowers.css', $styles, true), $uri);
+                self::assertSame(in_array('settings', $scripts, true) || in_array('ticket-timeline', $scripts, true),
+                    in_array('css/tiles.css', $styles, true), $uri);
             }
         } finally {
             $_SERVER = $server;

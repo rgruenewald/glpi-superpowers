@@ -27,6 +27,7 @@ function plugin_version_superpowers(): array
         'version'         => PLUGIN_SUPERPOWERS_VERSION,
         'name'            => __('GLPI Superpowers', 'superpowers'),
         'author'          => 'Ronny Gruenewald',
+        'homepage'        => 'https://github.com/rgruenewald/glpi-superpowers',
         'license'         => 'GPL-3.0-or-later',
         'minGlpiVersion'  => PLUGIN_SUPERPOWERS_MIN_GLPI,
         'requirements'    => [
@@ -52,7 +53,12 @@ function plugin_init_superpowers(): void
     $path = rawurldecode(explode('?', $_SERVER['REQUEST_URI'] ?? '', 2)[0]);
     if (Session::haveRight('config', UPDATE)) {
         $PLUGIN_HOOKS['config_page']['superpowers'] = 'front/config.php';
+        if (str_ends_with($path, '/front/marketplace.php')) {
+            $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/marketplace.js';
+        }
         if (str_ends_with($path, '/superpowers/front/config.php')) {
+            $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/search-groups.css';
+            $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/tiles.css';
             $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/search-groups.js';
             $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/modules.js';
         }
@@ -119,6 +125,10 @@ function plugin_superpowers_register_mailer(): void
     $page = basename($path);
     if ($page !== 'ticket.form.php' && !str_ends_with(dirname($path), '/superpowers/front')) {
         $page = '';
+    }
+    if (in_array($page, ['config.form.php', 'ticket.form.php', 'log_entry.php'], true)
+        && !in_array('css/tiles.css', $PLUGIN_HOOKS['add_css']['superpowers'] ?? [], true)) {
+        $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/tiles.css';
     }
     if ($page === 'config.form.php') {
         $PLUGIN_HOOKS['add_javascript']['superpowers'] = ['public/js/settings.js'];

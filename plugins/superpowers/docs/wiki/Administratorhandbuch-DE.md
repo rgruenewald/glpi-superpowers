@@ -8,6 +8,8 @@
 
 **Navigation:** Wählen Sie als Ziel für das Logo die Ticketliste oder den GLPI-Standard. Ausgewählte zentrale Agentenprofile erhalten zusätzliche Verknüpfungen. Für diese Profile können Sie die Ticketliste einmal pro Sitzung als Startseite öffnen. Direktlinks mit Abfrageparametern bleiben erhalten.
 
+**Kompakte Kopfzeile:** Bei oberer Menüposition zeigt das Modul Navigation in der zentralen Oberfläche eine einheitliche Kopfzeile mit globaler Suche. Die gelbe Schaltfläche übernimmt die verfügbare GLPI-Aktion zum Erstellen eines Tickets, Artikels, Problems, einer Änderung oder eines Computers. Ohne passende Aktion entfällt sie. Artikelaktionen stehen bei der Wissensdatenbank, Vorlagen und globales Kanban unter **⋯** oder **Ticketoptionen**. Wo kein passender Platz für Seitenaktionen vorhanden ist, bleibt die GLPI-Werkzeugleiste erhalten. Die Option ist unabhängig von der Ticketübersicht. Die seitliche Navigation bleibt unverändert.
+
 **Erscheinungsbild:** Aktivieren Sie kompakte Tabellen, wenn Sie mehr Zeilen auf dem Bildschirm sehen möchten. Speichern Sie und laden Sie die Ansicht neu.
 
 Anleitungen für die weiteren Module:
