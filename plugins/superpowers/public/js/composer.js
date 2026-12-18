@@ -791,7 +791,11 @@
 								// GLPI's deferred module still binds the pending controls after mount.
                                 pendingControl.hidden = true;
                                 pendingControl.classList.add('d-none');
-                                pendingControl.querySelectorAll('input, select, textarea, button').forEach(field => { field.disabled = true; });
+                                pendingControl.querySelectorAll('input, select, textarea, button').forEach(field => {
+                                    field.disabled = true;
+                                    // Keep native modal targets but never submit an unavailable status action.
+                                    field.removeAttribute('name');
+                                });
 								pendingControl = null;
 							}
 							var pendingLabel = null;

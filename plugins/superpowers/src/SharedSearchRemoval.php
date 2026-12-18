@@ -10,38 +10,59 @@ use Throwable;
 
 final class SharedSearchRemoval
 {
-    public static function choices(): array
+    public static function assignments(): array
+    {
+        return [WorkspaceSettings::get('searches'), WorkspaceSettings::get('standards')];
+    }
+
+    /** Renew only the assignment component. Both tokens must describe the very same GLPI record. */
+    public static function choices(?array $before = null, ?array $names = null): array
     {
         $protected = StandardFilters::matches();
         $result = [];
-        foreach (WorkspaceSettings::sharedSearches() as $id => $name) {
+        foreach (($names ?? WorkspaceSettings::sharedSearches()) as $id => $name) {
             $search = new SavedSearch();
             if (!in_array($id, $protected, true) && $search->can($id, PURGE) && $search->fields['name'] === $name) {
-                $result[$id] = self::fingerprint($search);
+                $key = $before === null ? $id : self::fingerprint($search, $before);
+                $result[$key] = self::fingerprint($search);
             }
         }
         return $result;
     }
 
-    private static function fingerprint(SavedSearch $search): string
+    private static function fingerprint(SavedSearch $search, ?array $assignments = null): string
     {
-        return hash('sha256', serialize([$search->fields, WorkspaceSettings::get('searches'), WorkspaceSettings::get('standards')]));
+        return hash('sha256', serialize([$search->fields, ...($assignments ?? self::assignments())]));
     }
 
     public static function remove(int $id, string $expected): bool
+    {
+        global $DB;
+        if (!$DB->getLock('superpowers.settings')) {
+            return false;
+        }
+        try {
+            return self::removeLocked($id, $expected);
+        } finally {
+            $DB->releaseLock('superpowers.settings');
+        }
+    }
+
+    private static function removeLocked(int $id, string $expected): bool
     {
         global $DB;
         $DB->beginTransaction();
         try {
             $DB->doQuery("SELECT id FROM glpi_configs WHERE context = 'plugin:superpowers' AND name = 'workspace' FOR UPDATE");
             $DB->doQuery('SELECT id FROM glpi_savedsearches WHERE id = ' . $id . ' FOR UPDATE');
+            $workspace = Config::getConfigurationValues(WorkspaceSettings::CONTEXT, ['workspace']);
+            WorkspaceSettings::loadSnapshot($workspace);
             $search = new SavedSearch();
             if (!isset(WorkspaceSettings::sharedSearches()[$id]) || !$search->can($id, PURGE)
                 || in_array($id, StandardFilters::matches(), true) || !hash_equals(self::fingerprint($search), $expected)) {
                 $DB->rollBack();
                 return false;
             }
-            $workspace = Config::getConfigurationValues(WorkspaceSettings::CONTEXT, ['workspace']);
             $values = json_decode($workspace['workspace'] ?? '{}', true, 512, JSON_THROW_ON_ERROR);
             $config = json_decode($values['searches'] ?? '{}', true, 512, JSON_THROW_ON_ERROR);
             $standards = json_decode(($values['standards'] ?? '') ?: '{}', true, 512, JSON_THROW_ON_ERROR);

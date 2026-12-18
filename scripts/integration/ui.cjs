@@ -426,7 +426,8 @@ async function mailSettings(page) {
   expect((await page.request.get('/plugins/superpowers/front/new.php')).status()).toBe(403);
   const settingsUrl = page.url();
   await page.goto('/front/ticket.form.php?id=' + ticket);
-  await expect(page.getByText('Email delivery log', {exact:true}).first()).toBeVisible();
+  await page.locator('.sp-options [data-bs-toggle=dropdown]').click();
+  await expect(page.locator('.sp-options').getByText('Email delivery log', {exact:true})).toBeVisible();
   await page.goto(settingsUrl);
   await expect(access).toBeHidden();
   await toggleProfiles.click();

@@ -26,7 +26,8 @@ $data['article'] = (new KnowbaseItem())->add([
 $data['search'] = (new SavedSearch())->add([
     'name' => 'Sample tickets', 'itemtype' => Ticket::class, 'users_id' => $user->getID(),
     'type' => SavedSearch::SEARCH, 'is_private' => 0, 'is_recursive' => 1, 'entities_id' => 0,
-    'url' => '/front/ticket.php?criteria[0][field]=12&criteria[0][searchtype]=equals&criteria[0][value]=all&criteria[0][link]=AND',
+    // A custom search, not a duplicate of the built-in All preset.
+    'url' => '/front/ticket.php?criteria[0][field]=1&criteria[0][searchtype]=contains&criteria[0][value]=Ticketmailer&criteria[0][link]=AND',
 ]);
 if (in_array(false, $data, true)) {
     throw new RuntimeException('Could not create Superpowers fixtures');

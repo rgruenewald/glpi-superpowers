@@ -62,7 +62,7 @@ $inline = $posted && ($_POST['inline_save'] ?? '') === '1' && $section !== 'togg
 $error = '';
 if ($posted) {
     try {
-        $previousTokens = $inline && $tab === 'overview' && isset($_POST['searches']) ? SharedSearchRemoval::choices() : [];
+        $before = $inline && $tab === 'overview' && isset($_POST['searches']) ? SharedSearchRemoval::assignments() : null;
         $result = Modules::save($audiencePost ? 'audience' : ($tab ?? $section), $_POST);
         if (!$inline) {
             if ($audiencePost && $section === 'mailer') {
@@ -151,15 +151,7 @@ $status = static fn(string $key): array => match (true) {
     default => [__('Active', 'superpowers'), 'success'],
 };
 if ($inline && isset($result)) {
-    // Assignments are part of the deletion fingerprint. Only renew tokens the page already held.
-    $searchTokens = [];
-    if (!empty($previousTokens) && $revision === $result['revision']) {
-        foreach (SharedSearchRemoval::choices() as $id => $token) {
-            if (isset($previousTokens[$id])) {
-                $searchTokens[$previousTokens[$id]] = $token;
-            }
-        }
-    }
+    $searchTokens = isset($before) && $revision === $result['revision'] ? SharedSearchRemoval::choices($before) : [];
     [$state, $color] = $status($section);
     header('Content-Type: application/json');
     echo json_encode([
@@ -411,9 +403,10 @@ $check = static function (string $name, string $label, bool $checked, string $va
                         <fieldset data-depends="overview" id="sp-groups" class="sp-divider">
                             <legend class="visually-hidden"><?= $escape(__('Search filters', 'superpowers')) ?></legend>
                             <p class="form-hint"><?= $escape(__('Group names are visible to all central ticket readers. Only shared ticket searches are listed.', 'superpowers')) ?></p>
+                            <?php $sharedNames = WorkspaceSettings::sharedSearches(); ?>
                             <input type="hidden" name="standards" disabled value="<?= $escape($posted && isset($_POST['standards']) ? $value('standards') : WorkspaceSettings::get('standards')) ?>"
-                                data-standard-editor="<?= $escape(json_encode(\GlpiPlugin\Superpowers\StandardFilters::editor() + ['matches' => \GlpiPlugin\Superpowers\StandardFilters::matches(), 'deletable' => SharedSearchRemoval::choices()], JSON_THROW_ON_ERROR)) ?>">
-                            <div id="sp-group-editor" data-searches="<?= $escape(json_encode((object) WorkspaceSettings::sharedSearches(), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"></div>
+                                data-standard-editor="<?= $escape(json_encode(\GlpiPlugin\Superpowers\StandardFilters::editor() + ['matches' => \GlpiPlugin\Superpowers\StandardFilters::matches(), 'deletable' => SharedSearchRemoval::choices(names: $sharedNames)], JSON_THROW_ON_ERROR)) ?>">
+                            <div id="sp-group-editor" data-searches="<?= $escape(json_encode((object) $sharedNames, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"></div>
                             <details open id="sp-advanced">
                                 <summary><?= $escape(__('Search filters (JSON)', 'superpowers')) ?></summary>
                                 <textarea id="sp-searches" class="form-control font-monospace mt-2" rows="3" name="searches" maxlength="12000" aria-label="<?= $escape(__('Search filters (JSON)', 'superpowers')) ?>" <?= $error ? 'aria-invalid="true" aria-describedby="sp-error-workspace"' : '' ?>><?= $escape($posted ? $value('searches') : json_encode($groups, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)) ?></textarea>

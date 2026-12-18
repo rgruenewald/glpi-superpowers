@@ -34,6 +34,10 @@ namespace {
     use GlpiPlugin\Superpowers\Branding;
     use GlpiPlugin\Superpowers\Modules;
 
+    use GlpiPlugin\Superpowers\SharedSearchRemoval;
+    require __DIR__ . '/../src/SharedSearchRemoval.php';
+    const PURGE = 8;
+    function getEntitiesRestrictCriteria(...$args): array { return []; }
     require __DIR__ . '/../setup.php';
     require __DIR__ . '/../hook.php';
     foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'NotificationSettings', 'KnowledgeSettings'] as $class) {
@@ -48,13 +52,21 @@ namespace {
     class Session {
         public static function getLoginUserID(): int { return 1; }
         public static function getCurrentInterface(): string { return 'central'; }
-        public static function haveRight($key, $right): bool { return $key === 'config' && $right === UPDATE; }
+        public static function haveRight($key, $right): bool { return ($key === 'config' && $right === UPDATE) || ($key === 'bookmark_public' && $right === READ && SavedSearch::$record); }
     }
     class Html {
         public static function generateMenuSession(): array { return $_SESSION['glpimenu'] ?? []; }
     }
     class SavedSearch {
         public static string $rightname = 'bookmark_public';
+        public static array $record = [];
+        public array $fields;
+        public static function getTable(): string { return 'glpi_savedsearches'; }
+        public function can(int $id, int $right): bool {
+            $this->fields = self::$record;
+            return $id === $this->fields['id'] && $right === PURGE;
+        }
+        public function delete(array $input, bool $force): bool { self::$record = []; return true; }
     }
     class Ticket {
         public function can(int $id, int $right): bool { return false; }
@@ -93,7 +105,8 @@ namespace {
         public function beginTransaction(): void { $this->transaction = true; }
         public function commit(): void { $this->transaction = false; }
         public function rollBack(): void { $this->transaction = false; }
-        public function request($query): array { return []; }
+        public function doQuery(string $sql): void { check($this->locked && $this->transaction, 'lock before row reads'); }
+        public function request($query): array { return SavedSearch::$record ? [SavedSearch::$record] : []; }
     };
     function check(bool $valid, string $reason): void {
         if (!$valid) {
@@ -397,5 +410,25 @@ namespace {
             check($workspace::get('searches') === '{"groups":[]}', 'invalid overview edit leaves groups unchanged');
         }
     }
+    SavedSearch::$record = ['id'=>42, 'name'=>'Original', 'query'=>'q=first'];
+    $before = SharedSearchRemoval::assignments();
+    $token = SharedSearchRemoval::choices()[42];
+    $assigned = ['workspace'=>json_encode(['searches'=>'{"groups":[{"label":"Team","ids":[42]}]}'])];
+    $workspace::loadSnapshot($assigned);
+    $renewed = SharedSearchRemoval::choices($before)[$token];
+    check($renewed !== $token && $renewed === SharedSearchRemoval::choices()[42], 'renew assignment changes');
+    foreach (['name','query'] as $field) {
+        $original = SavedSearch::$record[$field];
+        SavedSearch::$record[$field] = 'changed';
+        check(!isset(SharedSearchRemoval::choices($before)[$token]), 'never renew modified ' . $field);
+        SavedSearch::$record[$field] = $original;
+    }
+    $DB->locked = true;
+    check(!SharedSearchRemoval::remove(42, $renewed) && $DB->locked, 'respect concurrent settings writer');
+    $DB->locked = false;
+    check(!SharedSearchRemoval::remove(42, $renewed) && !$DB->locked && SavedSearch::$record, 'reject stale hook snapshot');
+    Config::$values = $assigned;
+    check(SharedSearchRemoval::remove(42, $renewed) && !$DB->locked && !SavedSearch::$record, 'delete after refresh');
+    check(json_decode(Config::$values['workspace'], true)['searches'] === '{"groups":[]}', 'clean up assignments');
     echo "64 module combinations and predecessor exclusions passed.\n";
 }
