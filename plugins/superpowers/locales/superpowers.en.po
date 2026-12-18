@@ -1728,3 +1728,31 @@ msgstr "Remember layout in browser"
 #: inc/detailsettings.php
 msgid "Reuse sidebar visibility, width and editor height on the next ticket."
 msgstr "Reuse sidebar visibility, width and editor height on the next ticket."
+
+#: front/config.php
+msgid "Working with tickets"
+msgstr "Working with tickets"
+
+#: front/config.php
+msgid "Searching and organizing"
+msgstr "Searching and organizing"
+
+#: front/config.php
+msgid "Communication"
+msgstr "Communication"
+
+#: front/config.php
+msgid "Display"
+msgstr "Display"
+
+#: front/config.php
+msgid "Permissions and policies"
+msgstr "Permissions and policies"
+
+#: front/config.php
+msgid "Manage shared GLPI searches"
+msgstr "Manage shared GLPI searches"
+
+#: front/config.php
+msgid "Deleting a search affects everyone. To hide it in the sidebar, use the switch in its search group."
+msgstr "Deleting a search affects everyone. To hide it in the sidebar, use the switch in its search group."

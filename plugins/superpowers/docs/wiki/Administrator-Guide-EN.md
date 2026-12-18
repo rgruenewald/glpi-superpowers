@@ -6,6 +6,14 @@
 
 Open **Setup → Plugins → GLPI Superpowers** with configuration update permission. All six modules start off on a fresh install. Enable the modules you need and expand their options. Navigation and Ticket Workspace share agent profiles and saved searches. Select notification recipient profiles separately. The status reflects your current selection. “Incomplete” indicates missing options or profiles. “Blocked” means GLPI email rules prevent agent notifications. Save all module changes together. If validation fails, correct the highlighted section without re-entering the other settings. Reload open pages.
 
+Use the five sections to find settings by task:
+
+- **Working with tickets:** Enable Ticket Workspace, the overview and ticket details.
+- **Searching and organizing:** Configure navigation, the sidebar, start view and search groups. Removing a search from a group does not delete it. For permanent deletion open **Manage shared GLPI searches**.
+- **Communication:** Configure Ticketmailer and agent notifications independently.
+- **Display:** Customize search results and the knowledge base.
+- **Permissions and policies:** Select agent profiles for navigation and ticket details. Authorize ticket transfers separately. GLPI still checks ticket permissions.
+
 **Navigation:** Set the logo destination to the ticket list or keep the GLPI default. Selected central agent profiles also get shortcuts and can start on the ticket list once per session. Direct links with query parameters are preserved.
 
 **Compact header:** With the menu at the top, Navigation provides a consistent header with global search in the central interface. The yellow button uses the available GLPI action to create a ticket, article, problem, change or computer. It is omitted when no matching action is available. Find article actions in the knowledge base and templates and Global Kanban under **⋯** or **Ticket options**. GLPI keeps its original toolbar when there is no suitable destination for page actions. The setting is independent of the ticket overview and leaves side navigation unchanged.

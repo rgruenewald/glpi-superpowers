@@ -14,6 +14,7 @@ test('one tree: protected groups and presets, independent switches and shared se
     const data = {groups:{team:'Alle', mine:'Meine'}, labels:{open:'Offen', idle:'Seit %d Tagen'}, defaults, matches:{open:5}, deletable:{7:'fingerprint'}};
     await page.setContent(`<html lang="de"><form><input type="hidden" disabled name="standards" data-standard-editor='${JSON.stringify(data)}'>
       <div id="sp-group-editor" data-searches='{"5":"Alt","7":"Eigene"}'></div><div id="sp-group-preview"></div>
+      <div id="sp-search-management"></div><span data-unsaved hidden></span>
       <details id="sp-advanced"><textarea id="sp-searches">{}</textarea></details></form></html>`);
     await page.addScriptTag({path: require.resolve('../public/js/search-groups.js')});
     const settings = async () => JSON.parse(await page.locator('[name=standards]').inputValue());
@@ -29,7 +30,14 @@ test('one tree: protected groups and presets, independent switches and shared se
     await group.locator('select').first().selectOption('7');
     assert.deepEqual((await settings())._groups.team.ids, [7]);
     assert.equal(await page.getByText('Weitere Suchen').count(), 0);
-    assert.equal(await group.locator('.sp-delete-search').count(), 1);
+    assert.equal(await page.locator('#sp-group-editor .sp-delete-search, #sp-group-editor a').count(), 0);
+    const management = page.locator('#sp-search-management');
+    assert.equal(await management.locator('.sp-delete-search').count(), 1);
+    await page.locator('[data-unsaved]').evaluate(node => { node.hidden = false; });
+    const blocked = page.waitForEvent('dialog');
+    page.once('dialog', dialog => dialog.dismiss());
+    await management.locator('.sp-delete-search').click();
+    assert.equal((await blocked).type(), 'alert');
     await group.locator('[data-group-toggle]').uncheck();
     assert.equal((await settings()).idle.enabled, true);
     assert.doesNotMatch(await page.innerText('#sp-group-preview'), /Eigene|Offen|Alt/);
@@ -60,5 +68,5 @@ test('one tree: protected groups and presets, independent switches and shared se
     await page.locator('#sp-shared-7').uncheck();
     assert.deepEqual((await settings())._hidden, [7]);
     assert.doesNotMatch(await page.innerText('#sp-group-preview'), /Eigene/);
-    assert.equal(await page.locator('#sp-search-7 a').getAttribute('href'), '/front/savedsearch.form.php?id=7');
+    assert.equal(await management.getByText('Eigene (#7)').getAttribute('href'), '/front/savedsearch.form.php?id=7');
 });

@@ -22,6 +22,17 @@ $assetRoot = $GLOBALS['CFG_GLPI']['root_doc'] . '/plugins/superpowers';
          data-labels="<?= $escape(json_encode($labelsDetails, JSON_THROW_ON_ERROR)) ?>" data-lang="<?= $deDetails ? 'de' : 'en' ?>">
     <?php
     $features = TicketDetails::features();
+    $layout = TicketDetails::layout();
+    // Another section may have rejected the transaction. Redisplay valid edits.
+    if ($posted) {
+        try {
+            $features = json_decode(TicketDetails::validateFeatures($_POST['detail_features'] ?? []), true);
+            $layout = json_decode(TicketDetails::validateLayout($_POST['detail_layout'] ?? null), true)
+                + ['actions' => TicketDetails::ACTIONS];
+        } catch (InvalidArgumentException) {
+            // Never render unvalidated layout keys or modes.
+        }
+    }
     $featureGroups = [
         [__('Worklist', 'superpowers'), 'list-details', [
             'worklist' => [__('Offer the worklist', 'superpowers'), __('Switch between tickets on the current results page from the ticket header.', 'superpowers')],
@@ -69,7 +80,7 @@ $assetRoot = $GLOBALS['CFG_GLPI']['root_doc'] . '/plugins/superpowers';
     </div>
     <h3 class="mt-4"><?= $deDetails ? 'Rechte Seitenleiste' : 'Right sidebar' ?></h3>
     <p class="text-secondary"><?= $deDetails ? 'Ziehe Kacheln und Felder an ihre Position oder nutze die Pfeile. Der Zustand der Kacheln gilt beim Öffnen eines Tickets. Pflichtfelder und Fehler bleiben erreichbar.' : 'Drag cards and fields or use the arrows. Cards use this initial state when opening a ticket. Required fields and errors stay accessible.' ?></p>
-    <input type="hidden" name="detail_layout" value="<?= $escape(json_encode(TicketDetails::layout(), JSON_THROW_ON_ERROR)) ?>">
+    <input type="hidden" name="detail_layout" value="<?= $escape(json_encode($layout, JSON_THROW_ON_ERROR)) ?>">
     <div class="sp-layout-canvas"></div>
     <h3 class="mt-4"><?= $deDetails ? 'Aktionsleiste' : 'Action bar' ?></h3>
     <p class="text-secondary"><?= $deDetails ? 'Die Auswahl gilt nur für verfügbare Aktionen. Berechtigungen und Versandregeln bleiben unverändert.' : 'Only available actions are shown. Permissions and delivery policies still apply.' ?></p>

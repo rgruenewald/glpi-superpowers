@@ -1728,3 +1728,31 @@ msgstr "Ansicht im Browser merken"
 #: inc/detailsettings.php
 msgid "Reuse sidebar visibility, width and editor height on the next ticket."
 msgstr "Offene Seitenleisten, Breite und Editorhöhe beim nächsten Ticket wiederverwenden."
+
+#: front/config.php
+msgid "Working with tickets"
+msgstr "Arbeiten mit Tickets"
+
+#: front/config.php
+msgid "Searching and organizing"
+msgstr "Suchen und Organisieren"
+
+#: front/config.php
+msgid "Communication"
+msgstr "Kommunikation"
+
+#: front/config.php
+msgid "Display"
+msgstr "Darstellung"
+
+#: front/config.php
+msgid "Permissions and policies"
+msgstr "Berechtigungen und Richtlinien"
+
+#: front/config.php
+msgid "Manage shared GLPI searches"
+msgstr "Freigegebene GLPI-Suchen verwalten"
+
+#: front/config.php
+msgid "Deleting a search affects everyone. To hide it in the sidebar, use the switch in its search group."
+msgstr "Eine gelöschte Suche steht niemandem mehr zur Verfügung. Zum Ausblenden in der Seitenleiste genügt der Schalter in der Suchgruppe."

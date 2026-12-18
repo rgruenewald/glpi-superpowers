@@ -87,6 +87,50 @@
       field.disabled = false;
     }
     const name = id => searches[id] ? searches[id] + ' (#' + id + ')' : '#' + id;
+    // GLPI records are independent of the editable sidebar tree and its redraws.
+    const management = document.getElementById('sp-search-management');
+    if (management) {
+      for (const id of Object.keys(searches).map(Number)) {
+        if (!Number.isSafeInteger(id) || id <= 0) continue;
+        const leaf = element('div', 'd-flex flex-wrap gap-2 align-items-center border-top py-2');
+        const link = element('a', 'text-break flex-grow-1', name(id));
+        link.href = (window.CFG_GLPI?.root_doc || '') + '/front/savedsearch.form.php?id=' + id;
+        link.title = t('Edit in GLPI', 'In GLPI bearbeiten');
+        leaf.append(link);
+        if (config.deletable?.[id]) {
+          const label = t('Delete permanently: ', 'Endgültig löschen: ') + name(id);
+          const trash = button(t('Delete permanently', 'Endgültig löschen'), async event => {
+            event.stopPropagation();
+            if (raw.form.dataset.saving || raw.form.querySelector('[data-unsaved]:not([hidden])')
+                || document.querySelector('#sp-save-status:is(.bg-warning,.bg-danger):not([hidden])')) {
+              window.alert(t('Save your changes first.', 'Bitte zuerst die Änderungen speichern.'));
+              return;
+            }
+            const warning = t('Delete this shared search for everyone?', 'Diese freigegebene Suche für alle endgültig löschen?');
+            const note = t('Assignments, alerts and empty custom groups will also be removed. Tickets are kept.',
+              'Zuordnungen, Benachrichtigungen und dadurch leere eigene Gruppen werden ebenfalls entfernt. Tickets bleiben erhalten.');
+            if (!window.confirm(warning + '\n\n' + name(id) + '\n\n' + note)) return;
+            raw.form.inert = true;
+            try {
+              const response = await fetch((window.CFG_GLPI?.root_doc || '') + '/plugins/superpowers/front/remove_search.php', {
+                method:'POST', redirect:'error', body:new URLSearchParams({id, expected:config.deletable[id]}),
+              });
+              if (!response.ok || (await response.json()).removed !== id) throw new Error();
+              window.location.reload();
+            } catch {
+              raw.form.inert = false;
+              window.alert(t('Deletion not confirmed. Reload to check.', 'Löschung nicht bestätigt. Bitte Seite neu laden und prüfen.'));
+            }
+          }, 'btn btn-sm btn-outline-danger sp-delete-search');
+          trash.setAttribute('aria-label', label);
+          leaf.append(trash);
+        }
+        management.append(leaf);
+      }
+      if (!management.childElementCount) {
+        management.append(element('p', 'form-hint', t('No shared ticket searches available.', 'Keine gemeinsamen Ticketsuchen verfügbar.')));
+      }
+    }
     const error = element('div', 'text-danger mt-1');
     error.id = 'sp-searches-error';
     error.setAttribute('role', 'alert');
@@ -371,12 +415,9 @@
         return wrap;
       }
       function sharedTitle(id) {
-        if (!field || !ids.has(id)) return element('span', 'text-break', name(id));
-        const link = element('a', 'text-break flex-grow-1', name(id));
-        link.href = (window.CFG_GLPI?.root_doc || '') + '/front/savedsearch.form.php?id=' + id;
-        link.title = t('Edit in GLPI', 'In GLPI bearbeiten');
-        if (hidden.has(id)) link.classList.add('text-secondary');
-        return link;
+        const title = element('span', 'text-break flex-grow-1', name(id));
+        if (hidden.has(id)) title.classList.add('text-secondary');
+        return title;
       }
       function sharedToggle(leaf, id) {
         if (!field || !ids.has(id)) return;
@@ -385,35 +426,6 @@
           else hidden.add(id);
           sync('sp-shared-' + id);
         });
-        if (config.deletable?.[id]) {
-          const label = t('Delete permanently: ', 'Endgültig löschen: ') + name(id);
-          const trash = action('', label, async event => {
-            event.stopPropagation();
-            if (raw.form.dataset.saving || raw.form.querySelector('[data-unsaved]:not([hidden])')
-                || document.querySelector('#sp-save-status:is(.bg-warning,.bg-danger):not([hidden])')) {
-              window.alert(t('Save your changes first.', 'Bitte zuerst die Änderungen speichern.'));
-              return;
-            }
-            const warning = t('Delete this shared search for everyone?', 'Diese freigegebene Suche für alle endgültig löschen?');
-            const note = t('Assignments, alerts and empty custom groups will also be removed. Tickets are kept.',
-              'Zuordnungen, Benachrichtigungen und dadurch leere eigene Gruppen werden ebenfalls entfernt. Tickets bleiben erhalten.');
-            if (!window.confirm(warning + '\n\n' + name(id) + '\n\n' + note)) return;
-            raw.form.inert = true;
-            try {
-              const response = await fetch((window.CFG_GLPI?.root_doc || '') + '/plugins/superpowers/front/remove_search.php', {
-                method:'POST', redirect:'error', body:new URLSearchParams({id, expected:config.deletable[id]}),
-              });
-              if (!response.ok || (await response.json()).removed !== id) throw new Error();
-              window.location.reload();
-            } catch {
-              raw.form.inert = false;
-              window.alert(t('Deletion not confirmed. Reload to check.', 'Löschung nicht bestätigt. Bitte Seite neu laden und prüfen.'));
-            }
-          });
-          trash.classList.add('sp-delete-search');
-          trash.append(element('i', 'ti ti-trash fs-3'));
-          leaf.append(trash);
-        }
         visibility.firstChild.id = 'sp-shared-' + id;
         leaf.append(visibility);
       }

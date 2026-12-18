@@ -1726,3 +1726,31 @@ msgstr ""
 #: inc/detailsettings.php
 msgid "Reuse sidebar visibility, width and editor height on the next ticket."
 msgstr ""
+
+#: front/config.php
+msgid "Working with tickets"
+msgstr ""
+
+#: front/config.php
+msgid "Searching and organizing"
+msgstr ""
+
+#: front/config.php
+msgid "Communication"
+msgstr ""
+
+#: front/config.php
+msgid "Display"
+msgstr ""
+
+#: front/config.php
+msgid "Permissions and policies"
+msgstr ""
+
+#: front/config.php
+msgid "Manage shared GLPI searches"
+msgstr ""
+
+#: front/config.php
+msgid "Deleting a search affects everyone. To hide it in the sidebar, use the switch in its search group."
+msgstr ""

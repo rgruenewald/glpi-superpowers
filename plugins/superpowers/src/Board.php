@@ -10,6 +10,23 @@ use Ticket;
 
 final class Board
 {
+    /** Page registration and direct requests share the same profile boundary. */
+    public static function canUseDetails(): bool
+    {
+        return Session::getLoginUserID() && Session::getCurrentInterface() === 'central'
+            && WorkspaceSettings::enabled('details') && Navigation::agent() && Ticket::canView();
+    }
+
+    /** Presentation context only. Never a substitute for ticket permissions. */
+    public static function viewKey(): string
+    {
+        return hash('sha256', serialize([
+            Session::getLoginUserID(), $_SESSION['glpiactiveprofile']['id'] ?? null,
+            Session::getActiveEntity(), Session::getActiveEntities(),
+            WorkspaceSettings::get('standards'), WorkspaceSettings::get('searches'),
+        ]));
+    }
+
     public static function register(): void
     {
         global $CFG_GLPI, $PLUGIN_HOOKS;
@@ -23,6 +40,9 @@ final class Board
         $front = rtrim($CFG_GLPI['root_doc'], '/') . '/front/';
         $list = $path === $front . 'ticket.php';
         $form = $path === $front . 'ticket.form.php';
+        if (($list || ($form && $agent && WorkspaceSettings::enabled('details'))) && WorkspaceSettings::enabled('overview')) {
+            $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['superpowers'][] = 'js/workspace-view.js';
+        }
         if (($list || $form) && WorkspaceSettings::enabled('overview')) {
             $context = [
                 'agent' => $agent,
@@ -31,6 +51,8 @@ final class Board
             ];
             if ($list) {
                 $context += self::entities();
+                $context['viewKey'] = self::viewKey();
+                $context['shortcuts'] = StandardFilters::shortcuts($context['user']);
                 $context['privateScopes'] = self::privateScopes();
                 $matches = StandardFilters::matches();
                 $context['standards'] = StandardFilters::available($matches);
@@ -67,10 +89,11 @@ final class Board
             }
             self::assets('overview');
         }
-        if ($form && $agent && WorkspaceSettings::enabled('details') && self::positiveId($_GET['id'] ?? null)) {
+        if ($form && self::canUseDetails() && self::positiveId($_GET['id'] ?? null)) {
             $ticket = new Ticket();
             if ($ticket->can((int) $_GET['id'], READ)) {
                 $data = TicketDetails::context($ticket, $CFG_GLPI['root_doc']);
+                $data['viewKey'] = WorkspaceSettings::enabled('overview') ? self::viewKey() : null;
                 $data['dateFormat'] = (int) ($_SESSION['glpidate_format'] ?? 0);
                 $PLUGIN_HOOKS[Hooks::ADD_HEADER_TAG]['superpowers'][] = [
                     'tag' => 'meta', 'properties' => ['name' => 'sp-ticket-details',

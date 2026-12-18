@@ -33,7 +33,7 @@ test('ticket groups preserve native actions and use totals beyond the current pa
             + headings.join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
     };
     await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType: 'text/html', body:
-        '<html lang="de"><meta name="ticketworkspace-overview" content="{&quot;user&quot;:7}"><div class="search_page">'
+        `<html lang="de"><meta name="ticketworkspace-overview" content='{"user":7,"shortcuts":{"mine":["5","7"],"new":["12","1"],"free":["5","0"]}}'><div class="search_page">`
         + '<div data-glpi-search-container><div class="search-display-data">' + card(true, false) + '</div></div></div></html>'}));
     await page.route('**/ajax/ticket_groups.php?*', route => route.fulfill({json: {
         total: 34, groups: [{key:'1', label:'Neu', count:1, start:0}, {key:'4', label:'Wartend', count:33, start:1}],

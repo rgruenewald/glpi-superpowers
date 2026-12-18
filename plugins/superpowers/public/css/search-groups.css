@@ -1,4 +1,6 @@
 #sp-group-editor { --sp-line:1px solid var(--tblr-border-color); --sp-panel:var(--tblr-bg-surface-secondary); }
+/* Leave anchored settings below GLPI's fixed header. */
+form#superpowers-settings [id^="sp-"] { scroll-margin-block-start: 5rem; }
 #sp-group-editor [draggable=true] { cursor:grab; }
 #sp-group-editor { border: var(--sp-line); border-radius:.6rem; margin-bottom:1rem; }
 #sp-group-editor:empty { display:none; }

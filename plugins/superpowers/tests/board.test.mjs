@@ -231,6 +231,7 @@ test('missing tab panes or unknown actions leave native navigation and footer al
   const document = {
     documentElement: {lang: 'en'}, getElementById: id => id === 'main' ? main : null,
     querySelector(selector) {
+      if (selector === 'meta[name=sp-ticket-details]') return {content: '{"features":{"knowledge":false}}'};
       if (selector === '#navigationheader') return {querySelector() {}};
       if (selector === '.card-tabs > #tabspanel') return tabs;
       assert.fail('Unexpected DOM access: ' + selector);

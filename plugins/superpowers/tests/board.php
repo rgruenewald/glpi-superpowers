@@ -134,13 +134,19 @@ namespace {
         check(\GlpiPlugin\Superpowers\Navigation::landingUrl() === '/test/front/ticket.php', 'landing fallback');
     }
     WorkspaceSettings::$modules = ['details'];
+    check(Board::canUseDetails(), 'selected profile may open worklist');
+    $_SESSION['interface'] = 'helpdesk';
+    check(!Board::canUseDetails(), 'central only');
+    $_SESSION['interface'] = 'central';
+    $before = Board::viewKey();
     check(registerPage('ticket.form') === [], 'new ticket unchanged');
     check(registerPage('ticket.form', ['id' => 42])['js']['superpowers'] === ['js/details.js'], 'independent details');
     WorkspaceSettings::$config['agent_profiles'] = '183';
     check(registerPage('ticket.form', ['id' => 42]) === [], 'exact profile');
+    check(!Board::canUseDetails(), 'unselected profile cannot open worklist directly');
     WorkspaceSettings::$modules = ['overview'];
     $hooks = registerPage('ticket');
-    check($hooks['js']['superpowers'] === ['js/overview.js'], 'independent overview');
+    check($hooks['js']['superpowers'] === ['js/workspace-view.js', 'js/overview.js'], 'independent overview');
     $context = json_decode($hooks['header']['superpowers'][0]['properties']['content'], true);
     check(!$context['agent'] && $context['groups'] === $groups && $context['multiple'], 'context');
     check(count($context['standards']) === 11 && str_contains($context['standards']['mine']['query'], 'myself'), 'default filters');
@@ -152,6 +158,11 @@ namespace {
     $entities = static fn() => json_decode(registerPage('ticket')['header']['superpowers'][0]['properties']['content'], true);
     $_SESSION['recursive'] = true;
     $_SESSION['admin'] = true;
+    check($context['shortcuts']['free'] === ['5','0'] && $context['shortcuts']['mine'] === ['5','72'], 'quick criteria');
+    check($context['viewKey'] === $before, 'same profile and scope');
+    $_SESSION['glpiactiveprofile']['id']++;
+    check(Board::viewKey() !== $before, 'profile switch invalidates context');
+    $_SESSION['glpiactiveprofile']['id']--;
     check(!isset($context['compactHeader']), 'overview does not own the header');
     WorkspaceSettings::$config['sidebar_counts'] = '0';
     check($entities()['manageGroups'] && !$entities()['sidebar']['counts'], 'admin and count preference');

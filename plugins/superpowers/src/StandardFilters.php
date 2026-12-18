@@ -167,6 +167,30 @@ final class StandardFilters
         ];
     }
 
+    /** Apply just the extra condition within an existing view, not the preset's open status. */
+    public static function shortcuts(int $user): array
+    {
+        $shortcuts = [];
+        foreach (['mine', 'new', 'free'] as $name) {
+            $criteria = self::criteria($name, 0);
+            $rule = end($criteria);
+            $shortcuts[$name] = [$rule['field'], $rule['value'] === 'myself' ? (string) $user : $rule['value']];
+        }
+        return $shortcuts;
+    }
+
+    public static function worklistFlags(Ticket $ticket, int $user): array
+    {
+        return [
+            'mine' => $ticket->isUser(\CommonITILActor::ASSIGN, $user),
+            // GLPI field 5 refers to people, not assigned groups or suppliers.
+            'free' => !$ticket->countUsers(\CommonITILActor::ASSIGN),
+            'high' => (int) $ticket->fields['priority'] >= self::HIGH_PRIORITY,
+        ];
+    }
+
+    private const HIGH_PRIORITY = 4;
+
     public static function criteria(string $key, int $days): array
     {
         $status = match ($key) {
@@ -184,7 +208,7 @@ final class StandardFilters
             'free' => [$rule('5', '0')],
             'idle', 'aged' => [$rule($key === 'idle' ? '19' : '15', "-{$days}DAY", 'lessthan')],
             'today', 'updated' => [$rule($key === 'today' ? '15' : '19', 'TODAY')],
-            'high' => [$rule('3', '-4')], 'late' => [$rule('82', '1')], default => [],
+            'high' => [$rule('3', '-' . self::HIGH_PRIORITY)], 'late' => [$rule('82', '1')], default => [],
         });
     }
 

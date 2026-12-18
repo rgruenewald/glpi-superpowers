@@ -13,6 +13,27 @@ final class TicketGroups
 {
     public const FIELDS = [12, 80, 5, 4, 19, 15, 3, 7];
 
+    /** Skip the page query only when GLPI itself uses its separate counts. */
+    public static function countPreset(array $query): ?int
+    {
+        $query['sort'] = [];
+        $data = Search::prepareDatasForSearch(Ticket::class, $query);
+        Search::constructSQL($data);
+        if ((!$data['search']['no_search'] && empty($data['sql']['has_sql_limit']))
+            || $data['search']['export_all'] || empty($data['sql']['count'])) {
+            Search::constructData($data, true);
+            return isset($data['data']['totalcount']) ? (int) $data['data']['totalcount'] : null;
+        }
+        $db = DBConnection::getReadConnection();
+        $total = 0;
+        foreach ($data['sql']['count'] as $count) {
+            $result = $db->doQuery($count);
+            $total += (int) $db->result($result, 0, 0);
+            $result->free();
+        }
+        return $total;
+    }
+
     /** Read the native, permission-filtered result in its original order, without rendering ticket HTML. */
     public static function summary(int $field, array $request): array
     {
@@ -20,14 +41,41 @@ final class TicketGroups
         $params = Search::manageParams(Ticket::class, $input, false);
         $params['export_all'] = 1;
         $data = Search::prepareDatasForSearch(Ticket::class, $params, [$field]);
+        $visible = array_fill_keys(array_map('intval', explode(',', (string) ($request['visible'] ?? ''))), true);
+        // For simple numeric primary sorts each key occupies one contiguous run. Secondary
+        // ordering cannot affect its start. Leave complex filters and other sorts to GLPI.
+        $aggregate = in_array($field, [3, 12], true) && (int) ($data['search']['sort'][0] ?? 0) === $field
+            && !array_diff($data['search']['sort'], [1, 2, 3, 12, 15, 19])
+            && count($visible) <= 1000 && empty($data['search']['metacriteria']) && empty($data['search']['all_search']);
+        foreach ($data['search']['criteria'] as $rule) {
+            if (isset($rule['criteria']) || !empty($rule['meta'])
+                || !in_array((string) ($rule['field'] ?? ''), ['2', '3', '12', '15', '19'], true)) {
+                $aggregate = false;
+            }
+        }
+        if ($aggregate) {
+            // Keep tocompute (joins) and the native ACL/WHERE. Omit display columns with duplicate aliases.
+            $data['toview'] = [$field];
+            $data['search']['sort'] = [];
+            $data['search']['disable_order_by_fallback'] = true;
+        }
         Search::constructSQL($data);
         $query = $data['sql']['search'];
+        $sql = $query->getQuery();
+        $bindings = $query->getParams();
+        if ($aggregate) {
+            $direction = ($data['search']['order'][0] ?? null) === 'ASC' ? 'ASC' : 'DESC';
+            $column = 'ITEM_Ticket_' . $field;
+            $slots = implode(',', array_fill(0, count($visible), '?'));
+            $sql = "SELECT $column, CASE WHEN id IN ($slots) THEN id END AS member_id, COUNT(*) AS quantity
+                    FROM ($sql) AS tickets GROUP BY $column, member_id ORDER BY $column $direction";
+            $bindings = array_merge(array_keys($visible), $bindings);
+        }
         $db = DBConnection::getReadConnection();
-        $stmt = $db->prepare($query->getQuery());
-        $db->executeStatement($stmt, $query->getParams());
+        $stmt = $db->prepare($sql);
+        $db->executeStatement($stmt, $bindings);
         $result = $db->getStatementResult($stmt);
         $groups = [];
-        $visible = array_fill_keys(array_map('intval', explode(',', (string) ($request['visible'] ?? ''))), true);
         $membership = [];
         $offset = 0;
         $users = [];
@@ -55,11 +103,13 @@ final class TicketGroups
                 }
             }
             $groups[$key] ??= ['key' => $key, 'start' => $offset, 'count' => 0];
-            if (isset($visible[$row['id']])) {
-                $membership[$row['id']] = $key;
+            $id = $aggregate ? $row['member_id'] : $row['id'];
+            if (isset($visible[$id])) {
+                $membership[$id] = $key;
             }
-            ++$groups[$key]['count'];
-            ++$offset;
+            $quantity = $aggregate ? (int) $row['quantity'] : 1;
+            $groups[$key]['count'] += $quantity;
+            $offset += $quantity;
         }
         $result->free();
         $stmt->close();

@@ -29,8 +29,7 @@ final class TicketTransfer
     {
         $ticket = new Ticket();
         $profile = (string) ($_SESSION['glpiactiveprofile']['id'] ?? 0);
-        if ($id < 1 || Session::getCurrentInterface() !== 'central' || !WorkspaceSettings::enabled('details')
-            || !Navigation::agent() || !in_array($profile, explode(',', WorkspaceSettings::get('transfer_profiles')), true)
+        if ($id < 1 || !Board::canUseDetails() || !in_array($profile, explode(',', WorkspaceSettings::get('transfer_profiles')), true)
             || !Session::haveRight(Ticket::$rightname, UPDATE) || !$ticket->can($id, READ)
             || !$ticket->can($id, UPDATE) || $ticket->isDeleted() || $ticket->isSolved(true)) {
             throw new AccessDeniedHttpException();

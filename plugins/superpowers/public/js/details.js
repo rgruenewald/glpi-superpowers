@@ -461,7 +461,9 @@
       if (card.isConnected && (pending || blocked || Object.entries(read()).some(([k,v])=>v !== saved[k]))) { e.preventDefault(); e.returnValue = true; }
     });
   }
-  function queueView(nav, list, {page: rows, recent}, data, storage) {
+  function queueView(nav, list, result, data, storage) {
+    let {page: rows, recent} = result;
+    let groupHeading = window.SuperpowersView?.heading(data, result);
     const tools = element('div','sp-queue-tools');
     const search = element('input','form-control form-control-sm');
     search.type = 'search';
@@ -518,7 +520,7 @@
       });
       return model;
     }
-    const filters = {all:t('All tickets','Alle Tickets'),mine:t('Assigned to me','Mir zugewiesen'),free:t('Unassigned','Nicht zugewiesen'),high:t('High priority or higher','Hohe Priorität oder höher')};
+    const filters = {all:t('All tickets','Alle Tickets'),mine:t('Assigned to me','Mir zugewiesen'),free:t('Unassigned','Nicht zugeteilt'),high:t('High priority or higher','Hohe Priorität oder höher')};
     for (const row of rows) filters['s'+row.state] = row.status;
     const filter = choice('filter',t('Filter','Filter'),'filter',filters);
     const group = choice('group',t('Group','Gruppieren'),'layout-list',{none:t('No grouping','Ohne Gruppierung'),...fields});
@@ -528,13 +530,6 @@
     direction.onclick = () => { reverse = !reverse; storage.put('work.reverse',reverse ? '1':'0'); render(); };
     controls.append(direction);
     const expanded = {page:storage.get('work.page') !== '0',recent:storage.get('work.recent') === '1'};
-    function groupHeading() {
-      if (features.group_name === false || !rows.some(row => row.id === data.id)) return;
-      try {
-        const saved = JSON.parse(sessionStorage.getItem('ticketworkspace.'+data.root+'.'+data.user+'.workGroup'));
-        if (typeof saved?.label === 'string' && rows.every(row => saved.ids.includes(row.id))) return saved.label;
-      } catch { /* No matching overview in this tab. */ }
-    }
     function section(key,label,size) {
       const block = element('details','sp-list-part');
       block.open = expanded[key];
@@ -567,7 +562,7 @@
       const shown = new Set(features.recent !== false && expanded.recent ? recent.map(row => row.id) : []);
       const matched = rows.filter(row => (filter.value === 'all' || filter.value === 's'+row.state
         || (filter.value === 'mine' && row.mine) || (filter.value === 'free' && row.free)
-        || (filter.value === 'high' && row.priority >= 4)) && ('#'+row.id+' '+row.title).toLowerCase().includes(query));
+        || (filter.value === 'high' && row.high)) && ('#'+row.id+' '+row.title).toLowerCase().includes(query));
       const items = matched.filter(row => !shown.has(row.id));
       const key = sort.value;
       const descending = ['priority','updated','created','id'].includes(key) !== reverse;
@@ -598,7 +593,7 @@
         const last = section('recent',t('Recently opened','Zuletzt geöffnet'),recent.length);
         recent.forEach(row => addRow(last,row));
       }
-      const page = section('page',groupHeading() || t('Search results','Suchergebnis'),items.length);
+      const page = section('page',groupHeading || t('Search results','Suchergebnis'),items.length);
       const groups = new Map();
       for (const row of items) {
         const name = group.value === 'state' ? row.status : group.value === 'priority' ? row.priorityLabel
@@ -621,6 +616,7 @@
     nav.closest('.sp-work').addEventListener('sp-ticket-saved',async () => {
       const refreshed = await loadQueue(data).catch(() => null);
       if (!refreshed) return;
+      groupHeading = window.SuperpowersView?.heading(data, refreshed);
       rows = refreshed.page;
       recent = refreshed.recent;
       for (const row of rows) filters['s'+row.state] = row.status;
@@ -1639,7 +1635,8 @@
     sync();
   }
 
-  if (context()?.features?.knowledge !== false) knowledgePreview();
+  if (!context()) return;
+  if (context().features?.knowledge !== false) knowledgePreview();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ticketOptions, {once: true});
   else ticketOptions();
 })();

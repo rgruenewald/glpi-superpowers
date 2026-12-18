@@ -83,6 +83,28 @@ $profileList = static function (string $key) use ($profiles, $check, $posted): v
         <?php } ?>
     </div>
 <?php };
+$areas = [
+    'tickets' => __('Working with tickets', 'superpowers'),
+    'search' => __('Searching and organizing', 'superpowers'),
+    'communication' => __('Communication', 'superpowers'),
+    'display' => __('Display', 'superpowers'),
+    'policies' => __('Permissions and policies', 'superpowers'),
+];
+$module = static function (string $key) use ($labels, $icons, $descriptions, $saved, $posted, $check, $escape): void {
+    $label = $labels[$key];
+    $selected = $posted ? ($_POST['modules'][$key] ?? '') === '1' : $saved[$key]; ?>
+    <div id="sp-<?= $key ?>" class="mt-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="fw-bold"><?php $check("modules[$key]", $label, $selected, '1', $icons[$key]); ?></div>
+            <div role="status" aria-atomic="true" class="d-flex flex-wrap align-items-center gap-2">
+                <span class="visually-hidden"><?= $escape($label) ?>: </span>
+                <small data-scope="<?= $key ?>"></small>
+                <span data-state></span>
+            </div>
+        </div>
+        <p class="text-secondary mb-0"><?= $escape($descriptions[$key]) ?></p>
+    </div>
+<?php };
 ?>
 <form method="post" action="<?= $escape($url) ?>" class="card mx-auto text-break" id="superpowers-settings">
     <div class="card-header flex-wrap gap-2">
@@ -97,93 +119,64 @@ $profileList = static function (string $key) use ($profiles, $check, $posted): v
     <?php else: ?>
     <!-- Submit an explicit empty selection even when every module is off. -->
     <input type="hidden" name="modules[_present]" value="1">
-    <div class="list-group list-group-flush">
-        <?php foreach ($labels as $key => $label):
-            $selected = $posted ? ($_POST['modules'][$key] ?? '') === '1' : $saved[$key]; ?>
-            <section class="list-group-item py-3" id="sp-<?= $key ?>">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <div class="fw-bold"><?php $check("modules[$key]", $label, $selected, '1', $icons[$key]); ?></div>
-                    <div role="status" aria-atomic="true" class="d-flex flex-wrap align-items-center gap-2">
-                        <span class="visually-hidden"><?= $escape($label) ?>: </span>
-                        <small data-scope="<?= $key ?>"></small>
-                        <span data-state></span>
-                    </div>
-                </div>
-                <p class="text-secondary mb-0"><?= $escape($descriptions[$key]) ?></p>
-                <?php if ($key === 'mailer'): ?>
-                    <?php if ($saved['mailer']): ?>
-                        <a class="btn btn-outline-secondary btn-sm mt-2" href="config.form.php"><?= $escape(__('Settings', 'superpowers')) ?>: <?= $escape(__('Outbound email', 'superpowers')) ?></a>
-                    <?php else: ?>
-                        <small class="form-hint"><?= $escape(__('Enable and save Ticketmailer to configure outbound email.', 'superpowers')) ?></small>
-                    <?php endif; ?>
-                <?php elseif ($key === 'navigation'): ?>
-                    <details class="mt-2" id="sp-navigation-options">
-                        <summary class="fw-semibold"><?= $escape(__('Settings', 'superpowers')) ?>: <?= $escape(__('Logo and shortcuts', 'superpowers')) ?></summary>
-                        <label class="form-label mt-2" for="sp-logo"><?= $escape(__('Logo destination', 'superpowers')) ?></label>
-                        <select class="form-select mb-3" id="sp-logo" name="logo">
-                            <option value="default"><?= $escape(__('GLPI standard', 'superpowers')) ?></option>
-                            <option value="tickets" <?= $value('logo') === 'tickets' ? 'selected' : '' ?>><?= $escape(__('Ticket list', 'superpowers')) ?></option>
-                        </select>
-                        <div class="my-2">
-                            <input type="hidden" name="compact_header" value="0">
-                            <?php $check('compact_header', __('Compact header', 'superpowers'), $value('compact_header') !== '0'); ?>
-                            <small class="text-secondary"><?= $escape(__('Use the same top bar across sections. Keep page actions in the workspace or in the original toolbar.', 'superpowers')) ?></small>
-                        </div>
-                        <?php $check('navigation', __('Agent shortcuts', 'superpowers'), $value('navigation') === '1');
-                        $check('landing', __('Open tickets at sign-in for agents', 'superpowers'), $value('landing') === '1'); ?>
-                        <a class="me-3" href="#sp-profiles"><?= $escape(__('Agent profiles', 'superpowers')) ?></a>
-                        <a href="#sp-search-settings"><?= $escape(__('Start view and search groups', 'superpowers')) ?></a>
-                    </details>
-                <?php elseif ($key === 'workspace'): ?>
-                    <details class="mt-2" id="sp-workspace-options">
-                        <summary class="fw-semibold"><?= $escape(__('Settings', 'superpowers')) ?>: <?= $escape(__('Ticket views', 'superpowers')) ?></summary>
-                        <div class="mt-2">
-                            <?php $check('overview', __('Ticket overview: search groups, filters and refresh', 'superpowers'), $value('overview') === '1');
-                            $check('details', __('Ticket details: agent actions', 'superpowers'), $value('details') === '1'); ?>
-                        </div>
-                        <?php require __DIR__ . '/../inc/detailsettings.php'; ?>
-                        <fieldset class="my-3" data-depends="details">
-                            <legend class="h3"><?= $escape(__('Ticket transfer', 'superpowers')) ?></legend>
-                            <p><?= $escape(__('Selected agent profiles can transfer editable tickets to any entity, even without access to the destination. This does not grant read access.', 'superpowers')) ?></p>
-                            <input type="hidden" name="transfer_present" value="1">
-                            <?php $profileList('transfer_profiles'); ?>
-                        </fieldset>
-                        <fieldset class="my-3" data-depends="overview">
-                            <legend class="h3"><?= $escape(__('Sidebar', 'superpowers')) ?></legend>
-                            <?php $check('sidebar_compact', __('Use simplified sidebar', 'superpowers'), $value('sidebar_compact') === '1');
-                            $check('sidebar_tabs', __('Show tabs for tickets and other areas', 'superpowers'), $value('sidebar_tabs') === '1');
-                            $check('sidebar_counts', __('Show result counts', 'superpowers'), $value('sidebar_counts') === '1');
-                            $check('sidebar_width', __('Remember sidebar width', 'superpowers'), $value('sidebar_width') === '1');
-                            $check('sidebar_visibility', __('Remember whether the sidebar is open', 'superpowers'), $value('sidebar_visibility') === '1'); ?>
-                            <label for="sp-sidebar-filter" class="form-label mt-2"><?= $escape(__('Filter field in the sidebar', 'superpowers')) ?></label>
-                            <select class="form-select" name="sidebar_filter" id="sp-sidebar-filter">
-                                <option value="auto"><?= $escape(__('Automatic (8 or more filters)', 'superpowers')) ?></option>
-                                <option value="always" <?= $value('sidebar_filter') === 'always' ? 'selected' : '' ?>><?= $escape(__('Always', 'superpowers')) ?></option>
-                                <option value="never" <?= $value('sidebar_filter') === 'never' ? 'selected' : '' ?>><?= $escape(__('Never', 'superpowers')) ?></option>
-                            </select>
-                        </fieldset>
-                        <a class="me-3" href="#sp-profiles"><?= $escape(__('Agent profiles', 'superpowers')) ?></a>
-                        <a href="#sp-search-settings"><?= $escape(__('Start view and search groups', 'superpowers')) ?></a>
-                    </details>
-                <?php elseif ($key === 'notifications'): ?>
-                    <?php if ($conflicts): ?>
-                        <p data-conflict class="alert alert-warning mt-2 mb-0"><?= $escape(__('Agent notifications blocked by GLPI email rules (IDs):', 'superpowers')) ?> <?= implode(', ', $conflicts) ?></p>
-                    <?php endif; ?>
-                    <details class="mt-2" id="sp-recipients" <?= isset($errors['notifications']) ? 'open' : '' ?>>
-                        <summary class="fw-semibold"><?= $escape(__('Settings', 'superpowers')) ?>: <?= $escape(__('Recipient profiles', 'superpowers')) ?></summary>
-                        <?php $showError('notifications'); $profileList('recipients'); ?>
-                    </details>
-                <?php endif; ?>
-            </section>
+    <nav class="card-body d-flex gap-2 flex-wrap">
+        <?php foreach ($areas as $anchor => $title): ?>
+            <a class="btn btn-outline-secondary text-wrap" href="#sp-<?= $anchor ?>"><?= $escape($title) ?></a>
         <?php endforeach; ?>
-        <div class="list-group-item py-3">
-            <details id="sp-profiles" <?= isset($errors['profiles']) ? 'open' : '' ?>>
-                <summary class="fw-semibold"><?= $escape(__('Agent profiles for navigation and workspace', 'superpowers')) ?></summary>
-                <?php $showError('profiles'); $profileList('agent_profiles'); ?>
+    </nav>
+    <div class="list-group list-group-flush">
+        <section class="list-group-item py-3" id="sp-tickets">
+            <h2 class="h3"><?= $escape($areas['tickets']) ?></h2>
+            <?php $module('workspace'); ?>
+            <details class="mt-2" id="sp-workspace-options">
+                <summary class="fw-semibold"><?= $escape(__('Settings', 'superpowers')) ?>: <?= $escape(__('Ticket views', 'superpowers')) ?></summary>
+                <div class="mt-2">
+                    <?php $check('overview', __('Ticket overview: search groups, filters and refresh', 'superpowers'), $value('overview') === '1');
+                    $check('details', __('Ticket details: agent actions', 'superpowers'), $value('details') === '1'); ?>
+                </div>
+                <?php require __DIR__ . '/../inc/detailsettings.php'; ?>
+                <a class="me-3" href="#sp-profiles"><?= $escape(__('Agent profiles', 'superpowers')) ?></a>
+                <a href="#sp-search-settings"><?= $escape(__('Start view and search groups', 'superpowers')) ?></a>
             </details>
-        </div>
-        <div class="list-group-item py-3">
-            <details id="sp-search-settings" <?= isset($errors['searches']) ? 'open' : '' ?>>
+        </section>
+        <section class="list-group-item py-3" id="sp-search">
+            <h2 class="h3"><?= $escape($areas['search']) ?></h2>
+            <?php $module('navigation'); ?>
+            <details class="mt-2" id="sp-navigation-options">
+                <summary class="fw-semibold"><?= $escape(__('Settings', 'superpowers')) ?>: <?= $escape(__('Logo and shortcuts', 'superpowers')) ?></summary>
+                <label class="form-label mt-2" for="sp-logo"><?= $escape(__('Logo destination', 'superpowers')) ?></label>
+                <select class="form-select mb-3" id="sp-logo" name="logo">
+                    <option value="default"><?= $escape(__('GLPI standard', 'superpowers')) ?></option>
+                    <option value="tickets" <?= $value('logo') === 'tickets' ? 'selected' : '' ?>><?= $escape(__('Ticket list', 'superpowers')) ?></option>
+                </select>
+                <div class="my-2">
+                    <input type="hidden" name="compact_header" value="0">
+                    <?php $check('compact_header', __('Compact header', 'superpowers'), $value('compact_header') !== '0'); ?>
+                    <small class="text-secondary"><?= $escape(__('Use the same top bar across sections. Keep page actions in the workspace or in the original toolbar.', 'superpowers')) ?></small>
+                </div>
+                <?php $check('navigation', __('Agent shortcuts', 'superpowers'), $value('navigation') === '1');
+                $check('landing', __('Open tickets at sign-in for agents', 'superpowers'), $value('landing') === '1'); ?>
+                <a class="me-3" href="#sp-profiles"><?= $escape(__('Agent profiles', 'superpowers')) ?></a>
+                <a href="#sp-search-settings"><?= $escape(__('Start view and search groups', 'superpowers')) ?></a>
+            </details>
+            <details class="mt-3" id="sp-sidebar-options">
+                <summary class="fw-semibold"><?= $escape(__('Sidebar', 'superpowers')) ?> · Ticket Workspace</summary>
+                <fieldset class="my-3" data-depends="overview">
+                    <legend class="visually-hidden"><?= $escape(__('Sidebar', 'superpowers')) ?></legend>
+                    <?php $check('sidebar_compact', __('Use simplified sidebar', 'superpowers'), $value('sidebar_compact') === '1');
+                    $check('sidebar_tabs', __('Show tabs for tickets and other areas', 'superpowers'), $value('sidebar_tabs') === '1');
+                    $check('sidebar_counts', __('Show result counts', 'superpowers'), $value('sidebar_counts') === '1');
+                    $check('sidebar_width', __('Remember sidebar width', 'superpowers'), $value('sidebar_width') === '1');
+                    $check('sidebar_visibility', __('Remember whether the sidebar is open', 'superpowers'), $value('sidebar_visibility') === '1'); ?>
+                    <label for="sp-sidebar-filter" class="form-label mt-2"><?= $escape(__('Filter field in the sidebar', 'superpowers')) ?></label>
+                    <select class="form-select" name="sidebar_filter" id="sp-sidebar-filter">
+                        <option value="auto"><?= $escape(__('Automatic (8 or more filters)', 'superpowers')) ?></option>
+                        <option value="always" <?= $value('sidebar_filter') === 'always' ? 'selected' : '' ?>><?= $escape(__('Always', 'superpowers')) ?></option>
+                        <option value="never" <?= $value('sidebar_filter') === 'never' ? 'selected' : '' ?>><?= $escape(__('Never', 'superpowers')) ?></option>
+                    </select>
+                </fieldset>
+            </details>
+            <details class="mt-3" id="sp-search-settings" <?= isset($errors['searches']) ? 'open' : '' ?>>
                 <summary class="fw-semibold"><?= $escape(__('Start view and search groups', 'superpowers')) ?></summary>
                 <p class="form-hint"><?= $escape(__('Group names are visible to all central ticket readers. Only shared ticket searches are listed.', 'superpowers')) ?></p>
                 <?php $showError('searches'); ?>
@@ -197,7 +190,52 @@ $profileList = static function (string $key) use ($profiles, $check, $posted): v
                         <code>{"landing":0,"groups":[{"label":"Support","ids":[101,102]}]}</code></p>
                 </details>
             </details>
-        </div>
+            <details class="mt-3" id="sp-shared-searches">
+                <summary class="fw-semibold"><?= $escape(__('Manage shared GLPI searches', 'superpowers')) ?></summary>
+                <p class="form-hint"><?= $escape(__('Deleting a search affects everyone. To hide it in the sidebar, use the switch in its search group.', 'superpowers')) ?></p>
+                <div id="sp-search-management"></div>
+            </details>
+        </section>
+        <section class="list-group-item py-3" id="sp-communication">
+            <h2 class="h3"><?= $escape($areas['communication']) ?></h2>
+            <?php $module('mailer'); ?>
+            <?php if ($saved['mailer']): ?>
+                <a class="btn btn-outline-secondary btn-sm mt-2" href="config.form.php"><?= $escape(__('Settings', 'superpowers')) ?>: <?= $escape(__('Outbound email', 'superpowers')) ?></a>
+            <?php else: ?>
+                <small class="form-hint"><?= $escape(__('Enable and save Ticketmailer to configure outbound email.', 'superpowers')) ?></small>
+            <?php endif; ?>
+            <?php $module('notifications'); ?>
+            <?php if ($conflicts): ?>
+                <p data-conflict class="alert alert-warning mt-2 mb-0"><?= $escape(__('Agent notifications blocked by GLPI email rules (IDs):', 'superpowers')) ?> <?= implode(', ', $conflicts) ?></p>
+            <?php endif; ?>
+            <details class="mt-2" id="sp-recipients" <?= isset($errors['notifications']) ? 'open' : '' ?>>
+                <summary class="fw-semibold"><?= $escape(__('Settings', 'superpowers')) ?>: <?= $escape(__('Recipient profiles', 'superpowers')) ?></summary>
+                <?php $showError('notifications'); $profileList('recipients'); ?>
+            </details>
+        </section>
+        <section class="list-group-item py-3" id="sp-display">
+            <h2 class="h3"><?= $escape($areas['display']) ?></h2>
+            <?php $module('appearance'); $module('knowledge'); ?>
+        </section>
+        <section class="list-group-item py-3" id="sp-policies">
+            <h2 class="h3"><?= $escape($areas['policies']) ?></h2>
+            <details id="sp-profiles" <?= isset($errors['profiles']) ? 'open' : '' ?>>
+                <summary class="fw-semibold"><?= $escape(__('Agent profiles for navigation and workspace', 'superpowers')) ?></summary>
+                <?php $showError('profiles'); $profileList('agent_profiles'); ?>
+            </details>
+            <details class="mt-3" id="sp-transfer">
+                <summary class="fw-semibold"><?= $escape(__('Ticket transfer', 'superpowers')) ?></summary>
+                <fieldset class="my-3" data-depends="details">
+                    <legend class="visually-hidden"><?= $escape(__('Ticket transfer', 'superpowers')) ?></legend>
+                    <p><?= $escape(__('Selected agent profiles can transfer editable tickets to any entity, even without access to the destination. This does not grant read access.', 'superpowers')) ?></p>
+                    <input type="hidden" name="transfer_present" value="1">
+                    <?php $profileList('transfer_profiles'); ?>
+                </fieldset>
+            </details>
+            <?php if ($saved['mailer']): ?>
+                <a class="btn btn-outline-secondary btn-sm mt-3" href="config.form.php#sp-creation"><?= $escape(__('Ticket creation', 'superpowers')) ?></a>
+            <?php endif; ?>
+        </section>
     </div>
     <div class="card-footer sticky-bottom bg-body d-flex align-items-center gap-3 flex-wrap">
         <?= Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken()]) ?>

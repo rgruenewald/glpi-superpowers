@@ -3,6 +3,8 @@ const path = require('node:path');
 const reportDir = process.env.SUPERPOWERS_E2E_REPORT_DIR || path.join(__dirname, '.cache', 'playwright');
 module.exports = defineConfig({
   testDir: './plugins/superpowers/tests/e2e',
+  // Only the disposable workspace runner provisions the fault-injection fixture.
+  testIgnore: process.env.SP_WORKSPACE_FIXTURE ? [] : ['**/workspace-smoke.spec.js'],
   workers: 1,
   // Allow extra time for browser scenarios under Docker load.
   timeout: 120000,

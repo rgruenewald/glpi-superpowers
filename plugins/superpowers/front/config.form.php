@@ -179,7 +179,7 @@ if ($entities === []) {
 echo '</div></div>';
 $profiles = PluginSuperpowersCreation::profiles();
 $policies = Config::getConfigurationValues('plugin:superpowers');
-echo '<section class="col-12"><h2>' . __('Ticket creation', 'superpowers') . '</h2><p>'
+echo '<section class="col-12" id="sp-creation"><h2>' . __('Ticket creation', 'superpowers') . '</h2><p>'
     . __('Exclusive mode requires ticket creation, read and update rights. Linked creation is unavailable.', 'superpowers') . '</p>';
 foreach ($entities as $id => $entity) {
     echo '<form class="card sp-glass-tile mb-3" id="creation-' . $id . '" method="post" action="' . $escape($config_url) . '">'

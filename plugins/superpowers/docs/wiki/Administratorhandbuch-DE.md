@@ -6,6 +6,14 @@
 
 Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** mit dem Recht, die Konfiguration zu ändern. Alle sechs Module sind nach einer Neuinstallation ausgeschaltet. Aktivieren Sie die benötigten Module und öffnen Sie die zugehörigen Optionen. Navigation und Ticket Workspace teilen sich die Agentenprofile und die gespeicherten Suchen. Die Empfängerprofile für Benachrichtigungen wählen Sie separat. Der Status zeigt die aktuelle Auswahl im Formular. „Unvollständig“ weist auf fehlende Optionen oder Profile hin. „Blockiert“ bedeutet, dass GLPI-E-Mail-Regeln den Versand der Agentenbenachrichtigungen verhindern. Speichern Sie alle Moduländerungen gemeinsam. Bei einem Eingabefehler bleiben die übrigen Angaben im Formular erhalten. Laden Sie offene Seiten neu.
 
+Die fünf Bereiche führen zu den passenden Einstellungen:
+
+- **Arbeiten mit Tickets:** Ticket Workspace, Übersicht und Ticketdetails aktivieren.
+- **Suchen und Organisieren:** Navigation, Seitenleiste, Startansicht und Suchgruppen einrichten. Das Entfernen aus einer Gruppe löscht keine Suche. Zum endgültigen Löschen öffnen Sie **Freigegebene GLPI-Suchen verwalten**.
+- **Kommunikation:** Ticketmailer und Agentenbenachrichtigungen unabhängig voneinander einrichten.
+- **Darstellung:** Suchergebnisse und Wissensdatenbank anpassen.
+- **Berechtigungen und Richtlinien:** Agentenprofile für Navigation und Ticketdetails auswählen. Den Tickettransfer geben Sie gesondert frei. GLPI prüft die Rechte am Ticket weiterhin.
+
 **Navigation:** Wählen Sie als Ziel für das Logo die Ticketliste oder den GLPI-Standard. Ausgewählte zentrale Agentenprofile erhalten zusätzliche Verknüpfungen. Für diese Profile können Sie die Ticketliste einmal pro Sitzung als Startseite öffnen. Direktlinks mit Abfrageparametern bleiben erhalten.
 
 **Kompakte Kopfzeile:** Bei oberer Menüposition zeigt das Modul Navigation in der zentralen Oberfläche eine einheitliche Kopfzeile mit globaler Suche. Die gelbe Schaltfläche übernimmt die verfügbare GLPI-Aktion zum Erstellen eines Tickets, Artikels, Problems, einer Änderung oder eines Computers. Ohne passende Aktion entfällt sie. Artikelaktionen stehen bei der Wissensdatenbank, Vorlagen und globales Kanban unter **⋯** oder **Ticketoptionen**. Wo kein passender Platz für Seitenaktionen vorhanden ist, bleibt die GLPI-Werkzeugleiste erhalten. Die Option ist unabhängig von der Ticketübersicht. Die seitliche Navigation bleibt unverändert.

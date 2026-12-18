@@ -222,8 +222,7 @@ final class TicketDetails
     {
         global $DB;
         $ticket = new Ticket();
-        if ($id < 1 || !$fields || Session::getCurrentInterface() !== 'central' || !WorkspaceSettings::enabled('details')
-            || !Navigation::agent() || !$ticket->can($id, READ) || !self::editable($ticket)) {
+        if ($id < 1 || !$fields || !Board::canUseDetails() || !$ticket->can($id, READ) || !self::editable($ticket)) {
             throw new AccessDeniedHttpException();
         }
         $DB->beginTransaction();

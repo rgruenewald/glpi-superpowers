@@ -2,6 +2,17 @@
   const root = document.querySelector('#sp-detail-settings');
   if (!root || root.dataset.ready) return;
   root.dataset.ready = '1';
+  // A fragment can name a disclosure itself or a control nested inside it.
+  function revealFragment() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target || !root.closest('form')?.contains(target)) return;
+    for (let node = target; node; node = node.parentElement) {
+      if (node.tagName === 'DETAILS') node.open = true;
+    }
+    target.scrollIntoView();
+  }
+  window.addEventListener('hashchange', revealFragment);
+  if (!document.querySelector('#superpowers-settings [role=alert][autofocus]')) revealFragment();
   const input = root.querySelector('[name=detail_layout]');
   const canvas = root.querySelector('.sp-layout-canvas');
   const layout = JSON.parse(input.value);

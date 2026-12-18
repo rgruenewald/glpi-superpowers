@@ -31,11 +31,34 @@
     return control;
   }
 
-  let standardCounts;
+  // Batch only the rows actually exposed by the sidebar, its sections and the viewport.
+  function observeCounts(rows) {
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries.filter(entry => entry.isIntersecting && entry.target.isConnected)
+        .map(entry => entry.target);
+      if (!visible.length) return;
+      for (const row of visible) observer.unobserve(row);
+      const keys = visible.map(row => row.dataset.standard).join(',');
+      fetch(root + '/plugins/superpowers/ajax/standard_counts.php?keys=' + encodeURIComponent(keys),
+        {cache: 'no-store', redirect: 'error'})
+        .then(response => response.ok ? response.json() : {})
+        .then(counts => {
+          for (const row of visible) {
+            const count = counts[row.dataset.standard];
+            if (!row.isConnected || !Number.isInteger(count)) continue;
+            const badge = element('span', 'ms-auto badge bg-secondary text-secondary-fg', String(count));
+            badge.classList.toggle('sp-zero', count === 0);
+            row.append(badge);
+          }
+        }).catch(() => {}); // Optional badges must not block native links.
+    });
+    for (const row of rows) observer.observe(row);
+  }
+
   function standardGroups(groups) {
     const presets = new Map((context.standardGroups || []).map(group => [group.label, []]));
     const others = groups.at(-2);
-    const badges = new Map();
+    const badges = [];
     for (const [key, preset] of Object.entries(context.standards || {})) {
       const {group, label: name, saved, query} = preset;
       if (saved && [...sections, ...(context.standardGroups || [])].some(section => section.ids.includes(saved))) continue;
@@ -53,7 +76,7 @@
         if (criteriaKey(new URLSearchParams(location.search)) === criteriaKey(new URLSearchParams(query))) {
           row.classList.add('active');
         }
-        if (sidebar.counts !== false && context.showCounts && !saved) badges.set(key, row);
+        if (sidebar.counts !== false && context.showCounts && !saved) badges.push(row);
         entry = {row, label, name};
       }
       entry.row.dataset.standard = key;
@@ -72,19 +95,7 @@
       const index = others.findIndex(entry => entry.id === id);
       if (index >= 0) others.splice(index, 1);
     }
-    if (badges.size) {
-      standardCounts ??= fetch(root + '/plugins/superpowers/ajax/standard_counts.php', {cache:'no-store', redirect:'error'})
-        .then(response => response.ok ? response.json() : {}).catch(() => ({}));
-      standardCounts.then(counts => {
-        for (const [key, row] of badges) {
-          if (row.isConnected && Number.isInteger(counts[key])) {
-            const badge = element('span', 'ms-auto badge bg-secondary text-secondary-fg', String(counts[key]));
-            badge.classList.toggle('sp-zero', counts[key] === 0);
-            row.append(badge);
-          }
-        }
-      });
-    }
+    if (badges.length) observeCounts(badges);
     return [...presets].map(([label, entries]) => ({label, entries, key: 'preset'}));
   }
 
@@ -117,6 +128,7 @@
     row.append(trash);
   }
 
+  const searchGroups = new Map();
   function groupSearches(tab) {
     const list = tab.querySelector(':scope > .sortable-savedsearches');
     if (!list || (!list.children.length && !Object.keys(context.standards || {}).length)) return;
@@ -139,6 +151,7 @@
     const filter = panel.querySelector('.filter_savedsearch input');
     const content = document.createDocumentFragment();
     const display = standardGroups(groups);
+    searchGroups.clear();
     groups.forEach((entries, key) => display.push({...sections[key], entries, key}));
     for (const {label: heading, entries, ids: order, key: index} of display) {
       if (!entries.length) continue;
@@ -157,6 +170,7 @@
       });
       if (order) entries.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id) || alphabet.compare(a.name, b.name));
       for (const {row, label, name} of entries) {
+        if (row.dataset.id) searchGroups.set(Number(row.dataset.id), heading);
         row.classList.remove('grip-savedsearch');
         row.removeAttribute('draggable');
         label.title = name;
@@ -1298,11 +1312,9 @@
     const params = new URL(native.action).searchParams;
     const standard = params.get('criteria[0][field]') === '12' && params.get('criteria[0][value]') === 'notold'
       && !params.has('criteria[1][field]') && !params.has('criteria[1][criteria][0][field]');
-    const shortcuts = [
-      ['mine', t('Assigned to me', 'Mir zugeteilt'), '5', String(context.user)],
-      ['new', t('New tickets', 'Neue Tickets'), '12', '1'],
-      ['free', t('Unassigned', 'Nicht zugeteilt'), '5', '0'],
-    ];
+    const labels = {mine: t('Assigned to me', 'Mir zugeteilt'), new: t('New tickets', 'Neue Tickets'),
+      free: t('Unassigned', 'Nicht zugeteilt')};
+    const shortcuts = Object.entries(context.shortcuts || {}).map(([key, rule]) => [key, labels[key], ...rule]);
     const dates = [['TODAY', t('Today', 'Heute')], ['-7DAY', t('Last 7 days', 'Letzte 7 Tage')], ['-30DAY', t('Last 30 days', 'Letzte 30 Tage')]];
     const {layers, remove} = quickLayers(native, params, shortcuts, dates);
     const base = name && name !== t('Search', 'Suchen') && !(standard && name === 'Status') ? name : t('Filters', 'Filter');
@@ -2030,32 +2042,8 @@
     alert.replaceChildren(hint);
   }
 
-  // Keep the group heading in this tab only, tied to the actual result IDs.
   function rememberWorkGroup(output) {
-    const key = storagePrefix + 'workGroup';
-    try {
-      sessionStorage.removeItem(key);
-      const native = output.querySelector('form.search-form-container[action]');
-      if (!native) return;
-      const saved = Number(native.querySelector('input[name=savedsearches_id]')?.value);
-      const applied = new URL(native.action).searchParams;
-      const rows = [...document.querySelectorAll('#itemtype-filtered .sp-search-group .savedsearches-item')];
-      const selected = rows.find(row => saved > 0 && Number(row.dataset.id) === saved)
-        || rows.find(row => {
-          const preset = context.standards?.[row.dataset.standard];
-          if (!preset || saved > 0) return false;
-          const query = new URLSearchParams(preset.query);
-          for (const params of [query,applied]) {
-            if (params.get('criteria[0][link]') === 'AND') params.delete('criteria[0][link]');
-          }
-          return criteriaKey(query) === criteriaKey(applied);
-        });
-      const label = selected?.closest('.sp-search-group')?.querySelector('.sp-heading')?.textContent.trim();
-      if (!label) return;
-      const ids = [...output.querySelectorAll('.sp-open-ticket [data-searchopt-content-id="1"] a[href*="/front/ticket.form.php?"]')]
-        .map(link => Number(new URL(link.href).searchParams.get('id')));
-      if (ids.length) sessionStorage.setItem(key,JSON.stringify({label,ids}));
-    } catch { /* The worklist can always use its generic heading. */ }
+    window.SuperpowersView?.remember(output, context, searchGroups, root);
   }
 
   function init() {
