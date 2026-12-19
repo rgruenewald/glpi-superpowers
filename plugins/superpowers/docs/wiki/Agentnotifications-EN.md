@@ -1,34 +1,51 @@
 # Agent Notifications
 
-[Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-DE) · [GLPI Superpowers](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Installation](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-EN)
+[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-DE) · [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-EN) · [Administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN)
 
-Agent Notifications uses GLPI’s queue to send a subject and a ticket link without ticket text or attachments. It never delivers Ticketmailer messages.
+**Agent Notifications** lets support agents choose for themselves when they want a short email alert about ticket activity — such as a new ticket, a customer reply, or a new assignment.
 
-**Notifications start off.** Check GLPI email settings and queue processing. Open **Setup → Plugins → GLPI Superpowers** with configuration update permission.
+---
 
-Superpowers runs independently of native GLPI email rules and never changes them. If both systems are active, recipients may receive multiple emails for the same event.
+## For agents: Turn on your email alerts
 
-Open the **Agent notifications** tile. Select only central profiles authorized for incoming tickets. Wait for **Saved**, then turn on the module using the tile switch. Reload open pages and restart long-lived workers.
+All notifications are **off by default**, so you only receive the alerts you explicitly turn on.
 
-Selecting a profile gives users access to personal settings without subscribing them. Saved preferences apply again when you re-enable a profile.
+1. Click your user avatar in the top-right corner and open **Preferences** (Personal settings).
+2. Open the **Ticket notifications** tab.
+3. For each entity (department), turn on the alerts you want:
+   - **New tickets** — a new ticket is created.
+   - **Replies to unassigned tickets** — a customer replies to a ticket that has no individual assignee yet.
+   - **Replies to assigned tickets** — a customer replies to a ticket assigned to you.
+   - **Ticket assignments** — you are newly assigned to a ticket.
 
-## Email templates
+Changes take effect immediately. Child entities automatically inherit the settings from their parent entity unless you override them.
 
-Superpowers creates four GLPI ticket templates, one per event. Select a template under each event and choose **Edit template** to open its translations in GLPI. Edit the subject, plain text and HTML there. A shared template changes for every use, including native rules. Copy it first if you only want to change one event.
+![Personal Ticket notifications tab in GLPI Preferences showing per-entity switches for all four notification types](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/agent-notifications-prefs-en.png)
 
-The default translation is English. German recipients use the German translation if available. Only ticket templates with a default translation and the placeholders `##ticket.id##` and `##ticket.url##` (or no placeholders) are supported. Superpowers does not pass ticket contents, notes or attachments to the template. If a translation is missing or incompatible, check the selection. When no usable translation is available, the plugin sends a short notice with a ticket link. Updates preserve edits. Uninstalling removes assignments but keeps GLPI templates.
+**What you will receive:**
+- Each alert contains only the subject and a link to open the ticket — **no ticket text or attachments** are sent in the email.
+- You never receive alerts for your own actions, internal notes, or colleague replies.
 
-## Who receives notifications?
+---
 
-Recipients must have a selected profile in the relevant entity and opt in to the event type.
+## For administrators
 
-- **New tickets** covers ticket creation only.
-- **Replies to unassigned tickets** covers public external replies while no user is assigned.
-- External replies to assigned tickets go to the assigned users with notifications enabled.
-- Only newly assigned users receive assignment notices.
+Agent Notifications uses **GLPI’s native notification queue** and never delivers composed Ticketmailer emails.
 
-You do not receive notices for your own actions. Staff replies, private notes and suppressed events do not trigger notifications.
+### 1. Enable the module and select profiles
+1. Verify GLPI’s email configuration and queued-notification cron/automatic action.
+2. Open **Setup → Plugins → GLPI Superpowers** with configuration update permission.
+3. Open the **Agent notifications** tile and select only central profiles that are authorized to see incoming tickets.
+4. Wait for **Saved**, turn on the **Agent notifications** module switch, reload open pages, and restart long-lived workers if applicable.
 
-In **Preferences → Ticket notifications**, adjust all four options per entity. All four are off by default. Child entities inherit the nearest override. Changes take effect immediately.
+Selecting a profile makes the **Ticket notifications** tab available in those users’ preferences without subscribing them automatically. Existing user preferences are preserved if you temporarily disable a profile or deactivate the module.
 
-Test with a synthetic ticket and an isolated queue. Check recipients and language for a new ticket. Deactivation retains settings and preferences. Uninstalling GLPI Superpowers deletes both. Messages already queued stay queued.
+> **Conflict notice:** Agent Notifications runs independently of native GLPI notification rules and never modifies them. If native GLPI rules send emails for the same events, opted-in agents may receive duplicate alerts. Review existing rules before rollout.
+
+### 2. Customize email templates
+GLPI Superpowers creates four GLPI ticket notification templates (one per event). Under each event, choose a template and click **Edit template** to customize its subject, plain text, and HTML translations in GLPI.
+
+- **Supported placeholders:** `##ticket.id##` and `##ticket.url##` (or none). Ticket body text, notes, and attachments are intentionally never passed to these templates.
+- **Language fallback:** German recipients receive the German translation when present; otherwise the default (English) translation is used. If no usable translation exists, a short fallback notice with the ticket link is sent.
+- **Shared templates:** Editing a template shared with native GLPI rules affects both. Clone the template first if you only want to customize one event.
+- **Upgrades & uninstall:** Updates preserve template edits. Deactivating retains settings and preferences; uninstalling removes plugin settings and user preferences (GLPI templates and already-queued messages remain intact).

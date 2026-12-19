@@ -1,34 +1,51 @@
-# Agent Notifications
+# Agentenbenachrichtigungen (Agent Notifications)
 
-[English](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-EN) · [GLPI Superpowers](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Installation](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE)
+[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-EN) · [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-DE) · [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE)
 
-Agent Notifications verschickt über die GLPI-Warteschlange einen Betreff und einen Ticketlink ohne Tickettext oder Anhänge. Das Modul versendet keine Nachrichten aus Ticketmailer.
+Mit **Agentenbenachrichtigungen** entscheiden Support-Agenten selbst, bei welchen Ticket-Ereignissen sie einen kurzen E-Mail-Hinweis erhalten möchten — zum Beispiel bei neuen Tickets, Kundenantworten oder Zuweisungen.
 
-**Der Versand ist zunächst aus.** Prüfen Sie die GLPI-Mailkonfiguration und die Verarbeitung der Warteschlange. Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** mit dem Recht, die Konfiguration zu ändern.
+---
 
-Superpowers arbeitet unabhängig von den E-Mail-Regeln in GLPI und ändert sie nicht. Sind beide Systeme aktiv, können Empfänger mehrere E-Mails zum selben Ereignis erhalten.
+## Für Agenten: Persönliche E-Mail-Hinweise einschalten
 
-Öffnen Sie die Kachel **Agentenbenachrichtigungen**. Wählen Sie nur zentrale Profile aus, die neue Tickets erhalten dürfen. Warten Sie auf **Gespeichert** und schalten Sie das Modul auf der Kachel ein. Laden Sie offene Seiten neu und starten Sie dauerhaft laufende Hintergrundprozesse neu.
+Alle Benachrichtigungen sind **standardmäßig ausgeschaltet**, sodass Sie nur die Hinweise erhalten, die Sie bewusst aktivieren.
 
-Die Profilauswahl schaltet nur die persönlichen Einstellungen frei. Sie abonniert keine Nachrichten. Gespeicherte Einstellungen gelten wieder, sobald das Profil erneut freigeschaltet ist.
+1. Klicken Sie oben rechts auf Ihr Profilbild und öffnen Sie **Einstellungen** (Persönliche Einstellungen).
+2. Wechseln Sie in den Tab **Ticketbenachrichtigungen**.
+3. Aktivieren Sie pro Einheit (Abteilung) die gewünschten Hinweise:
+   - **Neue Tickets** — ein neues Ticket wird angelegt.
+   - **Antworten auf unzugewiesene Tickets** — ein Kunde antwortet auf ein Ticket, das noch niemandem persönlich zugewiesen ist.
+   - **Antworten auf zugewiesene Tickets** — ein Kunde antwortet auf ein Ihnen zugewiesenes Ticket.
+   - **Ticketzuweisungen** — ein Ticket wird Ihnen neu zugewiesen.
 
-## E-Mail-Vorlagen
+Änderungen wirken sofort. Untereinheiten übernehmen automatisch die Einstellung der nächsthöheren Einheit, solange Sie sie nicht separat überschreiben.
 
-Superpowers legt für die vier Ereignisse jeweils eine Ticketvorlage in GLPI an. Wählen Sie unter dem Ereignis eine Vorlage aus. **Vorlage bearbeiten** öffnet die Übersetzungen in GLPI. Dort ändern Sie Betreff, Text und HTML. Änderungen gelten überall, wo die Vorlage verwendet wird, auch in GLPI-Regeln. Wenn Sie nur ein Ereignis ändern möchten, kopieren Sie eine gemeinsam genutzte Vorlage zuerst.
+![Tab Ticketbenachrichtigungen in den GLPI-Benutzereinstellungen mit Schaltern je Einheit für alle vier Ereignistypen](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/agent-notifications-prefs-de.png)
 
-Die mitgelieferten Vorlagen enthalten eine englische Standardübersetzung und eine deutsche Übersetzung. GLPI verwendet die Sprache des Empfängers oder die Standardübersetzung. Zur Auswahl stehen Ticketvorlagen mit Standardübersetzung. Sie können festen Text und die Platzhalter `##ticket.id##` und `##ticket.url##` verwenden. Superpowers übergibt keine Ticketinhalte, Notizen oder Anhänge. Fehlt eine passende Vorlage oder enthält die gewählte Übersetzung andere Platzhalter, verschickt Superpowers eine kurze Nachricht mit Ticketlink. Updates erhalten Ihre Änderungen. Bei der Deinstallation entfallen die Zuordnungen, die GLPI-Vorlagen bleiben erhalten.
+**Was Sie per E-Mail erhalten:**
+- Jede Benachrichtigung enthält nur den Betreff und einen direkten Link zum Ticket — **kein Tickettext und keine Anhänge** werden mitgesendet.
+- Für Ihre eigenen Aktionen, interne Notizen oder Antworten von Kollegen erhalten Sie keine E-Mails.
 
-## Wer erhält welche Nachricht?
+---
 
-Voraussetzung ist ein freigeschaltetes Profil in der jeweiligen Einheit und eine persönlich aktivierte Benachrichtigung für das Ereignis.
+## Für Administratoren
 
-- **Neue Tickets** benachrichtigt Sie nur beim Erstellen eines Tickets.
-- **Antworten auf nicht zugewiesene Tickets** meldet öffentliche externe Antworten, solange kein Benutzer zugewiesen ist.
-- Bei Tickets mit zugewiesenen Benutzern erhalten diese die externen Antworten, sofern ihre Benachrichtigungen aktiv sind.
-- Bei einer Zuweisung erhalten nur neu zugewiesene Benutzer eine Nachricht.
+Agentenbenachrichtigungen nutzen die **native GLPI-Benachrichtigungswarteschlange** und versenden niemals in Ticketmailer verfasste E-Mails.
 
-Sie erhalten keine Nachricht über Ihre eigenen Aktionen. Interne Antworten, private Notizen und ausdrücklich unterdrückte Ereignisse lösen keine Benachrichtigungen aus.
+### 1. Modul aktivieren und Profile freigeben
+1. Prüfen Sie die GLPI-E-Mail-Einstellungen und die automatische Abarbeitung der Benachrichtigungswarteschlange.
+2. Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** mit Berechtigung zum Ändern der Konfiguration.
+3. Öffnen Sie die Kachel **Agentenbenachrichtigungen** und wählen Sie nur Zentral-Profile aus, die für eingehende Tickets berechtigt sind.
+4. Warten Sie auf **Gespeichert**, schalten Sie das Modul ein, laden Sie geöffnete Seiten neu und starten Sie ggf. langlebige Worker neu.
 
-Unter **Persönliche Einstellungen → Ticketbenachrichtigungen** wählen Sie je Einheit, welche Nachrichten Sie erhalten möchten. Standardmäßig sind alle vier Optionen ausgeschaltet. Untereinheiten übernehmen die nächste übergeordnete Einstellung. Änderungen gelten sofort.
+Die Profilauswahl schaltet für diese Benutzer den Tab **Ticketbenachrichtigungen** frei, ohne sie automatisch anzumelden. Gespeicherte Benutzereinstellungen bleiben erhalten, wenn ein Profil oder das Modul vorübergehend deaktiviert wird.
 
-Testen Sie mit einem Beispielticket und einer isolierten Warteschlange. Prüfen Sie Empfänger und Sprache bei einem neuen Ticket. Beim Deaktivieren bleiben die Einstellungen erhalten. Die Deinstallation von GLPI Superpowers löscht auch die persönlichen Einstellungen. Bereits eingereihte Nachrichten bleiben in der Warteschlange.
+> **Hinweis zu Regelkonflikten:** Agentenbenachrichtigungen arbeiten unabhängig von nativen GLPI-Benachrichtigungsregeln und ändern diese nicht. Sind beide Systeme für dasselbe Ereignis aktiv, erhalten angemeldete Agenten unter Umständen doppelte E-Mails. Prüfen Sie bestehende Regeln vor dem Rollout.
+
+### 2. E-Mail-Vorlagen anpassen
+GLPI Superpowers legt vier GLPI-Ticketvorlagen an (eine pro Ereignis). Wählen Sie unter dem jeweiligen Ereignis eine Vorlage und klicken Sie auf **Vorlage bearbeiten**, um Betreff, Klartext und HTML direkt in GLPI anzupassen.
+
+- **Unterstützte Platzhalter:** `##ticket.id##` und `##ticket.url##` (oder keine). Ticketinhalte, Notizen und Anhänge werden bewusst nie an diese Vorlagen übergeben.
+- **Sprach-Fallback:** Deutschsprachige Empfänger erhalten die deutsche Übersetzung, sofern vorhanden; sonst greift die englische Standardübersetzung. Fehlt eine nutzbare Übersetzung, wird ein kurzer Hinweis mit Ticketlink versendet.
+- **Geteilte Vorlagen:** Änderungen an einer Vorlage, die auch von nativen GLPI-Regeln genutzt wird, wirken sich auf beide aus. Kopieren Sie die Vorlage vorab, wenn Sie nur ein Ereignis anpassen möchten.
+- **Updates & Deinstallation:** Updates bewahren Vorlagenänderungen. Deaktivieren behält Einstellungen und Präferenzen; Deinstallieren entfernt Plugin-Einstellungen und Benutzerpräferenzen (GLPI-Vorlagen und bereits eingereihte Mails bleiben erhalten).
