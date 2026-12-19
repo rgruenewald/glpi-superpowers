@@ -27,10 +27,17 @@ if ($argv[1] === 'seed') {
         throw new RuntimeException('Cannot seed clean preferences table');
     }
     // Simulate the previous schema on the disposable stack. The new switch must stay off.
-    $DB->doQuery('ALTER TABLE ' . Preferences::TABLE . ' DROP COLUMN notify_unassigned');
+    $DB->doQuery('ALTER TABLE ' . Preferences::TABLE . ' DROP COLUMN notify_unassigned,
+        ALTER COLUMN notify_new SET DEFAULT 1, ALTER COLUMN notify_assigned SET DEFAULT 1,
+        ALTER COLUMN notify_assignment SET DEFAULT 1');
 } elseif ($argv[1] !== 'verify' || Preferences::all($id) !== [0 => $override]) {
     throw new RuntimeException('Reinstallation changed preferences');
 } else {
+    foreach (Preferences::DEFAULTS as $field => $default) {
+        if ((string) $DB->listFields(Preferences::TABLE)[$field]['Default'] !== (string) $default) {
+            throw new RuntimeException('Unexpected upgraded default: ' . $field);
+        }
+    }
     $message = AgentTemplates::render($ids[1], 'en_GB', 42, 'https://example.test/ticket/42');
     if ($message['subject'] !== 'Custom reply 42') {
         throw new RuntimeException('Reinstallation overwrote custom subject');
@@ -40,5 +47,11 @@ if ($argv[1] === 'seed') {
         throw new RuntimeException('Unsupported tags not rejected');
     }
     $DB->update('glpi_notificationtemplatetranslations', ['subject' => 'Custom reply ##ticket.id##'], $translation);
+    $original = $DB->request(['FROM' => 'glpi_notificationtemplatetranslations', 'WHERE' => $translation])->current()['content_html'];
+    $DB->update('glpi_notificationtemplatetranslations', ['content_html' => '<img src="/front/document.send.php?docid=42">'], $translation);
+    if (isset(AgentTemplates::choices()[$ids[1]]) || AgentTemplates::render($ids[1], 'en_GB', 42, 'test') !== null) {
+        throw new RuntimeException('Inline GLPI document accepted');
+    }
+    $DB->update('glpi_notificationtemplatetranslations', ['content_html' => $original], $translation);
     echo "Verified existing agent preferences after reinstall" . PHP_EOL;
 }

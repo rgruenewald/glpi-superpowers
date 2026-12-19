@@ -24,7 +24,16 @@ final class Preferences
                 $migration = new Migration(PLUGIN_SUPERPOWERS_VERSION);
                 $migration->addField(self::TABLE, 'notify_unassigned', 'bool', ['after' => 'notify_new']);
                 $migration->migrationOneTable(self::TABLE);
-                // Refresh GLPI's cached column list after ALTER TABLE.
+            }
+            $fields = $DB->listFields(self::TABLE, false);
+            $changes = [];
+            foreach (self::DEFAULTS as $field => $default) {
+                if (isset($fields[$field]) && (string) $fields[$field]['Default'] !== (string) $default) {
+                    $changes[] = "ALTER COLUMN $field SET DEFAULT $default";
+                }
+            }
+            if ($changes) {
+                $DB->doQuery('ALTER TABLE ' . self::TABLE . ' ' . implode(', ', $changes));
                 $DB->listFields(self::TABLE, false);
             }
             foreach (['users_id', 'entities_id', ...array_keys(self::DEFAULTS)] as $column) {

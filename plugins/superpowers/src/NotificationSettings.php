@@ -57,9 +57,10 @@ final class NotificationSettings
             // No checkbox can be submitted after all selected profiles disappear.
             // Preserve that snapshot; Preferences::profiles() excludes unavailable IDs.
             if ($alreadySelected && !array_intersect(explode(',', self::get('agent_profiles')), array_keys($allowed))) {
-                return;
+                $profiles = explode(',', self::get('agent_profiles'));
+            } else {
+                throw new InvalidArgumentException('recipients');
             }
-            throw new InvalidArgumentException('recipients');
         }
         $values['agent_profiles'] = implode(',', array_unique($profiles));
         $templates = $input['templates'] ?? null;

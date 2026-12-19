@@ -57,6 +57,9 @@ namespace {
         public array $rules = [];
         public array $entities = [['id' => 0, 'completename' => 'Root & Co'], ['id' => 4, 'completename' => 'Team']];
         public function tableExists($table): bool { return $table === 'glpi_plugin_superpowers_notification_preferences'; }
+        public function listFields($table): array {
+            return array_fill_keys(array_keys(Preferences::DEFAULTS), ['Default' => '0']);
+        }
         public function fieldExists($table, $field): bool {
             return $this->tableExists($table) && in_array($field, [
                 'id', 'users_id', 'entities_id', 'notify_new', 'notify_unassigned', 'notify_assigned', 'notify_assignment',
@@ -71,6 +74,10 @@ namespace {
                     : [['entities_id' => 0]],
                 'glpi_profiles_users' => in_array($user, [11, 12, 13], true) ? [['entities_id' => 0, 'is_recursive' => 1]] : [],
                 'glpi_notifications' => $this->rules,
+                'glpi_notificationtemplates' => [[
+                    'id' => 42, 'name' => 'Example', 'language' => '', 'subject' => 'Test',
+                    'content_text' => 'Test', 'content_html' => '',
+                ]],
                 Preferences::TABLE => $this->rows[$user] ?? [],
             });
         }
@@ -183,6 +190,10 @@ namespace {
     check(NotificationSettings::get('agent_profiles') === '7', 'preserve unavailable profile');
     Notifications::added($ticket);
     expectQueue('unavailable profile', []);
+    NotificationSettings::save(['notifications' => '1', 'templates' => array_fill_keys(array_keys(Preferences::DEFAULTS), '42')]);
+    check(NotificationSettings::get('agent_profiles') === '7' && NotificationSettings::get('template_notify_new') === '42',
+        'save templates without losing unavailable profiles');
+    NotificationSettings::loadSnapshot(['notifications' => json_encode(['notifications' => '1', 'agent_profiles' => '7'])]);
     Profile::$available = true;
     try {
         NotificationSettings::save(['notifications' => '1']);

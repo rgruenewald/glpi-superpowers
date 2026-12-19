@@ -77,6 +77,11 @@ final class AgentTemplates
     private static function supported(array $row): bool
     {
         $text = $row['subject'] . "\n" . $row['content_text'] . "\n" . $row['content_html'];
+        // GLPI embeds document images independently of ATTACH_NO_DOCUMENT.
+        $decoded = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if (preg_match('~document[.]send[.]php|<img|[a-f0-9]{8}-[a-f0-9]{8}-[a-f0-9]{13,14}[.][0-9]{8}~i', $decoded)) {
+            return false;
+        }
         return trim($row['subject']) !== '' && !preg_match('/[\r\n]/', $row['subject'])
             && (trim((string) $row['content_text']) !== '' || trim((string) $row['content_html']) !== '')
             && !str_contains(str_replace(['##ticket.id##', '##ticket.url##'], '', $text), '##');
