@@ -40,9 +40,8 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 	}
 
 	function updateMailboxState(form, matches, resetConfirmation) {
-		var normalized = Array.isArray(matches)
-			? matches.map((email) => String(email).toLowerCase())
-			: [];
+		var list = Array.isArray(matches) ? matches : [];
+		var normalized = list.map((email) => String(email).toLowerCase());
 		var warning = form.querySelector(".superpowers-mailbox");
 		var matchesElement = warning
 			? warning.querySelector(".superpowers-mailbox-matches")
@@ -54,7 +53,7 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 			warning.hidden = normalized.length === 0;
 		}
 		if (matchesElement) {
-			matchesElement.textContent = matches.join(", ");
+			matchesElement.textContent = list.join(", ");
 		}
 		if (override && resetConfirmation) {
 			override.checked = false;
@@ -79,7 +78,7 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 				normalized.length > 0 && (!override || !override.checked) ||
 				Boolean(form.superpowersUploading || form.superpowersUploadingImages || form.dataset.superpowersSending);
 		});
-		form.superpowersMailboxMatches = matches;
+		form.superpowersMailboxMatches = list;
 	}
 
 	function initRecipientControl(control) {

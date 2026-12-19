@@ -212,5 +212,33 @@ namespace {
             self::assertCount(2, $email->parts);
             self::assertSame('image-1@superpowers', $email->parts[1]->contentId);
         }
+
+        #[Test]
+        public function passes_null_for_empty_attachment_and_image_metadata(): void
+        {
+            $result = PluginSuperpowersMailer::send([
+                'from' => 'sender@example.test',
+                'to' => ['to@example.test'],
+                'subject' => 'Subject',
+                'body_text' => 'Text',
+                'attachments' => [[
+                    'path' => '/tmp/document.bin',
+                    'filename' => '',
+                    'mime' => '',
+                ]],
+                'inline_images' => [[
+                    'path' => '/tmp/image.bin',
+                    'cid' => 'image-2@superpowers',
+                ]],
+            ]);
+
+            self::assertSame('sent', $result['status']);
+            $email = GLPIMailer::$lastInstance?->getEmail();
+            self::assertInstanceOf(FakeEmail::class, $email);
+            self::assertNull($email->parts[0]->name);
+            self::assertNull($email->parts[0]->mime);
+            self::assertNull($email->parts[1]->name);
+            self::assertNull($email->parts[1]->mime);
+        }
     }
 }

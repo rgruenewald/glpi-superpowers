@@ -979,21 +979,9 @@ parameters:
 			path: plugins/superpowers/front/send.php
 
 		-
-			message: '#^Call to static method addErrorMessage\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/send.php
-
-		-
 			message: '#^Call to static method addMessageAfterRedirect\(\) on an unknown class Session\.$#'
 			identifier: class.notFound
-			count: 4
-			path: plugins/superpowers/front/send.php
-
-		-
-			message: '#^Call to static method back\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
+			count: 5
 			path: plugins/superpowers/front/send.php
 
 		-
@@ -1011,7 +999,7 @@ parameters:
 		-
 			message: '#^Call to static method getFormURLWithID\(\) on an unknown class Ticket\.$#'
 			identifier: class.notFound
-			count: 3
+			count: 4
 			path: plugins/superpowers/front/send.php
 
 		-
@@ -1023,7 +1011,7 @@ parameters:
 		-
 			message: '#^Call to static method getSearchURL\(\) on an unknown class Ticket\.$#'
 			identifier: class.notFound
-			count: 2
+			count: 3
 			path: plugins/superpowers/front/send.php
 
 		-
@@ -1035,13 +1023,13 @@ parameters:
 		-
 			message: '#^Call to static method redirect\(\) on an unknown class Html\.$#'
 			identifier: class.notFound
-			count: 5
+			count: 6
 			path: plugins/superpowers/front/send.php
 
 		-
 			message: '#^Constant ERROR not found\.$#'
 			identifier: constant.notFound
-			count: 3
+			count: 4
 			path: plugins/superpowers/front/send.php
 
 		-
