@@ -44,6 +44,116 @@ test('failed preferences block other entities until the failed row is saved', as
     assert.deepEqual(await page.evaluate(() => window.sent.map(s => s['prefs[1][notify]'])), ['on', 'on']);
 });
 
+test('each GLPI standard switch reveals empty profiles in the viewport before saving', async t => {
+    for (const [feature, name, value] of [
+        ['navigation','menu_source','custom'], ['logo','logo','tickets'], ['landing','landing','1'],
+        ['overview','overview','1'], ['details','details','1'], ['knowledge','article_view','1'],
+    ]) {
+        const page = await open(t, '<form data-autosave class="sp-detail"><input name="'+name+'" type="radio" value="0" checked>' +
+            '<input name="'+name+'" type="radio" value="'+value+'"><div style="height:740px"></div>' +
+            '<details class="sp-profiles" data-feature="'+feature+'" data-depends="'+name+'">' +
+            '<summary><output data-profile-count></output></summary><div style="height:250px"></div>' +
+            '<input type="checkbox" form="profiles" name="profiles[]" value="4"></details></form>' +
+            '<form id="profiles" data-autosave hidden></form>');
+        await page.check('[value="'+value+'"]');
+        assert.equal(await page.locator('details').evaluate(el => el.open), true, feature);
+        assert.equal(await page.locator('[value="4"]').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), true, feature);
+        assert.equal(await page.evaluate(() => sent.length), 0);
+        await page.close();
+    }
+});
+
+test('new landing page waits for a profile without disabling navigation', async t => {
+    const page = await open(t, '<form data-autosave class="sp-detail"><input name="landing" type="radio" value="0" checked>' +
+        '<input name="landing" type="radio" value="1"><details class="sp-profiles" data-feature="landing" data-depends="landing">' +
+        '<summary><output data-profile-count></output></summary><input type="checkbox" form="profiles" name="profiles[]" value="4"></details></form>' +
+        '<form id="profiles" data-autosave hidden><input name="feature" value="landing"></form>');
+    await page.check('[value="1"]');
+    assert.equal(await page.evaluate(() => sent.length), 0);
+    assert.equal(await page.isVisible('[value="4"]'), true);
+    assert.equal(await canLeave(page), false);
+    await page.check('[value="0"]');
+    assert.equal(await canLeave(page), true);
+    assert.equal(await page.evaluate(() => sent.length), 0);
+    await page.check('[value="1"]');
+    await page.check('[value="4"]');
+    await saved(page);
+    assert.deepEqual(await page.evaluate(() => sent), [{landing:'1','setup_profiles[landing][]':'4',inline_save:'1'}]);
+    await page.uncheck('[value="4"]');
+    await saved(page);
+    assert.deepEqual(await page.evaluate(() => sent[1]), {feature:'landing',inline_save:'1'});
+});
+
+test('reset dialog uses translated labels, not keywords in the message', async t => {
+    const page = await open(t, '<form data-autosave><input type="checkbox" name="profiles[]" checked></form>');
+    await page.evaluate(() => {
+        window.fetch = async () => Response.json({saved:false, confirmDisable:'feature:landing',
+            confirmTitle:'Startseite zurücksetzen?', confirmAction:'Zurücksetzen', message:'Es gilt wieder der GLPI-Standard.'});
+    });
+    await page.uncheck('input');
+    assert.equal(await page.locator('dialog h3').innerText(), 'Startseite zurücksetzen?');
+    assert.equal(await page.locator('dialog [value=disable]').innerText(), 'Zurücksetzen');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog', {state:'detached'});
+    assert.equal(await page.isChecked('input'), true);
+});
+
+test('implicit shutdown can be cancelled or confirmed without losing other edits', async t => {
+    const page = await open(t, '<form id="profiles" data-autosave></form><div class="sp-profiles">' +
+        '<output data-profile-count></output><input form="profiles" type="checkbox" name="profiles[]" value="4" checked></div>');
+    await page.evaluate(() => {
+        window.fetch = async (_, {body}) => {
+            window.sent.push(Object.fromEntries(body));
+            return Response.json(body.has('confirm_disable') ? {saved:true} :
+                {saved:false, confirmDisable:'interface', message:'Disable Navigation?'});
+        };
+    });
+    await page.uncheck('input');
+    await page.getByRole('button', {name:'Cancel'}).click();
+    await page.waitForSelector('dialog', {state:'detached'});
+    assert.equal(await page.isChecked('input'), true);
+    assert.equal(await page.locator('output').innerText(), '1 / 1');
+    assert.equal(await canLeave(page), true);
+    await page.uncheck('input');
+    await page.getByRole('button', {name:'Save and disable'}).click();
+    await saved(page);
+    assert.deepEqual(await page.evaluate(() => sent.map(x => x.confirm_disable || '-')), ['-', '-', 'interface']);
+});
+
+test('Escape restores the previous view, dependent controls and unsaved search text', async t => {
+    const page = await open(t, '<form data-autosave class="sp-detail">' +
+        '<input type="radio" name="overview" value="1" checked><input type="radio" name="overview" value="0">' +
+        '<fieldset data-depends="overview"><textarea id="sp-searches" name="searches">{}</textarea></fieldset>' +
+        '<button data-save-json></button></form>');
+    await page.evaluate(() => {
+        window.fetch = async () => Response.json({saved:false, confirmDisable:'workspace', message:'Disable Workspace?'});
+    });
+    await page.fill('textarea', 'draft');
+    await page.check('[value="0"]');
+    await page.waitForSelector('dialog');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog', {state:'detached'});
+    assert.equal(await page.isChecked('[value="1"]'), true);
+    assert.equal(await page.isVisible('fieldset'), true);
+    assert.equal(await page.inputValue('textarea'), 'draft');
+    assert.equal(await canLeave(page), false);
+});
+
+test('navigation warns when empty and reloads only when the current profile changes', async t => {
+    const page = await open(t, '<form data-autosave><div class="sp-profiles" data-feature="navigation">' +
+        '<output data-profile-count></output><input type="checkbox" name="profiles[]" value="7">' +
+        '<input type="checkbox" name="profiles[]" value="4" data-current-profile></div></form>');
+    const counter = page.locator('output');
+    assert.match(await counter.innerText(), /Select a profile/);
+    assert.equal(await counter.evaluate(node => node.classList.contains('sp-profile-warning')), true);
+    await page.check('[value="7"]');
+    await saved(page);
+    assert.equal(await counter.innerText(), '1 / 2');
+    assert.equal(await counter.evaluate(node => node.classList.contains('sp-profile-warning')), false);
+    // Reload replaces the checkbox before Playwright can re-read its checked state.
+    await Promise.all([page.waitForNavigation(), page.click('[value="4"]')]);
+});
+
 test('layout reload waits for failed saves to be retried', async t => {
     const page = await open(t, '<form data-autosave><input name="header_mode" type="checkbox"></form>');
     await page.evaluate(() => {

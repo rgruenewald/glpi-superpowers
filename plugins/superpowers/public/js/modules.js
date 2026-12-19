@@ -24,11 +24,18 @@
     }
     for (const target of form.querySelectorAll('[data-depends]')) {
         const controls = form.querySelectorAll('[name="' + target.dataset.depends + '"]');
-        const update = () => {
+        const update = event => {
             target.hidden = !Array.from(controls).some(control => control.checked && ['1', 'tickets', 'custom'].includes(control.value));
             if (target.tagName === 'FIELDSET') target.disabled = target.hidden;
+            if (event?.type === 'change' && !target.hidden && target.matches('details.sp-profiles')
+                && !target.querySelector('input:checked')) {
+                target.open = true;
+                target.querySelector('summary').focus({preventScroll: true});
+                target.scrollIntoView({block: 'nearest', inline: 'nearest'});
+            }
         };
         controls.forEach(control => control.addEventListener('change', update));
+        form.addEventListener('sp-restored', update);
         update();
     }
 })();

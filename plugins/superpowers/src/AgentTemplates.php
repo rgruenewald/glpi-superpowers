@@ -87,7 +87,17 @@ final class AgentTemplates
             && !str_contains(str_replace(['##ticket.id##', '##ticket.url##'], '', $text), '##');
     }
 
-    public static function choices(): array
+    public static function configured(): bool
+    {
+        $defaults = self::defaults();
+        $ids = [];
+        foreach (self::SUBJECTS as $key => $_) {
+            $ids[] = (int) (NotificationSettings::get('template_' . $key) ?: ($defaults[$key] ?? 0));
+        }
+        return !in_array(0, $ids, true) && !array_diff($ids, array_keys(self::choices($ids)));
+    }
+
+    public static function choices(array $ids = []): array
     {
         global $DB;
         $names = [];
@@ -98,7 +108,7 @@ final class AgentTemplates
             'INNER JOIN' => ['glpi_notificationtemplatetranslations' => [
                 'ON' => ['glpi_notificationtemplatetranslations' => 'notificationtemplates_id', 'glpi_notificationtemplates' => 'id'],
             ]],
-            'WHERE' => ['itemtype' => Ticket::class], 'ORDER' => ['name', 'glpi_notificationtemplates.id'],
+            'WHERE' => ['itemtype' => Ticket::class] + ($ids ? ['glpi_notificationtemplates.id' => $ids] : []), 'ORDER' => ['name', 'glpi_notificationtemplates.id'],
         ]) as $row) {
             if (!self::supported($row)) {
                 $invalid[$row['id']] = true;

@@ -39,8 +39,6 @@
     canvas.append(bar, secondary, panel, status);
     function density() {
       secondary.hidden = editor.querySelector('[value=compact]').checked;
-      if (secondary.hidden) bar.insertBefore(action, bar.querySelector('.ti-search'));
-      else secondary.append(action);
     }
     editor.querySelectorAll('[name=header_mode]').forEach(radio => radio.addEventListener('change', density));
     density();

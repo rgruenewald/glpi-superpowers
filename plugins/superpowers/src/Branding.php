@@ -86,7 +86,7 @@ final class Branding
         return $palettes;
     }
 
-    public static function save(array $input): void
+    public static function save(array $input, ?callable $guard = null): void
     {
         $data = [];
         if (($input['reset_branding'] ?? '') !== '1') {
@@ -125,6 +125,9 @@ final class Branding
             };
         }
         $json = json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        if ($guard) {
+            $guard(['branding' => $json]);
+        }
         Config::setConfigurationValues(Modules::CONTEXT, ['branding' => $json]);
         if (self::read() !== $data) {
             throw new RuntimeException('Branding not saved');

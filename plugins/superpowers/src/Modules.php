@@ -21,9 +21,9 @@ final class Modules
 
     public static function register(callable $register): void
     {
-        $active = self::registrationConflict() ? [] : self::selected();
+        $active = self::registrationConflict() ? [] : self::checked();
         if ($active) {
-            $active['appearance'] = $active['interface'] && $active['appearance'];
+            $active['appearance'] = false;
             $active['legacy_navigation'] = $active['navigation'];
             $active['navigation'] = $active['interface'];
         }
@@ -89,13 +89,112 @@ final class Modules
             return (self::$registration['modules'][$key] ?? false)
                 && (self::$registration['active'] ??= Plugin::isPluginActive('superpowers'));
         }
-        $selected = self::selected();
-        if ($key === 'navigation') {
-            $key = 'interface';
-        } elseif ($key === 'appearance' && !$selected['interface']) {
+        if ($key === 'appearance' || !Plugin::isPluginActive('superpowers') || self::conflict()) {
             return false;
         }
-        return ($selected[$key] ?? false) && Plugin::isPluginActive('superpowers') && !self::conflict();
+        $key = $key === 'navigation' ? 'interface' : $key;
+        $selected = self::checked($key);
+        return $selected[$key] ?? false;
+    }
+
+    // Validate the module as a whole, not the current user's access to it.
+    private static function issues(array $config, array $keys): array
+    {
+        if (isset($keys['interface']) || isset($keys['workspace']) || isset($keys['knowledge']) || isset($keys['mailer'])) {
+            WorkspaceSettings::loadSnapshot($config);
+        }
+        if (isset($keys['notifications'])) {
+            NotificationSettings::loadSnapshot($config);
+        }
+        self::$formLegacyNavigation = self::selected($config)['navigation'];
+        $issues = [];
+        $central = null;
+        $missing = static function (string $feature) use (&$central): bool {
+            $selection = WorkspaceSettings::audience($feature);
+            if ($selection === null) {
+                return false; // Unrestricted, not an empty allow-list.
+            }
+            $profiles = $feature === 'knowledge' ? WorkspaceSettings::profiles('knowledge')
+                : ($central ??= WorkspaceSettings::profiles());
+            return !array_intersect_key($profiles, array_flip($selection));
+        };
+        if (isset($keys['interface'])) {
+            $features = array_filter([
+                'navigation' => WorkspaceSettings::effective('navigation') === '1',
+                'landing' => WorkspaceSettings::effective('landing') === '1',
+                'logo' => WorkspaceSettings::effective('logo') === 'tickets',
+            ]);
+            if (!$features && !Branding::read($config)) {
+                $issues['interface'] = 'features';
+            } elseif (array_filter(array_keys($features), $missing)) {
+                $issues['interface'] = 'profiles';
+            }
+        }
+        if (isset($keys['workspace'])) {
+            $views = array_filter(['overview', 'details'], static fn($view) => WorkspaceSettings::get($view) === '1');
+            if (!$views) {
+                $issues['workspace'] = 'views';
+            } elseif (array_filter($views, $missing)) {
+                $issues['workspace'] = 'profiles';
+            }
+        }
+        if (isset($keys['mailer']) && $missing('mailer')) {
+            $issues['mailer'] = 'profiles';
+        }
+        if (isset($keys['knowledge'])) {
+            if (WorkspaceSettings::get('article_view') === '0') {
+                $issues['knowledge'] = 'features';
+            } elseif ($missing('knowledge')) {
+                $issues['knowledge'] = 'profiles';
+            }
+        }
+        if (isset($keys['notifications'])) {
+            $central ??= WorkspaceSettings::profiles();
+            if (!array_intersect(explode(',', NotificationSettings::get('agent_profiles')), array_keys($central))) {
+                $issues['notifications'] = 'recipients';
+            } elseif (!AgentTemplates::configured()) {
+                $issues['notifications'] = 'templates';
+            }
+        }
+        return $issues;
+    }
+
+    // External profile/template changes bypass the settings form. Fail closed even
+    // during a concurrent edit; only persist after rechecking under the writer lock.
+    private static function checked(?string $only = null): array
+    {
+        global $DB;
+        // Avoid loading the branding image for individual access checks.
+        $config = $only === null || $only === 'interface' ? self::configuration()
+            : Config::getConfigurationValues(self::CONTEXT, ['modules', $only === 'notifications' ? 'notifications' : 'workspace']);
+        $selected = self::selected($config);
+        $keys = array_filter($selected);
+        if ($only !== null) {
+            $keys = array_intersect_key($keys, [$only => true]);
+        }
+        $issues = $keys ? self::issues($config, $keys) : [];
+        if (!$issues) {
+            return $selected;
+        }
+        if (!$DB->getLock('superpowers.settings')) {
+            return array_fill_keys(array_keys($issues), false) + $selected;
+        }
+        try {
+            return self::disableIncomplete(self::configuration());
+        } finally {
+            $DB->releaseLock('superpowers.settings');
+        }
+    }
+
+    private static function disableIncomplete(array $config): array
+    {
+        $selected = self::selected($config);
+        $issues = self::issues($config, array_filter($selected));
+        if ($issues) {
+            $selected = array_replace($selected, array_fill_keys(array_keys($issues), false));
+            self::store($selected);
+        }
+        return $selected;
     }
 
     // Refuse stale forms, including edits made in another tab to the same JSON document.
@@ -114,11 +213,10 @@ final class Modules
     public static function formSnapshot(): array
     {
         $config = self::configuration();
-        WorkspaceSettings::loadSnapshot($config);
-        NotificationSettings::loadSnapshot($config);
         $settings = self::selected($config);
-        self::$formLegacyNavigation = $settings['navigation'];
-        return ['revision' => self::revision($config), 'settings' => $settings, 'branding' => Branding::read($config)];
+        $issues = self::issues($config, $settings);
+        $settings = array_replace($settings, array_fill_keys(array_keys($issues), false));
+        return ['revision' => self::revision($config), 'settings' => $settings, 'issues' => $issues, 'branding' => Branding::read($config)];
     }
 
     public static function save(string $section, array $input): array
@@ -149,30 +247,40 @@ final class Modules
                 throw new InvalidArgumentException('stale');
             }
             NotificationSettings::loadSnapshot($config);
+            $selected = self::disableIncomplete($config);
+            // Validate the proposed snapshot before writing plugin or GLPI defaults.
+            $guard = static function (array $changes, ?string $reset = null) use ($config, $selected, $input): void {
+                $issues = self::issues($changes + $config, array_filter($selected));
+                // A shutdown takes priority over a feature-only reset in the dialog.
+                $confirmation = array_key_first($issues) ?? $reset;
+                if ($confirmation !== null && ($input['confirm_disable'] ?? '') !== $confirmation) {
+                    throw new InvalidArgumentException('confirm:' . $confirmation);
+                }
+            };
             if ($section === 'toggle') {
                 self::toggle($input['module'] ?? '', $input['enabled'] ?? '');
             } elseif ($section === 'branding') {
-                Branding::save($input);
+                Branding::save($input, $guard);
             } elseif ($section === 'notifications') {
                 NotificationSettings::save([
-                    'notifications' => self::selected()['notifications'] ? '1' : '0',
+                    'notifications' => $selected['notifications'] && !empty($input['recipients']) ? '1' : '0',
                     'agent_profiles' => $input['recipients'] ?? [],
                     'templates' => $input['templates'] ?? null,
-                ]);
+                ], $guard);
             } else {
-                $original = WorkspaceSettings::save($section, $input);
-                if ($section === 'layout') {
-                    $selected = self::selected();
-                    $selected['appearance'] = ($input['compact'] ?? '') === '1';
-                    self::store($selected);
-                }
+                $original = WorkspaceSettings::save($section, $input, $guard);
             }
+            self::disableIncomplete(self::configuration());
             $revision = self::revision();
             $DB->commit();
             unset($_SESSION['glpimenu']);
             return ['revision' => $revision, 'original' => $original];
         } catch (Throwable $error) {
             $DB->rollBack();
+            if (isset($config)) {
+                WorkspaceSettings::loadSnapshot($config);
+                NotificationSettings::loadSnapshot($config);
+            }
             throw $error;
         }
     }
@@ -183,6 +291,9 @@ final class Modules
             throw new InvalidArgumentException();
         }
         $selected = self::selected();
+        if ($enabled === '1' && self::issues(self::configuration(), [$key => true])) {
+            throw new InvalidArgumentException('incomplete');
+        }
         $selected[$key] = $enabled === '1';
         if ($key === 'notifications') {
             $profiles = explode(',', NotificationSettings::get('agent_profiles'));

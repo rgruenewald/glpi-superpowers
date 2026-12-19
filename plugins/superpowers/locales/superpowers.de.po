@@ -1044,9 +1044,6 @@ msgstr "Einstellungen speichern"
 msgid "GLPI Superpowers"
 msgstr "GLPI Superpowers"
 
-msgid "Appearance: compact search results"
-msgstr "Erscheinungsbild: kompakte Suchergebnisse"
-
 msgid "Navigation"
 msgstr "Navigation"
 
@@ -1114,9 +1111,6 @@ msgid "Enable and save Ticketmailer to configure outbound email."
 msgstr ""
 "Aktivieren und speichern Sie Ticketmailer, um den E-Mail-Versand "
 "einzurichten."
-
-msgid "Start view and search groups"
-msgstr "Startansicht und Suchgruppen"
 
 msgid ""
 "No visible effect. Enable the overview or select detail actions and agent "
@@ -1335,21 +1329,14 @@ msgstr "Ticketansicht auswählen"
 msgid "Select recipient profiles"
 msgstr "Empfängerprofile auswählen"
 
-msgid "Incomplete"
-msgstr "Unvollständig"
+msgid "Setup required"
+msgstr "Einrichtung erforderlich"
 
 msgid "Active"
 msgstr "Aktiv"
 
 msgid "Discard unsaved changes?"
 msgstr "Ungespeicherte Änderungen verwerfen?"
-
-msgid ""
-"Compact tables fit more search results on screen, so agents can scroll less "
-"in long lists."
-msgstr ""
-"Kompaktere Tabellen zeigen mehr Suchergebnisse auf einen Blick. So müssen "
-"Agenten in langen Listen weniger scrollen."
 
 msgid ""
 "Choose the page agents see after sign-in, where the GLPI logo takes them and"
@@ -1420,12 +1407,8 @@ msgstr "Für Navigation und Ticket Workspace"
 msgid "Navigation & Appearance"
 msgstr "Navigation & Darstellung"
 
-msgid ""
-"Choose the menu position and table spacing. Set up shortcuts and the start "
-"page for agents."
-msgstr ""
-"Legen Sie Menüposition und Tabellenabstände fest. Richten Sie "
-"Schnellzugriffe und Startseite für Agenten ein."
+msgid "Choose the menu position, shortcuts and start page for agents."
+msgstr "Legen Sie die Menüposition, die Schnellzugriffe und die Startseite für Agenten fest."
 
 msgid "Ticket overview"
 msgstr "Ticketübersicht"
@@ -1450,10 +1433,14 @@ msgstr "Wählen Sie mindestens eine Funktion aus."
 msgid "System-wide GLPI default. Personal preferences take priority."
 msgstr "Systemweiter GLPI-Standard. Persönliche Einstellungen haben Vorrang."
 
-msgid "Module off. Enable it on the overview to use its features."
-msgstr ""
-"Das Modul ist ausgeschaltet. Aktivieren Sie es in der Modulübersicht, um die"
-" Funktionen zu nutzen."
+msgid "Saving this change will disable the entire %s module. You will need to enable it again after completing setup."
+msgstr "Wenn Sie diese Änderung speichern, wird das gesamte Modul „%s“ deaktiviert. Nach der Einrichtung müssen Sie es wieder einschalten."
+
+msgid "Save and disable"
+msgstr "Speichern und deaktivieren"
+
+msgid "Disable module?"
+msgstr "Modul deaktivieren?"
 
 msgid "Use the enhanced ticket list"
 msgstr "Erweiterte Ticketübersicht verwenden"
@@ -1552,9 +1539,6 @@ msgstr ""
 "Ausgewählte Profile sehen direkte Links zu Tickets, Wissensdatenbank und "
 "Übersicht. Die übrigen Menüpunkte bleiben unter „Weitere Bereiche“ "
 "erreichbar."
-
-msgid "Use compact tables"
-msgstr "Kompakte Tabellen verwenden"
 
 msgid ""
 "Smaller row spacing fits more search results on screen, independently of "
@@ -1876,14 +1860,10 @@ msgstr ""
 "übrigen Felder."
 
 msgid "Use Reply below the timeline to respond in the ticket."
-msgstr "Über „Antwort“ unter dem Verlauf antworten Sie direkt im Ticket."
+msgstr "Klicken Sie unter dem Verlauf auf „Antworten“, um direkt im Ticket zu antworten."
 
-msgid ""
-"Use the arrow next to Reply to add a task or attach a document to the "
-"timeline."
-msgstr ""
-"Über den Pfeil neben „Antwort“ fügen Sie dem Verlauf eine Aufgabe oder ein "
-"Dokument hinzu."
+msgid "Use Task or Document below the timeline to add a task or attach a document."
+msgstr "Unter dem Verlauf können Sie über „Aufgabe“ eine Aufgabe anlegen oder über „Dokument“ eine Datei anhängen."
 
 msgid "More sections"
 msgstr "Weitere Bereiche"
@@ -1893,12 +1873,6 @@ msgstr "Hilfe"
 
 msgid "Profiles for %s"
 msgstr "Profile für %s"
-
-msgid "Select profiles for the enabled features."
-msgstr "Wählen Sie für die eingeschalteten Funktionen Profile aus."
-
-msgid "Compact tables"
-msgstr "Kompakte Tabellen"
 
 msgid "Start page"
 msgstr "Startseite"
@@ -1947,9 +1921,6 @@ msgstr "Mit Mini-Dashboard"
 
 msgid "Without mini dashboard"
 msgstr "Ohne Mini-Dashboard"
-
-msgid "Table spacing"
-msgstr "Zeilenabstand in Tabellen"
 
 msgid "Article view"
 msgstr "Artikelansicht"
@@ -2582,3 +2553,13 @@ msgstr "Freigegebene GLPI-Suchen verwalten"
 #: front/config.php
 msgid "Deleting a search affects everyone. To hide it in the sidebar, use the switch in its search group."
 msgstr "Eine gelöschte Suche steht niemandem mehr zur Verfügung. Zum Ausblenden in der Seitenleiste genügt der Schalter in der Suchgruppe."
+
+
+msgid "Removing the last profile will reset %s to the GLPI standard. Other module settings remain unchanged."
+msgstr "Wenn Sie das letzte Profil entfernen, wird „%s“ auf den GLPI-Standard zurückgesetzt. Alle übrigen Einstellungen bleiben unverändert."
+
+msgid "Reset %s?"
+msgstr "%s zurücksetzen?"
+
+msgid "Reset"
+msgstr "Zurücksetzen"

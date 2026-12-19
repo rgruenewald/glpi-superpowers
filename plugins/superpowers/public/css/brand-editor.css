@@ -53,8 +53,9 @@
     --demo-soft: color-mix(in srgb, var(--ink) 5%, var(--surface));
 }
 .sp-demo-header { background: var(--menu); color: var(--text); display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; padding: .4rem 1rem; }
-.sp-demo-header .sp-demo-action { margin-left: auto; }
-.sp-demo-avatar { background: var(--demo-soft); color: var(--ink); border-radius: 50%; padding: .45rem; }
+.sp-demo-global { margin-left: auto; border: 1px solid currentColor; border-radius: .35rem; padding: .35rem .6rem; }
+.sp-demo-global i { margin-left: 1rem; }
+.sp-demo-avatar { background: var(--demo-soft); color: var(--ink); border-radius: .35rem; padding: .45rem; }
 .sp-brand-demo .sp-brand-mark { max-width: 8rem; height: 2.5rem; margin: 0; background-color: transparent; }
 .sp-brand-demo .sp-brand-mark[data-shape="circle"] { width: 2.5rem; }
 .sp-brand-demo strong { padding-block: .6rem; border-bottom: 3px solid var(--accent); }
@@ -79,6 +80,7 @@
 .sp-demo-pages { border-top: var(--demo-line); justify-content: end; gap: .8rem; }
 @container (max-width: 57rem) {
     .sp-brand-demo .sp-demo-wide { display: none; }
+    .sp-demo-header .sp-demo-action { margin-left: auto; }
     .sp-demo-workspace { grid-template-columns: 1fr; }
     .sp-demo-filters { display: none; }
     .sp-demo-row { grid-template-columns: 3rem 1fr 26%; }

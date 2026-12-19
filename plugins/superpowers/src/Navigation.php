@@ -46,15 +46,14 @@ final class Navigation
             ];
             $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/navigation.css';
             $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['superpowers'][] = 'js/navigation.js';
-            if (WorkspaceSettings::get('compact_header') !== '0') {
-                $PLUGIN_HOOKS[Hooks::ADD_HEADER_TAG]['superpowers'][] = [
-                    'tag' => 'meta',
-                    'properties' => ['name' => 'superpowers-header', 'content' => Ticket::canCreate() ? 'create' : 'view']
-                        + self::mailAction(),
-                ];
-                $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/header.css';
-                $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['superpowers'][] = 'js/header.js';
-            }
+            $PLUGIN_HOOKS[Hooks::ADD_HEADER_TAG]['superpowers'][] = [
+                'tag' => 'meta',
+                'properties' => ['name' => 'superpowers-header', 'content' => Ticket::canCreate() ? 'create' : 'view']
+                    + ['data-mode' => WorkspaceSettings::get('compact_header') === '0' ? 'expanded' : 'compact']
+                    + self::mailAction(),
+            ];
+            $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/header.css';
+            $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['superpowers'][] = 'js/header.js';
         }
         if ($path === $front . 'central.php' && WorkspaceSettings::effective('landing') === '1'
             && WorkspaceSettings::allows('landing')) {

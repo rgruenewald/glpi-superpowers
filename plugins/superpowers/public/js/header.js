@@ -199,6 +199,7 @@
       if (link.pathname === front + 'ticket.php') icon?.classList.replace('ti-alert-circle', 'ti-ticket');
       if (link.pathname === front + 'knowbaseitem.php') icon?.classList.replace('ti-lifebuoy', 'ti-book');
     }
+    if (config.dataset.mode === 'expanded') return;
     if (!row.querySelector(':scope > nav .breadcrumb') || row.children.length !== 1 + Number(!!actions) + Number(!!form)
       || (actions && actions.children.length !== links.length)) return;
     const remaining = links.filter(a => !a.parentElement.hidden);

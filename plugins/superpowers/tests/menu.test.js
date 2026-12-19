@@ -14,7 +14,7 @@ test('menu edits use available native entries, retain missing keys and keep the 
         '<a class="dropdown-item" href="/glpi/front/computer.php">Computers</a>' +
         '<a class="dropdown-item" href="/glpi/plugins/example/front/list.php">Plugin assets</a></li></ul></div>' +
         '<form><div id="sp-menu-editor"><input type="hidden" disabled name="menu_items" value="tickets,knowledge">' +
-        '<input type="radio" name="header_mode" value="compact" checked><div data-menu-canvas></div></div></form>' }));
+        '<input type="radio" name="header_mode" value="compact" checked><input type="radio" name="header_mode" value="expanded"><div data-menu-canvas></div></div></form>' }));
     await page.goto('http://example.test/glpi/front/ticket.php');
     await page.evaluate(() => { window.bootstrap = { Dropdown: {} }; window.CFG_GLPI = { root_doc: '/glpi' }; });
     await page.addStyleTag({content: '.navbar-nav{display:flex;margin:0;padding:0;list-style:none} .nav-link{padding:10px}'});
@@ -22,6 +22,13 @@ test('menu edits use available native entries, retain missing keys and keep the 
     for (const script of ['menu-editor', 'navigation']) {
         await page.addScriptTag({path:require.resolve('../public/js/' + script + '.js')});
     }
+    const top = page.locator('.sp-menu-bar');
+    const compact = await top.innerHTML();
+    await page.check('[value=expanded]');
+    assert.equal(await top.innerHTML(), compact);
+    assert.equal(await page.locator('.sp-menu-secondary').isVisible(), true);
+    await page.check('[value=compact]');
+    assert.equal(await page.locator('.sp-menu-secondary').isVisible(), false);
     const fallback = page.locator('.sp-navigation button');
     assert.equal(await fallback.innerText(), '');
     assert.equal(await fallback.getAttribute('aria-label'), 'GLPI menu');

@@ -132,9 +132,7 @@
         }
         management.append(leaf);
       }
-      if (!management.childElementCount) {
-        management.append(element('p', 'form-hint', t('No shared ticket searches available.', 'Keine gemeinsamen Ticketsuchen verfügbar.')));
-      }
+      if (management.childElementCount) management.closest('details')?.removeAttribute('hidden');
     }
     const error = element('div', 'text-danger mt-1');
     error.id = 'sp-searches-error';

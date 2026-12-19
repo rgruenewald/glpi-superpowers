@@ -25,7 +25,7 @@ final class WorkspaceSettings
     ];
     private static ?array $values = null;
 
-    public const AUDIENCES = ['overview', 'details', 'navigation', 'landing', 'compact', 'logo', 'knowledge', 'mailer'];
+    public const AUDIENCES = ['overview', 'details', 'navigation', 'landing', 'logo', 'knowledge', 'mailer'];
 
     public static function loadSnapshot(array $config): void
     {
@@ -192,14 +192,14 @@ final class WorkspaceSettings
         self::saveStandards($values, $input);
     }
 
-    public static function save(string|array $section, array $input = []): ?string
+    public static function save(string|array $section, array $input = [], ?callable $guard = null): ?string
     {
         // Registration may have cached an older snapshot before the writer acquired the lock.
         self::$values = null;
         // Only fields owned by this page may replace stored values.
         self::get('logo');
         $values = self::$values;
-        $original = null;
+        $default = null;
         $checked = static fn(string $key): string => ($input[$key] ?? '') === '1' ? '1' : '0';
         if (is_array($section)) {
             self::saveLegacy($values, $section);
@@ -236,7 +236,7 @@ final class WorkspaceSettings
                 }
                 $values['shortcuts'] = $links ? implode(',', array_unique($links)) : 'none';
             }
-            $original = self::saveDefault('page_layout', $input);
+            $default = 'page_layout';
         } elseif ($section === 'start') {
             $values['logo'] = ($input['logo'] ?? '') === 'tickets' ? 'tickets' : 'default';
             $values['landing'] = $checked('landing');
@@ -267,7 +267,7 @@ final class WorkspaceSettings
                 }
                 self::saveStandards($values, $input);
             }
-            $original = self::saveDefault('default_dashboard_mini_ticket', $input);
+            $default = 'default_dashboard_mini_ticket';
         } elseif ($section === 'details') {
             $values['details'] = $checked('details');
             self::saveDetails($values, $input);
@@ -279,28 +279,60 @@ final class WorkspaceSettings
         } elseif ($section === 'audience') {
             $feature = $input['feature'] ?? '';
             $profiles = $input['profiles'] ?? [];
-            if (!in_array($feature, self::AUDIENCES, true) || !is_array($profiles)) {
-                throw new InvalidArgumentException();
+            self::setAudience($values, $feature, $profiles);
+            if ($guard && $values['profiles_' . $feature] === '' && $feature !== 'mailer') {
+                $reset = 'feature:' . $feature;
+                $setting = $feature === 'knowledge' ? 'article_view' : $feature;
+                $values[$setting] = $feature === 'logo' ? 'default' : '0';
             }
-            $allowed = self::profiles($feature);
-            foreach ($profiles as $id) {
-                if (!is_string($id) || !isset($allowed[$id])) {
-                    throw new InvalidArgumentException();
-                }
-            }
-            // An edit may only change the profiles present in this administrator's list.
-            $hidden = array_diff(self::audience($feature) ?? [], array_keys($allowed));
-            $values['profiles_' . $feature] = implode(',', array_unique(array_merge($hidden, $profiles)));
         } else {
             throw new InvalidArgumentException();
         }
+        // A newly selected feature and its first profiles must become valid in one write.
+        if (isset($input['setup_profiles'])) {
+            $features = match ($section) {
+                'start' => ['landing', 'logo'],
+                'layout' => ['navigation'],
+                'overview', 'details', 'knowledge' => [$section],
+                default => [],
+            };
+            if (!is_array($input['setup_profiles'])) {
+                throw new InvalidArgumentException();
+            }
+            foreach ($input['setup_profiles'] as $feature => $profiles) {
+                if (!in_array($feature, $features, true) || !$profiles) {
+                    throw new InvalidArgumentException();
+                }
+                self::setAudience($values, $feature, $profiles);
+            }
+        }
         $json = json_encode($values, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        if ($guard) {
+            $guard(['workspace' => $json], $reset ?? null);
+        }
+        $original = $default === null ? null : self::saveDefault($default, $input);
         Config::setConfigurationValues(self::CONTEXT, ['workspace' => $json]);
         self::$values = null;
         if (Config::getConfigurationValues(self::CONTEXT)['workspace'] !== $json) {
             throw new \RuntimeException('Ticket Workspace settings not saved');
         }
         return $original;
+    }
+
+    private static function setAudience(array &$values, mixed $feature, mixed $profiles): void
+    {
+        if (!in_array($feature, self::AUDIENCES, true) || !is_array($profiles)) {
+            throw new InvalidArgumentException();
+        }
+        $allowed = self::profiles($feature);
+        foreach ($profiles as $id) {
+            if (!is_string($id) || !isset($allowed[$id])) {
+                throw new InvalidArgumentException();
+            }
+        }
+        // An edit may only change the profiles present in this administrator's list.
+        $hidden = array_diff(self::audience($feature) ?? [], array_keys($allowed));
+        $values['profiles_' . $feature] = implode(',', array_unique(array_merge($hidden, $profiles)));
     }
 
     public static function dashboards(): array

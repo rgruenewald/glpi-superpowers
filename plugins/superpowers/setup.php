@@ -74,6 +74,14 @@ function plugin_init_superpowers(): void
         }
     }
     Modules::register(static fn(array $active) => plugin_superpowers_register_modules($active, $path));
+    // GLPI's version key stays constant between releases. An older autosave
+    // client treats a request for confirmation as a failed write.
+    foreach ($PLUGIN_HOOKS['add_javascript']['superpowers'] ?? [] as $index => $script) {
+        if (in_array($script, ['js/modules.js', 'js/autosave.js', 'public/js/autosave.js'], true)) {
+            $revision = hash_file('sha256', __DIR__ . '/public/js/' . basename($script));
+            $PLUGIN_HOOKS['add_javascript']['superpowers'][$index] = $script . '?rev=' . $revision;
+        }
+    }
     // GLPI emits plugin scripts at the end of the body. Start fetching only
     // the registered visual enhancements with the page's stylesheets.
     foreach (['', '_anonymous_page'] as $suffix) {
@@ -111,14 +119,14 @@ function plugin_superpowers_register_modules(array $active, string $path): void
             NotificationTargetTicket::class => 'plugin_superpowers_filter_notification_template_data',
         ];
         $PLUGIN_HOOKS['pre_item_add']['superpowers'] = [ITILFollowup::class => 'plugin_superpowers_reject_stale_note'];
-        if (str_ends_with($path, '/superpowers/front/config.form.php')) {
-            plugin_superpowers_mail_settings_assets();
-        }
     }
     // Each agent owns a separate GLPI menu cache, including fuzzy search.
     if (empty($active['mailer']) && (!empty($_SESSION['superpowers_creation_menu'])
         || isset($_SESSION['glpimenu']['helpdesk']['content']['pluginsuperpowersproactive']))) {
         unset($_SESSION['glpimenu'], $_SESSION['superpowers_creation_menu']);
+    }
+    if (empty($active['mailer']) && str_ends_with($path, '/superpowers/front/config.form.php') && Session::haveRight('config', UPDATE)) {
+        plugin_superpowers_mail_settings_assets();
     }
     if (empty($active['mailer']) && isset($_SESSION['superpowers_timeline'])) {
         PluginSuperpowersConfig::restoreTimelineOrder();
@@ -140,9 +148,6 @@ function plugin_superpowers_register_modules(array $active, string $path): void
             $PLUGIN_HOOKS['pre_item_update']['superpowers'][Ticket::class] = 'plugin_superpowers_before_update';
             $PLUGIN_HOOKS['item_add']['superpowers'][ITILFollowup::class] = 'plugin_superpowers_followup_added';
         }
-    }
-    if ($active['appearance'] && WorkspaceSettings::allows('compact') && Session::getLoginUserID() && Session::getCurrentInterface() === 'central') {
-        $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/compact.css';
     }
     if ($active['navigation']) {
         Branding::register();

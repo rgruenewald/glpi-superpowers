@@ -4,11 +4,11 @@
 
 # GLPI Superpowers
 
-**Six modular, opt-in upgrades that make daily ticket work in GLPI 12 faster, clearer, and calmer — in one plugin, with zero core patches.**
+**Five modular, opt-in upgrades that make daily ticket work in GLPI 12 faster, clearer, and calmer — in one plugin, with zero core patches.**
 
 **GLPI 12.0.x** · **PHP ≥ 8.3** · **6 Opt-In Modules** · **English & Deutsch** · **GPL-3.0-or-later**
 
-[Why Superpowers](#why-glpi-superpowers) · [Modules](#six-independent-modules) · [Quick Start](#quick-start) · [Documentation](#documentation) · [Releases](https://github.com/rgruenewald/glpi-superpowers/releases)
+[Why Superpowers](#why-glpi-superpowers) · [Modules](#five-independent-modules) · [Quick Start](#quick-start) · [Documentation](#documentation) · [Releases](https://github.com/rgruenewald/glpi-superpowers/releases)
 
 </div>
 
@@ -22,9 +22,9 @@ https://github.com/user-attachments/assets/6ac4fc8b-823d-446f-b460-5f7150508c83
 
 ## Why GLPI Superpowers?
 
-Support teams spend hours every day triaging queues, switching tickets, and emailing customers. **GLPI Superpowers** bundles six focused, production-safe improvements into a single GLPI plugin — without modifying GLPI core or forcing an all-or-nothing rollout.
+Support teams spend hours every day triaging queues, switching tickets, and emailing customers. **GLPI Superpowers** bundles five focused, production-safe improvements into a single GLPI plugin — without modifying GLPI core or forcing an all-or-nothing rollout.
 
-- **One plugin, zero lock-in** — Install once; **all six modules start off**. Enable only what your team needs, scope features per GLPI profile, and disable any module at any time without losing its settings.
+- **One plugin, zero lock-in** — Install once; **all five modules start off**. Enable only what your team needs, scope features per GLPI profile, and disable any module at any time without losing its settings.
 - **Faster ticket triage** — Organize shared and personal saved searches into collapsible sidebar groups, narrow views with quick filters, and step through tickets via a slide-out worklist.
 - **Real email replies right inside the ticket** — Compose with **To, CC, BCC**, rich text, templates, and attachments through GLPI’s existing SMTP transport. Every sent email is recorded in the ticket timeline and a durable audit log.
 - **Native GLPI boundaries** — GLPI continues to own tickets, saved searches, entities, SMTP settings, and permissions. Full **English** and **German** UI and handbooks included.
@@ -59,14 +59,13 @@ Every module is managed from a single page under **Setup → Plugins → GLPI Su
 
 ---
 
-## Six Independent Modules
+## Five Independent Modules
 
-All six modules are independently selectable and start **off** on a fresh install.
+All five modules are independently selectable and start **off** on a fresh install.
 
 | Module | What it adds | Highlights | English | Deutsch |
 | --- | --- | --- | --- | --- |
-| **Navigation** | Streamlined central navigation and start behavior | Compact top header, pinned shortcuts, custom logo target, branding/colors, and once-per-session agent landing page | [Guide](plugins/superpowers/docs/wiki/Administrator-Guide-EN.md#configure-modules) | [Anleitung](plugins/superpowers/docs/wiki/Administratorhandbuch-DE.md#module-einrichten) |
-| **Appearance** | Cleaner, higher-density tables | Compact central search results without changing stored data or permissions | [Guide](plugins/superpowers/docs/wiki/Administrator-Guide-EN.md#configure-modules) | [Anleitung](plugins/superpowers/docs/wiki/Administratorhandbuch-DE.md#module-einrichten) |
+| **Navigation & Appearance** | Streamlined central navigation and start behavior | Compact top header, pinned shortcuts, custom logo target, branding/colors, and once-per-session agent landing page | [Guide](plugins/superpowers/docs/wiki/Administrator-Guide-EN.md#configure-modules) | [Anleitung](plugins/superpowers/docs/wiki/Administratorhandbuch-DE.md#module-einrichten) |
 | **Ticket Workspace** | Modern ticket overview and detail workflow | Grouped saved searches, quick filters, hover previews, slide-out worklist, inline tasks/documents, and controlled entity transfer | [Guide](plugins/superpowers/docs/wiki/Ticketworkspace-EN.md) | [Anleitung](plugins/superpowers/docs/wiki/Ticketworkspace-DE.md) |
 | **Knowledge Base** | Distraction-free article and FAQ reading | Removes duplicate native titles when content starts with H1 and moves metadata below the article | [Guide](plugins/superpowers/docs/wiki/Knowledgebase-EN.md) | [Anleitung](plugins/superpowers/docs/wiki/Knowledgebase-DE.md) |
 | **Ticketmailer** | Ticket-context outbound email and native internal notes | Direct SMTP composer (`To`/`CC`/`BCC`, templates, attachments, proactive **New email**) with timeline and delivery log integration | [Guide](plugins/superpowers/docs/wiki/User-Guide-EN.md) | [Anleitung](plugins/superpowers/docs/wiki/Benutzerhandbuch-DE.md) |

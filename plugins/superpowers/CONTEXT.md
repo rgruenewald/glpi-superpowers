@@ -1,6 +1,6 @@
 # superpowers — project context
 
-One GLPI plugin for daily ticket work. All six modules are independently selectable and off on a fresh install. GLPI owns tickets, saved searches, entities and permissions. Disabling a module retains its settings. See [module boundaries](../../docs/plugin-strategy.md) and [offline migration](docs/migration.md).
+One GLPI plugin for daily ticket work. All five modules are independently selectable and off on a fresh install. GLPI owns tickets, saved searches, entities and permissions. Disabling a module retains its settings. See [module boundaries](../../docs/plugin-strategy.md) and [offline migration](docs/migration.md).
 
 ## Identity
 
@@ -13,7 +13,7 @@ One GLPI plugin for daily ticket work. All six modules are independently selecta
 ## Module boundaries
 
 - **Navigation** (`src/Navigation.php`) owns the logo destination, shortcuts and session landing. It does not require the workspace.
-- **Appearance** controls compact central search results. **Knowledge Base** limits its reading styles to article and FAQ routes. Neither changes stored content.
+- **Knowledge Base** limits its reading styles to article and FAQ routes without changing stored content.
 - **Ticket Workspace** (`src/Board.php`, `src/WorkspaceSettings.php`) registers overview and details separately. `src/TicketDetails.php` is the workspace context, not the mailer's ticket-creation form.
 - **Ticketmailer** handles direct email and mounts the native private note. Its specific contract follows below.
 - **Agent Notifications** (`src/Notifications.php`, `src/Preferences.php`) queues opted-in ticket events, never composed email. Shared hooks in `setup.php` apply mailer suppression first.

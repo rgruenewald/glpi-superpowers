@@ -40,7 +40,7 @@ namespace {
     function getEntitiesRestrictCriteria(...$args): array { return []; }
     require __DIR__ . '/../setup.php';
     require __DIR__ . '/../hook.php';
-    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'NotificationSettings', 'KnowledgeSettings'] as $class) {
+    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'NotificationSettings', 'AgentTemplates', 'KnowledgeSettings'] as $class) {
         require __DIR__ . '/../src/' . $class . '.php';
     }
     class PluginSuperpowersProactive {
@@ -105,7 +105,7 @@ namespace {
     }
     class Profile {
         public function find(array $criteria, string $order): array {
-            return $criteria === ['interface' => 'central'] ? [['id' => 5, 'name' => 'Agent'], ['id' => 6, 'name' => 'Tech'], ['id' => 7, 'name' => 'Observer']] : [];
+            return ($criteria === [] || $criteria === ['interface' => 'central']) ? [['id' => 5, 'name' => 'Agent'], ['id' => 6, 'name' => 'Tech'], ['id' => 7, 'name' => 'Observer']] : [];
         }
     }
     class Config {
@@ -124,6 +124,9 @@ namespace {
         public function doQuery(string $sql): void { check($this->locked && $this->transaction, 'lock before row reads'); }
         public array $extraSearches = [];
         public function request($query): array {
+            if (($query['FROM'] ?? '') === 'glpi_notificationtemplates') {
+                return [['id'=>42, 'name'=>'Ticket', 'language'=>'', 'subject'=>'Update', 'content_text'=>'Ticket', 'content_html'=>'']];
+            }
             if (($query['FROM'] ?? '') === 'glpi_entities') {
                 return array_map(static fn($id) => ['id'=>$id, 'name'=>"Site $id", 'completename'=>"Site $id", 'entities_id'=>0], [1,2,3]);
             }
@@ -151,9 +154,19 @@ namespace {
     plugin_init_superpowers();
     $base = $PLUGIN_HOOKS;
     check(array_keys($base) === ['csrf_compliant', 'config_page'], 'only administration on a clean install');
+    $_SERVER['REQUEST_URI'] = '/plugins/superpowers/front/config.php?section=navigation';
+    $PLUGIN_HOOKS = [];
+    plugin_init_superpowers();
+    foreach (['modules', 'autosave'] as $name) {
+        $file = "js/$name.js";
+        $revision = hash_file('sha256', __DIR__ . '/../public/' . $file);
+        check(in_array("$file?rev=$revision", $PLUGIN_HOOKS['add_javascript']['superpowers'], true), 'fresh settings script: ' . $name);
+    }
+    $_SERVER['REQUEST_URI'] = '/front/ticket.form.php?id=42';
     Config::$values = [
         'workspace' => '{"navigation":"1","details":"1","logo":"tickets","agent_profiles":"5"}',
         'notifications' => '{"notifications":"1","agent_profiles":"5"}',
+        'agent_template_defaults' => json_encode(array_fill_keys(array_keys(GlpiPlugin\Superpowers\AgentTemplates::SUBJECTS), 42)),
         'knowledge' => '{"knowledge":"1"}',
     ];
     for ($mask = 0; $mask < (1 << count(Modules::KEYS)); ++$mask) {
@@ -173,7 +186,7 @@ namespace {
         check(in_array('js/header.js', $scripts, true) === $active['navigation'], 'global header follows navigation');
         $links = array_column(array_column($PLUGIN_HOOKS['add_header_tag']['superpowers'] ?? [], 'properties'), 'href');
         check(in_array('/plugins/superpowers/js/details.js?v=cache-' . PLUGIN_SUPERPOWERS_VERSION, $links, true) === $active['workspace'], 'preload only enabled ticket scripts');
-        check(in_array('css/compact.css', $css, true) === $active['appearance'], 'appearance');
+        check(!in_array('css/compact.css', $css, true), 'legacy appearance never overrides native table spacing');
         check(in_array('public/js/compose-dock.js', $scripts, true) === $active['mailer'], 'mailer');
         check(!in_array('css/knowledge.css', $css, true), 'no article CSS on tickets');
         check(isset($PLUGIN_HOOKS['item_add']['superpowers'][Ticket::class]) === $active['notifications'], 'queue');
@@ -193,6 +206,100 @@ namespace {
     check(!Modules::enabled('mailer'), 'no registration snapshot after exception');
     Plugin::$legacy = '';
     check(Modules::enabled('mailer'), 'live state after conflict clears');
+    $baseline = Config::$values;
+    $save = static fn($section, $input) => Modules::save($section, $input + ['complete'=>'1', 'revision'=>Modules::revision()]);
+    $confirm = static function ($section, $input, $key) use ($save) {
+        $before = Config::$values;
+        try {
+            $save($section, $input);
+            throw new RuntimeException('silent shutdown: ' . $key);
+        } catch (InvalidArgumentException $expected) {
+            check($expected->getMessage() === 'confirm:' . $key && Config::$values === $before, 'confirm before writing ' . $key);
+        }
+        $save($section, $input + ['confirm_disable'=>$key]);
+    };
+    $enable = static fn($module) => $save('toggle', ['module'=>$module, 'enabled'=>'1']);
+    Config::$values = $baseline;
+    foreach (['workspace'=>'details', 'interface'=>'navigation', 'knowledge'=>'knowledge', 'mailer'=>'mailer'] as $key=>$feature) {
+        Config::$values = $baseline;
+        if ($key === 'interface') {
+            Config::$values['workspace'] = '{"layout_saved":"1","navigation":"1","profiles_navigation":"5","details":"1","profiles_details":"5"}';
+        }
+        $confirm('audience', ['feature'=>$feature, 'profiles'=>[]], $key);
+        check(!Modules::selected()[$key] && !Modules::enabled($key), 'last function stops module: ' . $key);
+        check(Modules::selected()['notifications'], 'unrelated modules stay on');
+        try {
+            $enable($key);
+            throw new RuntimeException('incomplete activation: ' . $key);
+        } catch (InvalidArgumentException $expected) {
+            check($expected->getMessage() === 'incomplete', 'explain activation refusal');
+        }
+        $save('audience', ['feature'=>$feature, 'profiles'=>['5']]);
+        match ($feature) {
+            'navigation' => $save('layout', ['menu_source'=>'custom', 'header_mode'=>'compact']),
+            'details' => $save('details', ['details'=>'1']),
+            'knowledge' => $save('knowledge', ['article_view'=>'1']),
+            default => null,
+        };
+        check(!Modules::selected()[$key], 'no implicit reactivation');
+        $enable($key);
+        check(Modules::active($key), 'explicit reactivation');
+    }
+    foreach (['navigation','landing','logo','overview','details'] as $feature) {
+        Config::$values = $baseline;
+        Config::$values['workspace'] = '{"navigation":"1","landing":"1","logo":"tickets","start_saved":"1","layout_saved":"1","overview":"1","details":"1","agent_profiles":"5"}';
+        $save('audience', ['feature'=>$feature,'profiles'=>['5']]);
+        $confirm('audience', ['feature'=>$feature,'profiles'=>[]], 'feature:' . $feature);
+        check(Modules::active('navigation') && Modules::active('workspace'), 'feature reset only: ' . $feature);
+        check(GlpiPlugin\Superpowers\WorkspaceSettings::get($feature) === ($feature === 'logo' ? 'default' : '0'), 'reset to standard: ' . $feature);
+    }
+    Config::$values = $baseline;
+    $confirm('audience', ['feature'=>'navigation', 'profiles'=>[]], 'feature:navigation');
+    check(Modules::selected()['notifications'], 'unrelated modules stay on');
+    check(Config::$values['workspace'] !== $baseline['workspace'], 'feature reset is persisted');
+    $save('audience', ['feature'=>'navigation', 'profiles'=>['5']]);
+    check(GlpiPlugin\Superpowers\WorkspaceSettings::effective('navigation') !== '1', 'feature remains off until explicitly enabled');
+    Config::$values = $baseline;
+    $save('audience', ['feature'=>'landing', 'profiles'=>[], 'confirm_disable'=>'feature:landing']);
+    $save('start', ['landing'=>'1', 'setup_profiles'=>['landing'=>['5']]]);
+    check(Modules::active('navigation') && GlpiPlugin\Superpowers\WorkspaceSettings::allows('landing')
+        && GlpiPlugin\Superpowers\WorkspaceSettings::effective('landing') === '1', 'first profile and landing page saved together');
+    foreach (['mailer'=>['5'], 'landing'=>['999']] as $feature=>$profiles) {
+        $before = Config::$values;
+        try {
+            $save('start', ['landing'=>'1', 'setup_profiles'=>[$feature=>$profiles]]);
+            throw new RuntimeException('invalid setup profile accepted');
+        } catch (InvalidArgumentException $expected) {
+            check($before === Config::$values, 'reject cross-module or unknown profiles');
+        }
+    }
+    Config::$values = $baseline;
+    $save('overview', ['overview'=>'1']);
+    $save('details', ['details'=>'0']);
+    check(Modules::active('workspace'), 'remaining valid view needs no confirmation');
+    $confirm('overview', ['overview'=>'0'], 'workspace');
+    Config::$values = $baseline;
+    Config::$values['workspace'] = '{"navigation":"1","layout_saved":"1","profiles_navigation":"5","details":"1","profiles_details":"5"}';
+    $confirm('layout', ['menu_source'=>'standard', 'header_mode'=>'compact'], 'interface');
+    Config::$values = $baseline;
+    $confirm('knowledge', ['article_view'=>'0'], 'knowledge');
+    check(!Modules::active('knowledge'), 'native articles turn off the reading module');
+    $confirm('details', ['details'=>'0'], 'workspace');
+    check(!Modules::selected()['workspace'], 'no view disables workspace');
+    Config::$values = $baseline;
+    $confirm('notifications', ['recipients'=>[]], 'notifications');
+    check(!Modules::active('notifications') && Modules::active('workspace'), 'last recipient removed');
+    Config::$values = $baseline;
+    Config::$values['notifications'] = '{"notifications":"1","agent_profiles":"5","template_notify_new":"99"}';
+    check(!Modules::active('notifications'), 'invalid template blocks queue');
+    Config::$values = $baseline;
+    Config::$values['workspace'] = '{"overview":"1","profiles_overview":"999","details":"1","profiles_details":"5"}';
+    Modules::register(static function ($active) {
+        check(!$active['workspace'] && $active['mailer'], 'missing overview profile stops entire workspace only');
+    });
+    check(!Modules::selected()['workspace'], 'external invalidation persisted');
+    Config::$values = $baseline;
+    Modules::formSnapshot();
     $defaults = ['shape' => 'rectangle', 'logo_action' => 'keep', 'light' => 'default', 'dark' => 'default'];
     $custom = ['light' => 'custom', 'shape' => 'circle', 'light_colors' => array_fill_keys(['menu','text','primary','accent','background'], '#123456')] + $defaults;
     $revision = Modules::revision();
@@ -280,7 +387,7 @@ namespace {
     } catch (InvalidArgumentException $expected) {
         check($expected->getMessage() === 'stale', 'stale write rejected');
     }
-    foreach (['overview', 'mailer', 'compact', 'knowledge', 'logo'] as $feature) {
+    foreach (['overview', 'mailer', 'knowledge', 'logo'] as $feature) {
         check($workspace::allows($feature), 'unrestricted by default');
         $workspace::save('audience', ['feature' => $feature, 'profiles' => []]);
         check(!$workspace::allows($feature), 'empty audience denies access');
@@ -311,10 +418,12 @@ namespace {
     $DB->locked = false;
     $current = json_decode(Config::$values['workspace'], true);
     $current['profiles_details'] = '5';
+    $current['profiles_mailer'] = '6'; // Valid for another profile only.
     Config::$values['workspace'] = json_encode($current);
+    $enable('mailer');
     $snapshot = Modules::formSnapshot();
     check($workspace::allows('details') && $snapshot['revision'] === Modules::revision(), 'rendered profiles match revision, not cached registration');
-    Modules::save('audience', ['feature'=>'logo', 'profiles'=>[], 'complete'=>'1', 'revision'=>Modules::revision()]);
+    Modules::save('audience', ['feature'=>'logo', 'profiles'=>[], 'confirm_disable'=>'feature:logo', 'complete'=>'1', 'revision'=>Modules::revision()]);
     check($workspace::allows('details') && !$DB->locked, 'read current profiles under lock');
     check(!Modules::enabled('mailer') && Modules::active('mailer'), 'mailer administration survives exclusion');
     $PLUGIN_HOOKS = [];

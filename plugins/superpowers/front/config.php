@@ -30,7 +30,7 @@ $icons = [
     'mailer' => 'mail', 'notifications' => 'bell', 'knowledge' => 'book',
 ];
 $descriptions = [
-    'navigation' => __('Choose the menu position and table spacing. Set up shortcuts and the start page for agents.', 'superpowers'),
+    'navigation' => __('Choose the menu position, shortcuts and start page for agents.', 'superpowers'),
     'workspace' => __('Group saved ticket searches in the sidebar. Agents can reply, create tasks and add documents directly in the ticket timeline.', 'superpowers'),
     'mailer' => __('Write emails and replies directly in a ticket. Sent messages appear in the timeline. Use private notes for internal discussions.', 'superpowers'),
     'notifications' => __('Choose which profiles can enable emails about new tickets, external replies and assignments in their personal settings.', 'superpowers'),
@@ -61,6 +61,9 @@ if (!is_string($section) || (!isset($labels[$section]) && $section !== '' && !($
 }
 $inline = $posted && ($_POST['inline_save'] ?? '') === '1' && $section !== 'toggle';
 $error = '';
+$confirmDisable = null;
+$confirmTitle = __('Disable module?', 'superpowers');
+$confirmAction = __('Save and disable', 'superpowers');
 if ($posted) {
     try {
         $before = $inline && $tab === 'overview' && isset($_POST['searches']) ? SharedSearchRemoval::assignments() : null;
@@ -77,7 +80,31 @@ if ($posted) {
             exit;
         }
     } catch (InvalidArgumentException $exception) {
+        if (str_starts_with($exception->getMessage(), 'confirm:')) {
+            $confirmDisable = substr($exception->getMessage(), 8);
+        }
+        $featureLabel = null;
+        if (str_starts_with($confirmDisable ?? '', 'feature:')) {
+            $featureLabel = match (substr($confirmDisable, 8)) {
+                'landing' => __('Start page', 'superpowers'),
+                'logo' => __('Logo destination', 'superpowers'),
+                'navigation' => __('Header & navigation', 'superpowers'),
+                'overview', 'details' => $pages['workspace'][substr($confirmDisable, 8)],
+                'knowledge' => __('Article view', 'superpowers'),
+            };
+            $confirmTitle = sprintf(__('Reset %s?', 'superpowers'), $featureLabel);
+            $confirmAction = __('Reset', 'superpowers');
+        }
         $error = match ($exception->getMessage()) {
+            'confirm:' . $confirmDisable => $featureLabel !== null
+                ? sprintf(
+                    __('Removing the last profile will reset %s to the GLPI standard. Other module settings remain unchanged.', 'superpowers'),
+                    $featureLabel
+                )
+                : sprintf(
+                    __('Saving this change will disable the entire %s module. You will need to enable it again after completing setup.', 'superpowers'),
+                    $labels[$confirmDisable === 'interface' ? 'navigation' : $confirmDisable]
+                ),
             'branding' => __('Check the shape, color values and palette.', 'superpowers'),
             'image' => __('Choose a valid PNG, JPEG or WebP image up to 2 MB.', 'superpowers'),
             'stale' => __('Settings changed elsewhere. Reload the page before editing.', 'superpowers'),
@@ -88,13 +115,17 @@ if ($posted) {
             'group' => __('Each group needs a name and at least one search.', 'superpowers'),
             'ids' => __('Use positive search IDs, each in one group only.', 'superpowers'),
             'templates' => __('Choose a valid ticket template for each event.', 'superpowers'),
+            'incomplete' => __('Setup required', 'superpowers'),
             'recipients' => __('Choose at least one recipient profile.', 'superpowers'),
             default => __('Settings were not saved.', 'superpowers'),
         };
     }
     if ($inline && $error !== '') {
         header('Content-Type: application/json');
-        echo json_encode(['saved' => false, 'message' => $error], JSON_THROW_ON_ERROR);
+        echo json_encode([
+            'saved' => false, 'message' => $error, 'confirmDisable' => $confirmDisable,
+            'confirmTitle' => $confirmTitle, 'confirmAction' => $confirmAction,
+        ], JSON_THROW_ON_ERROR);
         exit;
     }
     if ($section === 'toggle') {
@@ -116,36 +147,19 @@ $settings = $snapshot['settings'];
 $saved = array_intersect_key($settings, $labels);
 $saved['navigation'] = $settings['interface'];
 $profiles = WorkspaceSettings::profiles();
-$missing = static fn(string $feature): bool => !array_intersect(array_keys($profiles), WorkspaceSettings::audience($feature) ?? array_keys($profiles));
 $recipients = array_intersect(explode(',', NotificationSettings::get('agent_profiles')), array_keys($profiles));
-$needsAgents = WorkspaceSettings::effective('navigation') === '1' || WorkspaceSettings::effective('landing') === '1';
-$issues = [];
-if (!$settings['appearance'] && !$snapshot['branding'] && !$needsAgents && WorkspaceSettings::effective('logo') !== 'tickets') {
-    $issues['navigation'] = __('Select at least one feature.', 'superpowers');
-} elseif ((WorkspaceSettings::effective('navigation') === '1' && $missing('navigation'))
-    || (WorkspaceSettings::effective('landing') === '1' && $missing('landing'))
-    || ($settings['appearance'] && $missing('compact'))
-    || (WorkspaceSettings::effective('logo') === 'tickets' && $missing('logo'))) {
-    $issues['navigation'] = __('Select profiles for the enabled features.', 'superpowers');
+$issues = $snapshot['issues'];
+if (isset($issues['interface'])) {
+    $issues['navigation'] = $issues['interface'];
 }
-if (WorkspaceSettings::get('details') !== '1' && WorkspaceSettings::get('overview') !== '1') {
-    $issues['workspace'] = __('Select a ticket view.', 'superpowers');
-} elseif ((WorkspaceSettings::get('details') === '1' && $missing('details'))
-    || (WorkspaceSettings::get('overview') === '1' && $missing('overview'))) {
-    $issues['workspace'] = __('Select profiles for the enabled features.', 'superpowers');
-}
-if ($missing('mailer')) {
-    $issues['mailer'] = __('Select profiles for the enabled features.', 'superpowers');
-}
-if (WorkspaceSettings::get('article_view') !== '0' && WorkspaceSettings::audience('knowledge') === []) {
-    $issues['knowledge'] = __('Select profiles for the enabled features.', 'superpowers');
-}
-if (!$recipients) {
-    $issues['notifications'] = __('Choose at least one recipient profile.', 'superpowers');
-}
+$issue = match ($issues[$section] ?? '') {
+    'features' => __('Select at least one feature.', 'superpowers'),
+    'templates' => __('Choose a valid ticket template for each event.', 'superpowers'),
+    default => '',
+};
 $status = static fn(string $key): array => match (true) {
+    isset($issues[$key]) => [__('Setup required', 'superpowers'), 'warning'],
     !$saved[$key] => [__('Inactive', 'superpowers'), 'secondary'],
-    isset($issues[$key]) => [__('Incomplete', 'superpowers'), 'warning'],
     default => [__('Active', 'superpowers'), 'success'],
 };
 if ($inline && isset($result)) {
@@ -156,7 +170,8 @@ if ($inline && isset($result)) {
         'searchTokens' => $searchTokens,
         'branding' => $tab === 'branding' ? Branding::appearance() : null,
         'saved' => true, 'revision' => $result['revision'], 'original' => $result['original'], 'state' => $state, 'color' => $color,
-        'issue' => $saved[$section] && $section !== 'notifications' ? ($issues[$section] ?? '') : '',
+        'issue' => $issue,
+        'confirmedShutdown' => isset($_POST['confirm_disable']) && !$saved[$section],
     ], JSON_THROW_ON_ERROR);
     exit;
 }
@@ -194,6 +209,29 @@ $check = static function (string $name, string $label, bool $checked, string $va
 <div id="superpowers-settings" class="text-break" data-revision="<?= $revision ?>">
     <?php if (Modules::conflict()): ?>
         <p class="alert alert-danger"><?= $escape(__('Deactivate the predecessor plugins before using Superpowers.', 'superpowers')) ?></p>
+    <?php elseif ($confirmDisable !== null): ?>
+        <form method="post" class="card card-body" role="alertdialog" aria-labelledby="sp-confirm-disable">
+            <h3><?= $escape($confirmTitle) ?></h3>
+            <p id="sp-confirm-disable"><?= $escape($error) ?></p>
+            <?php
+            $hidden = static function (array $values, string $prefix = '') use (&$hidden): void {
+                foreach ($values as $key => $value) {
+                    $name = $prefix === '' ? (string) $key : $prefix . '[' . $key . ']';
+                    if (is_array($value)) {
+                        $hidden($value, $name);
+                    } else {
+                        echo Html::hidden($name, ['value' => $value]);
+                    }
+                }
+            };
+            $hidden(array_diff_key($_POST, array_flip(['_glpi_csrf_token', 'confirm_disable'])));
+            ?>
+            <?= $csrf() ?>
+            <div class="d-flex gap-2">
+                <a class="btn" href="<?= $section === 'mailer' ? 'config.form.php' : '?section=' . $section . ($tab ? '&amp;tab=' . $tab : '') ?>"><?= $escape(__('Cancel', 'superpowers')) ?></a>
+                <button class="btn btn-warning" name="confirm_disable" value="<?= $escape($confirmDisable) ?>"><?= $escape($confirmAction) ?></button>
+            </div>
+        </form>
     <?php elseif ($section === ''): ?>
         <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
             <h2 class="sp-page-title mb-0"><i class="ti ti-rocket me-2" aria-hidden="true"></i>GLPI Superpowers</h2>
@@ -214,7 +252,7 @@ $check = static function (string $name, string $label, bool $checked, string $va
             <?php foreach ($labels as $key => $label):
                 $enabled = $saved[$key];
                 [$state, $color] = $status($key);
-                $href = $key === 'mailer' && $enabled ? 'config.form.php' : '?section=' . $key;
+                $href = $key === 'mailer' ? 'config.form.php' : '?section=' . $key;
                 ?>
                 <article class="card card-body gap-3" id="sp-<?= $key ?>">
                     <h3 class="m-0"><a class="stretched-link text-reset d-flex align-items-center gap-2" href="<?= $href ?>">
@@ -231,7 +269,7 @@ $check = static function (string $name, string $label, bool $checked, string $va
                             <input type="hidden" name="enabled" value="<?= $enabled ? '0' : '1' ?>">
                             <input type="hidden" name="complete" value="1">
                             <button type="submit" role="switch" aria-checked="<?= $enabled ? 'true' : 'false' ?>" aria-label="<?= $escape($label) ?>"
-                                class="sp-switch d-flex gap-2 align-items-center border-0 bg-transparent text-reset">
+                                <?= isset($issues[$key]) ? 'disabled' : '' ?> class="sp-switch d-flex gap-2 align-items-center border-0 bg-transparent text-reset">
                                 <?= $escape($enabled ? __('On', 'superpowers') : __('Off', 'superpowers')) ?>
                                 <span aria-hidden="true"></span>
                             </button>
@@ -264,14 +302,8 @@ $check = static function (string $name, string $label, bool $checked, string $va
             <div class="card-body">
                 <?php if ($error): ?>
                     <p id="sp-error-<?= $section ?>" role="alert" tabindex="-1" autofocus class="alert alert-danger"><?= $escape($error) ?></p>
-                <?php elseif ($enabled && isset($issues[$section]) && $section !== 'notifications'): ?>
-                    <p data-issue class="alert alert-warning"><?= $escape($issues[$section]) ?></p>
-                <?php elseif (!$enabled && !in_array($section, ['mailer', 'notifications'], true)): ?>
-                    <p class="alert alert-info"><?= $escape(__('Module off. Enable it on the overview to use its features.', 'superpowers')) ?></p>
                 <?php endif; ?>
-                <?php if (!isset($issues[$section]) && $enabled): ?>
-                    <p data-issue hidden class="alert alert-warning"></p>
-                <?php endif; ?>
+                <p data-issue <?= $issue === '' ? 'hidden' : '' ?> class="alert alert-warning"><?= $escape($issue) ?></p>
                 <?php if (in_array($tab, ['overview', 'details'], true)):
                     $overview = $tab === 'overview';
                     $enhanced = $value($tab) === '1';
@@ -311,7 +343,7 @@ $check = static function (string $name, string $label, bool $checked, string $va
                         ],
                         [
                             __('Tasks and documents', 'superpowers'),
-                            __('Use the arrow next to Reply to add a task or attach a document to the timeline.', 'superpowers'),
+                            __('Use Task or Document below the timeline to add a task or attach a document.', 'superpowers'),
                         ],
                     ]; ?>
                     <fieldset class="sp-view mb-3">
@@ -338,7 +370,7 @@ $check = static function (string $name, string $label, bool $checked, string $va
                             <?php $audience->panel($tab, 'Ticket Workspace', $tab, true); ?>
                         <?php else: ?>
                             <fieldset data-depends="details" id="sp-workspace-options">
-                                <div id="sp-profiles"><?php $audience->panel('details', 'Ticket Workspace', '', true); ?></div>
+                                <div id="sp-profiles"><?php $audience->panel('details', 'Ticket Workspace', 'details', true); ?></div>
                                 <details class="mt-3" id="sp-transfer">
                                     <summary class="fw-semibold"><?= $escape(__('Ticket transfer', 'superpowers')) ?></summary>
                                     <p><?= $escape(__('Selected agent profiles can transfer editable tickets to any entity, even without access to the destination. This does not grant read access.', 'superpowers')) ?></p>
@@ -353,9 +385,6 @@ $check = static function (string $name, string $label, bool $checked, string $va
                                 </details>
                                 <?php require __DIR__ . '/../inc/detailsettings.php'; ?>
                             </fieldset>
-                            <?php if ($saved['mailer']): ?>
-                                <a class="btn btn-outline-secondary mt-3" href="config.form.php#sp-creation"><?= $escape(__('Ticket creation', 'superpowers')) ?></a>
-                            <?php endif; ?>
                         <?php endif; ?>
                     </fieldset>
                 <?php endif; ?>
@@ -413,9 +442,8 @@ $check = static function (string $name, string $label, bool $checked, string $va
                         </fieldset>
                         <a href="?section=navigation&amp;tab=start#sp-landing"><?= $escape(__('Start view', 'superpowers')) ?></a>
                     </section>
-                    <details class="mt-3" id="sp-shared-searches">
+                    <details class="mt-3" id="sp-shared-searches" hidden>
                         <summary class="fw-semibold"><?= $escape(__('Manage shared GLPI searches', 'superpowers')) ?></summary>
-                        <p class="form-hint"><?= $escape(__('Deleting a search affects everyone. To hide it in the sidebar, use the switch in its search group.', 'superpowers')) ?></p>
                         <div id="sp-search-management"></div>
                     </details>
                     <fieldset class="sp-card">
@@ -427,7 +455,6 @@ $check = static function (string $name, string $label, bool $checked, string $va
                         <input type="hidden" name="original_default" value="<?= $escape($dashboard) ?>">
                     </fieldset>
                 <?php elseif ($tab === 'layout'):
-                    $rows = $locale === 'de' ? 'Zeilen' : 'rows';
                     $layout = WorkspaceSettings::systemDefault('page_layout'); ?>
                     <fieldset class="sp-card">
                         <legend class="h3"><?= $escape(__('Main menu position', 'superpowers')) ?></legend>
@@ -436,14 +463,6 @@ $check = static function (string $name, string $label, bool $checked, string $va
                             'horizontal' => [__('Top', 'superpowers'), 'layout-top'],
                         ]); ?>
                         <input type="hidden" name="original_default" value="<?= $escape($layout) ?>">
-                    </fieldset>
-                    <fieldset class="sp-card">
-                        <legend class="h3"><?= $escape(__('Table spacing', 'superpowers')) ?></legend>
-                        <?php $pictureChoice('compact', $posted ? $value('compact') : ($settings['appearance'] ? '1' : '0'), [
-                            1 => [__('Compact', 'superpowers') . ' · 8 ' . $rows, 'density-compact'],
-                            0 => [$standard . ' · 7 ' . $rows, 'density-standard'],
-                        ]); ?>
-                        <?php $audience->panel('compact', __('Compact tables', 'superpowers'), 'compact', true); ?>
                     </fieldset>
                     <fieldset class="sp-card sp-header-preview">
                         <legend class="h3"><?= $escape(__('Header & navigation', 'superpowers')) ?></legend>
@@ -562,19 +581,21 @@ $check = static function (string $name, string $label, bool $checked, string $va
                                     <div class="sp-brand-demo" role="img" aria-label="<?= $escape(__('Ticket overview', 'superpowers')) ?>">
                                         <div class="sp-demo-header">
                                             <b class="sp-brand-mark"></b>
-                                            <i class="ti ti-menu"></i>
                                             <strong><i class="ti ti-ticket"></i> Tickets</strong>
                                             <span class="sp-demo-wide"><i class="ti ti-book"></i> <?= $de ? 'Wissensdatenbank' : 'Knowledge base' ?></span>
-                                            <span class="sp-demo-wide"><i class="ti ti-layout-dashboard"></i> <?= $de ? 'Übersicht' : 'Dashboard' ?></span>
-                                            <span class="sp-demo-action">+ <?= $escape(__('New ticket', 'superpowers')) ?></span>
-                                            <i class="ti ti-bell sp-demo-wide"></i><span class="sp-demo-avatar sp-demo-wide">AM</span>
+                                            <span class="sp-demo-wide"><i class="ti ti-layout-dashboard"></i> <?= $de ? 'Übersicht' : 'Overview' ?></span>
+                                            <span class="sp-demo-wide"><i class="ti ti-help"></i> <?= $de ? 'Hilfe' : 'Help' ?></span>
+                                            <i class="ti ti-apps"></i>
+                                            <span class="sp-demo-global sp-demo-wide"><?= $de ? 'GLPI durchsuchen …' : 'Search GLPI …' ?> <i class="ti ti-search"></i></span>
+                                            <span class="sp-demo-action"><i class="ti ti-mail-plus"></i> <?= $escape(__('New email', 'superpowers')) ?> ⌄</span>
+                                            <span class="sp-demo-wide">Super-Admin</span><span class="sp-demo-avatar sp-demo-wide">AM</span>
                                         </div>
                                         <div class="sp-demo-workspace">
                                             <div class="sp-demo-filters">
-                                                <div><?= $de ? 'Suchfilter' : 'Search filters' ?><i class="ti ti-layout-sidebar"></i></div>
-                                                <div><i class="ti ti-caret-down-filled"></i> Service Desk</div>
+                                                <div><i class="ti ti-search"></i> <?= $de ? 'Filter finden' : 'Find filters' ?><i class="ti ti-layout-sidebar"></i></div>
+                                                <div><i class="ti ti-caret-down-filled"></i> <?= $de ? 'Alle Tickets' : 'All tickets' ?></div>
                                                 <div class="sp-demo-current"><?= $de ? 'Offen' : 'Open' ?><span>24</span></div>
-                                                <div><?= $de ? 'Meine Tickets' : 'My tickets' ?><span>8</span></div>
+                                                <div><?= $demoStatus['active'] ?><span>8</span></div>
                                                 <div><?= $demoStatus['waiting'] ?><span>3</span></div>
                                                 <div><?= $de ? 'Abgeschlossen' : 'Closed' ?><span>56</span></div>
                                             </div>
@@ -583,21 +604,23 @@ $check = static function (string $name, string $label, bool $checked, string $va
                                                     <span class="sp-demo-wide"><i class="ti ti-layers-intersect"></i> <?= $de ? 'Alle Einheiten' : 'All entities' ?> ⌄</span>
                                                     <span><i class="ti ti-filter"></i> Filter</span>
                                                     <span class="sp-demo-wide"><i class="ti ti-list-details"></i> <?= $de ? 'Gruppieren' : 'Group by' ?> ⌄</span>
-                                                    <span class="sp-demo-query"><?= $de ? 'Tickets durchsuchen …' : 'Search tickets …' ?></span>
+                                                    <span class="sp-demo-wide"><i class="ti ti-arrow-down"></i> <?= $de ? 'Geändert' : 'Updated' ?> ⌄</span>
+                                                    <span class="sp-demo-query"><?= $de ? 'Ticketnummer oder Suchbegriff …' : 'Ticket number or search term …' ?></span>
                                                     <span class="sp-demo-action"><?= $de ? 'Suchen' : 'Search' ?></span>
                                                     <i class="ti ti-dots"></i>
                                                 </div>
                                                 <div class="sp-demo-row sp-demo-columns">
-                                                    <span>#</span><span><?= $de ? 'Anliegen' : 'Title' ?></span><span>Status</span>
-                                                    <span class="sp-demo-wide"><?= $de ? 'Geändert' : 'Updated' ?> ▾</span>
+                                                    <span><?= $de ? 'Nr.' : 'ID' ?></span><span><?= $de ? 'Anliegen' : 'Title' ?></span>
+                                                    <span><?= $de ? 'Geändert' : 'Updated' ?> ▾</span>
+                                                    <span class="sp-demo-wide"><?= $de ? 'Priorität' : 'Priority' ?></span>
                                                     <span class="sp-demo-wide"><?= $de ? 'Zuständig' : 'Assigned to' ?></span>
                                                 </div>
                                                 <?php foreach ($demoTickets as [$number, $title, $name, $status, $time]): ?>
                                                     <div class="sp-demo-row sp-demo-ticket">
                                                         <span><?= $number ?></span>
-                                                        <span><?= $escape($title) ?><small><?= $escape($name) ?> · Service Desk</small></span>
-                                                        <span><i class="sp-demo-dot" data-status="<?= $status ?>"></i><?= $demoStatus[$status] ?></span>
-                                                        <span class="sp-demo-wide"><?= $time ?></span>
+                                                        <span><i class="sp-demo-dot" data-status="<?= $status ?>" title="<?= $demoStatus[$status] ?>"></i><?= $escape($title) ?><small><?= $escape($name) ?> · Service Desk</small></span>
+                                                        <span><?= $time ?></span>
+                                                        <span class="sp-demo-wide"><?= $de ? 'Mittel' : 'Medium' ?></span>
                                                         <span class="sp-demo-wide"><?= $status === 'new' ? '–' : 'Alex Meyer' ?></span>
                                                     </div>
                                                 <?php endforeach; ?>
@@ -668,13 +691,12 @@ $check = static function (string $name, string $label, bool $checked, string $va
                                 </div>
                             </details>
                         </fieldset>
-                        <a href="?section=workspace#sp-groups"><?= $escape(__('Start view and search groups', 'superpowers')) ?></a>
                         <?php $audience->panel('landing', __('Start page', 'superpowers'), 'landing', true); ?>
                     </fieldset>
                 <?php elseif ($section === 'notifications'): ?>
-                    <details class="sp-card sp-profiles">
+                    <details class="sp-card sp-profiles" data-feature="notifications">
                         <summary><i class="ti ti-chevron-right" aria-hidden="true"></i>
-                            <span class="me-auto fw-semibold"><?= $escape(__('Recipient profiles', 'superpowers')) ?></span>
+                            <span class="fw-semibold"><?= $escape(__('Recipient profiles', 'superpowers')) ?></span>
                             <output class="sp-chip" data-profile-count><?= count($recipients) ?> / <?= count($profiles) ?></output>
                         </summary>
                         <p class="text-secondary"><?= $escape(__('Choose which profiles let users turn on ticket notifications.', 'superpowers')) ?></p>
@@ -736,13 +758,8 @@ $check = static function (string $name, string $label, bool $checked, string $va
                         <p class="mt-2 mb-0"><?= $escape($descriptions[$section]) ?></p>
                         <?php $audience->panel('knowledge', $labels['knowledge'], 'article_view', true); ?>
                     </fieldset>
-                <?php elseif ($section === 'mailer' && $saved['mailer']): ?>
-                    <a class="btn btn-outline-secondary" href="config.form.php"><?= $escape(__('Outbound email', 'superpowers')) ?></a>
                 <?php elseif ($section === 'mailer'): ?>
-                    <section class="sp-card">
-                        <p><?= $escape($descriptions[$section]) ?></p>
-                        <a class="btn btn-outline-secondary text-wrap" href="config.php#sp-mailer"><?= $escape(__('Enable Ticketmailer on the module overview to configure outbound email.', 'superpowers')) ?></a>
-                    </section>
+                    <a class="btn btn-outline-secondary" href="config.form.php"><?= $escape(__('Outbound email', 'superpowers')) ?></a>
                 <?php endif; ?>
             </div>
             <?php if (($tabs && $tab !== 'branding') || in_array($section, ['notifications', 'knowledge'], true)): ?>

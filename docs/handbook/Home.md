@@ -2,9 +2,9 @@
 
 **GLPI 12.0.x · PHP ≥ 8.3**
 
-Install **GLPI Superpowers** once from the official GLPI Marketplace. All six modules start **off** — enable only what your team needs under **Setup → Plugins → GLPI Superpowers**.
+Install **GLPI Superpowers** once from the official GLPI Marketplace. All five modules start **off** — enable only what your team needs under **Setup → Plugins → GLPI Superpowers**.
 
-Installieren Sie **GLPI Superpowers** einmal über den offiziellen GLPI Marketplace. Alle sechs Module starten **ausgeschaltet** — aktivieren Sie unter **Konfiguration → Plugins → GLPI Superpowers** nur die Module, die Ihr Team benötigt.
+Installieren Sie **GLPI Superpowers** einmal über den offiziellen GLPI Marketplace. Alle fünf Module starten **ausgeschaltet** — aktivieren Sie unter **Konfiguration → Plugins → GLPI Superpowers** nur die Module, die Ihr Team benötigt.
 
 ---
 

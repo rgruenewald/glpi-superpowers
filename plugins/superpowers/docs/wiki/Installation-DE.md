@@ -17,7 +17,7 @@ Diese Anleitung richtet sich an GLPI-Administratoren für Installation, Upgrade 
 1. Melden Sie sich als Administrator in GLPI an und öffnen Sie **Konfiguration → Plugins → Marketplace**.
 2. Suchen Sie nach **GLPI Superpowers**.
 3. Klicken Sie auf **Herunterladen / Installieren** und anschließend auf **Aktivieren**.
-4. Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers**. Alle sechs Module starten **ausgeschaltet** — aktivieren Sie nur die benötigten Module und Profile und laden Sie geöffnete Seiten neu.
+4. Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers**. Alle fünf Module starten **ausgeschaltet** — aktivieren Sie nur die benötigten Module und Profile und laden Sie geöffnete Seiten neu.
 
 ---
 
@@ -61,7 +61,7 @@ Erwartete Verzeichnisstruktur:
 
 Prüfen Sie aktivierte Module mit einem synthetischen Testticket und einem kontrollierten Testpostfach:
 
-- **Navigation & Erscheinungsbild / Ticket Workspace:** Prüfen Sie, ob ausgewählte Profile die gewünschte Kopfleiste, Seitenleistengruppen, Arbeitsliste und Detailansicht sehen, ohne GLPI-Einheits- oder Ticketrechte zu umgehen.
+- **Navigation & Darstellung / Ticket Workspace:** Prüfen Sie, ob ausgewählte Profile die gewünschte Kopfleiste, Seitenleistengruppen, Arbeitsliste und Detailansicht sehen, ohne GLPI-Einheits- oder Ticketrechte zu umgehen.
 - **Ticketmailer:** Konfigurieren und testen Sie zuerst GLPIs eigene SMTP-Einstellungen. Prüfen Sie mit einem berechtigten Zentral-Profil, dass **An** die Anforderer und **CC** die Beobachter vorbelegt, die Testmail genau einmal ankommt und der erzeugte Verlaufseintrag **keine** zweite native GLPI-Benachrichtigung auslöst.
 - **Interne Notizen:** Prüfen Sie im Ticket-Dock, dass **E-Mail** und **Interne Notiz** getrennte Texte halten. Für interne Notizen gelten weiterhin GLPIs native Benachrichtigungen für private Einträge.
 - **Agentenbenachrichtigungen:** Prüfen Sie GLPIs Benachrichtigungswarteschlange und testen Sie zuerst mit einem einzelnen Profil und einer Testeinheit.

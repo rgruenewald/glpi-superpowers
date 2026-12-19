@@ -1020,9 +1020,6 @@ msgstr "Save preferences"
 msgid "GLPI Superpowers"
 msgstr "GLPI Superpowers"
 
-msgid "Appearance: compact search results"
-msgstr "Appearance: compact search results"
-
 msgid "Navigation"
 msgstr "Navigation"
 
@@ -1083,9 +1080,6 @@ msgstr "Improve readability of articles and FAQs without changing access."
 
 msgid "Enable and save Ticketmailer to configure outbound email."
 msgstr "Enable and save Ticketmailer to configure outbound email."
-
-msgid "Start view and search groups"
-msgstr "Start view and search groups"
 
 msgid ""
 "No visible effect. Enable the overview or select detail actions and agent "
@@ -1296,21 +1290,14 @@ msgstr "Select a ticket view"
 msgid "Select recipient profiles"
 msgstr "Select recipient profiles"
 
-msgid "Incomplete"
-msgstr "Incomplete"
+msgid "Setup required"
+msgstr "Setup required"
 
 msgid "Active"
 msgstr "Active"
 
 msgid "Discard unsaved changes?"
 msgstr "Discard unsaved changes?"
-
-msgid ""
-"Compact tables fit more search results on screen, so agents can scroll less "
-"in long lists."
-msgstr ""
-"Compact tables fit more search results on screen, so agents can scroll less "
-"in long lists."
 
 msgid ""
 "Choose the page agents see after sign-in, where the GLPI logo takes them and"
@@ -1378,12 +1365,8 @@ msgstr "For Navigation and Ticket Workspace"
 msgid "Navigation & Appearance"
 msgstr "Navigation & Appearance"
 
-msgid ""
-"Choose the menu position and table spacing. Set up shortcuts and the start "
-"page for agents."
-msgstr ""
-"Choose the menu position and table spacing. Set up shortcuts and the start "
-"page for agents."
+msgid "Choose the menu position, shortcuts and start page for agents."
+msgstr "Choose the menu position, shortcuts and start page for agents."
 
 msgid "Ticket overview"
 msgstr "Ticket overview"
@@ -1406,8 +1389,14 @@ msgstr "Select at least one feature."
 msgid "System-wide GLPI default. Personal preferences take priority."
 msgstr "System-wide GLPI default. Personal preferences take priority."
 
-msgid "Module off. Enable it on the overview to use its features."
-msgstr "Module off. Enable it on the overview to use its features."
+msgid "Saving this change will disable the entire %s module. You will need to enable it again after completing setup."
+msgstr "Saving this change will disable the entire %s module. You will need to enable it again after completing setup."
+
+msgid "Save and disable"
+msgstr "Save and disable"
+
+msgid "Disable module?"
+msgstr "Disable module?"
 
 msgid "Use the enhanced ticket list"
 msgstr "Use the enhanced ticket list"
@@ -1503,9 +1492,6 @@ msgid ""
 msgstr ""
 "Selected profiles get direct links to tickets, the knowledge base and the "
 "dashboard. Other menu entries remain under More sections."
-
-msgid "Use compact tables"
-msgstr "Use compact tables"
 
 msgid ""
 "Smaller row spacing fits more search results on screen, independently of "
@@ -1823,12 +1809,8 @@ msgstr ""
 msgid "Use Reply below the timeline to respond in the ticket."
 msgstr "Use Reply below the timeline to respond in the ticket."
 
-msgid ""
-"Use the arrow next to Reply to add a task or attach a document to the "
-"timeline."
-msgstr ""
-"Use the arrow next to Reply to add a task or attach a document to the "
-"timeline."
+msgid "Use Task or Document below the timeline to add a task or attach a document."
+msgstr "Use Task or Document below the timeline to add a task or attach a document."
 
 msgid "More sections"
 msgstr "More sections"
@@ -1838,12 +1820,6 @@ msgstr "Help"
 
 msgid "Profiles for %s"
 msgstr "Profiles for %s"
-
-msgid "Select profiles for the enabled features."
-msgstr "Select profiles for the enabled features."
-
-msgid "Compact tables"
-msgstr "Compact tables"
 
 msgid "Start page"
 msgstr "Start page"
@@ -1890,9 +1866,6 @@ msgstr "With mini dashboard"
 
 msgid "Without mini dashboard"
 msgstr "Without mini dashboard"
-
-msgid "Table spacing"
-msgstr "Table spacing"
 
 msgid "Article view"
 msgstr "Article view"
@@ -2522,3 +2495,13 @@ msgstr "Manage shared GLPI searches"
 #: front/config.php
 msgid "Deleting a search affects everyone. To hide it in the sidebar, use the switch in its search group."
 msgstr "Deleting a search affects everyone. To hide it in the sidebar, use the switch in its search group."
+
+
+msgid "Removing the last profile will reset %s to the GLPI standard. Other module settings remain unchanged."
+msgstr "Removing the last profile will reset %s to the GLPI standard. Other module settings remain unchanged."
+
+msgid "Reset %s?"
+msgstr "Reset %s?"
+
+msgid "Reset"
+msgstr "Reset"

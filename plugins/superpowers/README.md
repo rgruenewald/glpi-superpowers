@@ -2,7 +2,7 @@
 
 Install one GLPI plugin and choose your modules under **Setup → Plugins → GLPI Superpowers**. All modules are off on a fresh install.
 
-- **Navigation** sets the logo destination (GLPI default or ticket list) and optional agent landing page. **Appearance** offers compact tables.
+- **Navigation & Appearance** sets the header, colors, logo destination and optional agent landing page.
 - [Ticket Workspace](docs/wiki/Ticketworkspace-EN.md) groups saved searches and adjusts the ticket overview and detail view.
 - [Knowledge Base](docs/wiki/Knowledgebase-EN.md) simplifies article and FAQ reading without editing content or permissions.
 - [Agent Notifications](docs/wiki/Agentnotifications-EN.md) uses GLPI’s queue for ticket events. Users opt in per entity and event type, independently of native GLPI rules. This queue never delivers composed email.
@@ -70,7 +70,7 @@ For existing standalone installations, follow the [offline migration guide](docs
        php bin/console plugin:install superpowers --username=ADMIN
        php bin/console plugin:activate superpowers
 
-3. Open the plugin configuration (`front/config.php`) with configuration update permission. Enable the required modules, save and reload GLPI.
+3. Open the plugin configuration (`front/config.php`) with configuration update permission. Configure the required modules, enable them on the overview and reload GLPI.
 4. For Ticketmailer, test GLPI’s SMTP configuration, open a synthetic ticket and select **Email reply**. Check both the test mailbox and the timeline.
 
 Read the **[installation and administration guide](docs/INSTALLATION.md)** for prerequisites, CLI commands, upgrades, configuration, delivery outcomes, and development checks.

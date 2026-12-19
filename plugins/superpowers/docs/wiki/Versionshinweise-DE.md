@@ -10,7 +10,7 @@ E-Mail und native private Notiz nutzen denselben Editorbereich, behalten aber ge
 
 ## GLPI Superpowers 3.0.0
 
-GLPI Superpowers benötigt GLPI 12.0.x und eine von GLPI unterstützte PHP-Version ab 8.3. Ticketmailer ist eines von sechs Modulen. Bei einer Neuinstallation sind alle Module aus. Für bisherige Einzelplugins gilt die Anleitung zur [Offline-Umstellung](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md). Nicht deinstallieren. Prüfen Sie danach Einstellungen, Versandprotokoll und Anhänge.
+GLPI Superpowers benötigt GLPI 12.0.x und eine von GLPI unterstützte PHP-Version ab 8.3. Ticketmailer ist eines von fünf Modulen. Bei einer Neuinstallation sind alle Module aus. Für bisherige Einzelplugins gilt die Anleitung zur [Offline-Umstellung](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md). Nicht deinstallieren. Prüfen Sie danach Einstellungen, Versandprotokoll und Anhänge.
 
 Die folgenden Hinweise betreffen frühere Ticketmailer-Versionen.
 

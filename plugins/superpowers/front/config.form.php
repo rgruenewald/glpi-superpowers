@@ -5,7 +5,7 @@
 require_once __DIR__ . '/../inc/bootstrap.php';
 
 Session::checkLoginUser();
-if (!\GlpiPlugin\Superpowers\Modules::active('mailer')) {
+if (!Plugin::isPluginActive('superpowers') || \GlpiPlugin\Superpowers\Modules::conflict()) {
     throw new \Glpi\Exception\Http\AccessDeniedHttpException();
 }
 Session::checkRight('config', UPDATE);
@@ -59,7 +59,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 Html::header(__('Outbound email', 'superpowers'), $config_url, 'config', 'plugins');
 
-$revision = \GlpiPlugin\Superpowers\Modules::formSnapshot()['revision'];
+$snapshot = \GlpiPlugin\Superpowers\Modules::formSnapshot();
+$revision = $snapshot['revision'];
+[$state, $color] = match (true) {
+    isset($snapshot['issues']['mailer']) => [__('Setup required', 'superpowers'), 'warning'],
+    $snapshot['settings']['mailer'] => [__('Active', 'superpowers'), 'success'],
+    default => [__('Inactive', 'superpowers'), 'secondary'],
+};
 $audience = new \GlpiPlugin\Superpowers\Audience();
 $settings = PluginSuperpowersConfig::forEntity(0);
 $footer = static function () use ($escape): void {
@@ -76,7 +82,7 @@ echo '<div id="superpowers-settings" data-revision="' . $revision . '" class="te
     . '<a href="config.php#sp-mailer" class="btn btn-icon btn-ghost-secondary flex-shrink-0" title="' . $back . '" aria-label="' . $back . '">'
     . '<i class="ti ti-arrow-left fs-2" aria-hidden="true"></i></a>'
     . '<h2 class="mb-0"><i class="ti ti-mail me-2" aria-hidden="true"></i>Ticketmailer</h2>'
-    . '<span data-state class="badge bg-success-lt"><span class="text-body">' . __('Active', 'superpowers') . '</span></span></div>'
+    . '<span data-state class="badge bg-' . $color . '-lt"><span class="text-body">' . $escape($state) . '</span></span></div>'
     . '<nav class="nav nav-tabs px-2" id="sp-mail-tabs" hidden>';
 foreach (['replies' => __('Replies and timeline', 'superpowers'), 'actions' => __('Actions & dialog', 'superpowers'),
     'templates' => __('Template by entity', 'superpowers'), 'creation' => __('Ticket creation', 'superpowers')] as $key => $title) {

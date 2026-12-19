@@ -21,7 +21,7 @@ final class Audience
         ?>
         <details class="sp-profiles <?= $inline ? 'sp-divider' : 'sp-card' ?>" data-feature="<?= $feature ?>" <?= $depends ? 'data-depends="' . $depends . '"' : '' ?>>
             <summary><i class="ti ti-chevron-right" aria-hidden="true"></i>
-                <span class="me-auto fw-semibold"><?= htmlspecialchars(sprintf(__('Profiles for %s', 'superpowers'), $title)) ?></span>
+                <span class="fw-semibold"><?= htmlspecialchars(sprintf(__('Profiles for %s', 'superpowers'), $title)) ?></span>
                 <output class="sp-chip" data-profile-count><?= count(array_intersect(array_keys($profiles), $selected)) ?> / <?= count($profiles) ?></output>
             </summary>
             <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2">
@@ -29,6 +29,7 @@ final class Audience
                     <div class="col">
                         <label class="form-check form-switch">
                             <input type="checkbox" role="switch" class="form-check-input" name="profiles[]" form="<?= $owner ?>"
+                                <?= $feature === 'navigation' && (int) $id === (int) ($_SESSION['glpiactiveprofile']['id'] ?? 0) ? 'data-current-profile' : '' ?>
                                 value="<?= (int) $id ?>" <?= in_array((string) $id, $selected, true) ? 'checked' : '' ?>>
                             <span class="form-check-label"><?= htmlspecialchars($name) ?></span>
                         </label>

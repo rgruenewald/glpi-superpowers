@@ -239,8 +239,9 @@ test('shared header respects create permission and keeps unknown page actions av
         <div><form role="search"><input name="globalsearch"></form></div></div></div>
         <main><div class="navigationheader"><div class="card-header main-header"></div></div></main></div></html>`
     }));
-    for (const name of ['knowbaseitem.form', 'other']) {
+    for (const [name, expanded] of [['knowbaseitem.form', false], ['other', false], ['knowbaseitem.form', true]]) {
         await page.goto('https://glpi.invalid/front/' + name + '.php');
+        if (expanded) await page.locator('meta[name="superpowers-header"]').evaluate(node => node.dataset.mode = 'expanded');
         await page.evaluate(() => { window.bootstrap = {Dropdown: {}}; });
         await page.addStyleTag({path: require.resolve('../public/css/header.css')});
         await page.addScriptTag({path: require.resolve('../public/js/header.js')});
@@ -249,7 +250,7 @@ test('shared header respects create permission and keeps unknown page actions av
         assert.equal(await page.locator('.topbar input').getAttribute('placeholder'), 'GLPI durchsuchen …');
         await page.keyboard.press('Control+k');
         assert.equal(await page.locator('.topbar input:focus').count(), 1);
-        assert.equal(await page.locator('.secondary-bar').isVisible(), name === 'other');
+        assert.equal(await page.locator('.secondary-bar').isVisible(), expanded || name === 'other');
         assert.equal(await page.locator('a:visible').evaluate(a => a.href), 'https://glpi.invalid/front/knowbaseitem.php?list=1');
     }
 });

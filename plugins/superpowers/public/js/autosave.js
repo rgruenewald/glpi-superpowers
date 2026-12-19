@@ -4,8 +4,9 @@
     const t = (en, german) => de ? german : en;
     const pending = new Map();
     const failed = new Map();
+    const setup = new Set();
     let busy = false;
-    let reloadLayout = false;
+    let reload = false;
     let timer;
     let manual = false;
     let savedGroups;
@@ -35,6 +36,8 @@
             retry.textContent = t('Retry', 'Erneut versuchen');
             retry.onclick = () => schedule(job.form, key, job.row);
             notice.append(retry);
+        } else if (setup.size && !busy) {
+            notice.hidden = true; // The open profile selector shows what is missing.
         } else if (busy || pending.size || groupsChanged()) {
             notice.classList.add('bg-warning','text-dark');
             notice.textContent = busy || pending.size ? t('Saving…', 'Wird gespeichert …')
@@ -50,7 +53,48 @@
     function count(panel) {
         if (!panel) return;
         const checks = panel.querySelectorAll('input[type=checkbox]');
-        panel.querySelector('[data-profile-count]').textContent = [...checks].filter(c => c.checked).length + ' / ' + checks.length;
+        const counter = panel.querySelector('[data-profile-count]');
+        const selected = [...checks].filter(c => c.checked).length;
+        const missing = !selected;
+        counter.classList.toggle('sp-profile-warning', missing);
+        counter.textContent = (missing ? t('Select a profile', 'Profil auswählen') + ' · ' : '') + selected + ' / ' + checks.length;
+    }
+
+    function confirmDisable({message, confirmTitle, confirmAction}) {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'rounded border-0 shadow p-4 bg-body text-body';
+        dialog.style.width = 'min(28rem, 94vw)';
+        dialog.setAttribute('aria-labelledby', 'sp-disable-title');
+        dialog.setAttribute('aria-describedby', 'sp-disable-message');
+        dialog.innerHTML = '<h3 id="sp-disable-title"></h3><p id="sp-disable-message"></p>' +
+            '<form method="dialog" class="d-flex justify-content-end flex-wrap gap-2">' +
+            '<button class="btn" autofocus value="cancel"></button>' +
+            '<button class="btn btn-warning" value="disable"></button></form>';
+        dialog.querySelector('h3').textContent = confirmTitle || t('Disable module?', 'Modul deaktivieren?');
+        dialog.querySelector('p').textContent = message;
+        dialog.querySelector('[value=cancel]').textContent = t('Cancel', 'Abbrechen');
+        dialog.querySelector('[value=disable]').textContent = confirmAction || t('Save and disable', 'Speichern und deaktivieren');
+        document.body.append(dialog);
+        return new Promise(resolve => {
+            dialog.onclose = () => {
+                dialog.remove();
+                resolve(dialog.returnValue === 'disable');
+            };
+            dialog.showModal();
+        });
+    }
+
+    // Keep the last accepted switches, including inputs owned by hidden profile forms.
+    const accepted = new WeakMap();
+    const switches = form => [...form.elements].filter(el => ['radio', 'checkbox'].includes(el.type));
+    const snapshot = form => switches(form).map(el => [el, el.checked]);
+    function restore(form) {
+        for (const [el, checked] of accepted.get(form) || []) {
+            if (el.checked === checked) continue;
+            el.checked = checked;
+            count(el.closest('.sp-profiles'));
+        }
+        form.dispatchEvent(new Event('sp-restored'));
     }
 
     function preparePreferences(form) {
@@ -59,8 +103,18 @@
 
     // Serialize writes, including those from independent forms. Never submit the raw
     // editor as a side effect of changing a switch or another profile selection.
-    function schedule(form, key = form, row = null) {
+    function schedule(form, key = form, row = null, reloadLayout = false) {
         const data = new FormData(form);
+        const panels = [...setup].filter(panel => panel.closest('form') === form);
+        for (const panel of panels) {
+            const selected = panel.querySelectorAll('input:checked');
+            if (!selected.length) {
+                panel.open = true;
+                updateStatus();
+                return;
+            }
+            for (const input of selected) data.append('setup_profiles[' + panel.dataset.feature + '][]', input.value);
+        }
         if (key === raw) {
             if (!raw.reportValidity() || !form.reportValidity() || !data.has('searches')) return;
         } else {
@@ -74,8 +128,11 @@
             form.inert = true;
         }
         data.set('inline_save', '1');
+        const needsReload = reloadLayout || panels.some(panel => panel.dataset.feature === 'navigation')
+            || pending.get(key)?.reload || failed.get(key)?.reload;
+        if (panels.length) form.inert = true;
         failed.delete(key);
-        pending.set(key, {form, data, row});
+        pending.set(key, {form, data, row, panels, controls: snapshot(form), reload: needsReload});
         form.dataset.saving = 'true';
         updateStatus();
         if (!busy) void flush();
@@ -83,6 +140,7 @@
 
     async function flush() {
         busy = true;
+        let cancelled = false;
         while (pending.size) {
             const [key, job] = pending.entries().next().value;
             const {form, data, row} = job;
@@ -94,13 +152,39 @@
             const original = form.elements.original_default;
             if (original) data.set('original_default', original.value);
             try {
-                const response = await fetch(form.action, {method: 'POST', body: data, redirect: 'error'});
-                if (!response.ok) throw new Error();
-                const result = await response.json();
+                const send = async () => {
+                    const response = await fetch(form.action, {method: 'POST', body: data, redirect: 'error'});
+                    if (!response.ok) throw new Error();
+                    return response.json();
+                };
+                let result = await send();
+                if (result.confirmDisable) {
+                    if (pending.has(key)) continue;
+                    notice.hidden = true;
+                    if (!await confirmDisable(result)) {
+                        for (const panel of job.panels) {
+                            restore(panel.querySelector('input').form);
+                            setup.delete(panel);
+                        }
+                        restore(form);
+                        cancelled = true;
+                        continue;
+                    }
+                    updateStatus();
+                    data.set('confirm_disable', result.confirmDisable);
+                    result = await send();
+                }
                 if (result.saved !== true) {
                     job.error = result.message;
                     throw new Error();
                 }
+                for (const panel of job.panels) {
+                    const owner = panel.querySelector('input').form;
+                    accepted.set(owner, snapshot(owner));
+                    setup.delete(panel);
+                }
+                accepted.set(form, job.controls);
+                reload ||= job.reload || result.confirmedShutdown || data.get('confirm_disable')?.startsWith('feature:');
                 if (result.branding && !pending.has(key)) {
                     form.dispatchEvent(new CustomEvent('sp-brand-saved', {detail: result.branding, bubbles: true}));
                 }
@@ -145,27 +229,50 @@
                 }
                 if (!pending.has(key)) failed.set(key, job);
             } finally {
-                if (row) form.inert = false;
+                if (row || job.panels.length) form.inert = false;
                 if (![...pending.values()].some(entry => entry.form === form)) delete form.dataset.saving;
             }
         }
         busy = false;
         updateStatus();
-        if (reloadLayout && !guarded()) window.location.reload();
+        if (cancelled && !guarded()) notice.hidden = true;
+        if (reload && !guarded()) window.location.reload();
     }
 
     function changed(event) {
         const input = event.target;
         const form = input.form;
         if (!form?.matches('[data-autosave]') || !input.name || input === raw) return;
-        if (input.name === 'page_layout' || input.name === 'header_mode' || input.name === 'menu_source') reloadLayout = true;
+        const reloadLayout = input.hasAttribute('data-current-profile') || ['page_layout', 'header_mode', 'menu_source'].includes(input.name);
         if (input.hasAttribute('data-agent-template')) {
             const link = input.parentElement.querySelector('[data-edit-template]');
             link.hidden = !input.value;
             link.href = link.dataset.editTemplate + encodeURIComponent(input.value);
         }
-        count(input.closest('.sp-profiles'));
-        schedule(form, form, form.hasAttribute('data-sp-preferences') ? input.closest('tr') : null);
+        const panel = input.closest('.sp-profiles');
+        count(panel);
+        if (setup.has(panel)) {
+            schedule(panel.closest('form'));
+            return;
+        }
+        // Do not turn a valid module off while its new feature is still being set up.
+        for (const target of form.querySelectorAll('.sp-profiles[data-depends]')) {
+            if (target.dataset.depends !== input.name) continue;
+            const previous = accepted.get(form) || [];
+            const wasEnabled = previous.some(([el, checked]) => el.name === input.name && checked
+                && ['1', 'tickets', 'custom'].includes(el.value));
+            if (!target.hidden && !wasEnabled && !target.querySelector('input:checked')) {
+                setup.add(target);
+            } else if (target.hidden && setup.delete(target)) {
+                const owner = target.querySelector('input')?.form;
+                if (owner) restore(owner);
+                if (previous.every(([el, checked]) => el.checked === checked) && !failed.has(form)) {
+                    notice.hidden = true;
+                    return;
+                }
+            }
+        }
+        schedule(form, form, form.hasAttribute('data-sp-preferences') ? input.closest('tr') : null, reloadLayout);
     }
     // Select2 fires jQuery change events, including changes with no native event.
     if (window.jQuery) window.jQuery(document).on('change', changed);
@@ -175,7 +282,7 @@
         event.preventDefault();
     });
     function guarded() {
-        return busy || pending.size || failed.size || groupsChanged();
+        return busy || pending.size || failed.size || setup.size || groupsChanged();
     }
     window.addEventListener('beforeunload', event => {
         if (guarded()) {
@@ -190,6 +297,7 @@
         raw = document.getElementById('sp-searches');
         const saveJson = document.querySelector('[data-save-json]');
         document.body.append(notice);
+        document.querySelectorAll('form[data-autosave]').forEach(form => accepted.set(form, snapshot(form)));
         document.querySelectorAll('#superpowers-settings [data-fallback]').forEach(el => { el.style.setProperty('display', 'none', 'important'); });
         document.querySelectorAll('.sp-profiles').forEach(count);
         if (raw) {

@@ -10,7 +10,7 @@ Email and native private notes use the same dock but keep separate text. The uni
 
 ## GLPI Superpowers 3.0.0
 
-GLPI Superpowers requires GLPI 12.0.x and PHP 8.3 or later within GLPI’s supported range. Ticketmailer is one of six modules, all off on a fresh install. For standalone installations follow the [offline migration](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md) guide. Do not uninstall. Verify settings, delivery history and attachment access afterwards.
+GLPI Superpowers requires GLPI 12.0.x and PHP 8.3 or later within GLPI’s supported range. Ticketmailer is one of five modules, all off on a fresh install. For standalone installations follow the [offline migration](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md) guide. Do not uninstall. Verify settings, delivery history and attachment access afterwards.
 
 The remaining notes describe earlier Ticketmailer versions.
 

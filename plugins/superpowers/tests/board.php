@@ -144,8 +144,11 @@ namespace {
     check(in_array('js/header.js', registerPage('central')['js']['superpowers'], true), 'compact for allowed profiles');
     check(in_array('js/header.js', registerPage('knowbaseitem')['js']['superpowers'], true), 'header without ticket workspace');
     WorkspaceSettings::$config['compact_header'] = '0';
-    $expanded = registerPage('central')['js']['superpowers'];
-    check(in_array('js/navigation.js', $expanded, true) && !in_array('js/header.js', $expanded, true), 'expanded');
+    $expanded = registerPage('central');
+    check(in_array('js/navigation.js', $expanded['js']['superpowers'], true)
+        && in_array('js/header.js', $expanded['js']['superpowers'], true)
+        && in_array('expanded', array_column(array_column($expanded['header']['superpowers'], 'properties'), 'data-mode'), true),
+        'expanded keeps the same top bar and requests breadcrumbs');
     check(!isset(registerPage('ticket.form', ['id' => 42])['post']), 'direct link');
     $land = registerPage('central', ['superpowers' => 'overview'])['post']['superpowers'];
     check(is_callable($land), 'post_init');

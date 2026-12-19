@@ -8,18 +8,19 @@ Technical configuration reference for GLPI administrators running **GLPI Superpo
 
 ## Configure modules
 
-Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with configuration `UPDATE` permission. All **six modules** (arranged across five tiles) start **off** on a fresh install.
+Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with configuration `UPDATE` permission. All **five modules** start **off** on a fresh install.
 
 ![GLPI Superpowers module hub showing active toggles for Navigation and Appearance, Ticket Workspace, Ticketmailer, Agent notifications, and Knowledge base](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
 
 - Click any tile to configure its options; use the tile switch to toggle the module on or off immediately.
 - Turning off a module suspends its hooks and UI while preserving all settings. Reload open browser pages after module changes.
-- **Incomplete** on a tile means required options or profile assignments are still missing.
+- **Setup required** means the module is off. Complete its settings, profiles or templates, then enable it on the overview.
+- When you select a feature without assigned profiles, the list opens. Selecting the first profile saves both choices together. Removing the last profile requires confirmation: the feature returns to GLPI standard, or the module turns off if no usable feature remains.
 - Profile selections control **UI availability only** — they never grant GLPI ticket, entity, or search permissions.
 
 ### Navigation & Appearance
 
-- **Menu & layout:** Set the GLPI central menu position (`Left` or `Top`, updates the GLPI system default; personal preferences take precedence) and toggle **Compact tables** for higher-density central search results.
+- **Menu & layout:** Set the GLPI central menu position (`Left` or `Top`, updates the GLPI system default; personal preferences take precedence).
 - **Header & navigation:** Choose **Superpowers** or **GLPI standard** per profile.
   - **Compact** puts pinned shortcuts, global search (`Ctrl+K` / `⌘K`), and **New email** into a single top row; **Expanded** keeps a second row.
   - Pin or reorder GLPI main-menu shortcuts via **+** / drag-and-drop (`Alt + ←/→`). Only entries permitted by the user’s profile appear; **GLPI menu** always provides fallback access to the native menu.

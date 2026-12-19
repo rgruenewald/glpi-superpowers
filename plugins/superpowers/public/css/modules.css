@@ -367,6 +367,7 @@
 .sp-access .btn { justify-self: start; }
 .sp-profiles > summary {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: .55rem;
     min-height: 2.75rem;
@@ -378,6 +379,13 @@
 .sp-profiles > summary:hover { background: var(--sp-panel); }
 .sp-profiles > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .sp-profiles > summary .sp-chip { white-space: nowrap; }
+.sp-profiles > summary .sp-profile-warning {
+    background: #ffda61;
+    border-color: #cf9800;
+    color: #382600;
+    font-weight: 700;
+}
+.sp-profile-warning::before { content: '⚠︎'; font-size: 1.15rem; line-height: 1; }
 .sp-profiles[open] > summary { margin-bottom: .75rem; }
 .sp-profiles[open] > summary i { transform: rotate(90deg); }
 .sp-profiles .form-switch { border: var(--sp-line); padding: .9rem 1rem; border-radius: .55rem; margin: 0 !important; height: 100%; cursor: pointer; }
@@ -494,7 +502,7 @@
 .sp-menu-bar, .sp-menu-secondary, .sp-pins { flex-wrap: wrap; }
 .sp-menu-bar { border-radius: .6rem; padding: .8rem; color: white; background: #304367; }
 .sp-menu-bar b { font-style: italic; font-size: 1.25rem; }
-.sp-pins { flex: 1 1 50%; justify-content: center; }
+.sp-pins { flex: 1 1 50%; justify-content: flex-start; }
 .sp-menu-bar button { background: transparent; color: inherit; border: 0; padding: .4rem; border-radius: .4rem; }
 .sp-menu-bar button:is(:hover, :focus-visible), .sp-pin { background: #ffffff19; }
 .sp-menu-bar :focus-visible { outline: 2px solid currentColor; }

@@ -39,7 +39,7 @@ final class NotificationSettings
     }
 
     // Persist one snapshot, never a partial mix of old recipients and new switches.
-    public static function save(array $input): void
+    public static function save(array $input, ?callable $guard = null): void
     {
         $values = ['notifications' => ($input['notifications'] ?? '') === '1' ? '1' : '0'];
         $profiles = $input['agent_profiles'] ?? [];
@@ -80,6 +80,9 @@ final class NotificationSettings
             }
         }
         $json = json_encode($values, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        if ($guard) {
+            $guard(['notifications' => $json]);
+        }
         Config::setConfigurationValues(self::CONTEXT, ['notifications' => $json]);
         self::$values = null;
         if (Config::getConfigurationValues(self::CONTEXT)['notifications'] !== $json) {

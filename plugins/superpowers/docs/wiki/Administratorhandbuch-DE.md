@@ -8,18 +8,19 @@ Technische Konfigurationsreferenz für GLPI-Administratoren von **GLPI Superpowe
 
 ## Module einrichten
 
-Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** (`front/config.php`) mit Konfigurations-`UPDATE`-Recht. Alle **sechs Module** (verteilt auf fünf Kacheln) starten nach einer Neuinstallation **ausgeschaltet**.
+Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** (`front/config.php`) mit Konfigurations-`UPDATE`-Recht. Alle **fünf Module** starten nach einer Neuinstallation **ausgeschaltet**.
 
 ![GLPI Superpowers Modul-Hub mit Schaltern für Navigation und Darstellung, Ticket Workspace, Ticketmailer, Agentenbenachrichtigungen und Wissensdatenbank](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-de.png)
 
 - Klicken Sie auf eine Kachel, um Einstellungen anzupassen; der Schalter auf der Kachel aktiviert oder deaktiviert das Modul sofort.
 - Beim Ausschalten werden Hooks und UI gestoppt, alle Einstellungen bleiben erhalten. Laden Sie offene Browser-Tabs nach Moduländerungen neu.
-- **Unvollständig** auf einer Kachel weist auf fehlende Optionen oder Profilzuordnungen hin.
+- **Einrichtung erforderlich** bedeutet, dass das Modul ausgeschaltet ist. Ergänzen Sie die fehlenden Einstellungen, Profile oder Vorlagen und aktivieren Sie das Modul anschließend in der Übersicht.
+- Wenn Sie eine Funktion ohne zugewiesene Profile wählen, öffnet sich die Profilauswahl. Mit dem ersten Profil speichern Sie beide Einstellungen zusammen. Entfernen Sie das letzte Profil, fragt das Plugin nach: Entweder wird die Funktion auf den GLPI-Standard zurückgesetzt oder das Modul wird ausgeschaltet, wenn keine nutzbare Funktion übrig bleibt.
 - Profilauswahlen steuern **ausschließlich die UI-Verfügbarkeit** — sie erteilen niemals GLPI-Ticket-, Einheits- oder Suchrechte.
 
-### Navigation & Erscheinungsbild
+### Navigation & Darstellung
 
-- **Menü & Layout:** Legt die GLPI-Menüposition fest (`Links` oder `Oben`, ändert den GLPI-Systemstandard; persönliche Einstellungen haben Vorrang) und aktiviert **Kompakte Tabellen** für kompaktere Suchergebnisse.
+- **Menü & Layout:** Legt die GLPI-Menüposition fest (`Links` oder `Oben`, ändert den GLPI-Systemstandard; persönliche Einstellungen haben Vorrang).
 - **Kopfleiste & Navigation:** Wählen Sie je Profil **Superpowers** oder **GLPI Standard**.
   - **Kompakt** bündelt angepinnte Schnellzugriffe, globale Suche (`Strg+K` / `⌘K`) und **Neue E-Mail** in einer einzigen oberen Zeile; **Erweitert** behält die zweite Zeile.
   - Pinnen oder sortieren Sie GLPI-Menüeinträge per **+** / Drag-and-drop (`Alt + ←/→`). Benutzer sehen nur Ziele, für die ihr Profil berechtigt ist; **GLPI-Menü** bietet jederzeit Zugriff auf das Originalmenü.
