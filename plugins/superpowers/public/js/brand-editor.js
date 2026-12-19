@@ -9,9 +9,18 @@
     const choose = editor.querySelector('#sp-choose');
     const fields = form.elements;
     const change = field => field.dispatchEvent(new Event('change', {bubbles: true}));
-    form.addEventListener('sp-brand-saved', () => {
+    function keepLogo() {
         fields.logo_action.value = 'keep';
         fields.logo_png.value = '';
+    }
+    form.addEventListener('sp-brand-accepted', ({detail}) => {
+        editor.dataset.logo = detail.image || '';
+    });
+    form.addEventListener('sp-brand-saved', keepLogo);
+    form.addEventListener('sp-restored', () => {
+        keepLogo();
+        logo(editor.dataset.logo);
+        shape();
     });
     function logo(value) {
         const image = new Image();
@@ -223,6 +232,7 @@
             refresh();
         });
         group.addEventListener('change', refresh);
+        form.addEventListener('sp-restored', refresh);
         refresh();
     }
     function shape() {

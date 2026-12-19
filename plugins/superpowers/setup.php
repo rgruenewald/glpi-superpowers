@@ -77,7 +77,7 @@ function plugin_init_superpowers(): void
     // GLPI's version key stays constant between releases. An older autosave
     // client treats a request for confirmation as a failed write.
     foreach ($PLUGIN_HOOKS['add_javascript']['superpowers'] ?? [] as $index => $script) {
-        if (in_array($script, ['js/modules.js', 'js/autosave.js', 'public/js/autosave.js'], true)) {
+        if (in_array($script, ['js/modules.js', 'js/brand-editor.js', 'js/autosave.js', 'public/js/autosave.js'], true)) {
             $revision = hash_file('sha256', __DIR__ . '/public/js/' . basename($script));
             $PLUGIN_HOOKS['add_javascript']['superpowers'][$index] = $script . '?rev=' . $revision;
         }

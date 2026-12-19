@@ -208,8 +208,12 @@
                 accepted.set(form, job.controls);
                 if (data.has('confirm_disable') && data.has('feature')) applyReset(form);
                 reload ||= job.reload || result.confirmedShutdown || data.get('confirm_disable')?.startsWith('feature:');
-                if (result.branding && !pending.has(key)) {
-                    form.dispatchEvent(new CustomEvent('sp-brand-saved', {detail: result.branding, bubbles: true}));
+                if (result.branding) {
+                    // A queued edit can still be cancelled. Keep its rollback image current.
+                    form.dispatchEvent(new CustomEvent('sp-brand-accepted', {detail: result.branding}));
+                    if (!pending.has(key)) {
+                        form.dispatchEvent(new CustomEvent('sp-brand-saved', {detail: result.branding, bubbles: true}));
+                    }
                 }
                 if (data.has('menu_items') && !pending.has(key)) {
                     form.dispatchEvent(new CustomEvent('sp-menu-saved', {detail: data.get('menu_items')}));

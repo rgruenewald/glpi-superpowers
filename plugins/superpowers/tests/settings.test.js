@@ -98,6 +98,40 @@ test('reset dialog uses translated labels, not keywords in the message', async t
     assert.equal(await page.isChecked('input'), true);
 });
 
+test('cancelling logo removal restores the saved preview and keeps the logo on the next save', async t => {
+    const page = await open(t, '<form data-autosave><div id="sp-brand-editor" data-logo="b2xk" data-standard="standard.png">' +
+        '<div class="sp-card"><div id="sp-logo-drop"></div></div><input id="sp-upload" type="file">' +
+        '<input type="hidden" name="logo_action" value="keep"><input type="hidden" name="logo_png">' +
+        '<input type="radio" name="light" value="default" checked><input type="radio" name="light" value="custom">' +
+        '<input id="sp-logo-url"><div id="sp-link-panel"></div><span id="sp-url-error"></span><span id="sp-image-error"></span>' +
+        ['sp-clear-logo','sp-choose','sp-link-toggle','sp-import-logo'].map(id => '<button type="button" id="'+id+'"></button>').join('') +
+        '</div></form>');
+    await page.addScriptTag({path:require.resolve('../public/js/brand-editor.js')});
+    await page.evaluate(() => {
+        window.fetch = async (_, {body}) => {
+            window.sent.push(Object.fromEntries(body));
+            if (body.get('logo_action') === 'remove' && body.get('light') === 'default') {
+                return Response.json({saved:false, confirmDisable:'interface', message:'Disable module?'});
+            }
+            return Response.json({saved:true, branding:{image:'bmV3'}});
+        };
+        const form = document.querySelector('form');
+        form.elements.logo_png.value = 'bmV3';
+        form.elements.logo_action.value = 'replace';
+        form.elements.logo_action.dispatchEvent(new Event('change', {bubbles:true}));
+    });
+    await saved(page);
+    await page.click('#sp-clear-logo');
+    await page.getByRole('button', {name:'Cancel'}).click();
+    await page.waitForSelector('dialog', {state:'detached'});
+    assert.equal(await page.inputValue('[name=logo_action]'), 'keep');
+    assert.equal(await page.inputValue('[name=logo_png]'), '');
+    assert.equal(await page.getAttribute('#sp-brand-editor','data-preview'), 'data:image/png;base64,bmV3');
+    await page.check('[value=custom]');
+    await saved(page);
+    assert.deepEqual(await page.evaluate(() => sent.map(x => x.logo_action)), ['replace','remove','keep']);
+});
+
 test('implicit shutdown can be cancelled or confirmed without losing other edits', async t => {
     const page = await open(t, '<form id="profiles" data-autosave></form><div class="sp-profiles">' +
         '<output data-profile-count></output><input form="profiles" type="checkbox" name="profiles[]" value="4" checked></div>');
