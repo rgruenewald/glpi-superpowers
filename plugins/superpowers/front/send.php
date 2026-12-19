@@ -120,8 +120,8 @@ try {
         );
     }
 } catch (InvalidArgumentException $error) {
-    Html::addErrorMessage($error->getMessage());
-    Html::back();
+    Session::addMessageAfterRedirect($error->getMessage(), false, ERROR);
+    Html::redirect($tickets_id > 0 ? Ticket::getFormURLWithID($tickets_id) : Ticket::getSearchURL());
     exit;
 }
 

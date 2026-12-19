@@ -49,8 +49,8 @@ if ($real === null || !is_file($real)) {
     if ($stored !== '' && str_starts_with($stored, $files_root)) {
         $real = realpath($stored) ?: null;
         $root_real = realpath($files_root) ?: '';
-        if ($real === null || $root_real === ''
-            || (!str_starts_with($real, $root_real . DIRECTORY_SEPARATOR) && $real !== $root_real)
+        if ($real === null || $root_real === '' || !is_file($real)
+            || !str_starts_with($real, $root_real . DIRECTORY_SEPARATOR)
         ) {
             PluginSuperpowersConfig::displayNotFoundError();
         }

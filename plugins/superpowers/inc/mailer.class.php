@@ -52,17 +52,21 @@ class PluginSuperpowersMailer
             }
 
             foreach ($email['attachments'] ?? [] as $attachment) {
+                $filename = (string) ($attachment['filename'] ?? '');
+                $mime = (string) ($attachment['mime'] ?? '');
                 $message->attachFromPath(
                     $attachment['path'],
-                    (string) ($attachment['filename'] ?? ''),
-                    (string) ($attachment['mime'] ?? ''),
+                    $filename !== '' ? $filename : null,
+                    $mime !== '' ? $mime : null,
                 );
             }
             foreach ($email['inline_images'] ?? [] as $image) {
+                $name = (string) ($image['name'] ?? '');
+                $mime = (string) ($image['mime'] ?? '');
                 $part = \Symfony\Component\Mime\Part\DataPart::fromPath(
                     $image['path'],
-                    (string) ($image['name'] ?? ''),
-                    (string) ($image['mime'] ?? ''),
+                    $name !== '' ? $name : null,
+                    $mime !== '' ? $mime : null,
                 );
                 $part->asInline()->setContentId($image['cid']);
                 $message->addPart($part);

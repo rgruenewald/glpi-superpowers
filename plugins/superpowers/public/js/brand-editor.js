@@ -101,12 +101,13 @@
     };
     async function importLogo(file) {
         if (choose.disabled) return;
+        const fromUrl = file === undefined;
         choose.disabled = clear.disabled = toggle.disabled = load.disabled = url.disabled = true;
         drop.setAttribute('aria-busy', 'true');
         error.hidden = linkError.hidden = true;
         let bitmap;
         try {
-            if (file === undefined) file = await download();
+            if (fromUrl) file = await download();
             if (!file || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > limit) throw Error();
             bitmap = await createImageBitmap(file);
             const canvas = document.createElement('canvas');
@@ -126,7 +127,7 @@
             showLink(false);
             change(fields.logo_action);
         } catch {
-            if (file === undefined) linkError.hidden = false;
+            if (fromUrl) linkError.hidden = false;
             else error.hidden = false;
         } finally {
             bitmap?.close();
