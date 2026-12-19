@@ -1,6 +1,6 @@
 # superpowers — project context
 
-The contract below applies to Ticketmailer in `plugins/superpowers/`. Agent Notifications is a separate, optional module of the same plugin. Its queued agent notifications never deliver composed Ticketmailer messages.
+One GLPI plugin for daily ticket work. All six modules are independently selectable and off on a fresh install. GLPI owns tickets, saved searches, entities and permissions. Disabling a module retains its settings. See [module boundaries](../../docs/plugin-strategy.md) and [offline migration](docs/migration.md).
 
 ## Identity
 
@@ -10,7 +10,21 @@ The contract below applies to Ticketmailer in `plugins/superpowers/`. Agent Noti
 - **License:** GPL-3.0-or-later
 - **Version constant:** `PLUGIN_SUPERPOWERS_VERSION` in `setup.php` (currently 3.0.0) <!-- x-release-please-version -->
 
-## One-liner
+## Module boundaries
+
+- **Navigation** (`src/Navigation.php`) owns the logo destination, shortcuts and session landing. It does not require the workspace.
+- **Appearance** controls compact central search results. **Knowledge Base** limits its reading styles to article and FAQ routes. Neither changes stored content.
+- **Ticket Workspace** (`src/Board.php`, `src/WorkspaceSettings.php`) registers overview and details separately. `src/TicketDetails.php` is the workspace context, not the mailer's ticket-creation form.
+- **Ticketmailer** handles direct email and mounts the native private note. Its specific contract follows below.
+- **Agent Notifications** (`src/Notifications.php`, `src/Preferences.php`) queues opted-in ticket events, never composed email. Shared hooks in `setup.php` apply mailer suppression first.
+
+## Workspace search and worklist
+
+`StandardFilters::catalog()` defines section order, preset representatives, manual assignments and hidden shared searches for both the landing picker and the sidebar. `public/js/overview-sidebar.js` attaches available native rows after GLPI loads them. Personal searches stay out of the landing picker. A matching search can represent a preset, but deletion must recheck **all** matching IDs and current permissions under lock (`src/SharedSearchRemoval.php`).
+
+A preset starts a search. Quick filters narrow the current search. The detail worklist filters only the current GLPI results page. `public/js/workspace-view.js` passes a group heading as a display hint, never as authorization. `public/js/details.js` separates list selection and ordering from rendering.
+
+## Ticketmailer contract
 
 Ticket-context reply client with a proactive **New email** action: **Email** (default) sends once via GLPI’s configured direct mail transport, stores durable plugin audit, and records a public `ITILFollowup`; **Internal note** mounts GLPI’s native private `ITILFollowup` form/lifecycle without Ticketmailer audit/SMTP.
 
@@ -87,7 +101,7 @@ ROOT=. bash scripts/verify/score.sh
 
 ## Submission boundaries
 
-- `Composeform` builds the same email form on open and after validation errors. `Composer` validates fields and uploads. `public/js/compose-recipients.js` owns recipient controls and collector warnings.
+- `Composeform` builds the same email form on open and after validation errors. `Composer::prepareSubmission()` validates a locked action, message, sender and uploads before any ticket creation. `front/send.php` owns the lock, HTTP responses and orchestration. `public/js/compose-recipients.js` owns recipient controls and collector warnings.
 - `History` quotes public message bodies without generated recipient headers or file links. An unrecognizable linked outbound entry is omitted, never replaced with an audit copy.
 
 - Email and Internal note share the ticket dock, with separate text and no persistent drafts. Narrow layouts switch between timeline and editor. The direct compose page is a fallback, not a modal entry point.
