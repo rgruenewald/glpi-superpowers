@@ -68,7 +68,23 @@ namespace {
         }
         public function delete(array $input, bool $force): bool { self::$record = []; return true; }
     }
+    class Profile_User {
+        public static function getUserEntities(int $user): array { return [1, 2, 3]; }
+        public static function getEntitiesForProfileByUser(int $user, int $profile, bool $recursive): array {
+            return $user === 1 && $profile === 5 && $recursive ? [1, '2'] : [];
+        }
+    }
+    class Entity { public static function getTable(): string { return 'glpi_entities'; } }
+    class ITILFollowup { public static string $rightname = 'followup'; public const SEEPRIVATE = 1; }
+    class CommonITILActor { public const ASSIGN = 2; }
+    class Ticket_User { public function find($where, $order): array { return []; } }
+    class Group_Ticket extends Ticket_User {}
     class Ticket {
+        public static string $rightname = 'ticket';
+        public const READALL = 1024;
+        public array $fields = [];
+        public function getID(): int { return 7; }
+        public function getEntityID(): int { return 1; }
         public function can(int $id, int $right): bool { return false; }
         public static function canCreate(): bool { return true; }
         public static function canView(): bool { return true; }
@@ -106,7 +122,13 @@ namespace {
         public function commit(): void { $this->transaction = false; }
         public function rollBack(): void { $this->transaction = false; }
         public function doQuery(string $sql): void { check($this->locked && $this->transaction, 'lock before row reads'); }
-        public function request($query): array { return SavedSearch::$record ? [SavedSearch::$record] : []; }
+        public array $extraSearches = [];
+        public function request($query): array {
+            if (($query['FROM'] ?? '') === 'glpi_entities') {
+                return array_map(static fn($id) => ['id'=>$id, 'name'=>"Site $id", 'completename'=>"Site $id", 'entities_id'=>0], [1,2,3]);
+            }
+            return SavedSearch::$record ? [...$this->extraSearches, SavedSearch::$record] : [];
+        }
     };
     function check(bool $valid, string $reason): void {
         if (!$valid) {
@@ -430,5 +452,20 @@ namespace {
     Config::$values = $assigned;
     check(SharedSearchRemoval::remove(42, $renewed) && !$DB->locked && !SavedSearch::$record, 'delete after refresh');
     check(json_decode(Config::$values['workspace'], true)['searches'] === '{"groups":[]}', 'clean up assignments');
+    $query = http_build_query(['criteria'=>GlpiPlugin\Superpowers\StandardFilters::criteria('new', 0)]);
+    SavedSearch::$record = ['id'=>42, 'name'=>'Recursive', 'query'=>$query, 'entities_id'=>0, 'is_recursive'=>1];
+    $DB->extraSearches = [['id'=>10, 'name'=>'Local', 'query'=>$query, 'entities_id'=>1, 'is_recursive'=>0]];
+    check(GlpiPlugin\Superpowers\StandardFilters::matches()['new'] === 10, 'sidebar keeps first visible match');
+    check(!isset(SharedSearchRemoval::choices()[42]), 'protect recursive duplicate in wider scope');
+    $valid = hash('sha256', serialize([SavedSearch::$record, ...SharedSearchRemoval::assignments()]));
+    check(!SharedSearchRemoval::remove(42, $valid) && SavedSearch::$record && !$DB->transaction, 'protect duplicate under lock');
+    $DB->extraSearches = [];
+    check(GlpiPlugin\Superpowers\StandardFilters::matches()['new'] === 42, 'recursive match serves second entity');
+
+    require __DIR__ . '/../src/TicketTransfer.php';
+    $_SESSION['glpiactiveprofile']['id'] = 5;
+    $targets = GlpiPlugin\Superpowers\TicketTransfer::choices(new Ticket())['targets'];
+    check(array_column($targets, 'outside', 'id') === [2=>false, 3=>true], 'transfer uses active profile, not all grants');
+    check($targets[0]['mayLoseAccess'], 'removing assignments may revoke access even within profile');
     echo "64 module combinations and predecessor exclusions passed.\n";
 }

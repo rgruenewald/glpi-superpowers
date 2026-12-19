@@ -236,7 +236,18 @@ final class StandardFilters
         return json_encode($rules, JSON_THROW_ON_ERROR);
     }
 
+    /** Only the sidebar selects a single representative per filter. */
     public static function matches(): array
+    {
+        return array_map(static fn(array $ids): int => $ids[0], self::matchingIds());
+    }
+
+    public static function protectedSearchIds(): array
+    {
+        return array_merge(...array_values(self::matchingIds()));
+    }
+
+    private static function matchingIds(): array
     {
         if (!Ticket::canView()) {
             return [];
@@ -252,7 +263,7 @@ final class StandardFilters
                 parse_str($search['query'], $query);
                 $signature = self::signature($query);
                 if ($signature !== null) {
-                    $matches[$signature] ??= (int) $search['id'];
+                    $matches[$signature][] = (int) $search['id'];
                 }
             }
         }

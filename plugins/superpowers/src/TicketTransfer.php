@@ -61,7 +61,11 @@ final class TicketTransfer
     {
         global $DB;
         $from = (int) $ticket->getEntityID();
-        $accessible = Profile_User::getUserEntities(Session::getLoginUserID());
+        $accessible = array_map('intval', Profile_User::getEntitiesForProfileByUser(
+            (int) Session::getLoginUserID(), (int) ($_SESSION['glpiactiveprofile']['id'] ?? 0), true,
+        ));
+        // A transfer clears assignments, so entity access alone cannot guarantee ticket visibility.
+        $readsAll = Session::haveRight(Ticket::$rightname, Ticket::READALL);
         $targets = [];
         $source = null;
         foreach ($DB->request(['SELECT' => ['id', 'completename', 'name', 'entities_id'], 'FROM' => Entity::getTable(), 'ORDERBY' => 'completename']) as $row) {
@@ -69,7 +73,12 @@ final class TicketTransfer
             if ($id === $from) {
                 $source = $row['completename'];
             } else {
-                $targets[] = ['id' => $id, 'name' => $row['completename'], 'label' => $row['name'], 'parent' => $row['entities_id'], 'outside' => !in_array($id, $accessible)];
+                $outside = !in_array($id, $accessible, true);
+                $targets[] = [
+                    'id' => $id, 'name' => $row['completename'], 'label' => $row['name'],
+                    'parent' => $row['entities_id'], 'outside' => $outside,
+                    'mayLoseAccess' => $outside || !$readsAll,
+                ];
             }
         }
         return [

@@ -18,7 +18,7 @@ final class SharedSearchRemoval
     /** Renew only the assignment component. Both tokens must describe the very same GLPI record. */
     public static function choices(?array $before = null, ?array $names = null): array
     {
-        $protected = StandardFilters::matches();
+        $protected = StandardFilters::protectedSearchIds();
         $result = [];
         foreach (($names ?? WorkspaceSettings::sharedSearches()) as $id => $name) {
             $search = new SavedSearch();
@@ -59,7 +59,7 @@ final class SharedSearchRemoval
             WorkspaceSettings::loadSnapshot($workspace);
             $search = new SavedSearch();
             if (!isset(WorkspaceSettings::sharedSearches()[$id]) || !$search->can($id, PURGE)
-                || in_array($id, StandardFilters::matches(), true) || !hash_equals(self::fingerprint($search), $expected)) {
+                || in_array($id, StandardFilters::protectedSearchIds(), true) || !hash_equals(self::fingerprint($search), $expected)) {
                 $DB->rollBack();
                 return false;
             }

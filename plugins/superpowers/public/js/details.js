@@ -139,7 +139,7 @@
       reason.setAttribute('aria-label', reason.placeholder);
       reason.maxLength = 4000;
       reason.hidden = !note;
-      const warning = element('div', 'alert alert-warning mb-0', t('You will no longer have access to this ticket.', 'Nach dem Transfer hast du keinen Zugriff mehr auf dieses Ticket.'));
+      const warning = element('div', 'alert alert-warning mb-0', t('You may lose access to this ticket with your current profile.', 'Mit deinem aktuellen Profil kannst du nach dem Transfer den Zugriff auf dieses Ticket verlieren.'));
       warning.hidden = true;
       const error = element('div', 'text-danger');
       error.setAttribute('role','alert');
@@ -148,7 +148,7 @@
       const footer = element('div','d-flex justify-content-end gap-2 flex-wrap');
       footer.append(cancel, confirm);
       const destination = element('strong','',t('To: ', 'Nach: ') + row.name);
-      warning.hidden = !row.outside;
+      warning.hidden = !row.mayLoseAccess;
       modal.append(title, element('div','text-secondary', t('From: ','Von: ') + source), destination, reason, warning, error, footer);
       cancel.onclick = () => modal.close();
       modal.oncancel = e => { if (cancel.disabled) e.preventDefault(); };

@@ -393,7 +393,19 @@ parameters:
 		-
 			message: '#^Instantiated class Ticket not found\.$#'
 			identifier: class.notFound
-			count: 2
+			count: 1
+			path: plugins/superpowers/ajax/worklist.php
+
+		-
+			message: '#^Access to constant ASSIGN on an unknown class CommonITILActor\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/ajax/worklist.php
+
+		-
+			message: '#^Call to static method getSeveralFromDBByCrit\(\) on an unknown class Ticket\.$#'
+			identifier: class.notFound
+			count: 1
 			path: plugins/superpowers/ajax/worklist.php
 
 		-
@@ -621,7 +633,7 @@ parameters:
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 154
+			count: 162
 			path: plugins/superpowers/front/config.php
 
 		-
@@ -2983,15 +2995,63 @@ parameters:
 			path: plugins/superpowers/src/PreferenceTab.php
 
 		-
+			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/AgentTemplates.php
+
+		-
+			message: '#^Call to static method process\(\) on an unknown class NotificationTemplate\.$#'
+			identifier: class.notFound
+			count: 3
+			path: plugins/superpowers/src/AgentTemplates.php
+
+		-
+			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/AgentTemplates.php
+
+		-
+			message: '#^Class Ticket not found\.$#'
+			identifier: class.notFound
+			count: 5
+			path: plugins/superpowers/src/AgentTemplates.php
+
+		-
+			message: '#^Instantiated class NotificationTemplate not found\.$#'
+			identifier: class.notFound
+			count: 2
+			path: plugins/superpowers/src/AgentTemplates.php
+
+		-
+			message: '#^Instantiated class NotificationTemplateTranslation not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/AgentTemplates.php
+
+		-
+			message: '#^Call to static method deleteConfigurationValues\(\) on an unknown class Config\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/Notifications.php
+
+		-
+			message: '#^Instantiated class Migration not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/Preferences.php
+
+		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 15
+			count: 8
 			path: plugins/superpowers/src/PreferenceTab.php
 
 		-
 			message: '#^Function htmlescape not found\.$#'
 			identifier: function.notFound
-			count: 12
+			count: 7
 			path: plugins/superpowers/src/PreferenceTab.php
 
 		-
@@ -3067,12 +3127,6 @@ parameters:
 			path: plugins/superpowers/src/SharedSearchRemoval.php
 
 		-
-			message: '#^Access to constant ASSIGN on an unknown class CommonITILActor\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/StandardFilters.php
-
-		-
 			message: '#^Access to static property \$rightname on an unknown class SavedSearch\.$#'
 			identifier: class.notFound
 			count: 1
@@ -3117,12 +3171,6 @@ parameters:
 		-
 			message: '#^Function getEntitiesRestrictCriteria not found\.$#'
 			identifier: function.notFound
-			count: 1
-			path: plugins/superpowers/src/StandardFilters.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\StandardFilters\:\:worklistFlags\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/StandardFilters.php
 
@@ -3327,7 +3375,7 @@ parameters:
 		-
 			message: '#^Access to static property \$rightname on an unknown class Ticket\.$#'
 			identifier: class.notFound
-			count: 1
+			count: 2
 			path: plugins/superpowers/src/TicketTransfer.php
 
 		-
@@ -3349,7 +3397,13 @@ parameters:
 			path: plugins/superpowers/src/TicketTransfer.php
 
 		-
-			message: '#^Call to static method getUserEntities\(\) on an unknown class Profile_User\.$#'
+			message: '#^Call to static method getEntitiesForProfileByUser\(\) on an unknown class Profile_User\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketTransfer.php
+
+		-
+			message: '#^Access to constant READALL on an unknown class Ticket\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/TicketTransfer.php
@@ -3357,7 +3411,7 @@ parameters:
 		-
 			message: '#^Call to static method haveRight\(\) on an unknown class Session\.$#'
 			identifier: class.notFound
-			count: 2
+			count: 3
 			path: plugins/superpowers/src/TicketTransfer.php
 
 		-
