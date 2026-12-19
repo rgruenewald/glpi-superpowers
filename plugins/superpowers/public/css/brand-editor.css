@@ -16,7 +16,7 @@
     max-width: 95%;
     height: 4rem;
     margin: .5rem auto 1.5rem;
-    background: #30446a var(--sp-preview-logo, var(--glpi-logo-light)) center / contain no-repeat;
+    background: #30446a var(--sp-preview-logo, none) center / contain no-repeat;
 }
 .sp-brand-mark[data-shape="circle"] { width: 4rem; border-radius: 50%; }
 .sp-brand-mark[data-shape="rounded"] { border-radius: .75rem; }

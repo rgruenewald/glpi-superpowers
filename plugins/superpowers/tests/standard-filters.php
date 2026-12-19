@@ -52,17 +52,8 @@ check(StandardFilters::signature(['criteria'=>$mine]) === StandardFilters::signa
 $legacy[2]['link']='OR';
 check(StandardFilters::signature(['criteria'=>$legacy]) === null, 'never replace OR groups');
 check(StandardFilters::signature(['criteria'=>$mine,'is_deleted'=>'1']) === null, 'trash differs');
-class CommonITILActor { public const ASSIGN = 2; }
-class Ticket {
-    public array $fields = ['priority' => 4];
-    public array $people = [];
-    public function countUsers(int $role): int { return count($this->people); }
-    public function isUser(int $role, int $user): bool { return in_array($user, $this->people, true); }
-}
-$ticket = new Ticket();
-check(StandardFilters::worklistFlags($ticket, 7) === ['mine'=>false, 'free'=>true, 'high'=>true], 'no personal assignee');
-$ticket->people = [8, 7];
-$ticket->fields['priority'] = 3;
-check(StandardFilters::worklistFlags($ticket, 7) === ['mine'=>true, 'free'=>false, 'high'=>false], 'multiple assignees');
+check(StandardFilters::worklistFlags(4, [], 7) === ['mine'=>false, 'free'=>true, 'high'=>true], 'no personal assignee');
+check(StandardFilters::worklistFlags(3, [8, 7], 7) === ['mine'=>true, 'free'=>false, 'high'=>false], 'multiple assignees');
+check(StandardFilters::worklistFlags(3, [8], 7) === ['mine'=>false, 'free'=>false, 'high'=>false], 'assigned to another person');
 check(StandardFilters::shortcuts(7) === ['mine'=>['5','7'], 'new'=>['12','1'], 'free'=>['5','0']], 'relative quick filters');
 echo "Standard filters OK\n";

@@ -179,13 +179,13 @@ final class StandardFilters
         return $shortcuts;
     }
 
-    public static function worklistFlags(Ticket $ticket, int $user): array
+    public static function worklistFlags(int $priority, array $assignees, int $user): array
     {
         return [
-            'mine' => $ticket->isUser(\CommonITILActor::ASSIGN, $user),
+            'mine' => in_array($user, $assignees, true),
             // GLPI field 5 refers to people, not assigned groups or suppliers.
-            'free' => !$ticket->countUsers(\CommonITILActor::ASSIGN),
-            'high' => (int) $ticket->fields['priority'] >= self::HIGH_PRIORITY,
+            'free' => $assignees === [],
+            'high' => $priority >= self::HIGH_PRIORITY,
         ];
     }
 
