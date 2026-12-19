@@ -90,3 +90,54 @@ test('worklist keeps recent visits separate and clears each selection independen
     assert.equal(await reset.count(),0);
     assert.deepEqual(await page.locator('.sp-queue-choice').allTextContents(),['Filter','Gruppieren','Sortieren']);
 });
+
+test('worklist sorts numerically before grouping and restores the original GLPI order', async t => {
+    const page = await openTicket(t);
+    await page.evaluate(() => {
+        const rows = [2,10,1,3].map(id => ({
+            id, title:'Fall '+id, state:id === 10 ? 4 : 1, status:id === 10 ? 'Wartend' : 'Neu',
+        }));
+        window.fetch = async () => ({ok:true,json:async () => ({page:rows,recent:[]})});
+    });
+    await page.addStyleTag({path:require.resolve('../public/css/details.css')});
+    await page.addScriptTag({path:require.resolve('../public/js/details.js')});
+    await page.click('.sp-queue-toggle');
+    const results = page.locator('.sp-list-part').last();
+    const ids = results.locator('a small');
+    const choose = async (control, option) => {
+        await page.getByRole('button',{name:control,exact:true}).click();
+        await page.locator('.sp-work-menu:popover-open').getByText(option,{exact:true}).click();
+    };
+    await choose('Sortieren','Ticketnummer');
+    assert.deepEqual(await ids.allTextContents(),['#10','#3','#2','#1']);
+    await choose('Gruppieren','Status');
+    const groups = results.locator('details summary');
+    assert.deepEqual(await groups.allTextContents(),['Wartend · 1','Neu · 3']);
+    await page.getByRole('button',{name:'Reihenfolge umkehren'}).click();
+    assert.deepEqual(await groups.allTextContents(),['Neu · 3','Wartend · 1']);
+    assert.deepEqual(await ids.allTextContents(),['#1','#2','#3','#10']);
+    await page.locator('.sp-clear-choice').first().click();
+    await page.locator('.sp-clear-choice').click();
+    assert.deepEqual(await ids.allTextContents(),['#2','#10','#1','#3']);
+});
+
+test('worklist distinguishes matches already visible in recent visits from no matches', async t => {
+    const page = await openTicket(t);
+    await page.evaluate(() => {
+        const row = {id:1,state:1,status:'Neu',title:'Drucker',free:true};
+        window.fetch = async () => ({ok:true,json:async () => ({page:[row],recent:[row]})});
+    });
+    await page.addScriptTag({path:require.resolve('../public/js/details.js')});
+    await page.click('.sp-queue-toggle');
+    const parts = page.locator('.sp-list-part');
+    await parts.first().locator('summary').click();
+    await page.getByText('Alle Treffer stehen oben.').waitFor();
+    const search = page.getByRole('searchbox');
+    await search.fill('Laptop');
+    assert.equal(await parts.last().locator('p').textContent(),'Keine Treffer');
+    assert.equal(await parts.first().locator('a').count(),1);
+    await search.fill('  DRUCK  ');
+    assert.equal(await parts.last().locator('p').textContent(),'Alle Treffer stehen oben.');
+    await parts.first().locator('summary').click();
+    await parts.last().locator('a[aria-current=page]').waitFor();
+});

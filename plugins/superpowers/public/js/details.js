@@ -461,6 +461,37 @@
       if (card.isConnected && (pending || blocked || Object.entries(read()).some(([k,v])=>v !== saved[k]))) { e.preventDefault(); e.returnValue = true; }
     });
   }
+  function queueGroup(row, group) {
+    switch (group) {
+      case 'none': return '';
+      case 'state': return row.status;
+      case 'priority': return row.priorityLabel;
+      default: return row[group]?.slice(0,10) || '–';
+    }
+  }
+
+  // Project only the supplied GLPI page. Recent visits stay outside search and sorting.
+  function queuePage(rows, visibleRecent, {search, filter, group, sort, reverse}) {
+    const query = search.trim().toLowerCase();
+    const shown = new Set(visibleRecent.map(row => row.id));
+    const matched = rows.filter(row => (filter === 'all' || filter === 's'+row.state
+      || (filter === 'mine' && row.mine) || (filter === 'free' && row.free)
+      || (filter === 'high' && row.high)) && ('#'+row.id+' '+row.title).toLowerCase().includes(query));
+    const items = matched.filter(row => !shown.has(row.id));
+    const descending = ['priority','updated','created','id'].includes(sort) !== reverse;
+    if (sort !== 'none') {
+      items.sort((a,b) => (descending ? -1 : 1) * String(a[sort]).localeCompare(String(b[sort]),undefined,{numeric:true}));
+    }
+
+    const groups = new Map();
+    for (const row of items) {
+      const name = queueGroup(row, group);
+      if (!groups.has(name)) groups.set(name,[]);
+      groups.get(name).push(row);
+    }
+    return {groups, descending, count:items.length, hasMatches:matched.length > 0};
+  }
+
   function queueView(nav, list, result, data, storage) {
     let {page: rows, recent} = result;
     let groupHeading = window.SuperpowersView?.heading(data, result);
@@ -558,17 +589,12 @@
       parent.append(link);
     }
     function render() {
-      const query = search.value.trim().toLowerCase();
-      const shown = new Set(features.recent !== false && expanded.recent ? recent.map(row => row.id) : []);
-      const matched = rows.filter(row => (filter.value === 'all' || filter.value === 's'+row.state
-        || (filter.value === 'mine' && row.mine) || (filter.value === 'free' && row.free)
-        || (filter.value === 'high' && row.high)) && ('#'+row.id+' '+row.title).toLowerCase().includes(query));
-      const items = matched.filter(row => !shown.has(row.id));
-      const key = sort.value;
-      const descending = ['priority','updated','created','id'].includes(key) !== reverse;
+      const visibleRecent = features.recent !== false && expanded.recent ? recent : [];
+      const {groups, descending, count, hasMatches} = queuePage(rows, visibleRecent, {
+        search:search.value, filter:filter.value, group:group.value, sort:sort.value, reverse,
+      });
       direction.replaceChildren(icon(descending ? 'sort-descending':'sort-ascending'));
-      direction.hidden = key === 'none';
-      if (key !== 'none') items.sort((a,b) => (descending ? -1 : 1) * String(a[key]).localeCompare(String(b[key]),undefined,{numeric:true}));
+      direction.hidden = sort.value === 'none';
 
       for (const control of [filter,group,sort]) {
         const active = control.value !== control.fallback;
@@ -593,14 +619,7 @@
         const last = section('recent',t('Recently opened','Zuletzt geöffnet'),recent.length);
         recent.forEach(row => addRow(last,row));
       }
-      const page = section('page',groupHeading || t('Search results','Suchergebnis'),items.length);
-      const groups = new Map();
-      for (const row of items) {
-        const name = group.value === 'state' ? row.status : group.value === 'priority' ? row.priorityLabel
-          : group.value === 'none' ? '' : row[group.value]?.slice(0,10) || '–';
-        if (!groups.has(name)) groups.set(name,[]);
-        groups.get(name).push(row);
-      }
+      const page = section('page',groupHeading || t('Search results','Suchergebnis'),count);
       for (const [name,entries] of groups) {
         let parent = page;
         if (name) {
@@ -610,7 +629,7 @@
         }
         entries.forEach(row => addRow(parent,row));
       }
-      if (!items.length) page.append(element('p','p-2',matched.length ? t('All matches are listed above.','Alle Treffer stehen oben.') : t('No matches','Keine Treffer')));
+      if (!count) page.append(element('p','p-2',hasMatches ? t('All matches are listed above.','Alle Treffer stehen oben.') : t('No matches','Keine Treffer')));
     }
     search.oninput = render;
     nav.closest('.sp-work').addEventListener('sp-ticket-saved',async () => {

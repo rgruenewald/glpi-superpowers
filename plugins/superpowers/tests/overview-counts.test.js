@@ -12,7 +12,10 @@ test('badges request only exposed presets, once; native counts and hidden groups
         calls.push(new URL(route.request().url()).searchParams.get('keys'));
         return route.fulfill({json: {open: 0, all: 45, waiting: 2}});
     });
-    const context = {user: 7, showCounts: true, standards: {
+    const context = {user: 7, showCounts: true, standardGroups: [
+        {label: 'Team', presets: ['open', 'all', 'saved'], ids: []},
+        {label: 'Mine', presets: ['waiting'], ids: []},
+    ], standards: {
         open: {label: 'Open', group: 'Team', query: ''},
         all: {label: 'All', group: 'Team', query: ''},
         saved: {label: 'Native', group: 'Team', query: '', saved: 1},
@@ -30,6 +33,7 @@ test('badges request only exposed presets, once; native counts and hidden groups
             </div></div></div></div>`}));
     await page.goto('https://glpi.invalid/front/ticket.php');
     await page.evaluate(() => localStorage.setItem('ticketworkspace..7.group.preset.Mine', 'closed'));
+    await page.addScriptTag({path: require.resolve('../public/js/overview-sidebar.js')});
     await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
     const panel = page.locator('.saved-searches-panel');
     await panel.locator('[data-standard=open]').waitFor({state: 'attached'});

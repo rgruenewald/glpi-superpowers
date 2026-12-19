@@ -108,8 +108,18 @@ test('autosave commits standard and custom assignments together and renews the d
   assert.deepEqual(sent[1], {sidebar_counts:'on', inline_save:'1'});
   assert.deepEqual(JSON.parse(sent[2].standards)._hidden, [5]);
   assert.deepEqual(JSON.parse(sent[2].searches), {groups:[]});
-  page.on('dialog', dialog => dialog.accept());
-  await page.click('.sp-delete-search');
+  // The autosave response lacks a removal receipt. Finish both dialogs before teardown.
+  const confirmation = page.waitForEvent('dialog');
+  const click = page.click('.sp-delete-search');
+  const dialog = await confirmation;
+  assert.equal(dialog.type(), 'confirm');
+  const warning = page.waitForEvent('dialog');
+  await dialog.accept();
+  const alert = await warning;
+  assert.match(alert.message(), /Deletion not confirmed/);
+  await alert.accept();
+  await click;
+  assert.equal(await page.locator('form').evaluate(form => form.inert), false);
   assert.deepEqual(await page.evaluate(() => window.sent.at(-1)), {id:'9',expected:'new'});
 });
 

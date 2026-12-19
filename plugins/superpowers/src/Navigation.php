@@ -86,52 +86,30 @@ final class Navigation
     // optional built-in filters, without exposing personal bookmarks.
     public static function landingGroups(array $shared, string $others): array
     {
-        $custom = self::searches()['groups'] ?? [];
+        $catalog = StandardFilters::catalog(self::searches()['groups'] ?? []);
+        foreach ($catalog['hiddenSearches'] as $id) {
+            unset($shared[$id]);
+        }
         $groups = [];
-        $take = static function (array $ids) use (&$shared): array {
+        foreach (array_merge($catalog['standardGroups'], $catalog['groups']) as $group) {
             $options = [];
-            foreach ($ids as $id) {
+            foreach ($group['presets'] ?? [] as $key) {
+                $filter = $catalog['standards'][$key];
+                $id = $filter['saved'];
+                if ($id !== null && isset($shared[$id])) {
+                    $options[$id] = $filter['label'];
+                    unset($shared[$id]);
+                } else {
+                    $options['preset:' . $key] = $filter['label'];
+                }
+            }
+            foreach ($group['ids'] as $id) {
                 if (isset($shared[$id])) {
                     $options[$id] = $shared[$id];
                     unset($shared[$id]);
                 }
             }
-            return $options;
-        };
-        if (class_exists(StandardFilters::class)) {
-            $raw = WorkspaceSettings::get('standards');
-            $take(StandardFilters::hidden($raw));
-            $standard = StandardFilters::groups($raw);
-            $names = StandardFilters::editor()['groups'];
-            $assigned = [];
-            foreach (array_merge($custom, $standard) as $group) {
-                $assigned += array_fill_keys($group['ids'], true);
-            }
-            $matches = StandardFilters::matches();
-            $sections = [];
-            foreach (StandardFilters::available($matches) as $key => $filter) {
-                $id = $filter['saved'];
-                if ($id && isset($assigned[$id])) {
-                    continue;
-                }
-                $value = 'preset:' . $key;
-                if ($id !== null && isset($shared[$id])) {
-                    $value = $id;
-                    unset($shared[$id]);
-                }
-                $sections[$filter['group']][$value] = $filter['label'];
-            }
-            foreach ($standard as $key => $group) {
-                $label = $names[$key];
-                $extra = $take($group['ids']);
-                if ($group['enabled']) {
-                    $groups[] = ['label' => $label, 'options' => ($sections[$label] ?? []) + $extra];
-                }
-            }
-            $take(array_diff($matches, array_keys($assigned)));
-        }
-        foreach ($custom as $group) {
-            $groups[] = ['label' => $group['label'], 'options' => $take($group['ids'])];
+            $groups[] = ['label' => $group['label'], 'options' => $options];
         }
         $groups[] = ['label' => $others, 'options' => $shared];
         return array_values(array_filter($groups, static fn($group) => $group['options'] !== []));

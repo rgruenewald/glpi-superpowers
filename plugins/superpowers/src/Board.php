@@ -41,7 +41,10 @@ final class Board
         $list = $path === $front . 'ticket.php';
         $form = $path === $front . 'ticket.form.php';
         if (($list || ($form && WorkspaceSettings::enabled('details'))) && WorkspaceSettings::enabled('overview')) {
-            $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['superpowers'][] = 'js/workspace-view.js';
+            $scripts = $list ? ['js/workspace-view.js', 'js/overview-sidebar.js'] : ['js/workspace-view.js'];
+            foreach ($scripts as $script) {
+                $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['superpowers'][] = $script;
+            }
         }
         if (($list || $form) && WorkspaceSettings::enabled('overview')) {
             $context = [
@@ -54,14 +57,7 @@ final class Board
                 $context['viewKey'] = self::viewKey();
                 $context['shortcuts'] = StandardFilters::shortcuts($context['user']);
                 $context['privateScopes'] = self::privateScopes();
-                $matches = StandardFilters::matches();
-                $context['standards'] = StandardFilters::available($matches);
-                $context['hiddenSearches'] = StandardFilters::hidden(WorkspaceSettings::get('standards'));
-                $context['reserved'] = array_values($matches);
-                $names = StandardFilters::editor()['groups'];
-                foreach (StandardFilters::groups(WorkspaceSettings::get('standards')) as $key => $group) {
-                    $context['standardGroups'][] = ['label' => $names[$key]] + $group;
-                }
+                $context += StandardFilters::catalog($context['groups']);
                 foreach ($context['standards'] as $key => $preset) {
                     $context['standards'][$key]['query'] = http_build_query($preset['query']);
                 }

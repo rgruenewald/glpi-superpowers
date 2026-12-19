@@ -2,6 +2,46 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {chromium} = require('playwright');
 
+test('sidebar follows the landing catalog without copying inaccessible or private links', async t => {
+    const fixture = require('./fixtures/filter-catalog.json');
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    const {groups, standardGroups, hiddenSearches} = fixture;
+    const context = {user: 7, groups, standardGroups, hiddenSearches, standards: {
+        open: {label: 'Open', saved: 67, query: 'open=1'},
+        free: {label: 'Unassigned', query: 'free=1'},
+    }};
+    const url = 'https://glpi.invalid/front/ticket.php';
+    await page.route(url, route => route.fulfill({contentType: 'text/html', body:
+        `<meta name="ticketworkspace-overview" content='${JSON.stringify(context)}'>
+        <div class="search_page"><div class="saved-searches-panel ticket">
+          <div id="itemtype-filtered"><div class="sortable-savedsearches">
+            ${Object.entries(fixture.shared).map(([id, name]) =>
+                `<div class="savedsearches-item" data-id="${id}"><a class="text-truncate" href="?id=${id}">${name}</a></div>`).join('')}
+            <div class="savedsearches-item" data-id="8"><a class="text-truncate">Personal</a><i class="ti-lock"></i></div>
+          </div></div></div>
+          <div data-glpi-search-container><div class="search-display-data">
+          <button class="show-saved-searches" data-itemtype="Ticket"></button></div></div></div>`}));
+    for (const restricted of [false, true]) {
+        await page.goto(url);
+        if (restricted) await page.locator('[data-id="67"], [data-id="18"]').evaluateAll(rows => rows.forEach(row => row.remove()));
+        for (const file of ['overview-sidebar', 'overview']) {
+            await page.addScriptTag({path: require.resolve('../public/js/' + file + '.js')});
+        }
+        const sections = await page.locator('.sp-search-group').evaluateAll(groups => groups.map(group => ({
+            label: group.querySelector('summary').textContent,
+            entries: [...group.querySelectorAll('.savedsearches-item')].map(row => [
+                row.dataset.id || 'preset:' + row.dataset.standard, row.querySelector('a').textContent,
+            ]),
+        })));
+        const expected = fixture.expected.map(({label, entries}) => ({label, entries: entries.filter(([id]) => !restricted || id !== '18') }));
+        if (restricted) expected[0].entries[0] = ['preset:open', 'Open'];
+        assert.deepEqual(sections, [...expected, {label: 'My searches', entries: [['8', 'Personal']]}]);
+        assert.equal(await page.locator('[data-standard=open] a').getAttribute('href'), restricted ? '/front/ticket.php?reset=reset&open=1' : '?id=67');
+    }
+});
+
 // GLPI loads the tab only if its link still has a layout box (jQuery :visible).
 test('star saves the applied view privately, never the draft or pagination', async t => {
     const browser = await chromium.launch();
@@ -18,6 +58,7 @@ test('star saves the applied view privately, never the draft or pagination', asy
     let respond;
     await page.route('**/ajax/savedsearch.php', route => { respond = () => route.fulfill({json:{success:false}}); });
     await page.goto(url);
+    await page.addScriptTag({path: require.resolve('../public/js/overview-sidebar.js')});
     await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
     const term = page.locator('.sp-query input');
     await term.fill('draft');
@@ -79,6 +120,7 @@ test('saved filters: compact navigation, permissions and dynamic filter threshol
         await page.goto('https://glpi.invalid/front/ticket.php');
         await page.evaluate(() => { window.bootstrap = {Dropdown: {getInstance() {}}}; });
         await page.addStyleTag({path: require.resolve('../public/css/overview.css')});
+        await page.addScriptTag({path: require.resolve('../public/js/overview-sidebar.js')});
         await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
         // Bootstrap normally hides the closed dropdown in GLPI.
         await page.addStyleTag({content: '.card-header .dropdown-menu:not(.show) { display:none }'});
@@ -158,6 +200,7 @@ test('compact top bar preserves native links, search and fallback on AJAX replac
         await page.goto('https://glpi.invalid/front/ticket.php' + (enabled ? '' : '?off'));
         await page.evaluate(() => { window.bootstrap = {Dropdown: {getInstance() {}}}; });
         await page.addStyleTag({path: require.resolve('../public/css/overview.css')});
+        await page.addScriptTag({path: require.resolve('../public/js/overview-sidebar.js')});
         await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
         if (enabled) {
             await page.addStyleTag({path: require.resolve('../public/css/header.css')});

@@ -277,6 +277,47 @@ final class StandardFilters
         return $result;
     }
 
+    /** Ordered presentation only. GLPI still decides which native rows can be read. */
+    public static function catalog(array $groups): array
+    {
+        $raw = WorkspaceSettings::get('standards');
+        $standard = self::groups($raw);
+        $names = self::editor()['groups'];
+        $matches = self::matches();
+        $standards = self::available($matches);
+        $hiddenSearches = self::hidden($raw);
+        $assigned = [];
+        foreach (array_merge($groups, $standard) as $group) {
+            $assigned += array_fill_keys($group['ids'], true);
+        }
+        // Explicit assignments take precedence, even in a disabled section.
+        $presets = [];
+        foreach ($standards as $key => $filter) {
+            if ($filter['saved'] === null || !isset($assigned[$filter['saved']])) {
+                $presets[$filter['group']][] = $key;
+            }
+        }
+        $standardGroups = [];
+        foreach ($standard as $key => $group) {
+            if (!$group['enabled']) {
+                array_push($hiddenSearches, ...$group['ids']);
+                continue;
+            }
+            $label = $names[$key];
+            $keys = $presets[$label] ?? [];
+            if ($keys || $group['ids']) {
+                $standardGroups[] = ['label'=>$label, 'presets'=>$keys, 'ids'=>$group['ids']];
+            }
+        }
+        // A disabled preset must not reappear under Other searches.
+        foreach (array_diff_key($matches, $standards) as $id) {
+            if (!isset($assigned[$id])) {
+                $hiddenSearches[] = $id;
+            }
+        }
+        return compact('groups', 'standardGroups', 'standards', 'hiddenSearches');
+    }
+
     public static function available(?array $matches = null): array
     {
         $raw = WorkspaceSettings::get('standards');

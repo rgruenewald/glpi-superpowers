@@ -75,7 +75,9 @@ namespace {
         public function request(array $request): array
         {
             if ($request['WHERE'] === ['itemtype' => 'Ticket', 'is_private' => 0]) {
-                return [['id' => 67, 'query' => http_build_query(['criteria' => StandardFilters::criteria('open', 0)])]];
+                $open = http_build_query(['criteria' => StandardFilters::criteria('open', 0)]);
+                return [['id'=>67, 'query'=>$open], ['id'=>68, 'query'=>$open],
+                    ['id'=>70, 'query'=>http_build_query(['criteria'=>StandardFilters::criteria('new', 0)])]];
             }
             check($request['WHERE'] === ['itemtype' => 'Ticket', 'is_private' => 1, 'users_id' => Session::getLoginUserID()], 'private only');
             return [['id' => 8, 'query' => 'sp_scope=1:0'], ['id' => 9, 'query' => 'sp_scope[]=all']];
@@ -184,6 +186,26 @@ namespace {
         ['label'=>'Support','options'=>[18=>'First',14=>'Two']],
         ['label'=>'Others','options'=>[81=>'Other']],
     ], 'sidebar order, shared filters and presets');
+    $fixture = json_decode(file_get_contents(__DIR__ . '/fixtures/filter-catalog.json'), true, flags: JSON_THROW_ON_ERROR);
+    $expected = array_map(static fn($group) => [
+        'label' => $group['label'], 'options' => array_column($group['entries'], 1, 0),
+    ], $fixture['expected']);
+    check(Navigation::landingGroups($fixture['shared'], 'Other searches') === $expected, 'catalog landing order');
+    check(StandardFilters::protectedSearchIds() === [70,67,68], 'protect disabled and duplicate matches');
+    WorkspaceSettings::$modules = ['overview'];
+    $sidebar = json_decode(registerPage('ticket')['header']['superpowers'][0]['properties']['content'], true);
+    foreach (['groups', 'standardGroups', 'hiddenSearches'] as $field) {
+        check($sidebar[$field] === $fixture[$field], 'catalog sidebar: ' . $field);
+    }
+    $assigned = StandardFilters::catalog([['label'=>'Manual', 'ids'=>[67]]]);
+    check($assigned['standardGroups'][0]['presets'] === ['free'], 'manual assignment replaces the preset link');
+    $disabled = $standards;
+    $disabled['_groups']['team']['enabled'] = false;
+    WorkspaceSettings::$config['standards'] = json_encode($disabled);
+    $disabledCatalog = StandardFilters::catalog([]);
+    check(!$disabledCatalog['standardGroups'] && !array_diff([12,13,67,70], $disabledCatalog['hiddenSearches']),
+        'disabled sections hide assigned searches and preset representatives');
+    WorkspaceSettings::$config['standards'] = json_encode($standards);
     WorkspaceSettings::$config['landing_preset'] = 'free';
     SavedSearch::$type = 'Ticket';
     $preset = '/test/front/ticket.php?reset=reset&' . http_build_query(StandardFilters::available()['free']['query']);
@@ -216,7 +238,7 @@ namespace {
     unset(WorkspaceSettings::$config['profiles_details'], WorkspaceSettings::$config['profiles_overview']);
     WorkspaceSettings::$modules = ['overview'];
     $hooks = registerPage('ticket');
-    check($hooks['js']['superpowers'] === ['js/workspace-view.js', 'js/overview.js'], 'independent overview');
+    check($hooks['js']['superpowers'] === ['js/workspace-view.js', 'js/overview-sidebar.js', 'js/overview.js'], 'independent overview');
     $context = json_decode($hooks['header']['superpowers'][0]['properties']['content'], true);
     check(!$context['agent'] && $context['groups'] === $groups && $context['multiple'], 'context');
     check(count($context['standards']) === 11 && str_contains($context['standards']['mine']['query'], 'myself'), 'default filters');

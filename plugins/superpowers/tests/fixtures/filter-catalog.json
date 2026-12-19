@@ -1,0 +1,11 @@
+{
+  "shared": {"12":"One", "13":"Hidden", "14":"Two", "18":"First", "67":"Old", "68":"Duplicate", "70":"Disabled", "81":"Other"},
+  "groups": [{"label":"Support", "ids":[18,14]}],
+  "standardGroups": [{"label":"All tickets", "presets":["open","free"], "ids":[12]}],
+  "hiddenSearches": [13,70],
+  "expected": [
+    {"label":"All tickets", "entries":[["67","Open"], ["preset:free","Unassigned"], ["12","One"]]},
+    {"label":"Support", "entries":[["18","First"], ["14","Two"]]},
+    {"label":"Other searches", "entries":[["68","Duplicate"], ["81","Other"]]}
+  ]
+}

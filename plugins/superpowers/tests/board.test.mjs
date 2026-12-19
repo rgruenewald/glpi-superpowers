@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-const source = readFileSync(new URL('../public/js/overview.js', import.meta.url), 'utf8');
+const source = ['overview-sidebar.js', 'overview.js'].map(file =>
+  readFileSync(new URL('../public/js/' + file, import.meta.url), 'utf8')).join('\n');
 
 function render({lang = 'en', saved, storage, view, sidebar, user = 72, action = '/front/ticket.php?criteria[0][link]=AND&criteria[0][field]=12&criteria[0][value]=open&sort[0]=19&start=20'} = {}) {
   const origin = 'https://glpi.invalid';
