@@ -4,7 +4,11 @@
 
 ## Configure modules
 
-Open **Setup → Plugins → GLPI Superpowers** with configuration update permission. All five modules start off on a fresh install. Click a tile to open the module settings. The switch on a tile turns the module on or off immediately. Turning a module off preserves its settings. Reload any open pages.
+Open **Setup → Plugins → GLPI Superpowers**. You need permission to update the configuration. All six modules are off on a fresh install.
+
+Each of the five tiles opens a configuration section. Navigation and Appearance share the **Navigation & Appearance** tile and a single switch. Choose individual features within that section.
+
+The switch on each tile turns the section on or off immediately. Turning a section off preserves its settings. Reload any open pages.
 
 Expand the profile row on each feature to select profiles. The count stays visible when the list is collapsed. On upgrade, shortcuts, the start page and ticket details inherit the former shared selection. You can then change them independently. Previously unrestricted features remain available to all eligible profiles. Profile switches never grant GLPI rights. Menu position and the mini dashboard remain GLPI system defaults.
 

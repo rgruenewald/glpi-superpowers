@@ -4,7 +4,11 @@
 
 ## Module einrichten
 
-Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** mit dem Recht, die Konfiguration zu ändern. Alle fünf Module sind nach einer Neuinstallation ausgeschaltet. Klicken Sie auf eine Kachel, um die Einstellungen des Moduls zu öffnen. Der Schalter auf der Kachel schaltet das Modul sofort ein oder aus. Die Einstellungen bleiben beim Ausschalten erhalten. Laden Sie bereits geöffnete Seiten neu.
+Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers**. Dazu benötigen Sie das Recht, die Konfiguration zu ändern. Nach einer Neuinstallation sind alle sechs Module ausgeschaltet.
+
+Die fünf Kacheln öffnen die jeweiligen Konfigurationsbereiche. Navigation und Darstellung teilen sich die Kachel **Navigation & Darstellung** und einen gemeinsamen Schalter. In diesem Bereich wählen Sie die einzelnen Funktionen aus.
+
+Mit dem Schalter auf einer Kachel schalten Sie den Bereich sofort ein oder aus. Beim Ausschalten bleiben die Einstellungen erhalten. Laden Sie bereits geöffnete Seiten neu.
 
 Öffnen Sie die Profilzeile direkt an der jeweiligen Funktion. Der Zähler zeigt auch bei eingeklappter Liste, wie viele Profile ausgewählt sind. Beim Update übernehmen Schnellzugriffe, Startseite und Ticketdetails die bisherige gemeinsame Auswahl. Danach können Sie die Profile getrennt ändern. Funktionen ohne bisherige Einschränkung bleiben zunächst für alle berechtigten Profile verfügbar. Die Auswahl erteilt keine GLPI-Rechte. Menüposition und Mini-Dashboard bleiben GLPI-Systemstandards.
 

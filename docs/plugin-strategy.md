@@ -1,6 +1,6 @@
 # GLPI Superpowers: one package, independent features
 
-Install, version and release only `plugins/superpowers/`. GLPI remains unmodified. All six modules default to off. Module changes do not uninstall code, delete history or modify native rules. Administration requires configuration UPDATE. Deactivating the plugin keeps its data. Uninstalling it removes its own operational data; never uninstall to migrate.
+Install, version and release only `plugins/superpowers/`. GLPI remains unmodified. All six modules default to off. The administration page groups them into five configuration sections. Navigation and Appearance share one tile and one switch, with individual features configured within that section. Module changes do not uninstall code, delete history or modify native rules. Administration requires configuration UPDATE. Deactivating the plugin keeps its data. Uninstalling it removes its own operational data; never uninstall to migrate.
 
 | Module | Responsibility |
 | --- | --- |

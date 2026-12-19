@@ -2,9 +2,9 @@
 
 **GLPI 12.0.x · PHP ≥ 8.3**
 
-Install **GLPI Superpowers** once. All modules start off. Under **Setup → Plugins → GLPI Superpowers**, choose Navigation, Appearance, Ticket Workspace, Knowledge Base, Ticketmailer or Agent Notifications. You can combine modules.
+After you install **GLPI Superpowers**, all six modules are off. Under **Setup → Plugins → GLPI Superpowers**, five tiles open the configuration sections. Navigation and Appearance share the **Navigation & Appearance** tile. Ticket Workspace, Knowledge Base, Ticketmailer and Agent Notifications each have their own tile.
 
-Installieren Sie **GLPI Superpowers** einmal. Alle Module sind zunächst ausgeschaltet. Wählen Sie unter **Konfiguration → Plugins → GLPI Superpowers** die gewünschten Module: Navigation, Erscheinungsbild, Ticket Workspace, Knowledge Base, Ticketmailer oder Agent Notifications. Sie können die Module kombinieren.
+Nach der Installation von **GLPI Superpowers** sind alle sechs Module ausgeschaltet. Unter **Konfiguration → Plugins → GLPI Superpowers** finden Sie fünf Konfigurationsbereiche. Navigation und Darstellung teilen sich die Kachel **Navigation & Darstellung**. Ticket Workspace, Wissensdatenbank, Ticketmailer und Agentenbenachrichtigungen haben jeweils eine eigene Kachel.
 
 **Documentation scope / Dokumentationsstand:** current source including unreleased changes / aktueller Quellstand einschließlich unveröffentlichter Änderungen. Check [Releases](https://github.com/rgruenewald/glpi-superpowers/releases) for available packages. / Verfügbare Pakete finden Sie unter Releases.
 
