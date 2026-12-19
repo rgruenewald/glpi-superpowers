@@ -53,16 +53,14 @@ final class NotificationSettings
             }
         }
         $alreadySelected = Modules::enabled('notifications') && self::get('notifications') === '1';
-        if ($values['notifications'] === '1' && !$profiles) {
-            // No checkbox can be submitted after all selected profiles disappear.
-            // Preserve that snapshot; Preferences::profiles() excludes unavailable IDs.
-            if ($alreadySelected && !array_intersect(explode(',', self::get('agent_profiles')), array_keys($allowed))) {
-                $profiles = explode(',', self::get('agent_profiles'));
-            } else {
-                throw new InvalidArgumentException('recipients');
-            }
+        $saved = array_filter(explode(',', self::get('agent_profiles')), 'ctype_digit');
+        $unavailable = array_diff($saved, array_keys($allowed));
+        if ($values['notifications'] === '1' && !$profiles
+            && (!$alreadySelected || !$unavailable || $unavailable !== $saved)) {
+            throw new InvalidArgumentException('recipients');
         }
-        $values['agent_profiles'] = implode(',', array_unique($profiles));
+        // Missing profiles cannot submit a checkbox. Preferences::profiles() filters them at runtime.
+        $values['agent_profiles'] = implode(',', array_unique(array_merge($profiles, $unavailable)));
         $templates = $input['templates'] ?? null;
         if ($templates !== null && !is_array($templates)) {
             throw new InvalidArgumentException('templates');

@@ -193,8 +193,12 @@ namespace {
     NotificationSettings::save(['notifications' => '1', 'templates' => array_fill_keys(array_keys(Preferences::DEFAULTS), '42')]);
     check(NotificationSettings::get('agent_profiles') === '7' && NotificationSettings::get('template_notify_new') === '42',
         'save templates without losing unavailable profiles');
-    NotificationSettings::loadSnapshot(['notifications' => json_encode(['notifications' => '1', 'agent_profiles' => '7'])]);
     Profile::$available = true;
+    NotificationSettings::loadSnapshot(['notifications' => json_encode(['notifications' => '1', 'agent_profiles' => '7,8'])]);
+    NotificationSettings::save($input + ['templates' => array_fill_keys(array_keys(Preferences::DEFAULTS), '42')]);
+    check(NotificationSettings::get('agent_profiles') === '7,8' && Preferences::profiles() === [7],
+        'preserve missing profiles without granting access');
+    NotificationSettings::loadSnapshot(['notifications' => json_encode(['notifications' => '1', 'agent_profiles' => '7'])]);
     try {
         NotificationSettings::save(['notifications' => '1']);
         throw new RuntimeException('accepted clearing all valid recipients');
