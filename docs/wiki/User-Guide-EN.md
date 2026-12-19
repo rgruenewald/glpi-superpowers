@@ -45,7 +45,7 @@ Check the recipient chips before sending. Use a chip's **×** to remove an addre
 
 Write the subject text beside the fixed **[GLPI #ticket-id]** marker. The marker is normally included in the outgoing subject so GLPI can associate replies with the ticket.
 
-Only enable **Sending options → Start a new conversation** when you deliberately want to omit that marker. **Replies may create a new ticket.** This option does not itself create another ticket when replying from an existing ticket.
+Only enable **Sending options → Send without the ticket ID** when you deliberately want to omit that marker. **Replies may create a new ticket.** This option does not itself create another ticket when replying from an existing ticket.
 
 A subject and non-empty message are required. Depending on the entity configuration, a ticket template may supply subject text and an editable signature. Check both before sending.
 
@@ -95,8 +95,8 @@ Choose the status separately from the message type. Email requires a recipient. 
 
 Review **Status afterwards** before sending the email or adding the note. Options depend on the mode, ticket status and your permissions:
 
-- **Unchanged** keeps the current status, even on solved or closed tickets where GLPI permits followups.
-- **Waiting** may be preselected for email based on entity or user preferences. Choose **Unchanged** to keep the current status instead.
+- **The current status** (**Unchanged** outside Ticket Workspace) keeps the current status, even on solved or closed tickets where GLPI permits followups.
+- **Waiting** may be preselected for email based on entity or user preferences. Choose the current status to keep the current status instead.
 - To move the ticket to the assigned status, choose **In progress** where available.
 - To email a solution, choose **Solved**, then **Send and solve**. Ticketmailer adds the GLPI solution after sending and recording the email. There is no separate Ticketmailer solution button. Choosing a template alone does not solve the ticket.
 
@@ -138,7 +138,7 @@ Private notes remain native GLPI followups and do not appear as Ticketmailer ema
 
 If your administrator enabled **Ticketmailer only**, choose **Create ticket** instead of **New email**. Enter the acknowledgement even for a phone call or an in-person report. Under **Ticket details**, select the actual request source. The section opens automatically when required information is missing. Check the defaults again after changing sender, type or category.
 
-In standard mode, choose **Assistance → New email**. In German GLPI installations the menu may be named **Helpdesk**. This is different from **Start a new conversation** in a ticket reply.
+In standard mode, choose **Assistance → New email**. In German GLPI installations the menu may be named **Helpdesk**. This is different from **Send without the ticket ID** in a ticket reply.
 
 ![Earlier New email page with Sender entity selection, recipient fields, editor, and Send action](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/current/new-email-en.png)
 

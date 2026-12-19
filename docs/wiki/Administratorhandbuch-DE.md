@@ -26,6 +26,8 @@ Logo, Form und Farben werden sofort für die zentrale Oberfläche, den Self-Serv
 
 Klicken Sie auf das Bild der gewünschten Ansicht. Ein grüner Rahmen und ein Häkchen markieren Ihre Auswahl. Die Lupe vergrößert das Bild, ohne die Auswahl zu ändern. Bildauswahl, Schalter und Auswahllisten speichern Änderungen sofort. Warten Sie auf **Gespeichert**. Bei einem Fehler prüfen Sie die Auswahl und klicken auf **Erneut versuchen**. Änderungen unter **Suchfilter (JSON)** übernehmen Sie mit **Speichern**.
 
+**Ticket Workspace:** Öffnen Sie **Ticketübersicht**, um die Seitenleiste und die Suchgruppen einzurichten. Das Entfernen aus einer Gruppe löscht keine Suche. Zum Bearbeiten oder endgültigen Löschen wählen Sie **Freigegebene GLPI-Suchen verwalten**. Unter **Ticketdetails** richten Sie Arbeitsliste und Aktionen ein. Geben Sie dort den Tickettransfer gesondert frei.
+
 Anleitungen für die weiteren Module:
 
 - [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-DE)

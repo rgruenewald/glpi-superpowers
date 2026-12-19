@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 REPOSITORY = "https://github.com/rgruenewald/glpi-superpowers"
 PLUGIN = "plugins/superpowers"
 RAW_PLUGIN = "https://raw.githubusercontent.com/rgruenewald/glpi-superpowers/main/" + PLUGIN
-LOGO_URL = RAW_PLUGIN + "/public/img/logo.png"
-PACKAGE_PATHS = ("setup.php", "hook.php", "src", "bin/migrate.php", "inc", "front", "ajax", "templates", "locales", "public", "sql", "README.md", "composer.json")
+LOGO_URL = RAW_PLUGIN + "/logo.png"
+PACKAGE_PATHS = ("logo.png", "setup.php", "hook.php", "src", "bin/migrate.php", "inc", "front", "ajax", "templates", "locales", "public", "sql", "README.md", "composer.json")
 SHARED_PATHS = ("LICENSE", "SECURITY.md")
 SEMVER = r"[0-9]+\.[0-9]+\.[0-9]+"
 # One Composer-style range term as used in the GLPI directory compatibility field.

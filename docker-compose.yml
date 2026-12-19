@@ -48,6 +48,7 @@ services:
       - ./plugins/superpowers/locales:/var/www/html/plugins/superpowers/locales:ro
       - ./plugins/superpowers/public:/var/www/html/plugins/superpowers/public:ro
       - ./plugins/superpowers/sql:/var/www/html/plugins/superpowers/sql:ro
+      - ./plugins/superpowers/logo.png:/var/www/html/plugins/superpowers/logo.png:ro
       - ./plugins/superpowers/setup.php:/var/www/html/plugins/superpowers/setup.php:ro
       - ./plugins/superpowers/hook.php:/var/www/html/plugins/superpowers/hook.php:ro
       - ./docker/glpi/e2e-fixture.php:/usr/local/bin/e2e-fixture.php:ro

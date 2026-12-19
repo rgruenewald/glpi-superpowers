@@ -18,7 +18,7 @@ async function open(t, html) {
             return new Response(JSON.stringify({ saved: true }));
         };
     });
-    for (const script of ['modules.js','autosave.js']) {
+    for (const script of ['search-groups.js','modules.js','autosave.js','settings.js']) {
         await page.addScriptTag({path: require.resolve('../public/js/' + script)});
     }
     return page;
@@ -94,6 +94,18 @@ test('failed writes stay visible until a successful retry', async t => {
     await page.getByRole('button', {name:'Retry'}).click();
     await saved(page);
     assert.equal(await canLeave(page), true);
+});
+
+test('ticket creation deep link opens the creation tab and keeps unsaved edits on tab changes', async t => {
+    const page = await open(t, '<nav id="sp-mail-tabs" hidden><a href="#creation">Create</a><a href="#replies">Reply</a></nav>' +
+        '<section data-mail-panel="creation" id="sp-creation"><input></section><section data-mail-panel="replies">Replies</section>');
+    await page.evaluate(() => { location.hash = 'sp-creation'; });
+    await page.fill('input', 'draft');
+    await page.click('[href="#replies"]');
+    await page.waitForSelector('input', {state:'hidden'});
+    await page.click('[href="#creation"]');
+    await page.waitForSelector('input');
+    assert.equal(await page.inputValue('input'), 'draft');
 });
 
 test('manual JSON is not sent by switches and profiles have independent form owners', async t => {

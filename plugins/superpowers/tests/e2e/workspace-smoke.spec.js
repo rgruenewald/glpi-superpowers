@@ -1,0 +1,135 @@
+const { test, expect } = require('@playwright/test');
+const { sql, openDock, mailIDs, mailURL } = require('./status-helpers');
+
+// The fault injection and module switches require a fresh, dedicated database.
+const fixture = JSON.parse(process.env.SP_WORKSPACE_FIXTURE || 'null');
+test.skip(!fixture || !/^workspace-[a-z0-9]+-sp2$/.test(process.env.COMPOSE_PROJECT_NAME || ''),
+    'Run scripts/verify/workspace-smoke.sh on a disposable stack');
+test.use({ viewport: { width: 1680, height: 1000 }, actionTimeout: 10000 });
+
+async function login(page, role = 'writer') {
+    await page.goto('/');
+    await page.fill('#login_name', role === 'admin' ? 'glpi' : fixture.users[role].login);
+    await page.fill('#login_password', role === 'admin' ? 'glpi' : 'E2E-local-only-123!');
+    await page.click('[name=submit]');
+}
+
+const ticket = id => '/front/ticket.form.php?id=' + id;
+const queue = id => '/plugins/superpowers/ajax/worklist.php?recent=1&id=' + id;
+const rows = page => page.locator('.sp-open-ticket');
+
+test('Group-only ticket is unassigned in both overview and worklist', async ({page}) => {
+    await login(page);
+    await page.goto('/front/ticket.php?reset=reset');
+    await expect(rows(page).filter({hasText: 'Person assigned'})).toBeVisible();
+    await page.locator('.sp-quick-filters .sp-list-button').click();
+    await page.locator('.sp-quick-filters').getByText('Unassigned', {exact:true}).click();
+    await expect(rows(page).filter({hasText:'Person assigned'})).toHaveCount(0);
+    await expect(rows(page).filter({hasText:'Child case'})).toBeVisible();
+    await rows(page).getByText('Group only', {exact:true}).click();
+    await page.locator('.sp-queue-toggle').click();
+    const list = page.locator('.sp-queue-rows');
+    await expect(list).toContainText('Child case');
+    await expect(list).not.toContainText('Person assigned');
+    await page.locator('.sp-queue-choice').filter({hasText:'Filter'}).click();
+    await page.locator('.sp-work-menu').getByText('Unassigned', {exact:true}).click();
+    await expect(list).toContainText('Group only');
+});
+
+test('Private search switches to its saved entity and limits results', async ({page}) => {
+    await login(page);
+    await page.goto('/front/ticket.php?reset=reset');
+    await expect(rows(page).filter({hasText:'Group only'})).toBeVisible();
+    await page.locator('.sp-search-group').getByText('Child inbox', {exact:true}).click();
+    await expect(page.locator('.sp-entities .sp-list-button')).toContainText('E2E child');
+    await expect(rows(page).filter({hasText:'Child case'})).toBeVisible();
+    await expect(rows(page).filter({hasText:'Group only'})).toHaveCount(0);
+    const queueData = await (await page.request.get(queue(fixture.childTicket))).json();
+    expect(queueData.page.map(row => row.id)).toEqual([fixture.childTicket]);
+    await rows(page).getByText('Child case', {exact:true}).click();
+    await page.locator('.sp-queue-toggle').click();
+    await expect(page.locator('.sp-list-part').last().locator('summary').first()).toHaveText('My searches · 1');
+    expect((await page.request.get(queue(fixture.ownTicket))).status()).toBe(403);
+});
+
+for (const reason of ['other profile', 'workspace disabled']) {
+    test('Readable ticket does not grant worklist access: ' + reason, async ({page}) => {
+        const disabled = reason === 'workspace disabled';
+        await login(page, disabled ? 'writer' : 'reader');
+        const where = "WHERE context='plugin:superpowers' AND name='modules'";
+        const original = sql('SELECT HEX(value) FROM glpi_configs ' + where);
+        try {
+            if (disabled) sql("UPDATE glpi_configs SET value=JSON_SET(value,'$.workspace',false) " + where);
+            await page.goto(ticket(fixture.ownTicket));
+            await expect(page.locator('body')).toContainText('Group only');
+            await expect(page.locator('meta[name=sp-ticket-details], .sp-queue-toggle, .sp-transfer')).toHaveCount(0);
+            expect((await page.request.get(queue(fixture.ownTicket))).status()).toBe(403);
+        } finally {
+            if (disabled) sql("UPDATE glpi_configs SET value=UNHEX('" + original + "') " + where);
+        }
+    });
+}
+
+test('Transfer warns about lost access and removes the ticket from recent items', async ({page}) => {
+    await login(page);
+    await page.goto(ticket(fixture.ownTicket));
+    const prior = await (await page.request.get(queue(fixture.ownTicket))).json();
+    expect(prior.recent.map(row => row.id)).toContain(fixture.ownTicket);
+    await page.locator('.sp-transfer').click();
+    await page.locator('.sp-destination button').filter({hasText:fixture.foreignName}).click();
+    const dialog = page.locator('.sp-transfer-dialog');
+    await expect(dialog.locator('.alert-warning')).toBeVisible();
+    await dialog.locator('.btn-primary').click();
+    await expect(page).toHaveURL(url => url.pathname === '/front/ticket.php');
+    expect(sql('SELECT entities_id FROM glpi_tickets WHERE id=' + fixture.ownTicket)).toBe(String(fixture.foreign));
+    expect(sql('SELECT COUNT(*) FROM glpi_groups_tickets WHERE type=2 AND tickets_id=' + fixture.ownTicket)).toBe('0');
+    expect((await page.request.get(queue(fixture.ownTicket))).status()).toBe(403);
+    const remaining = await (await page.request.get(queue(fixture.assigned))).json();
+    expect([...remaining.page, ...remaining.recent].map(row => row.id)).not.toContain(fixture.ownTicket);
+});
+
+test('Native private note creates no mail or audit; accepted email survives a timeline failure', async ({page, request}) => {
+    await login(page, 'admin');
+    const id = fixture.ticket;
+    await page.goto(ticket(id));
+    const before = await mailIDs(request);
+    const dock = await openDock(page, 'internal_note');
+    const panel = dock.locator('[data-superpowers-panel=internal_note]');
+    const note = panel.frameLocator('iframe').locator('body');
+    await note.fill('Native workspace note');
+    await note.press('Space');
+    await panel.locator('button[name=add]').click();
+    const followups = " FROM glpi_itilfollowups WHERE itemtype='Ticket' AND items_id=" + id;
+    const audit = ' FROM glpi_plugin_superpowers_logs WHERE tickets_id=' + id;
+    await expect.poll(() => sql('SELECT is_private' + followups + " AND content LIKE '%Native workspace note%'")).toBe('1');
+    expect(sql('SELECT COUNT(*)' + audit)).toBe('0');
+    expect(await mailIDs(request)).toEqual(before);
+
+    await page.goto(ticket(id));
+    const form = (await openDock(page)).locator('form.superpowers-compose');
+    const to = form.getByRole('combobox', {name:'To', exact:true});
+    for (const clear of await form.locator('.superpowers-recipient-clear:visible').all()) await clear.click();
+    await to.fill('workspace@example.test');
+    await to.press('Enter');
+    await form.locator('[name=subject]').fill('Workspace SMTP boundary');
+    await form.frameLocator('iframe[id^=superpowers-body-html]').locator('body').fill('Workspace delivery');
+    // Fail only the outbound followup. Keep SMTP, audit and native GLPI code real.
+    sql("DELIMITER //\nCREATE TRIGGER sp_workspace_failure BEFORE INSERT ON glpi_itilfollowups FOR EACH ROW " +
+        "BEGIN IF NEW.itemtype='Ticket' AND NEW.items_id=" + id + " AND NEW.is_private=0 THEN " +
+        "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Workspace synthetic failure'; END IF; END//");
+    try {
+        await form.getByRole('button', {name:'Send email', exact:true}).click();
+        await expect(page).toHaveURL(url => url.pathname.endsWith('/front/log_entry.php'));
+        await expect(page.locator('body')).toContainText('timeline entry is incomplete. Do not send again.');
+        expect(sql("SELECT CONCAT(status,'/',timeline_status,'/',COALESCE(followups_id,0),'/',LENGTH(timeline_error)>0)" + audit)).toBe('sent/failed/0/1');
+        expect(sql('SELECT COUNT(*)' + followups)).toBe('1');
+        const messages = await mailIDs(request);
+        expect(messages).toHaveLength(before.length + 1);
+        const sent = await request.get(mailURL + '/api/v1/message/' + messages.find(id => !before.includes(id)));
+        expect(await sent.json()).toMatchObject({ Subject: expect.stringContaining('Workspace SMTP boundary'), To: [{Address:'workspace@example.test'}] });
+        await page.reload();
+        expect(await mailIDs(request)).toEqual(messages);
+    } finally {
+        sql('DROP TRIGGER sp_workspace_failure');
+    }
+});

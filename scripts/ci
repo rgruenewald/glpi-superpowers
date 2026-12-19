@@ -122,7 +122,7 @@ gate_php_matrix() {
     timed "php-$ver-build" build_php_test "$ver"
     timed "php-$ver-lint" run_php_lint "$ver"
     timed "php-$ver-unit" run_php_unit "$ver"
-    for test in board notifications knowledge modules legacy-migration; do
+    for test in board standard-filters notifications knowledge modules legacy-migration; do
       timed "php-$ver-${test##*/}" docker --context "$context" run --rm -v "$PWD:/app:ro" -w /app \
         "superpowers/test-php:$ver" php "plugins/superpowers/tests/$test.php"
     done
@@ -167,6 +167,8 @@ gate_integration() {
   export GLPI_PRIMARY GLPI_PRIMARY_SHA256
   timed integration-matrix python3 scripts/release/integration-matrix.py
   timed superpowers-integration bash scripts/integration/suite.sh --ci
+  # Separate source-tree smoke: never inject a failure into the package or development stack.
+  timed workspace-smoke env SUPERPOWERS_DOCKER_CONTEXT="$context" bash scripts/verify/workspace-smoke.sh
 }
 
 preflight() {

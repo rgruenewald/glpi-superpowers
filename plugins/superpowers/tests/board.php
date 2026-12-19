@@ -14,20 +14,11 @@ namespace Glpi\Plugin {
 }
 
 namespace GlpiPlugin\Superpowers {
-    final class StandardFilters
+    final class Modules
     {
-        public static function matches(): array { return ['open' => 67]; }
-        public static function available(?array $matches = null): array
-        {
-            return [
-                'open' => ['group'=>'Team', 'label'=>'Open', 'saved'=>67, 'query'=>[]],
-                'free' => ['group'=>'Team', 'label'=>'Free', 'saved'=>null, 'query'=>['sort'=>[19]]],
-            ];
-        }
-        public static function groups(string $raw): array { return ['team'=>['enabled'=>true,'ids'=>[12]]]; }
-        public static function editor(): array { return ['groups'=>['team'=>'Team']]; }
-        public static function hidden(string $raw): array { return [13]; }
+        public static function enabled(string $key): bool { return false; }
     }
+
     final class WorkspaceSettings
     {
         public static array $config = [];
@@ -46,6 +37,7 @@ namespace GlpiPlugin\Superpowers {
 
 namespace {
     use GlpiPlugin\Superpowers\Board;
+    use GlpiPlugin\Superpowers\StandardFilters;
     use GlpiPlugin\Superpowers\Navigation;
     require __DIR__ . '/../src/Navigation.php';
     use GlpiPlugin\Superpowers\WorkspaceSettings;
@@ -56,18 +48,39 @@ namespace {
     const UPDATE = 2;
     final class Session
     {
-        public static function haveRight($key, $right): bool { return !empty($_SESSION['config']); }
+        public static function haveRight(string $key, int $right): bool { return ($key === 'config' && $right === UPDATE && !empty($_SESSION['admin'])) || ($key === 'bookmark_public' && $right === READ); }
         public static function getLoginUserID(): int { return $_SESSION['user']; }
         public static function getCurrentInterface(): string { return $_SESSION['interface']; }
-        public static function getActiveEntities(): array { return [0, 1]; }
+        public static function getActiveEntities(): array { return $_SESSION['active'] ?? [0, 1]; }
+        public static function getActiveEntity(): int { return array_key_first(self::getActiveEntities()); }
+        public static function getIsActiveEntityRecursive(): bool { return $_SESSION['recursive']; }
     }
+    function getSonsOf(string $table, int $id): array { return $id === 0 ? [0, 1] : [$id => $id]; }
+    function getTreeLeafValueName(string $table, int $id): string { return 'Site ' . $id; }
     final class Ticket
     {
         public static bool $visible = true;
-        public static function canCreate(): bool { return false; }
+        public function can(int $id, int $right): bool { return false; }
         public static function getDefaultSearchRequest(): array { return ['criteria'=>[['field'=>12,'value'=>'notold']]]; }
+        public static function canCreate(): bool { return true; }
         public static function canView(): bool { return self::$visible; }
     }
+    require __DIR__ . '/../src/StandardFilters.php';
+    final class Search
+    {
+        public static function getCleanedOptions(string $type): array { return array_fill(1, 82, []); }
+    }
+    function getEntitiesRestrictCriteria(...$args): array { return []; }
+    $GLOBALS['DB'] = new class {
+        public function request(array $request): array
+        {
+            if ($request['WHERE'] === ['itemtype' => 'Ticket', 'is_private' => 0]) {
+                return [['id' => 67, 'query' => http_build_query(['criteria' => StandardFilters::criteria('open', 0)])]];
+            }
+            check($request['WHERE'] === ['itemtype' => 'Ticket', 'is_private' => 1, 'users_id' => Session::getLoginUserID()], 'private only');
+            return [['id' => 8, 'query' => 'sp_scope=1:0'], ['id' => 9, 'query' => 'sp_scope[]=all']];
+        }
+    };
     final class SavedSearch_User
     {
         public static int $favorite = 0;
@@ -79,6 +92,8 @@ namespace {
     }
     final class SavedSearch
     {
+        public static function getTable(): string { return 'glpi_savedsearches'; }
+        public static string $rightname = 'bookmark_public';
         public array $fields;
         public static string $type = 'Ticket';
         public static bool $visible = true;
@@ -125,6 +140,7 @@ namespace {
     check(isset(registerPage('central')['post']) && !isset(registerPage('central')['css']), 'landing independent of shortcuts');
     unset(WorkspaceSettings::$config['profiles_navigation']);
     check(in_array('js/header.js', registerPage('central')['js']['superpowers'], true), 'compact for allowed profiles');
+    check(in_array('js/header.js', registerPage('knowbaseitem')['js']['superpowers'], true), 'header without ticket workspace');
     WorkspaceSettings::$config['compact_header'] = '0';
     $expanded = registerPage('central')['js']['superpowers'];
     check(in_array('js/navigation.js', $expanded, true) && !in_array('js/header.js', $expanded, true), 'expanded');
@@ -154,35 +170,82 @@ namespace {
     SavedSearch_User::$favorite = 0;
     $original = WorkspaceSettings::$config['searches'];
     WorkspaceSettings::$config['searches'] = json_encode(['groups'=>[['label'=>'Support','ids'=>[18,14]]]]);
+    $standards = StandardFilters::settings('');
+    foreach ($standards as $key => $row) {
+        $standards[$key]['enabled'] = in_array($key, ['open', 'free'], true);
+    }
+    $standards['_groups'] = StandardFilters::groups('');
+    $standards['_groups']['team']['ids'] = [12];
+    $standards['_hidden'] = [13];
+    WorkspaceSettings::$config['standards'] = json_encode($standards);
     $choices = Navigation::landingGroups([12=>'One', 13=>'Hidden', 14=>'Two', 18=>'First', 67=>'Old', 81=>'Other'], 'Others');
     check($choices === [
-        ['label'=>'Team','options'=>[67=>'Open','preset:free'=>'Free',12=>'One']],
+        ['label'=>'All tickets','options'=>[67=>'Open','preset:free'=>'Unassigned',12=>'One']],
         ['label'=>'Support','options'=>[18=>'First',14=>'Two']],
         ['label'=>'Others','options'=>[81=>'Other']],
     ], 'sidebar order, shared filters and presets');
     WorkspaceSettings::$config['landing_preset'] = 'free';
     SavedSearch::$type = 'Ticket';
-    foreach ([0 => '/test/front/ticket.php?reset=reset&sort%5B0%5D=19', 42 => '/test/front/savedsearch.php?action=load&id=42'] as $favorite => $expected) {
+    $preset = '/test/front/ticket.php?reset=reset&' . http_build_query(StandardFilters::available()['free']['query']);
+    foreach ([0 => $preset, 42 => '/test/front/savedsearch.php?action=load&id=42'] as $favorite => $expected) {
         unset($_SESSION['ticketworkspace_landed']);
         SavedSearch_User::$favorite = $favorite;
         check(Navigation::landingUrl() === $expected, 'preset fallback after personal default');
     }
-    unset(WorkspaceSettings::$config['landing_preset']);
+    unset(WorkspaceSettings::$config['landing_preset'], WorkspaceSettings::$config['standards']);
     WorkspaceSettings::$config['searches'] = $original;
     WorkspaceSettings::$modules = ['details'];
+    check(Board::canUseDetails(), 'selected profile may open worklist');
+    WorkspaceSettings::$config['profiles_details'] = '';
+    check(!Board::canUseDetails() && registerPage('ticket.form', ['id' => 42]) === [], 'empty details audience overrides legacy grant');
+    unset(WorkspaceSettings::$config['profiles_details']);
+    $_SESSION['interface'] = 'helpdesk';
+    check(!Board::canUseDetails(), 'central only');
+    $_SESSION['interface'] = 'central';
+    $before = Board::viewKey();
     check(registerPage('ticket.form') === [], 'new ticket unchanged');
     check(registerPage('ticket.form', ['id' => 42])['js']['superpowers'] === ['js/details.js'], 'independent details');
     WorkspaceSettings::$config['agent_profiles'] = '183';
     check(registerPage('ticket.form', ['id' => 42]) === [], 'exact profile');
+    check(!Board::canUseDetails(), 'unselected profile cannot open worklist directly');
+    WorkspaceSettings::$config['profiles_details'] = '83';
+    WorkspaceSettings::$config['profiles_overview'] = '';
+    WorkspaceSettings::$modules = ['overview', 'details'];
+    check(Board::canUseDetails() && registerPage('ticket') === [], 'details grant independent of overview and legacy audience');
+    check(registerPage('ticket.form', ['id' => 42])['js']['superpowers'] === ['js/details.js'], 'no overview context for excluded profile');
+    unset(WorkspaceSettings::$config['profiles_details'], WorkspaceSettings::$config['profiles_overview']);
     WorkspaceSettings::$modules = ['overview'];
     $hooks = registerPage('ticket');
-    check($hooks['js']['superpowers'] === ['js/overview.js'], 'independent overview');
+    check($hooks['js']['superpowers'] === ['js/workspace-view.js', 'js/overview.js'], 'independent overview');
     $context = json_decode($hooks['header']['superpowers'][0]['properties']['content'], true);
     check(!$context['agent'] && $context['groups'] === $groups && $context['multiple'], 'context');
-    check(!$context['manageGroups'], 'no configuration shortcut without update permission');
-    $_SESSION['config'] = true;
-    $context = json_decode(registerPage('ticket')['header']['superpowers'][0]['properties']['content'], true);
-    check($context['manageGroups'], 'configuration shortcut with update permission');
+    check(count($context['standards']) === 11 && str_contains($context['standards']['mine']['query'], 'myself'), 'default filters');
+    check($context['entity'] === 'All entities' && $context['scope'] === 'all', 'explicit all');
+    check($context['privateScopes'] === [8 => '1:0'], 'only valid private scopes');
+    check(!$context['manageGroups'] && $context['sidebar']['compact'] && !$context['sidebar']['tabs'], 'compact reader view');
+    $_SESSION['glpientity_fullstructure'] = false;
+    $_SESSION['glpiactiveprofile']['entities'] = [['id' => 0, 'is_recursive' => true]];
+    $entities = static fn() => json_decode(registerPage('ticket')['header']['superpowers'][0]['properties']['content'], true);
+    $_SESSION['recursive'] = true;
+    $_SESSION['admin'] = true;
+    check($context['shortcuts']['free'] === ['5','0'] && $context['shortcuts']['mine'] === ['5','72'], 'quick criteria');
+    check($context['viewKey'] === $before, 'same profile and scope');
+    $_SESSION['glpiactiveprofile']['id']++;
+    check(Board::viewKey() !== $before, 'profile switch invalidates context');
+    $_SESSION['glpiactiveprofile']['id']--;
+    check(!isset($context['compactHeader']), 'overview does not own the header');
+    WorkspaceSettings::$config['sidebar_counts'] = '0';
+    check($entities()['manageGroups'] && !$entities()['sidebar']['counts'], 'admin and count preference');
+    check($entities()['entity'] === 'All entities', 'recursive root covers all');
+    $_SESSION['glpiactiveprofile']['entities'][] = ['id' => 2];
+    check($entities()['entity'] === 'Site 0 + Child entities', 'additional grant outside selection');
+    $_SESSION['active'] = [0];
+    $_SESSION['recursive'] = false;
+    array_pop($_SESSION['glpiactiveprofile']['entities']);
+    check($entities()['entity'] === 'Site 0' && $entities()['multiple'], 'unselected children');
+    $_SESSION['active'] = [1 => 1];
+    $_SESSION['glpiactiveprofile']['entities'] = [['id' => 1]];
+    check(!$entities()['multiple'], 'single accessible entity');
     check(registerPage('central') === [], 'overview route');
     WorkspaceSettings::$modules = ['navigation', 'overview', 'details'];
     $_SESSION['interface'] = 'helpdesk';

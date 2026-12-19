@@ -42,6 +42,29 @@ test('both modes share one prefetch; a private note validates on switching to em
   expect(validations).toBe(1);
 });
 
+for (const first of ['email', 'internal_note']) {
+  test('mounts each rich text editor on first use only: ' + first, async ({page}) => {
+    await login(page);
+    await page.goto('/front/ticket.form.php?id=' + ticket);
+    const other = first === 'email' ? 'internal_note' : 'email';
+    const dock = page.locator('#superpowers-dock');
+    const frames = dock.locator('iframe.tox-edit-area__iframe');
+    const body = mode => dock.locator('[data-superpowers-panel=' + mode + ']')
+      .frameLocator('iframe.tox-edit-area__iframe').locator('body');
+    const select = mode => dock.locator('[data-delivery-mode][value=' + mode + ']').check();
+    await page.locator(first === 'email' ? '.superpowers-action-reply' : '.superpowers-action-internal_note').click();
+    await body(first).fill('First draft');
+    await expect(frames).toHaveCount(1);
+    await select(other);
+    await body(other).fill('Second draft');
+    await select(first);
+    await expect(body(first)).toHaveText('First draft');
+    await select(other);
+    await expect(body(other)).toHaveText('Second draft');
+    await expect(frames).toHaveCount(2);
+  });
+}
+
 function isWorkspaceRequest(request) {
   const url = new URL(request.url());
   return url.pathname.endsWith('/plugins/superpowers/front/compose.php')

@@ -1,0 +1,212 @@
+const assert = require('node:assert/strict');
+const {test} = require('node:test');
+const {chromium} = require('playwright');
+
+// GLPI loads the tab only if its link still has a layout box (jQuery :visible).
+test('star saves the applied view privately, never the draft or pagination', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(2500);
+    const url = 'https://glpi.invalid/front/ticket.php';
+    await page.route(url, route => route.fulfill({contentType:'text/html', body:
+        '<meta name="ticketworkspace-overview" content=\'{"user":7,"scope":"8:1","activeEntity":8}\'>'
+        + '<div class="search_page"><div data-glpi-search-container><div class="search-display-data">'
+        + '<div class="search-controls"><form class="search-form-container" action="?criteria[0][field]=12&criteria[0][value]=all'
+        + '&criteria[1][field]=2&criteria[1][searchtype]=equals&criteria[1][value]=42&sort[0]=3&order[0]=DESC&start=20"></form>'
+        + '<div class="sp-group-label" data-field="3"></div><div class="middle-controls"></div></div></div></div></div>'}));
+    let respond;
+    await page.route('**/ajax/savedsearch.php', route => { respond = () => route.fulfill({json:{success:false}}); });
+    await page.goto(url);
+    await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
+    const term = page.locator('.sp-query input');
+    await term.fill('draft');
+    await page.locator('.sp-save-view').click();
+    assert.equal(await page.locator('dialog').count(), 0);
+    await term.fill('42');
+    await page.locator('.sp-save-view').click();
+    await page.locator('dialog input').fill('  Printer  ');
+    const pending = page.waitForRequest('**/ajax/savedsearch.php');
+    assert.equal(await page.locator('dialog [role=status]').innerText(), '');
+    await page.locator('dialog button[type=submit]').click();
+    const data = new URLSearchParams((await pending).postData());
+    assert.equal(data.get('name'), 'Printer');
+    assert.equal(data.get('is_private'), '1');
+    assert.equal(data.get('users_id'), '7');
+    const query = new URL(data.get('url'), url).searchParams;
+    assert.equal(query.get('criteria[1][value]'), '42');
+    assert.equal(query.get('order[0]'), 'DESC');
+    assert.equal(query.get('sp_scope'), '8:1');
+    assert.equal(query.get('sp_group'), '3');
+    assert.equal(query.has('start'), false);
+    assert.equal(await page.locator('dialog button[type=submit]').innerText(), 'Saving …');
+    await respond();
+    await page.getByText(/Save not confirmed/).waitFor();
+    assert.equal(await page.locator('dialog button[type=button]').isEnabled(), true);
+});
+
+test('saved filters: compact navigation, permissions and dynamic filter threshold', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(2000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    for (const sidebar of [{}, {admin: true}, {tabs: true, counts: false, filter: 'always'}, {compact: false, filter: 'never'}]) {
+        const manageGroups = !!(sidebar.admin || sidebar.tabs);
+        await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType: 'text/html', body: `<html lang="de"><meta name="ticketworkspace-overview" content='${JSON.stringify({user: 1, manageGroups, sidebar})}'>
+          <style>.d-none{display:none!important}.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden}</style>
+          <div class="search_page"><div class="saved-searches-panel ticket" id="filters">
+            <div class="card-header"><span class="text-truncate">Alt</span><li><a href="/front/savedsearch.php"></a>
+            <button class="close-saved-searches-panel"><i class="ti ti-x"></i></button></li></div>
+            <div class="saved-searches-tabs"><ul class="nav nav-tabs"><li><a data-bs-target="#itemtype-filtered" class="active">Ticket</a></li>
+            <li><a data-bs-target="#all-savedsearches">Andere</a></li></ul>
+            <div id="itemtype-filtered" class="active"></div><div id="all-savedsearches"></div></div>
+            <div class="card-footer"><div class="filter_savedsearch"><input></div></div></div>
+            <div data-glpi-search-container><div class="search-display-data"><div class="search-card"><div class="search-controls">
+                <button class="show-saved-searches" data-itemtype="Ticket"></button>
+                <div class="secondary-controls"><template></template><button class="refresh-search"></button>
+                    <button class="show_displaypreference_modal"></button>
+                    <button name="export"></button><div class="dropdown-menu">CSV</div>
+                    <div class="btn-group">
+                        <input class="btn-check" type="radio" name="as_map" id="show_as_table" ${sidebar.compact === false ? '' : 'checked'}>
+                        <label for="show_as_table">Tabelle</label>
+                        <input class="btn-check" type="radio" name="as_map" id="show_as_map" ${sidebar.compact === false ? 'checked' : ''}>
+                        <label for="show_as_map">Karte</label>
+                    </div>
+                    <script type="application/json">{}</script>` + (manageGroups ? '<button class="custom"></button>' : '') + `
+                </div></div></div></div></div></div></html>`}));
+        await page.goto('https://glpi.invalid/front/ticket.php');
+        await page.evaluate(() => { window.bootstrap = {Dropdown: {getInstance() {}}}; });
+        await page.addStyleTag({path: require.resolve('../public/css/overview.css')});
+        await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
+        // Bootstrap normally hides the closed dropdown in GLPI.
+        await page.addStyleTag({content: '.card-header .dropdown-menu:not(.show) { display:none }'});
+        assert.equal(await page.innerText('.card-header .text-truncate'), 'Suchfilter');
+        // Leave unrecognised third-party actions in their original container.
+        assert.equal(await page.locator('.sp-tools .refresh-search').count(), Number(!manageGroups));
+        assert.equal(await page.locator('.secondary-controls > :is(template,script)').count(), 2);
+        if (!manageGroups) {
+            const actions = page.locator('.sp-tools > :not(.dropdown-menu)');
+            assert.deepEqual(await actions.evaluateAll(nodes => nodes.map(node => node.textContent.trim())),
+                sidebar.compact === false ? ['Aktualisieren', 'Exportieren', 'Spalten auswählen', 'Tabelle']
+                    : ['Aktualisieren', 'Exportieren', 'Karte', 'Spalten auswählen']);
+            assert.equal(await page.locator('.sp-tools > [name="export"] + .dropdown-menu').count(), 1);
+        }
+        const views = page.locator('.secondary-controls .btn-group label:visible');
+        assert.deepEqual(await views.allTextContents(), manageGroups ? ['Tabelle', 'Karte']
+            : [sidebar.compact === false ? 'Tabelle' : 'Karte']);
+        assert.deepEqual(await page.locator('.card-header .dropdown-item').allTextContents(), [
+            'Gespeicherte Suchen verwalten',
+            ...(!sidebar.tabs ? ['Suchen anderer Bereiche'] : []),
+            ...(manageGroups ? ['Suchfilter für alle einrichten'] : []),
+        ]);
+        assert.equal(await page.locator('.nav-tabs').evaluate(e => e.inert), !sidebar.tabs);
+        assert.ok(await page.locator('.nav-tabs a').first().evaluate(e => e.offsetWidth > 0));
+        assert.equal(await page.locator('.sp-compact').count(), Number(sidebar.compact !== false));
+        for (const count of [7, 8, 2]) {
+            await page.locator('#itemtype-filtered').evaluate((tab, n) => {
+                tab.innerHTML = '<div class="sortable-savedsearches">' + Array.from({length: n}, (_, i) =>
+                    `<div class="savedsearches-item" data-id="${i+1}"><a class="text-truncate" href="#test${i}">Test ${i}</a><span class="badge">12</span></div>`).join('') + '</div>';
+            }, count);
+            assert.equal(await page.locator('.sp-search-group .savedsearches-item').count(), count);
+            const visible = sidebar.filter ? sidebar.filter === 'always' : count >= 8;
+            assert.equal(await page.locator('.filter_savedsearch input').isVisible(), visible);
+            assert.equal(await page.locator('.card-header .text-truncate').isVisible(), !visible);
+            if (visible) {
+                const input = page.locator('.filter_savedsearch input');
+                assert.ok((await input.boundingBox()).y < (await page.locator('.sp-search-group').boundingBox()).y);
+            }
+            await page.locator('.savedsearches-item').last().click({position:{x:2,y:4}});
+            assert.equal(new URL(page.url()).hash, '#test' + (count - 1));
+            assert.equal(await page.locator('.badge').first().isVisible(), sidebar.counts !== false);
+            assert.equal(await page.locator('.sp-delete-private').count(), 0);
+        }
+        await page.locator('#itemtype-filtered').evaluate(tab => {
+            tab.innerHTML = '<div class="sortable-savedsearches"><div class="savedsearches-item" data-id="7">'
+                + '<a href="#private" class="text-truncate">Printer</a><i class="ti-lock"></i></div></div>';
+        });
+        page.once('dialog', dialog => dialog.dismiss());
+        await page.locator('.sp-delete-private').click();
+        assert.equal(await page.locator('.sp-delete-private').count(), 1);
+        assert.notEqual(new URL(page.url()).hash, '#private');
+    }
+    assert.deepEqual(errors, []);
+});
+
+test('compact top bar preserves native links, search and fallback on AJAX replacement', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(2000);
+    const card = `<div class="search-card"><div class="search-controls"><div class="secondary-controls"><button class="refresh-search"></button></div></div>
+        <div class="search-footer"><div class="search-pager"><select class="search-limit-dropdown"><option value="20">20</option></select>
+        <ul class="pagination"><li class="page-item disabled"><a class="page-link-prev"></a></li>
+        <li class="page-item active selected"><a class="page-link page-link-num" href="?sort=19&start=0" data-start="0">1</a></li>
+        <li class="page-item disabled">...</li><li class="page-item"><a class="page-link-next"></a></li>
+        <li class="page-item"><a class="page-link-last" data-start="65"></a></li></ul></div></div></div>`;
+    await page.route('https://glpi.invalid/front/ticket.php*', route => route.fulfill({contentType: 'text/html', body:
+        `<html lang="de"><meta name="ticketworkspace-overview" content='{"user":1}'>
+        <meta name="superpowers-header" content="create" data-mail="/plugins/superpowers/front/new.php"><div class="page"><header class="topbar"><div class="header-container"><nav class="navbar-collapse"></nav></div></header>
+        <div class="secondary-bar"><div class="container-fluid"><nav><ol class="breadcrumb"></ol></nav>
+        <ul class="navbar-nav"><li><a href="/front/ticket.form.php" class="sp-new">Neues Ticket</a></li>
+        <li><a href="/front/ticket.form.php?showglobalkanban=1">Globales Kanban</a></li></ul>
+        <div><form role="search"><input name="globalsearch" value="test"></form></div></div></div>
+        <div class="search_page"><div data-glpi-search-container><div class="search-display-data">${card}</div></div></div></div></html>`
+    }));
+    for (const enabled of [false, true]) {
+        await page.goto('https://glpi.invalid/front/ticket.php' + (enabled ? '' : '?off'));
+        await page.evaluate(() => { window.bootstrap = {Dropdown: {getInstance() {}}}; });
+        await page.addStyleTag({path: require.resolve('../public/css/overview.css')});
+        await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
+        if (enabled) {
+            await page.addStyleTag({path: require.resolve('../public/css/header.css')});
+            await page.addScriptTag({path: require.resolve('../public/js/header.js')});
+        }
+        const bar = page.locator('.secondary-bar');
+        assert.deepEqual(await page.locator('.page-link-num').allTextContents(), ['1', '2', '3', '4', '5']);
+        assert.equal(await page.locator('.page-link-num').last().getAttribute('data-start'), '80');
+        assert.ok((await page.locator('.page-link-num').last().getAttribute('href')).includes('sort=19'));
+        assert.equal(await page.locator('.selected .page-link-num').textContent(), '1');
+        assert.equal(await bar.isVisible(), !enabled);
+        assert.equal(await page.locator('.topbar .sp-new').count(), Number(enabled));
+        if (!enabled) continue;
+        assert.equal(await page.locator('.topbar .sp-new').textContent(),'Neue E-Mail');
+        assert.equal(await page.locator('.topbar .sp-new').getAttribute('href'),'/plugins/superpowers/front/new.php');
+        assert.equal(await page.locator('.sp-create .dropdown-item').getAttribute('href'),'https://glpi.invalid/front/ticket.form.php');
+        const output = page.locator('.search-display-data');
+        await output.evaluate((node, html) => { node.innerHTML = html; }, card);
+        assert.equal(await page.locator('.sp-tools a').textContent(), 'Globales Kanban');
+        assert.equal(await page.locator('.topbar input').inputValue(), 'test');
+        await output.evaluate(node => { node.innerHTML = ''; });
+        assert.equal(await bar.isVisible(), true);
+        assert.equal(await page.locator('.topbar input').inputValue(), 'test');
+    }
+});
+
+test('shared header respects create permission and keeps unknown page actions available', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    await page.route('https://glpi.invalid/front/**', route => route.fulfill({contentType: 'text/html', body:
+        `<html lang="de"><meta name="superpowers-header" content="view">
+        <div class="page"><header class="topbar"><div class="header-container"><nav class="navbar-collapse"></nav></div></header>
+        <div class="secondary-bar"><div class="container-fluid"><nav><ol class="breadcrumb"></ol></nav>
+        <ul class="navbar-nav"><li><a href="/front/knowbaseitem.php?list=1">Alle Artikel</a></li></ul>
+        <div><form role="search"><input name="globalsearch"></form></div></div></div>
+        <main><div class="navigationheader"><div class="card-header main-header"></div></div></main></div></html>`
+    }));
+    for (const name of ['knowbaseitem.form', 'other']) {
+        await page.goto('https://glpi.invalid/front/' + name + '.php');
+        await page.evaluate(() => { window.bootstrap = {Dropdown: {}}; });
+        await page.addStyleTag({path: require.resolve('../public/css/header.css')});
+        await page.addScriptTag({path: require.resolve('../public/js/header.js')});
+        assert.equal(await page.locator('.sp-new').count(), 0);
+        assert.equal(await page.locator('.topbar input').count(), 1);
+        assert.equal(await page.locator('.topbar input').getAttribute('placeholder'), 'GLPI durchsuchen …');
+        await page.keyboard.press('Control+k');
+        assert.equal(await page.locator('.topbar input:focus').count(), 1);
+        assert.equal(await page.locator('.secondary-bar').isVisible(), name === 'other');
+        assert.equal(await page.locator('a:visible').evaluate(a => a.href), 'https://glpi.invalid/front/knowbaseitem.php?list=1');
+    }
+});

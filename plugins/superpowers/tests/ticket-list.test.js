@@ -1,0 +1,184 @@
+const assert = require('node:assert/strict');
+const {test} = require('node:test');
+const {chromium} = require('playwright');
+
+test('ticket groups preserve native actions and use totals beyond the current page', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(2500);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const today = await page.evaluate(() => new Date().toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'}));
+    const card = (status, sorted) => {
+        const ids = ['2', '1', '4', '5', '80', '7', '19', ...(status ? ['12'] : [])];
+        const headings = ids.map(id => '<th data-searchopt-id="' + id + '" data-sort-order="'
+            + (sorted && id === '4' ? 'ASC' : 'nosort') + '">Column</th>');
+        const rows = ['Wartend', 'Neu', 'Wartend'].map((name, i) =>
+            '<tr><td><input type="checkbox" class="massive_action_checkbox"></td>'
+            + '<td data-searchopt-content-id="2">' + i + '</td>'
+            + '<td data-searchopt-content-id="1"><a href="/front/ticket.form.php?id=' + i + '">[DEMO-00' + i + '] Ticket ' + i + '</a></td>'
+            + '<td data-searchopt-content-id="4">Alex <a href="#profile">Info</a></td>'
+            + '<td data-searchopt-content-id="5">Sam</td>'
+            + '<td data-searchopt-content-id="80">Berlin</td>'
+            + '<td data-searchopt-content-id="7"><a href="#category">Netzwerk</a></td>'
+            + '<td data-searchopt-content-id="19"><span class="text-nowrap">' + today + ' 10:11</span></td>'
+            + (status ? '<td data-searchopt-content-id="12"><span class="text-nowrap"><i class="itilstatus assigned"></i>' + name + '</span></td>' : '') + '</tr>');
+        return '<div class="search-card"><div class="search-controls">'
+            + '<form class="search-form-container" action="/front/ticket.php?sort[0]=12"></form>'
+            + '<button class="show-search-filters"><span>Suchen</span></button><div class="dropdown-menu" hidden>Filter rules</div>'
+            + '<button class="show-search-sorts"></button><div class="dropdown-menu" hidden>Sort rules</div>'
+            + '<div class="secondary-controls">'
+            + '<button class="refresh-search"></button></div></div><table class="search-results"><thead><tr><th></th>'
+            + headings.join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+    };
+    await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType: 'text/html', body:
+        `<html lang="de"><meta name="ticketworkspace-overview" content='{"user":7,"shortcuts":{"mine":["5","7"],"new":["12","1"],"free":["5","0"]}}'><div class="search_page">`
+        + '<div data-glpi-search-container><div class="search-display-data">' + card(true, false) + '</div></div></div></html>'}));
+    await page.route('**/ajax/ticket_groups.php?*', route => route.fulfill({json: {
+        total: 34, groups: [{key:'1', label:'Neu', count:1, start:0}, {key:'4', label:'Wartend', count:33, start:1}],
+        membership: {0:'4', 1:'1', 2:'4'},
+    }}));
+    await page.goto('https://glpi.invalid/front/ticket.php');
+    await page.evaluate(() => localStorage.setItem('ticketworkspace..7.groupBy', '12'));
+    await page.evaluate(() => {
+        window.bootstrap = {Dropdown: {
+            getInstance() {},
+            getOrCreateInstance(button) {
+                return {show() { button.nextElementSibling.hidden = false; }};
+            },
+        }};
+        document.addEventListener('click', () => {
+            for (const panel of document.querySelectorAll('.sp-native-rules + .dropdown-menu')) panel.hidden = true;
+        });
+    });
+    await page.addStyleTag({path: require.resolve('../public/css/overview.css')});
+    await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
+    const action = page.locator('.sp-group-label .sp-list-button');
+    const groups = page.locator('.sp-status-group button');
+    const titles = page.locator('.sp-open-ticket:visible td[data-searchopt-content-id="1"] > a');
+    assert.equal(await page.locator('.sp-ticket-meta').count(), 3);
+    assert.equal(await page.locator('.sp-category a[href="#category"]').count(), 3);
+    assert.equal(await page.locator('.sp-today').first().textContent(), 'Heute, 10:11');
+    assert.equal(await page.locator('.sp-today').first().getAttribute('aria-label'), today + ' 10:11');
+    assert.equal(await page.locator('.sp-quick-filters select').count(), 0);
+    assert.deepEqual(await page.locator('.sp-quick-filters .sp-preset-list > button').allTextContents(),
+        ['Änderungsdatum', 'Anforderer', 'Bearbeiter', 'Erstellungsdatum', 'Mir zugeteilt',
+            'Neue Tickets', 'Nicht zugeteilt', 'Priorität', 'Status']);
+    for (const [action, panel] of [['Erweiterte Filter', 'Filter rules'], ['Erweiterte Sortierung', 'Sort rules']]) {
+        await page.getByText(action, {exact: true}).first().click();
+        await page.getByText(panel).waitFor();
+    }
+    await page.locator('.sp-ticket-meta a').first().click();
+    assert.ok(page.url().endsWith('#profile'));
+    await groups.first().waitFor();
+    assert.equal(await action.textContent(), 'Status');
+    assert.equal(await page.getByRole('button', {name: 'Gruppierung zurücksetzen'}).count(), 1);
+    assert.equal(await page.getByText('Letzten Filter entfernen').count(), 0);
+    assert.equal(await page.locator('.sp-group-jump').count(), 0);
+    assert.deepEqual(await page.locator('.sp-group-label .sp-preset-menu > .sp-preset-list button').allTextContents(),
+        ['Änderungsdatum', 'Anforderer', 'Bearbeiter', 'Einheit', 'Erstellungsdatum', 'Kategorie', 'Priorität', 'Status']);
+    const jump = page.locator('.sp-group-label .sp-group-values');
+    assert.deepEqual(await jump.locator('.sp-preset-list button span').allTextContents(), ['Neu', 'Wartend']);
+    assert.equal(await jump.locator('small').last().textContent(), '33');
+    assert.equal(await jump.locator('input').getAttribute('placeholder'), 'Suchen …');
+    await jump.locator('input').fill('WAR');
+    assert.deepEqual(await jump.locator('.sp-preset-list button:visible span').allTextContents(), ['Wartend']);
+    await jump.getByText('Gruppierung ändern').click();
+    assert.equal(await jump.isVisible(), false);
+    await page.locator('.sp-group-label .sp-preset-menu > .sp-preset-list').getByText('Status').click();
+    assert.equal(await jump.locator('input').inputValue(), '');
+    assert.deepEqual(await titles.allTextContents(), ['Ticket 0', 'Ticket 2', 'Ticket 1']);
+    await groups.last().click();
+    assert.equal(await titles.count(), 2);
+    await page.locator('.search-display-data').evaluate((e, html) => { e.innerHTML = html; }, card(true, true));
+    await groups.first().waitFor();
+    assert.equal(await titles.count(), 2);
+    assert.ok(await page.locator('th[data-searchopt-id="4"]').isVisible());
+    await groups.last().press('Enter');
+    await page.locator('.massive_action_checkbox').first().check();
+    await groups.first().click();
+    assert.equal(await titles.count(), 3);
+    assert.equal(await page.locator('.sp-status:visible').count(), 0);
+    await page.evaluate(() => localStorage.setItem('ticketworkspace..7.groupBy', ''));
+    await page.locator('.search-display-data').evaluate((e, html) => { e.innerHTML = html; }, card(true, false));
+    assert.equal(await page.locator('td[data-searchopt-content-id="1"] > .sp-status:visible + a').count(), 3);
+    assert.equal(await page.locator('.sp-ticket-meta .sp-status').count(), 0);
+    assert.equal(await page.locator('.sp-status').first().getAttribute('title'), 'Wartend');
+    assert.equal(await page.locator('th[data-searchopt-id="12"]').isVisible(), false);
+    await page.locator('.sp-status-style select').selectOption('icon');
+    assert.equal(await page.locator('td[data-searchopt-content-id="12"] .sp-status:visible').count(), 3);
+    await page.locator('.search-display-data').evaluate((e, html) => { e.innerHTML = html; }, card(false, false));
+    assert.equal(await action.textContent(), 'Gruppieren');
+    assert.equal(await page.locator('.sp-group-label .sp-choice-clear').count(), 0);
+    assert.equal(await groups.count(), 0);
+    assert.equal(await page.locator('table').getAttribute('data-status-style'), 'icon');
+    const filters = new URLSearchParams({
+        'criteria[0][criteria][0][criteria][0][field]': '12',
+        'criteria[0][criteria][0][criteria][0][value]': 'notold',
+        'criteria[0][criteria][0][link]': 'AND',
+        'criteria[0][criteria][1][field]': '12', 'criteria[0][criteria][1][link]': 'AND',
+        'criteria[0][criteria][1][searchtype]': 'equals', 'criteria[0][criteria][1][value]': '1',
+        'criteria[0][link]': 'AND', 'criteria[1][link]': 'AND', 'criteria[1][field]': '5',
+        'criteria[1][searchtype]': 'equals', 'criteria[1][value]': '0',
+    });
+    await page.locator('.search-display-data').evaluate((e, html) => { e.innerHTML = html; },
+        card(false, false).replace('sort[0]=12', 'sort[0]=19&' + filters));
+    const active = page.locator('.sp-active-filters');
+    assert.equal(await active.locator('button').count(), 2);
+    assert.equal(await active.locator('.itilstatus.new').count(), 1);
+    assert.equal(await page.locator('.sp-quick-filters .sp-count').textContent(), '2');
+    const single = new URLSearchParams({
+        'criteria[0][criteria][0][field]': '12', 'criteria[0][criteria][0][value]': 'notold',
+        'criteria[0][link]': 'AND', 'criteria[1][link]': 'AND', 'criteria[1][field]': '12',
+        'criteria[1][searchtype]': 'equals', 'criteria[1][value]': '1',
+    });
+    await page.locator('.search-display-data').evaluate((e, html) => { e.innerHTML = html; },
+        card(false, false).replace('sort[0]=12', 'sort[0]=19&' + single).replace('>Sam<', '><'));
+    assert.equal(await page.locator('.sp-quick-filters .sp-count').textContent(), '1');
+    assert.equal(await page.locator('.sp-unassigned').count(), 1);
+    assert.equal(await page.locator('.sp-unassigned.sp-ticket-peek-target').count(), 0);
+    await page.locator('.search-display-data').evaluate((e, html) => { e.innerHTML = html; }, card(false, true));
+    const people = page.locator('th[data-searchopt-id="4"]:visible, th[data-searchopt-id="5"]:visible');
+    assert.deepEqual(await people.allInnerTexts(), ['Anforderer', 'Bearbeiter']);
+    assert.deepEqual(errors, []);
+});
+
+test('preview loads on demand, respects reauthentication and discards stale cards', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(2200);
+    const requests = [];
+    await page.route('https://glpi.invalid/front/ticket.php', r => r.fulfill({contentType: 'text/html', body:
+        `<html lang="de"><meta name="ticketworkspace-overview" content='{"user":7}'>
+        <div class="search_page"><div data-glpi-search-container><div class="search-display-data"><div class="search-card">
+        <table class="search-results"><thead><tr><th data-searchopt-id="1">Titel</th><th data-searchopt-id="4" data-sort-order="nosort">Name</th></tr></thead>
+        <tbody><tr><td data-searchopt-content-id="1" style="width:450px"><a href="/front/ticket.form.php?id=23">Test</a></td>
+        <td data-searchopt-content-id="4">Alex <a class="dropdown_tooltip" href="/front/user.form.php?id=9">i</a></td></tr></tbody></table>
+        </div></div></div></div></html>`}));
+    await page.route('**/ajax/ticket_preview.php?*', r => {
+        const params = new URL(r.request().url()).searchParams;
+        requests.push(params.get('kind'));
+        return r.fulfill({json: params.get('kind') === 'ticket' ? {description:'<b>Nur Text</b>'} : {reauth:true}});
+    });
+    await page.goto('https://glpi.invalid/front/ticket.php');
+    await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
+    assert.deepEqual(requests, []);
+    const panel = page.locator('.sp-ticket-peek');
+    await page.locator('tbody td').first().hover({position: {x: 340, y: 8}});
+    await panel.getByText('<b>Nur Text</b>').waitFor();
+    await page.locator('.sp-ticket-meta .sp-person').hover();
+    await panel.getByText(/erneut/).waitFor();
+    assert.equal(await panel.locator('small').count(), 0);
+    assert.equal(await panel.locator('a').getAttribute('href'), '/front/user.form.php?id=9');
+    assert.equal(await page.locator('.dropdown_tooltip').count(), 0);
+    await page.keyboard.press('Escape');
+    assert.equal(await panel.count(), 0);
+    await page.locator('td > a').focus();
+    await panel.getByText('<b>Nur Text</b>').waitFor();
+    assert.equal(await panel.locator('b').count(), 0);
+    assert.deepEqual(requests, ['ticket','person','ticket']);
+    await page.locator('.search-display-data').evaluate(e => e.replaceChildren());
+    await panel.waitFor({state:'detached'});
+});

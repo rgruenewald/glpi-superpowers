@@ -68,7 +68,74 @@
     const advanced = document.getElementById('sp-advanced');
     if (!root || !raw || !advanced) return;
     const searches = JSON.parse(root.dataset.searches);
+    const field = raw.form.querySelector('[data-standard-editor]');
+    const config = field ? JSON.parse(field.dataset.standardEditor) : {groups:{}, defaults:{}, matches:{}};
+    const separateLanding = Boolean(document.getElementById('sp-groups'));
+    let presets, branches, hidden;
+    function loadPresets() {
+      presets = JSON.parse(field?.value || '{}');
+      branches = presets._groups || {};
+      delete presets._groups;
+      hidden = new Set(presets._hidden || []);
+      delete presets._hidden;
+      for (const [key, row] of Object.entries(config.defaults)) presets[key] ??= {...row};
+      for (const key of Object.keys(config.groups)) branches[key] ??= {enabled:true, ids:[]};
+    }
+    function storePresets() {
+      if (!field) return;
+      field.value = JSON.stringify({...presets, _groups:branches, _hidden:[...hidden]});
+      field.disabled = false;
+    }
     const name = id => searches[id] ? searches[id] + ' (#' + id + ')' : '#' + id;
+    // GLPI records are independent of the editable sidebar tree and its redraws.
+    const management = document.getElementById('sp-search-management');
+    if (management) {
+      raw.addEventListener('sp-search-tokens', ({detail}) => {
+        for (const [id, token] of Object.entries(config.deletable || {})) {
+          if (detail[token]) config.deletable[id] = detail[token];
+        }
+      });
+      for (const id of Object.keys(searches).map(Number)) {
+        if (!Number.isSafeInteger(id) || id <= 0) continue;
+        const leaf = element('div', 'd-flex flex-wrap gap-2 align-items-center border-top py-2');
+        const link = element('a', 'text-break flex-grow-1', name(id));
+        link.href = (window.CFG_GLPI?.root_doc || '') + '/front/savedsearch.form.php?id=' + id;
+        link.title = t('Edit in GLPI', 'In GLPI bearbeiten');
+        leaf.append(link);
+        if (config.deletable?.[id]) {
+          const label = t('Delete permanently: ', 'Endgültig löschen: ') + name(id);
+          const trash = button(t('Delete permanently', 'Endgültig löschen'), async event => {
+            event.stopPropagation();
+            if (raw.form.dataset.saving || raw.form.querySelector('[data-unsaved]:not([hidden])')
+                || document.querySelector('#sp-save-status:is(.bg-warning,.bg-danger):not([hidden])')) {
+              window.alert(t('Save your changes first.', 'Bitte zuerst die Änderungen speichern.'));
+              return;
+            }
+            const warning = t('Delete this shared search for everyone?', 'Diese freigegebene Suche für alle endgültig löschen?');
+            const note = t('Assignments, alerts and empty custom groups will also be removed. Tickets are kept.',
+              'Zuordnungen, Benachrichtigungen und dadurch leere eigene Gruppen werden ebenfalls entfernt. Tickets bleiben erhalten.');
+            if (!window.confirm(warning + '\n\n' + name(id) + '\n\n' + note)) return;
+            raw.form.inert = true;
+            try {
+              const response = await fetch((window.CFG_GLPI?.root_doc || '') + '/plugins/superpowers/front/remove_search.php', {
+                method:'POST', redirect:'error', body:new URLSearchParams({id, expected:config.deletable[id]}),
+              });
+              if (!response.ok || (await response.json()).removed !== id) throw new Error();
+              window.location.reload();
+            } catch {
+              raw.form.inert = false;
+              window.alert(t('Deletion not confirmed. Reload to check.', 'Löschung nicht bestätigt. Bitte Seite neu laden und prüfen.'));
+            }
+          }, 'btn btn-sm btn-outline-danger sp-delete-search');
+          trash.setAttribute('aria-label', label);
+          leaf.append(trash);
+        }
+        management.append(leaf);
+      }
+      if (!management.childElementCount) {
+        management.append(element('p', 'form-hint', t('No shared ticket searches available.', 'Keine gemeinsamen Ticketsuchen verfügbar.')));
+      }
+    }
     const error = element('div', 'text-danger mt-1');
     error.id = 'sp-searches-error';
     error.setAttribute('role', 'alert');
@@ -99,7 +166,7 @@
         panel.animate([{width:'72%'}, {width:'100%',offset:.4}, {width:'100%',offset:.65}, {width:wide ? '100%' : '72%'}], {duration:1550});
       }
       const mode = fields.sidebar_filter.value;
-      demo.querySelector('[data-filter-sample]').hidden = mode === 'never' || (mode === 'auto' && Object.keys(searches).length < 8);
+      demo.querySelector('[data-filter-sample]').hidden = mode === 'never' || (mode === 'auto' && demo.querySelectorAll('#sp-group-preview .ps-3').length < 8);
       const memory = [];
       if (fields.sidebar_width.checked) memory.push(t('width', 'Breite'));
       if (fields.sidebar_visibility.checked) memory.push(t('open or closed state', 'geöffneter Zustand'));
@@ -126,6 +193,7 @@
     }
 
     function sync(focus) {
+      storePresets();
       raw.value = JSON.stringify(data);
       validate();
       raw.dispatchEvent(new Event('change', {bubbles:true}));
@@ -142,7 +210,7 @@
     let originalLanding = 0;
     function checkAssignments(config, initial) {
       if (initial) originalLanding = config.landing ?? 0;
-      if ('landing' in config && config.landing !== originalLanding) {
+      if (separateLanding && 'landing' in config && config.landing !== originalLanding) {
         throw new Error(t('Change the start view under Start page.', 'Die Startansicht unter „Startseite“ ändern.'));
       }
       const remaining = new Set(unavailable.keys());
@@ -151,9 +219,12 @@
         if (!/[^\0\s]/.test(group.label) || (/[\r\n\v\f\u0085\u2028\u2029]/.test(group.label) && !legacyLabels.has(group.label))) {
           throw new Error(t('Enter a single-line name for group ', 'Einzeiligen Namen eingeben für Gruppe ') + (index + 1));
         }
-        if (!group.ids.length) throw new Error(t('Add a filter to group ', 'Mindestens einen Filter hinzufügen zu Gruppe ') + (index + 1));
+        if (separateLanding && !group.ids.length) throw new Error(t('Add a filter to group ', 'Mindestens einen Filter hinzufügen zu Gruppe ') + (index + 1));
         for (const id of group.ids) {
-          if (Object.hasOwn(searches, id)) continue;
+          if (Object.values(branches).some(branch => branch.ids.includes(id))) {
+            throw new Error(t('Already in a standard group: #', 'Bereits in einer Standardgruppe: #') + id);
+          }
+          if (!separateLanding || Object.hasOwn(searches, id)) continue;
           if (initial) unavailable.set(id, group.label);
           if (unavailable.get(id) !== group.label) {
             throw new Error(t('Ticket filter not available for this group: #', 'Ticketfilter für diese Gruppe nicht verfügbar: #') + id);
@@ -168,6 +239,7 @@
       root.replaceChildren();
       document.getElementById('sp-group-preview')?.replaceChildren();
       try {
+        loadPresets();
         data = parse(raw.value);
         checkAssignments(data, initial === true);
       } catch (problem) {
@@ -175,6 +247,7 @@
         return;
       }
       validate();
+      storePresets();
       render();
     }
 
@@ -182,17 +255,40 @@
       root.replaceChildren();
       const groups = data.groups || [];
       const owners = new Map();
-      groups.forEach((group, i) => group.ids.forEach(id => owners.set(id, i)));
+      groups.forEach(group => group.ids.forEach(id => owners.set(id, group)));
       const ids = new Set(Object.keys(searches).map(Number).filter(id => Number.isSafeInteger(id) && id > 0));
+      if (!separateLanding) {
+        const landing = element('select', 'form-select mb-2');
+        if (!field) for (const id of owners.keys()) ids.add(id);
+        landing.id = 'sp-landing';
+        landing.setAttribute('aria-label', t('Start view', 'Startansicht'));
+        landing.add(new Option(t('Ticket list', 'Ticketliste'), '0'));
+        for (const id of new Set([...ids, ...owners.keys(), data.landing])) {
+          if (id) landing.add(new Option(name(id), id));
+        }
+        landing.value = String(data.landing || 0);
+        landing.addEventListener('change', () => { data.landing = Number(landing.value); sync('sp-landing'); });
+        const label = element('label', 'form-label', t('Start view', 'Startansicht'));
+        label.htmlFor = landing.id;
+        root.append(label, landing);
+      }
+      for (const branch of Object.values(branches)) {
+        for (const id of branch.ids) owners.set(id, branch);
+      }
+      // Do not list a backing GLPI search again when its preset or group is disabled.
+      for (const id of Object.values(config.matches)) if (!owners.has(id)) ids.delete(id);
       const preview = document.getElementById('sp-group-preview');
       preview?.replaceChildren();
       function sample(title, items) {
-        if (!preview) return;
+        items = items.filter(id => !hidden.has(id));
+        if (!preview || !items.length) return;
         const heading = element('div', 'fw-semibold mb-1', title);
         preview.append(heading);
         for (const id of items) {
-          const item = element('div', 'ps-3 mb-2', searches[id] || '#' + id);
-          if (demo) item.append(element('em', '', String(1 + id % 17)));
+          const preset = presets[id];
+          const caption = preset ? preset.label || config.labels[id].replace('%d', preset.days) : searches[id] || '#' + id;
+          const item = element('div', 'ps-3 mb-2', caption);
+          if (demo) item.append(element('em', '', String(1 + preview.childElementCount % 17)));
           if (!preview.querySelector('.sp-example')) item.classList.add('sp-example');
           preview.append(item);
         }
@@ -254,8 +350,20 @@
           drag = null;
         });
       }
+      function sourceName(owner) {
+        if (!owner) return '';
+        const key = Object.keys(branches).find(key => branches[key] === owner);
+        return ' · ' + (owner.label || config.groups[key] || t('Group', 'Gruppe'));
+      }
       function assign(id, group, index) {
-        const source = groups[owners.get(id)];
+        const source = owners.get(id);
+        if (source && source !== group && groups.includes(source) && source.ids.length === 1 && field) {
+          if (!window.confirm(t('Move the last filter and remove the empty group?', 'Letzten Filter verschieben und die leere Gruppe entfernen?'))) {
+            render();
+            return;
+          }
+          groups.splice(groups.indexOf(source), 1);
+        }
         if (source) source.ids.splice(source.ids.indexOf(id), 1);
         group?.ids.splice(index ?? group.ids.length, 0, id);
         sync('sp-search-' + id);
@@ -278,6 +386,12 @@
           const to = index + (event.key === 'ArrowUp' ? -1 : 1);
           if (to < 0 || to >= list.length) return;
           [list[index], list[to]] = [list[to], list[index]];
+          if (item.kind === 'preset') {
+            const order = Object.keys(presets);
+            const a = order.indexOf(list[index]), b = order.indexOf(list[to]);
+            [order[a], order[b]] = [order[b], order[a]];
+            presets = Object.fromEntries(order.map(id => [id, presets[id]]));
+          }
           sync(focus(to));
         });
         draggable(node, item);
@@ -293,6 +407,118 @@
       create.disabled = !ids.size;
       toolbar.append(element('strong', '', t('Search filters', 'Suchfilter')), create);
       root.append(toolbar);
+      function toggle(label, enabled, change) {
+        const wrap = element('label', 'form-check form-switch m-0');
+        const input = element('input', 'form-check-input');
+        input.type = 'checkbox';
+        input.checked = enabled;
+        input.setAttribute('role', 'switch');
+        input.setAttribute('aria-label', label);
+        input.title = label;
+        input.addEventListener('change', () => change(input.checked));
+        wrap.append(input);
+        return wrap;
+      }
+      function sharedTitle(id) {
+        const title = element('span', 'text-break flex-grow-1', name(id));
+        if (hidden.has(id)) title.classList.add('text-secondary');
+        return title;
+      }
+      function sharedToggle(leaf, id) {
+        if (!field || !ids.has(id)) return;
+        const visibility = toggle(name(id), !hidden.has(id), enabled => {
+          if (enabled) hidden.delete(id);
+          else hidden.add(id);
+          sync('sp-shared-' + id);
+        });
+        visibility.firstChild.id = 'sp-shared-' + id;
+        leaf.append(visibility);
+      }
+      function presetRow(block, id, group, keys, index) {
+        const row = presets[id];
+        const text = config.labels[id].replace('%d', row.days);
+        const caption = row.label || text;
+        const leaf = element('div', 'sp-leaf');
+        const handle = grip({kind:'preset', value:id}, caption, keys, index, () => 'sp-grip-' + id);
+        handle.id = 'sp-grip-' + id;
+        function move(source, position) {
+          const order = Object.keys(presets).filter(key => key !== source);
+          if (presets[source].group !== group) return;
+          order.splice(position, 0, source);
+          presets = Object.fromEntries(order.map(key => [key, presets[key]]));
+          sync('sp-grip-' + source);
+        }
+        target(leaf, 'preset', source => move(source, Object.keys(presets).indexOf(id)));
+        const title = element('span', 'text-break flex-grow-1', caption);
+        title.title = text;
+        if (!row.enabled || !branches[group].enabled) title.classList.add('text-secondary');
+        const visibility = toggle(caption, row.enabled, enabled => {
+          row.enabled = enabled;
+          sync('sp-toggle-' + id);
+        });
+        visibility.firstChild.id = 'sp-toggle-' + id;
+        visibility.firstChild.dataset.preset = id;
+        leaf.append(handle, title, visibility);
+        block.append(leaf);
+      }
+      for (const [key, title] of Object.entries(config.groups)) {
+        const branch = branches[key];
+        const block = element('fieldset', 'sp-branch');
+        block.dataset.standardGroup = key;
+        const header = element('div', 'sp-standard-heading');
+        const heading = element('strong', 'flex-grow-1', title);
+        if (!branch.enabled) heading.classList.add('text-secondary');
+        const visibility = toggle(title, branch.enabled, enabled => {
+          branch.enabled = enabled;
+          sync('sp-group-toggle-' + key);
+        });
+        visibility.firstChild.dataset.groupToggle = key;
+        visibility.firstChild.id = 'sp-group-toggle-' + key;
+        const picker = element('select', 'form-select');
+        picker.id = 'sp-picker-' + key;
+        picker.setAttribute('aria-label', t('Choose a search: ', 'Suche auswählen: ') + title);
+        picker.add(new Option(t('Choose a search', 'Suche auswählen'), ''));
+        for (const id of ids) {
+          const owner = owners.get(id);
+          if (owner !== branch) picker.add(new Option(name(id) + sourceName(owner), id));
+        }
+        const footer = element('div', 'sp-assignment');
+        footer.hidden = true;
+        const plus = action('+', t('Add filter: ', 'Filter hinzufügen: ') + title, () => {
+          footer.hidden = !footer.hidden;
+          plus.setAttribute('aria-expanded', String(!footer.hidden));
+          if (!footer.hidden) picker.focus();
+        });
+        plus.id = 'sp-plus-' + key;
+        plus.disabled = picker.options.length === 1;
+        plus.setAttribute('aria-expanded', 'false');
+        picker.addEventListener('change', () => { if (picker.value) assign(Number(picker.value), branch); });
+        footer.append(picker);
+        header.append(element('i','ti ti-folder'), heading, plus, visibility);
+        block.append(header, footer);
+        const keys = Object.keys(presets).filter(id => presets[id].group === key);
+        target(block, 'search', id => assign(id, branch));
+        keys.forEach((id, index) => presetRow(block, id, key, keys, index));
+        branch.ids.forEach((id, index) => {
+          const leaf = element('div', 'sp-leaf');
+          leaf.id = 'sp-search-' + id;
+          leaf.tabIndex = -1;
+          if (ids.has(id)) {
+            const handle = grip({kind:'search', value:id}, name(id), branch.ids, index, () => 'sp-grip-' + id);
+            handle.id = 'sp-grip-' + id;
+            leaf.append(handle);
+          }
+          leaf.append(sharedTitle(id));
+          if (ids.has(id)) leaf.append(action('×', t('Unassign: ', 'Zuordnung aufheben: ') + name(id), () => assign(id, null)));
+          sharedToggle(leaf, id);
+          target(leaf, 'search', source => assign(source, branch, index));
+          block.append(leaf);
+        });
+        root.append(block);
+        const visible = keys.filter(id => presets[id].enabled).concat(branch.ids.filter(id => ids.has(id)));
+        if (branch.enabled && visible.length) sample(title, visible);
+      }
+
       groups.forEach((group, i) => {
         const block = element('fieldset', 'sp-branch');
         const groupName = t('Group ', 'Gruppe ') + (i + 1);
@@ -351,7 +577,7 @@
           const item = {kind:'search', value:id};
           const handle = grip(item, name(id), group.ids, j, () => 'sp-grip-' + id);
           handle.id = 'sp-grip-' + id;
-          const title = element('span', 'text-break', name(id));
+          const title = sharedTitle(id);
           if (ids.has(id)) draggable(title, item);
           else {
             handle.draggable = false;
@@ -362,15 +588,15 @@
             group.ids.splice(j, 1);
             sync('sp-plus-' + i);
           }));
+          sharedToggle(row, id);
           block.append(row);
         });
         const picker = element('select', 'form-select w-100');
         picker.add(new Option(t('Choose a search', 'Suche auswählen'), ''));
         for (const id of ids) {
           const owner = owners.get(id);
-          if (owner === i) continue;
-          const source = owner === undefined ? '' : ' · ' + (groups[owner].label || t('Group ', 'Gruppe ') + (owner + 1));
-          picker.add(new Option(name(id) + source, id));
+          if (owner === group) continue;
+          picker.add(new Option(name(id) + sourceName(owner), id));
         }
         picker.id = 'sp-picker-' + i;
         picker.setAttribute('aria-label', t('Choose a search', 'Suche auswählen') + ': ' + groupName);
@@ -395,7 +621,7 @@
       const other = t('Other searches', 'Weitere Suchen');
       const available = [...ids].filter(id => !owners.has(id));
       if (available.length) sample(other, available);
-      if (demo && !preview.childElementCount) {
+      if (!field && demo && !preview.childElementCount) {
         preview.append(element('div', 'fw-semibold', 'Service Desk'));
         for (const text of [t('Open tickets', 'Offene Tickets'), t('Assigned to me', 'Mir zugewiesen')]) {
           const row = element('div', 'ps-3', text);
@@ -403,7 +629,7 @@
           preview.append(row);
         }
       }
-      if (preview && !preview.childElementCount) {
+      if (!field && preview && !preview.childElementCount) {
         preview.append(element('p', 'text-secondary mb-0', t('Save a shared ticket search in GLPI to group it here.', 'Speichern Sie in GLPI eine gemeinsame Ticketsuche, um sie hier zu gruppieren.')));
       }
       const list = element('div', 'sp-branch');
@@ -414,14 +640,16 @@
         row.id = 'sp-search-' + id;
         row.tabIndex = -1;
         const handle = element('span', 'sp-grip', '⠿');
-        const title = element('span', 'text-break', name(id));
+        const title = sharedTitle(id);
         draggable(handle, {kind:'search', value:id});
         draggable(title, {kind:'search', value:id});
         row.append(handle, title);
+        sharedToggle(row, id);
         list.append(row);
       }
       if (available.length) root.append(list);
-      if (!ids.size) root.append(element('p', 'form-hint', t('No shared ticket searches available.', 'Keine gemeinsamen Ticketsuchen verfügbar.')));
+      updateDemo();
+      if (!field && !ids.size) root.append(element('p', 'form-hint', t('No shared ticket searches available.', 'Keine gemeinsamen Ticketsuchen verfügbar.')));
     }
 
     raw.addEventListener('input', load);
@@ -431,6 +659,7 @@
     if (serverError) raw.setAttribute('aria-invalid', 'true');
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  // Initialize the hidden fields before autosave.js takes its unsaved-changes snapshot.
+  if (!document.getElementById('sp-group-editor') && document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

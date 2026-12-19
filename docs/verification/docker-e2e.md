@@ -1,5 +1,13 @@
 # Local GLPI end-to-end environment
 
+## Ticket Workspace
+
+For quick feedback run `make test-workspace` after installing the Node dependencies and Chromium. It uses the local PHP CLI (override `WORKSPACE_PHP` if needed), the isolated board, preset and module contracts and the browser fixtures. No GLPI instance is touched.
+
+Run `make workspace-smoke` for the real source-tree flow. The full integration gate also runs it after the packaged checks. The runner validates its Compose model, creates a separate project with temporary database and loopback ports, and removes that project on exit. Never invoke the fixture directly. The six cases cover assignment filters, saved entity scope, denied profiles and module shutdown, transfer, private notes and a deliberately failed timeline write after SMTP acceptance. JUnit and Playwright evidence stay under `.cache/workspace-*` or in the CI evidence directory.
+
+Use `scripts/verify/workspace-smoke.sh --previous` for the previous GLPI patch with its compatible PHP version. The optional `--local-image` uses an existing local GLPI image for development only. Neither run replaces packaged verification. For large-result measurements see [the grouping benchmark](../../plugins/superpowers/docs/performance/ticket-groups.md).
+
 ## Scope and safety
 
 Disposable development instance: GLPI 12.0.3, PHP 8.6, MariaDB 13.1 and Mailpit.

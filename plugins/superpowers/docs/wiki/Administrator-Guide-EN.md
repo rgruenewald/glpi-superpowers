@@ -26,6 +26,8 @@ Logo, shape and color changes save immediately for the central interface, self-s
 
 Select a view by clicking its picture. A green border and check mark indicate your selection. Use the magnifier to enlarge an image without selecting it. Pictures, switches and lists save changes immediately. Wait for **Saved**. If saving fails, check your selection and choose **Retry**. Use **Save** for manual changes to **Search filters (JSON)**.
 
+**Ticket Workspace:** Open **Ticket overview** to configure the sidebar and search groups. Removing a search from a group does not delete it. To edit or permanently delete a search, use **Manage shared GLPI searches**. Open **Ticket details** to configure the worklist and actions. Authorize ticket transfers separately there.
+
 Other module guides:
 
 - [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-EN)

@@ -166,7 +166,33 @@ final class WorkspaceSettings
         $values['shortcuts'] = $raw === '' ? 'none' : $raw;
     }
 
-    public static function save(string $section, array $input): ?string
+    // Compatibility for full-form callers. Explicit feature audiences take precedence over agent_profiles.
+    private static function saveLegacy(array &$values, array $input): void
+    {
+        $values['logo'] = ($input['logo'] ?? '') === 'tickets' ? 'tickets' : 'default';
+        foreach (self::MODULES as $module) {
+            $values[$module] = ($input[$module] ?? '') === '1' ? '1' : '0';
+        }
+        $values['compact_header'] = ($input['compact_header'] ?? self::get('compact_header')) === '0' ? '0' : '1';
+        self::saveSidebar($values, $input);
+        $values['landing'] = ($input['landing'] ?? '') === '1' ? '1' : '0';
+        $profiles = $input['agent_profiles'] ?? [];
+        if (!is_array($profiles)) {
+            throw new InvalidArgumentException();
+        }
+        $allowed = self::profiles();
+        foreach ($profiles as $id) {
+            if (!is_string($id) || !isset($allowed[$id])) {
+                throw new InvalidArgumentException();
+            }
+        }
+        $values['agent_profiles'] = implode(',', array_unique($profiles));
+        self::saveDetails($values, $input);
+        $values['searches'] = self::searches($input['searches'] ?? '{}');
+        self::saveStandards($values, $input);
+    }
+
+    public static function save(string|array $section, array $input = []): ?string
     {
         // Registration may have cached an older snapshot before the writer acquired the lock.
         self::$values = null;
@@ -175,7 +201,9 @@ final class WorkspaceSettings
         $values = self::$values;
         $original = null;
         $checked = static fn(string $key): string => ($input[$key] ?? '') === '1' ? '1' : '0';
-        if ($section === 'layout') {
+        if (is_array($section)) {
+            self::saveLegacy($values, $section);
+        } elseif ($section === 'layout') {
             // Keep the existing keys so older layouts and the saved profile selection survive.
             if (array_key_exists('menu_source', $input)) {
                 self::saveMenu($values, $input);
@@ -233,12 +261,16 @@ final class WorkspaceSettings
         } elseif ($section === 'overview') {
             $values['overview'] = $checked('overview');
             self::saveSidebar($values, $input);
-            if ($values['overview'] === '1' && isset($input['searches'])) {
-                $values['searches'] = self::mergeGroups($input['searches']);
+            if ($values['overview'] === '1') {
+                if (isset($input['searches'])) {
+                    $values['searches'] = self::mergeGroups($input['searches']);
+                }
+                self::saveStandards($values, $input);
             }
             $original = self::saveDefault('default_dashboard_mini_ticket', $input);
         } elseif ($section === 'details') {
             $values['details'] = $checked('details');
+            self::saveDetails($values, $input);
         } elseif ($section === 'knowledge') {
             if (!in_array($input['article_view'] ?? null, ['0', '1'], true)) {
                 throw new InvalidArgumentException();
@@ -350,6 +382,39 @@ final class WorkspaceSettings
         }
         $old['groups'] = $new['groups'] ?? [];
         return self::searches(json_encode($old, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    }
+
+    private static function saveStandards(array &$values, array $input): void
+    {
+        $old = self::get('standards');
+        $values['standards'] = isset($input['standards']) ? StandardFilters::validate($input['standards'], $old) : $old;
+        if ($values['standards'] !== '' || $old !== '') {
+            $custom = json_decode($values['searches'] ?? '{}', true)['groups'] ?? [];
+            StandardFilters::checkAssignments($old, $values['standards'], $custom, self::sharedSearches());
+        }
+    }
+
+    private static function saveDetails(array &$values, array $input): void
+    {
+        $transfer = self::get('transfer_profiles');
+        if (($input['transfer_present'] ?? '') === '1') {
+            $allowed = self::profiles();
+            $selection = $input['transfer_profiles'] ?? [];
+            if (!is_array($selection)) {
+                throw new InvalidArgumentException('profiles');
+            }
+            foreach ($selection as $id) {
+                if (!is_string($id) || !isset($allowed[$id])) {
+                    throw new InvalidArgumentException('profiles');
+                }
+            }
+            $transfer = implode(',', array_unique($selection));
+        }
+        $values['transfer_profiles'] = $transfer;
+        $values['detail_layout'] = isset($input['detail_layout'])
+            ? TicketDetails::validateLayout($input['detail_layout']) : self::get('detail_layout');
+        $values['detail_features'] = isset($input['detail_features'])
+            ? TicketDetails::validateFeatures($input['detail_features']) : self::get('detail_features');
     }
 
     /** Shared searches only: private searches always stay in GLPI's personal group. */

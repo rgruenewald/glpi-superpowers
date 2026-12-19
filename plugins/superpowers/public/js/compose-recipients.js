@@ -132,7 +132,7 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 			});
 		}
 
-		function validateRecipients() {
+		function validateRecipients(initial) {
 			var url = form.dataset.validateUrl || "";
 			if (!url) {
 				return;
@@ -188,15 +188,15 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 					xhr.onerror = resolve;
 					xhr.send(data);
 				});
-			}, 200);
+			}, initial ? 0 : 200);
 		}
 
-		function render() {
+		function render(initial = false) {
 			if (clear) clear.hidden = !recipients.length && !input.value;
 			value.value = recipients.map((recipient) => recipient.email).join(", ");
             const missing = form.querySelector('[data-missing-recipient]');
             if (recipients.length && missing) missing.hidden = true;
-			validateRecipients();
+			validateRecipients(initial);
 			chips.replaceChildren();
 			recipients.forEach((recipient) => {
 				var chip = document.createElement("span");
@@ -354,7 +354,8 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 		const initial = splitRecipientTokens(value.value);
 		initial.valid.forEach((email) => add(email));
 		input.value = initial.invalid.join(", ");
-		render();
+		// Coalesce synchronous mount calls without the typing delay.
+		render(true);
 		if (clear) {
 			clear.addEventListener("click", (event) => {
 				event.stopPropagation();

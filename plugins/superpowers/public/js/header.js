@@ -27,7 +27,24 @@
     const panel = element('div', 'dropdown-menu dropdown-menu-end sp-global-panel p-2');
     panel.append(form);
     search.append(toggle, panel);
-    toggle.addEventListener('shown.bs.dropdown', () => form.querySelector('input[name="globalsearch"]').focus());
+    const input = form.querySelector('input[name="globalsearch"]');
+    input.placeholder = t('Search GLPI …', 'GLPI durchsuchen …');
+    input.setAttribute('aria-label', input.placeholder);
+    input.setAttribute('aria-keyshortcuts', 'Control+K Meta+K');
+    const hint = /Mac/.test(navigator.platform) ? '⌘K' : t('Ctrl+K', 'Strg+K');
+    toggle.title += ' (' + hint + ')';
+    input.title = toggle.title;
+    toggle.addEventListener('shown.bs.dropdown', () => input.focus());
+    document.addEventListener('keydown', event => {
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey
+        || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k'
+        || event.target.isContentEditable || event.target.matches?.('input, textarea, select, [role="textbox"]')
+        || document.querySelector('.modal.show, .offcanvas.show, dialog[open]')) return;
+      if (!input.getClientRects().length && !toggle.getClientRects().length) return;
+      event.preventDefault();
+      if (input.getClientRects().length) input.focus();
+      else toggle.click();
+    });
     return search;
   }
 
@@ -42,6 +59,29 @@
     if (!key || (key === 'ticket' && config.content !== 'create')) return;
     const url = key === 'computer' ? 'setup.templates.php?itemtype=Computer&add=1' : key + '.form.php';
     const native = links.find(a => a.getAttribute('href') === front + url && a.matches('.btn-primary, .sp-new'));
+    if (key === 'ticket' && config.dataset.mail) {
+      const mail = element('a','btn btn-sm btn-primary sp-new');
+      mail.href = config.dataset.mail;
+      mail.title = t('New email','Neue E-Mail');
+      mail.setAttribute('aria-label',mail.title);
+      mail.append(element('i','ti ti-mail-plus'),element('strong','',mail.title));
+      const original = native || links.find(a => a.href === mail.href);
+      if (original) original.parentElement.hidden = true;
+      if (!native || config.dataset.exclusive === '1') return mail;
+      const group = element('div','btn-group dropdown sp-create');
+      const more = element('button','btn btn-sm btn-primary dropdown-toggle dropdown-toggle-split');
+      more.type = 'button';
+      more.dataset.bsToggle = 'dropdown';
+      more.setAttribute('aria-expanded','false');
+      more.setAttribute('aria-label',t('Other creation options','Weitere Erstellungsoptionen'));
+      const menu = element('div','dropdown-menu dropdown-menu-end');
+      const ticket = element('a','dropdown-item');
+      ticket.href = native.href;
+      ticket.append(element('i','ti ti-ticket me-2'),labels.get(key)+' (GLPI)');
+      menu.append(ticket);
+      group.append(mail,more,menu);
+      return group;
+    }
     if (!native) return;
     const label = labels.get(key);
     const link = element('a', 'btn btn-sm btn-primary sp-new');
@@ -130,11 +170,34 @@
     const shortcuts = element('div', 'sp-header-actions');
     const action = primaryAction(links, config);
     if (action) shortcuts.append(action);
-    if (form) shortcuts.append(globalSearch(form));
+    if (form) shortcuts.prepend(globalSearch(form));
     nav.after(shortcuts);
+    if (form) {
+      const toggle = shortcuts.querySelector('.sp-global-toggle');
+      const panel = shortcuts.querySelector('.sp-global-panel');
+      const fit = () => {
+        const menu = nav.querySelector('.sp-navigation');
+        const used = menu ? [...menu.children].reduce((sum, item) => sum + item.offsetWidth, 0) : Infinity;
+        const available = nav.clientWidth + (shortcuts.classList.contains('sp-wide-search') ? panel.offsetWidth : toggle.offsetWidth);
+        const wide = matchMedia('(min-width: 1200px)').matches && available >= used + 310;
+        if (wide === shortcuts.classList.contains('sp-wide-search')) return;
+        const focused = shortcuts.contains(document.activeElement) && !action?.matches(':focus');
+        window.bootstrap.Dropdown.getInstance?.(toggle)?.hide();
+        shortcuts.classList.toggle('sp-wide-search', wide);
+        if (focused) (wide ? form.querySelector('input') : toggle).focus();
+      };
+      const observer = new ResizeObserver(fit);
+      observer.observe(nav);
+      observer.observe(top);
+      for (const item of nav.querySelectorAll('.sp-navigation > li')) observer.observe(item);
+      fit();
+    }
     const current = location.pathname.replace(/\.form\.php$/, '.php');
     for (const link of nav.querySelectorAll('.sp-navigation > li > a[href]')) {
       if (link.pathname === current) link.setAttribute('aria-current', 'page');
+      const icon = link.querySelector('i');
+      if (link.pathname === front + 'ticket.php') icon?.classList.replace('ti-alert-circle', 'ti-ticket');
+      if (link.pathname === front + 'knowbaseitem.php') icon?.classList.replace('ti-lifebuoy', 'ti-book');
     }
     if (!row.querySelector(':scope > nav .breadcrumb') || row.children.length !== 1 + Number(!!actions) + Number(!!form)
       || (actions && actions.children.length !== links.length)) return;

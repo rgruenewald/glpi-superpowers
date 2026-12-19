@@ -23,6 +23,7 @@ function render({lang = 'en', saved, storage, view, sidebar, user = 72, action =
     return selector === 'table.search-results';
   }, addEventListener() {}};
   const container = {
+    parentElement: {classList: {add(name) { assert.equal(name, 'sp-ticket-grid'); }}},
     querySelector(selector) {
       if (selector === '.search-display-data') return output;
       if (selector.includes('form.search-form-container') && action) return native;
@@ -45,7 +46,7 @@ function render({lang = 'en', saved, storage, view, sidebar, user = 72, action =
   };
   runInNewContext(source, {
     document, location, window: {jQuery: () => ({data: () => ({getView: () => view})})}, URL, URLSearchParams,
-    navigator: {onLine: true}, Date: {now: () => now},
+    navigator: {onLine: true}, Date: {now: () => now}, clearTimeout,
     setInterval(callback) { tick = callback; }, clearInterval() { tick = null; },
     sessionStorage: storage, localStorage: storage, matchMedia: sidebar?.matchMedia,
     MutationObserver: class {
@@ -54,7 +55,8 @@ function render({lang = 'en', saved, storage, view, sidebar, user = 72, action =
     },
   });
   const form = container.form;
-  const [input, search, filter, reset] = form.children;
+  const [field, search, filter] = form.children;
+  const [input, reset] = field.children;
   return {
     input, reset, location, search, filter,
     idle() { now += 15000; tick?.(); },
@@ -68,7 +70,7 @@ function render({lang = 'en', saved, storage, view, sidebar, user = 72, action =
 
 test('global ID search includes all statuses and excludes deleted tickets', () => {
   const page = render();
-  assert.equal(page.search.textContent, 'Search');
+  assert.equal(page.search.children[1].textContent, 'Search');
   const params = page.submit('#456');
   assert.equal(params.get('criteria[0][value]'), 'all');
   assert.equal(params.get('criteria[1][field]'), '2');
@@ -79,7 +81,7 @@ test('global ID search includes all statuses and excludes deleted tickets', () =
 
 test('filter preserves criteria and sort; reset works without storage', () => {
   const page = render({lang: 'de_DE'});
-  assert.equal(page.search.textContent, 'Suchen');
+  assert.equal(page.search.children[1].textContent, 'Suchen');
   const params = page.submit('A & B', true);
   assert.equal(params.get('criteria[0][criteria][0][value]'), 'open');
   assert.equal(params.get('criteria[1][criteria][1][link]'), 'OR');
@@ -90,6 +92,17 @@ test('filter preserves criteria and sort; reset works without storage', () => {
   assert.equal(result.input.value, 'A & B');
   result.reset.click();
   assert.equal(result.location.target.searchParams.get('criteria[0][value]'), 'open');
+});
+
+test('inline clear removes a draft without navigating', () => {
+  const page = render();
+  page.input.value = 'draft';
+  page.input.input();
+  assert.equal(page.reset.hidden, false);
+  page.reset.click();
+  assert.equal(page.input.value, '');
+  assert.equal(page.reset.hidden, true);
+  assert.equal(page.location.target, undefined);
 });
 
 test('empty input restores the original saved search', () => {
@@ -116,7 +129,11 @@ test('missing or unrelated form disables filtering but still allows a global sea
 
 test('idle refresh requires history support and restores it even on a GLPI error', () => {
   let attempts = 0;
-  const view = {refreshResults() { attempts++; throw new Error('incompatible API'); }};
+  let spinners = 0;
+  const view = {
+    showLoadingSpinner() { spinners++; },
+    refreshResults() { attempts++; this.showLoadingSpinner(); throw new Error('incompatible API'); },
+  };
   const page = render({view});
   page.idle();
   assert.equal(attempts, 0);
@@ -125,6 +142,9 @@ test('idle refresh requires history support and restores it even on a GLPI error
   page.idle();
   assert.equal(attempts, 1);
   assert.equal(view.push_history, true);
+  assert.equal(spinners, 0);
+  view.showLoadingSpinner();
+  assert.equal(spinners, 1);
 });
 
 test('desktop sidebar remembers visibility and width per user, mobile opens separately', () => {
@@ -211,6 +231,7 @@ test('missing tab panes or unknown actions leave native navigation and footer al
   const document = {
     documentElement: {lang: 'en'}, getElementById: id => id === 'main' ? main : null,
     querySelector(selector) {
+      if (selector === 'meta[name=sp-ticket-details]') return {content: '{"features":{"knowledge":false}}'};
       if (selector === '#navigationheader') return {querySelector() {}};
       if (selector === '.card-tabs > #tabspanel') return tabs;
       assert.fail('Unexpected DOM access: ' + selector);

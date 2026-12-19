@@ -8,7 +8,7 @@
         if (tabs) {
             function showPanel() {
                 const hash = location.hash.slice(1);
-                const key = hash.startsWith('creation') ? 'creation' : hash.startsWith('superpowers-assignment-')
+                const key = hash === 'sp-creation' || hash.startsWith('creation') ? 'creation' : hash.startsWith('superpowers-assignment-')
                     || hash === 'templates' ? 'templates' : hash === 'actions' ? 'actions' : 'replies';
                 for (const link of tabs.querySelectorAll('a')) {
                     const active = link.hash === '#' + key;

@@ -10,9 +10,9 @@ namespace Glpi\Plugin {
         public const POST_PREPAREUPDATE = 'post_prepareupdate';
         public const PRE_ITEM_ADD = 'pre_item_add';
         public const ITEM_ADD = 'item_add';
-        public const ADD_HEADER_TAG = 'add_header_tag';
         public const ADD_CSS = 'add_css';
         public const ADD_JAVASCRIPT = 'add_javascript';
+        public const ADD_HEADER_TAG = 'add_header_tag';
         public const POST_INIT = 'post_init';
     }
 }
@@ -34,22 +34,42 @@ namespace {
     use GlpiPlugin\Superpowers\Branding;
     use GlpiPlugin\Superpowers\Modules;
 
+    use GlpiPlugin\Superpowers\SharedSearchRemoval;
+    require __DIR__ . '/../src/SharedSearchRemoval.php';
+    const PURGE = 8;
+    function getEntitiesRestrictCriteria(...$args): array { return []; }
     require __DIR__ . '/../setup.php';
     require __DIR__ . '/../hook.php';
-    foreach (['Modules', 'WorkspaceSettings', 'Navigation', 'Board', 'Branding', 'Notifications', 'NotificationSettings', 'KnowledgeSettings'] as $class) {
+    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'NotificationSettings', 'KnowledgeSettings'] as $class) {
         require __DIR__ . '/../src/' . $class . '.php';
     }
+    class PluginSuperpowersProactive {
+        public static function canUse(int $entity): bool { return false; }
+    }
+    const READ = 1;
     const UPDATE = 2;
     require __DIR__ . '/../inc/config.class.php';
     class Session {
         public static function getLoginUserID(): int { return 1; }
         public static function getCurrentInterface(): string { return 'central'; }
-        public static function haveRight($key, $right): bool { return $key === 'config' && $right === UPDATE; }
+        public static function haveRight($key, $right): bool { return ($key === 'config' && $right === UPDATE) || ($key === 'bookmark_public' && $right === READ && SavedSearch::$record); }
     }
     class Html {
         public static function generateMenuSession(): array { return $_SESSION['glpimenu'] ?? []; }
     }
+    class SavedSearch {
+        public static string $rightname = 'bookmark_public';
+        public static array $record = [];
+        public array $fields;
+        public static function getTable(): string { return 'glpi_savedsearches'; }
+        public function can(int $id, int $right): bool {
+            $this->fields = self::$record;
+            return $id === $this->fields['id'] && $right === PURGE;
+        }
+        public function delete(array $input, bool $force): bool { self::$record = []; return true; }
+    }
     class Ticket {
+        public function can(int $id, int $right): bool { return false; }
         public static function canCreate(): bool { return true; }
         public static function canView(): bool { return true; }
     }
@@ -68,10 +88,12 @@ namespace {
         public static function registerClass(...$args): void {}
     }
     class Profile {
-        public function find($criteria, $order): array { return [['id' => 5, 'name' => 'Agent'], ['id' => 7, 'name' => 'Observer']]; }
+        public function find(array $criteria, string $order): array {
+            return $criteria === ['interface' => 'central'] ? [['id' => 5, 'name' => 'Agent'], ['id' => 6, 'name' => 'Tech'], ['id' => 7, 'name' => 'Observer']] : [];
+        }
     }
     class Config {
-        public static function setConfigurationValues($context, $values): void { self::$values = $values + self::$values; }
+        public static function setConfigurationValues($context, array $values): void { self::$values = $values + self::$values; }
         public static array $values = [];
         public static function getConfigurationValues($context, $keys = []): array { return self::$values; }
     }
@@ -83,7 +105,8 @@ namespace {
         public function beginTransaction(): void { $this->transaction = true; }
         public function commit(): void { $this->transaction = false; }
         public function rollBack(): void { $this->transaction = false; }
-        public function request($query): array { return []; }
+        public function doQuery(string $sql): void { check($this->locked && $this->transaction, 'lock before row reads'); }
+        public function request($query): array { return SavedSearch::$record ? [SavedSearch::$record] : []; }
     };
     function check(bool $valid, string $reason): void {
         if (!$valid) {
@@ -107,7 +130,7 @@ namespace {
     $base = $PLUGIN_HOOKS;
     check(array_keys($base) === ['csrf_compliant', 'config_page'], 'only administration on a clean install');
     Config::$values = [
-        'workspace' => '{"details":"1","logo":"tickets","agent_profiles":"5"}',
+        'workspace' => '{"navigation":"1","details":"1","logo":"tickets","agent_profiles":"5"}',
         'notifications' => '{"notifications":"1","agent_profiles":"5"}',
         'knowledge' => '{"knowledge":"1"}',
     ];
@@ -125,6 +148,7 @@ namespace {
         $css = $PLUGIN_HOOKS['add_css']['superpowers'] ?? [];
         check(in_array('js/logo.js', $scripts, true) === $active['navigation'], 'independent logo');
         check(in_array('js/details.js', $scripts, true) === $active['workspace'], 'workspace');
+        check(in_array('js/header.js', $scripts, true) === $active['navigation'], 'global header follows navigation');
         $links = array_column(array_column($PLUGIN_HOOKS['add_header_tag']['superpowers'] ?? [], 'properties'), 'href');
         check(in_array('/plugins/superpowers/js/details.js?v=cache-' . PLUGIN_SUPERPOWERS_VERSION, $links, true) === $active['workspace'], 'preload only enabled ticket scripts');
         check(in_array('css/compact.css', $css, true) === $active['appearance'], 'appearance');
@@ -302,5 +326,109 @@ namespace {
         check($_SESSION === [], 'cached menu cleared on conflict');
         check($PLUGIN_HOOKS === $base && !Modules::enabled('mailer'), 'legacy overlap: ' . $old);
     }
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['overview' => '1', 'compact_header' => '0']);
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['overview' => '1']);
+    check(GlpiPlugin\Superpowers\WorkspaceSettings::get('compact_header') === '0', 'preserve disabled compact header');
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['overview' => '1', 'compact_header' => '1']);
+    check(GlpiPlugin\Superpowers\WorkspaceSettings::get('compact_header') === '1', 'enable compact header');
+    check(GlpiPlugin\Superpowers\WorkspaceSettings::get('sidebar_width') === '1', 'default width preference');
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['sidebar_filter' => 'never', 'sidebar_tabs' => '1']);
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['overview' => '1']);
+    $settings = json_decode(Config::$values['workspace'], true, flags: JSON_THROW_ON_ERROR);
+    check($settings['sidebar_filter'] === 'never' && $settings['sidebar_tabs'] === '1'
+        && $settings['sidebar_width'] === '0', 'preserve omitted sidebar settings');
+    try {
+        GlpiPlugin\Superpowers\WorkspaceSettings::save(['sidebar_filter' => 'invalid']);
+        throw new RuntimeException('invalid sidebar mode accepted');
+    } catch (InvalidArgumentException) {
+        check(GlpiPlugin\Superpowers\WorkspaceSettings::get('sidebar_filter') === 'never', 'keep previous mode');
+    }
+    check(GlpiPlugin\Superpowers\WorkspaceSettings::get('transfer_profiles') === '', 'no transfer by default');
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['transfer_present' => '1', 'transfer_profiles' => ['6']]);
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['overview' => '1']);
+    check(GlpiPlugin\Superpowers\WorkspaceSettings::get('transfer_profiles') === '6', 'preserve omitted transfer profiles');
+    try {
+        GlpiPlugin\Superpowers\WorkspaceSettings::save(['transfer_present' => '1', 'transfer_profiles' => ['1']]);
+        throw new RuntimeException('non-central transfer profile accepted');
+    } catch (InvalidArgumentException) {
+        check(GlpiPlugin\Superpowers\WorkspaceSettings::get('transfer_profiles') === '6', 'reject non-central transfer');
+    }
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['transfer_present' => '1']);
+    check(GlpiPlugin\Superpowers\WorkspaceSettings::get('transfer_profiles') === '', 'revoke transfer');
+    $details = GlpiPlugin\Superpowers\TicketDetails::class;
+    check($details::features() === $details::FEATURES, 'default features for existing installations');
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['detail_features' => ['title' => '0', 'logs' => '1']]);
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['detail_features' => ['agenda' => '0']]);
+    GlpiPlugin\Superpowers\WorkspaceSettings::save([]);
+    check(!$details::features()['title'] && !$details::features()['agenda'] && $details::features()['logs']
+        && $details::features()['private_task'], 'partial detail settings');
+    foreach ([['agenda' => 'false'], ['extra' => '1'], 'bad'] as $bad) {
+        try {
+            $details::validateFeatures($bad);
+            check(false, 'invalid detail switch');
+        } catch (InvalidArgumentException $e) {
+            check($e->getMessage() === 'detail_features', 'detail switch error');
+        }
+    }
+    $layout = GlpiPlugin\Superpowers\TicketDetails::LAYOUT;
+    $layout['groups'] = array_reverse($layout['groups'], true);
+    $layout['groups']['items'] = 'hide';
+    $layout['fields']['date'] = 'show';
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['detail_layout' => json_encode($layout)]);
+    GlpiPlugin\Superpowers\WorkspaceSettings::save([]);
+    check(GlpiPlugin\Superpowers\TicketDetails::layout() === $layout + ['actions' => GlpiPlugin\Superpowers\TicketDetails::ACTIONS], 'preserve detail layout');
+    $layout['actions'] = GlpiPlugin\Superpowers\TicketDetails::ACTIONS;
+    $layout['actions']['document'] = 'hide';
+    $layout['actions']['task'] = 'menu';
+    GlpiPlugin\Superpowers\WorkspaceSettings::save(['detail_layout' => json_encode($layout)]);
+    check(GlpiPlugin\Superpowers\TicketDetails::layout() === $layout, 'action settings');
+    $layout['fields']['status'] = 'closed';
+    try {
+        GlpiPlugin\Superpowers\WorkspaceSettings::save(['detail_layout' => json_encode($layout)]);
+        throw new RuntimeException('invalid field mode accepted');
+    } catch (InvalidArgumentException $expected) {
+        check($expected->getMessage() === 'detail_layout', 'invalid field mode');
+    }
+    Plugin::$legacy = '';
+    $save = static fn(string $section, array $input) => Modules::save($section, $input + ['complete'=>'1', 'revision'=>Modules::revision()]);
+    $layout['fields']['status'] = 'show';
+    $save('details', ['details'=>'1', 'detail_features'=>['title'=>'1'], 'detail_layout'=>json_encode($layout),
+        'transfer_present'=>'1', 'transfer_profiles'=>['6']]);
+    $standards = GlpiPlugin\Superpowers\StandardFilters::settings('');
+    $standards['free']['enabled'] = true;
+    $save('overview', ['overview'=>'1', 'standards'=>json_encode($standards), 'searches'=>'{"groups":[]}',
+        'transfer_present'=>'1', 'detail_features'=>['title'=>'0']]);
+    check($details::features()['title'] && $details::layout() === $layout && $workspace::get('transfer_profiles') === '6',
+        'overview cannot change details, layout or transfer rights');
+    check($workspace::audience('details') === ['5'] && $workspace::audience('overview') === [], 'per-feature rights survive legacy and section saves');
+    check(json_decode($workspace::get('standards'), true)['free']['enabled'], 'overview saves standard filters');
+    foreach (['{"landing":42}', '{"groups":[{"label":"Invisible","ids":[42]}]}'] as $raw) {
+        try {
+            $save('overview', ['overview'=>'1', 'searches'=>$raw]);
+            throw new RuntimeException('overview accepted landing or inaccessible search');
+        } catch (InvalidArgumentException $expected) {
+            check($workspace::get('searches') === '{"groups":[]}', 'invalid overview edit leaves groups unchanged');
+        }
+    }
+    SavedSearch::$record = ['id'=>42, 'name'=>'Original', 'query'=>'q=first'];
+    $before = SharedSearchRemoval::assignments();
+    $token = SharedSearchRemoval::choices()[42];
+    $assigned = ['workspace'=>json_encode(['searches'=>'{"groups":[{"label":"Team","ids":[42]}]}'])];
+    $workspace::loadSnapshot($assigned);
+    $renewed = SharedSearchRemoval::choices($before)[$token];
+    check($renewed !== $token && $renewed === SharedSearchRemoval::choices()[42], 'renew assignment changes');
+    foreach (['name','query'] as $field) {
+        $original = SavedSearch::$record[$field];
+        SavedSearch::$record[$field] = 'changed';
+        check(!isset(SharedSearchRemoval::choices($before)[$token]), 'never renew modified ' . $field);
+        SavedSearch::$record[$field] = $original;
+    }
+    $DB->locked = true;
+    check(!SharedSearchRemoval::remove(42, $renewed) && $DB->locked, 'respect concurrent settings writer');
+    $DB->locked = false;
+    check(!SharedSearchRemoval::remove(42, $renewed) && !$DB->locked && SavedSearch::$record, 'reject stale hook snapshot');
+    Config::$values = $assigned;
+    check(SharedSearchRemoval::remove(42, $renewed) && !$DB->locked && !SavedSearch::$record, 'delete after refresh');
+    check(json_decode(Config::$values['workspace'], true)['searches'] === '{"groups":[]}', 'clean up assignments');
     echo "64 module combinations and predecessor exclusions passed.\n";
 }

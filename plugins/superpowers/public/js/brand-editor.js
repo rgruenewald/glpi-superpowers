@@ -152,7 +152,11 @@
         const old = root.dataset.glpiTheme;
         const mode = root.dataset.glpiThemeDark;
         const style = root.getAttribute('style');
+        // Sample only the root variables, not the entire GLPI page for each theme.
+        const body = document.body;
+        const visibility = body.style.contentVisibility;
         try {
+            body.style.contentVisibility = 'hidden';
             root.removeAttribute('style');
             root.dataset.glpiTheme = key === 'default' ? (dark === (mode === '1') ? old : dark ? 'auror_dark' : 'auror') : key;
             root.dataset.glpiThemeDark = dark ? '1' : '0';
@@ -162,6 +166,7 @@
                 accent:get('tblr-primary'), background:get('tblr-body-bg'), ink:get('tblr-body-color'),
                 surface:get('tblr-bg-surface') || (dark ? '#1d273b' : '#ffffff'), 'button-ink':get('tblr-primary-fg')};
         } finally {
+            body.style.contentVisibility = visibility;
             root.dataset.glpiTheme = old;
             root.dataset.glpiThemeDark = mode;
             if (style !== null) root.setAttribute('style', style);

@@ -1,0 +1,60 @@
+/* Keep the settings header and tabs on the page, not inside another tile. */
+form#superpowers-settings.card,
+#superpowers-settings .sp-detail.sp-settings,
+#superpowers-settings .sp-settings > .card-body,
+#superpowers-settings .sp-settings > .nav-tabs,
+#superpowers-settings > .card-header,
+#superpowers-settings .sp-settings > .card-header {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    max-width: none;
+    padding-inline: 0 !important;
+}
+#superpowers-settings .sp-detail.sp-settings > .card-body { padding-block: .5rem; }
+#superpowers-settings > .list-group { display: grid; gap: 1rem; }
+
+/* One edge on all four sides. Only the shadow outside has a vertical offset. */
+#superpowers-settings .sp-tiles > .card,
+#superpowers-settings .sp-settings :is(.sp-card, .sp-view),
+#superpowers-settings > .list-group > .list-group-item,
+.sp-ticket-grid .search-card:not(:has(> .masssearchform)),
+.sp-ticket-grid .search-card > .masssearchform,
+.sp-ticket-grid .sp-sidebar.pinned,
+.sp-ticket-peek.card,
+.sp-glass-tile.card {
+    --sp-rim: #ffffffed;
+    --sp-light: #ffffffb0;
+    --sp-edge: #607b9c20;
+    --tblr-card-border-radius: 16px;
+    --tblr-card-inner-border-radius: 15px;
+    border: 0;
+    border-radius: 16px;
+    background: linear-gradient(155deg, var(--tblr-bg-surface, white) 5%, color-mix(in srgb, var(--tblr-bg-surface, white) 94%, #709dcc) 90%);
+    box-shadow: inset 0 0 0 1px var(--sp-rim), inset 0 0 0 2px var(--sp-light),
+        inset 0 0 5px 2px var(--sp-edge), 0 1px 3px #1e345010;
+}
+[data-bs-theme=dark] #superpowers-settings :is(.sp-tiles > .card, .sp-settings .sp-card, .sp-settings .sp-view, .list-group-item),
+[data-bs-theme=dark] .sp-ticket-grid :is(.search-card, .masssearchform, .sp-sidebar.pinned),
+[data-bs-theme=dark] :is(.sp-ticket-peek.card, .sp-glass-tile.card) {
+    --sp-rim: #d3e6ff38;
+    --sp-light: #d3e6ff14;
+    --sp-edge: #080e1a4d;
+}
+#superpowers-settings .sp-tiles > .card:has(a:hover, a:focus-visible) {
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: 1px;
+}
+#superpowers-settings .sp-settings :is(.sp-card, .sp-view) {
+    padding: clamp(.85rem, 1.6vw, 1.25rem);
+    margin-bottom: 1rem !important;
+}
+#superpowers-settings #sp-group-editor { border: 0; }
+#superpowers-settings #sp-group-editor > .sp-tree-heading {
+    background: transparent;
+    padding: 0 0 .65rem;
+    font-size: 1.1rem;
+}
+#superpowers-settings .sp-branch { padding-inline: 0; }
+#superpowers-settings .sp-leaf { border-inline-start: 0; margin-inline-start: 0; padding-inline-start: 1.4rem; }
+#superpowers-settings .sp-branch:first-of-type { border-top: 0; }

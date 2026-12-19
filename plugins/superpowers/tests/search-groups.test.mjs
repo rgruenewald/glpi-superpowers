@@ -8,13 +8,13 @@ let browser;
 before(async () => { browser = await chromium.launch(); });
 after(async () => { await browser?.close(); });
 
-async function editor(t, initial = '{}') {
+async function editor(t, initial = '{}', separateLanding = true) {
   const page = await browser.newPage({viewport: {width: 390, height: 844}});
   t.after(() => page.close());
   page.setDefaultTimeout(2000);
   await page.setContent(`<form id="superpowers-settings">
-    <div id="sp-group-editor" data-searches='{"5":"A <img>","9":"B"}'></div>
-    <details open id="sp-advanced"><summary>JSON</summary><textarea name="searches" id="sp-searches"></textarea></details>
+    <fieldset ${separateLanding ? 'id="sp-groups"' : ''}><div id="sp-group-editor" data-searches='{"5":"A <img>","9":"B"}'></div>
+    <details open id="sp-advanced"><summary>JSON</summary><textarea name="searches" id="sp-searches"></textarea></details></fieldset>
   </form>`);
   const raw = page.locator('#sp-searches');
   await raw.fill(initial);
@@ -53,6 +53,64 @@ test('add, name, reorder and move without dropping unknown IDs or empty source g
   await page.locator('#sp-handle-0').dragTo(page.locator('#sp-handle-1'));
   assert.deepEqual(await data(), {landing:99,groups:[{label:'First',ids:[42]},{label:'Second',ids:[9,5]}]});
   assert.equal(await valid(), true);
+});
+
+test('legacy combined form retains the start view and flags empty source groups', async t => {
+  const {page, data, valid} = await editor(t, '{"landing":99,"groups":[{"label":"First","ids":[42]},{"label":"Second","ids":[5]}]}', false);
+  assert.equal(await page.getByLabel('Start view').inputValue(), '99');
+  await page.locator('#sp-handle-1').press('Alt+ArrowUp');
+  await page.click('#sp-plus-0');
+  await page.locator('#sp-picker-0').selectOption('42');
+  assert.equal(await valid(), false);
+  await page.getByRole('button', {name:'Remove: Group 2'}).click();
+  await page.getByRole('button', {name:'Remove: #42'}).click();
+  await page.getByLabel('Start view').selectOption('9');
+  assert.deepEqual(await data(), {landing:9, groups:[{label:'Second',ids:[5]}]});
+  assert.equal(await valid(), true);
+});
+
+test('autosave commits standard and custom assignments together and renews the delete token', async t => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  page.setDefaultTimeout(2500);
+  await page.setContent(`<main id="superpowers-settings"><form data-autosave>
+    <input type="checkbox" name="sidebar_counts">
+    <fieldset id="sp-groups">
+      <input type="hidden" disabled name="standards" data-standard-editor='{"groups":{"team":"Team"},"defaults":{},"matches":{},"deletable":{"9":"old"}}'>
+      <div id="sp-group-editor" data-searches='{"5":"A","9":"B"}'></div>
+      <details id="sp-advanced"><summary>JSON</summary><textarea name="searches" id="sp-searches">{"groups":[]}</textarea>
+        <button type="button" data-save-json hidden>Save</button></details>
+    </fieldset><div id="sp-search-management"></div></form></main>`);
+  await page.evaluate(() => {
+    window.sent = [];
+    window.fetch = async (_, {body}) => {
+      window.sent.push(Object.fromEntries(body));
+      return new Response(JSON.stringify({saved:true, searchTokens:{old:'new'}}));
+    };
+  });
+  for (const name of ['search-groups.js','autosave.js']) {
+    await page.addScriptTag({path:fileURLToPath(new URL('../public/js/' + name, import.meta.url))});
+  }
+  await page.click('#sp-plus-team');
+  await page.selectOption('#sp-picker-team','5');
+  await page.waitForSelector('#sp-save-status.bg-success');
+  await page.click('#sp-advanced summary');
+  await page.fill('#sp-searches', '{ "groups": [] }');
+  await page.uncheck('#sp-shared-5');
+  await page.check('[name=sidebar_counts]');
+  await page.waitForSelector('#sp-save-status.bg-warning');
+  await page.click('[data-save-json]');
+  await page.waitForSelector('#sp-save-status.bg-success');
+  const sent = await page.evaluate(() => window.sent);
+  assert.equal(sent.length, 3);
+  assert.deepEqual(JSON.parse(sent[0].standards)._groups.team.ids, [5]);
+  assert.deepEqual(JSON.parse(sent[0].searches), {groups:[]});
+  assert.deepEqual(sent[1], {sidebar_counts:'on', inline_save:'1'});
+  assert.deepEqual(JSON.parse(sent[2].standards)._hidden, [5]);
+  assert.deepEqual(JSON.parse(sent[2].searches), {groups:[]});
+  page.on('dialog', dialog => dialog.accept());
+  await page.click('.sp-delete-search');
+  assert.deepEqual(await page.evaluate(() => window.sent.at(-1)), {id:'9',expected:'new'});
 });
 
 test('invalid advanced text remains intact and blocks stale visual edits until fixed', async t => {

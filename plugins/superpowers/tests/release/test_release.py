@@ -179,6 +179,7 @@ class ReleaseTest(unittest.TestCase):
         with tarfile.open(first) as archive:
             names = archive.getnames()
             self.assertIn("superpowers/setup.php", names)
+            self.assertEqual(archive.extractfile("superpowers/logo.png").read(8), bytes.fromhex("89504e470d0a1a0a"))
             self.assertIn("superpowers/LICENSE", names)
             self.assertTrue(any(n.startswith("superpowers/src/") for n in names))
             for path in ("hook.php", "bin/migrate.php", "public/css/superpowers.css",

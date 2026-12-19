@@ -12,6 +12,20 @@ use Ticket;
 
 final class Navigation
 {
+    private static function mailAction(): array
+    {
+        $page = basename((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH));
+        if (!in_array($page, ['ticket.php', 'ticket.form.php'], true)
+            || !Ticket::canCreate() || !Modules::enabled('mailer')
+            || !\PluginSuperpowersProactive::canUse((int) ($_SESSION['glpiactive_entity'] ?? 0))) {
+            return [];
+        }
+        return [
+            'data-mail' => \PluginSuperpowersConfig::getWebDir() . '/front/new.php',
+            'data-exclusive' => \PluginSuperpowersCreation::exclusive() ? '1' : '0',
+        ];
+    }
+
     public static function register(): void
     {
         global $CFG_GLPI, $PLUGIN_HOOKS;
@@ -35,7 +49,8 @@ final class Navigation
             if (WorkspaceSettings::get('compact_header') !== '0') {
                 $PLUGIN_HOOKS[Hooks::ADD_HEADER_TAG]['superpowers'][] = [
                     'tag' => 'meta',
-                    'properties' => ['name' => 'superpowers-header', 'content' => Ticket::canCreate() ? 'create' : 'view'],
+                    'properties' => ['name' => 'superpowers-header', 'content' => Ticket::canCreate() ? 'create' : 'view']
+                        + self::mailAction(),
                 ];
                 $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/header.css';
                 $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['superpowers'][] = 'js/header.js';
@@ -99,9 +114,12 @@ final class Navigation
                 if ($id && isset($assigned[$id])) {
                     continue;
                 }
-                $value = isset($shared[$id]) ? $id : 'preset:' . $key;
+                $value = 'preset:' . $key;
+                if ($id !== null && isset($shared[$id])) {
+                    $value = $id;
+                    unset($shared[$id]);
+                }
                 $sections[$filter['group']][$value] = $filter['label'];
-                unset($shared[$id]);
             }
             foreach ($standard as $key => $group) {
                 $label = $names[$key];

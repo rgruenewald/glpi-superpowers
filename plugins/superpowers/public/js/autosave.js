@@ -9,6 +9,9 @@
     let timer;
     let manual = false;
     let savedGroups;
+    let standards;
+    let savedStandards;
+    const groupsChanged = () => raw && (raw.value !== savedGroups || standards?.value !== savedStandards);
     let raw;
     const notice = document.createElement('div');
     notice.className = 'position-fixed bottom-0 end-0 m-2 p-3 rounded shadow text-break';
@@ -32,7 +35,7 @@
             retry.textContent = t('Retry', 'Erneut versuchen');
             retry.onclick = () => schedule(job.form, key, job.row);
             notice.append(retry);
-        } else if (busy || pending.size || (raw && raw.value !== savedGroups)) {
+        } else if (busy || pending.size || groupsChanged()) {
             notice.classList.add('bg-warning','text-dark');
             notice.textContent = busy || pending.size ? t('Saving…', 'Wird gespeichert …')
                 : manual ? t('Save JSON separately.', 'JSON separat speichern.')
@@ -61,7 +64,9 @@
         if (key === raw) {
             if (!raw.reportValidity() || !form.reportValidity() || !data.has('searches')) return;
         } else {
+            // Standard and custom groups can exchange searches only in one transaction.
             data.delete('searches');
+            data.delete('standards');
         }
         if (row) {
             const names = new Set([...row.querySelectorAll('[name]')].map(input => input.name));
@@ -106,7 +111,9 @@
                 if (original && typeof result.original === 'string') original.value = result.original;
                 if (key === raw) {
                     savedGroups = data.get('searches');
+                    if (data.has('standards')) savedStandards = data.get('standards');
                     if (raw.value === savedGroups) manual = false;
+                    if (result.searchTokens) raw.dispatchEvent(new CustomEvent('sp-search-tokens', {detail:result.searchTokens}));
                 }
                 if (row) {
                     const next = new DOMParser().parseFromString(result.preferences, 'text/html').querySelector('[data-sp-preferences]');
@@ -168,7 +175,7 @@
         event.preventDefault();
     });
     function guarded() {
-        return busy || pending.size || failed.size || (raw && raw.value !== savedGroups);
+        return busy || pending.size || failed.size || groupsChanged();
     }
     window.addEventListener('beforeunload', event => {
         if (guarded()) {
@@ -187,6 +194,8 @@
         document.querySelectorAll('.sp-profiles').forEach(count);
         if (raw) {
             savedGroups = raw.value;
+            standards = raw.form.querySelector('[data-standard-editor]');
+            savedStandards = standards?.value;
             saveJson.hidden = false;
             saveJson.onclick = () => schedule(raw.form, raw);
             raw.addEventListener('input', () => { manual = raw.value !== savedGroups; updateStatus(); });

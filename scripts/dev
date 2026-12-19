@@ -68,7 +68,7 @@ case "${1:-help}" in
     compose run --rm test
     node --test plugins/superpowers/tests/*.test.{js,mjs}
     bash scripts/verify/score.sh
-    for unit in board knowledge notifications modules legacy-migration; do
+    for unit in board standard-filters knowledge notifications modules legacy-migration; do
       compose run --rm test php "plugins/superpowers/tests/$unit.php"
     done
     ;;

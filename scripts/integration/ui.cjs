@@ -437,7 +437,8 @@ async function mailSettings(page) {
   expect((await page.request.get('/plugins/superpowers/front/new.php')).status()).toBe(403);
   const settingsUrl = page.url();
   await page.goto('/front/ticket.form.php?id=' + ticket);
-  await expect(page.getByText('Email delivery log', {exact:true}).first()).toBeVisible();
+  await page.locator('.sp-options [data-bs-toggle=dropdown]').click();
+  await expect(page.locator('.sp-options').getByText('Email delivery log', {exact:true})).toBeVisible();
   await page.goto(settingsUrl);
   await expect(access).toBeHidden();
   await toggleProfiles.click();
@@ -526,7 +527,8 @@ async function check(browser) {
     await expect(group).toHaveCount(1);
     await expect(group).not.toHaveAttribute('open', '');
     await group.locator('summary').click();
-    await expect(page.locator('.sp-entity-quick .entity-dropdown-toggle')).toBeVisible();
+    await expect(page.locator('.sp-entity-quick .entity-dropdown-toggle')).toBeAttached();
+    await expect(page.locator('.sp-entities .sp-list-button')).toBeVisible();
     const query = page.locator('.sp-query');
     await expect(page.locator('meta[name=ticketworkspace-overview]')).toHaveAttribute('data-list', '1');
     const overviewScript = await page.locator('script[src*="/superpowers/js/overview.js"]').evaluate(node => node.src);
@@ -543,7 +545,7 @@ async function check(browser) {
       await query.getByRole('button', {name:action, exact:true}).click();
       await expect(query).toHaveAttribute('data-active', action.toLowerCase());
       await expect(page.locator('table.search-results')).toContainText('Ticketmailer E2E');
-      await query.getByRole('button', {name:'Reset'}).click();
+      await query.getByRole('button', {name:'Clear search term'}).click();
       await expect(query.locator('input')).toHaveValue('');
     }
     await systemDefaults(page, limited);
@@ -557,11 +559,12 @@ async function check(browser) {
   await page.goto('/front/ticket.form.php?id=' + ticket);
   const options = page.locator('.sp-options');
   await expect(options).toBeVisible();
-  await options.locator('.dropdown-toggle').click();
-  await expect(options.locator('.dropdown-item').first()).toBeVisible();
+  await options.getByRole('button', {name:'Ticket options'}).click();
+  const tabItems = options.locator('button.dropdown-item');
+  await expect(tabItems.first()).toBeVisible();
   const tabNames = await page.locator('#tabspanel [data-bs-toggle="tab"]').evaluateAll(links =>
     links.map(link => (link.getAttribute('aria-label') || link.textContent).trim().replace(/\s+/g, ' ')));
-  for (const label of await options.locator('.dropdown-item').allTextContents()) expect(tabNames).toContain(label);
+  for (const label of await tabItems.allTextContents()) expect(tabNames).toContain(label);
   await page.keyboard.press('Escape');
   await expect(page.locator('#itil-footer')).toBeVisible();
   if (mode === 'both') {

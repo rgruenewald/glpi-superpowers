@@ -615,8 +615,13 @@
 				// Apply UI switches only to the private form mounted in our workspace.
                 [['showAnswerTemplates', 'itilfollowuptemplates_id'], ['showFollowupSource', 'requesttypes_id']].forEach(([setting, name]) => {
                     if (delivery.dataset[setting] === "0") {
-                        delivery.querySelector('[data-superpowers-panel="internal_note"] [name="' + name + '"]')
-                            ?.closest('.form-field')?.remove();
+                        // GLPI initializes the field's modal asynchronously. Keep its DOM targets alive.
+                        const field = delivery.querySelector('[data-superpowers-panel="internal_note"] [name="' + name + '"]')?.closest('.form-field');
+                        if (field) {
+                            field.hidden = true;
+                            field.classList.add('d-none');
+                            field.querySelectorAll('input,select,button,textarea').forEach(control => { control.disabled = true; });
+                        }
                     }
                 });
                 var inputs = delivery.querySelectorAll("[data-delivery-mode]");
@@ -783,7 +788,14 @@
 							footer.classList.add("superpowers-note-actions");
 							footer.prepend(cancel);
 							if (pendingControl && delivery.dataset.canSetWaiting !== "1") {
-								pendingControl.remove();
+								// GLPI's deferred module still binds the pending controls after mount.
+                                pendingControl.hidden = true;
+                                pendingControl.classList.add('d-none');
+                                pendingControl.querySelectorAll('input, select, textarea, button').forEach(field => {
+                                    field.disabled = true;
+                                    // Keep native modal targets but never submit an unavailable status action.
+                                    field.removeAttribute('name');
+                                });
 								pendingControl = null;
 							}
 							var pendingLabel = null;

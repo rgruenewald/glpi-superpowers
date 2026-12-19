@@ -25,11 +25,31 @@
         });
         if (!entry.isConnected || !state.body.isConnected) return;
         requests.delete(entry);
-        // Execute GLPI editor setup in the final host. The last click wins during loading.
-        $(state.body).html(html);
-        const delivery = state.body.querySelector('[data-superpowers-delivery]');
+        // Keep both forms available for status and draft handling, but run GLPI's
+        // editor setup only once its panel is visible. The last click wins.
+        const content = document.createElement('template');
+        content.innerHTML = html;
+        const delivery = content.content.querySelector('[data-superpowers-delivery]');
         if (!delivery?.querySelector('.superpowers-compose')) throw new Error('Compose form unavailable');
-        delivery.dataset.initialMode = state.trigger.dataset.composeMode;
+        const mode = state.trigger.dataset.composeMode;
+        delivery.dataset.initialMode = mode;
+        for (const panel of delivery.querySelectorAll('[data-superpowers-panel]')) {
+            panel.hidden = panel.dataset.superpowersPanel !== mode;
+            if (!panel.hidden) continue;
+            // GLPI 12 emits the editor initializer directly after its textarea.
+            // Leave upload, modal and dropdown setup on the normal mount path.
+            const textarea = panel.querySelector('textarea');
+            const setup = textarea?.nextElementSibling;
+            if (setup?.tagName !== 'SCRIPT') continue;
+            setup.remove();
+            const activate = () => {
+                if (panel.hidden) return;
+                delivery.removeEventListener('change', activate);
+                $(textarea).after(setup);
+            };
+            delivery.addEventListener('change', activate);
+        }
+        $(state.body).empty().append(content.content);
         state.body.dispatchEvent(new Event('superpowers:compose-mounted', { bubbles: true }));
     }
 

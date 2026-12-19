@@ -18,7 +18,7 @@
 {% endmacro %}
 
 {% if entries is defined %}
-    <section class="card">
+    <section class="card sp-glass-tile">
         <h2 class="card-header h3 mb-0">{{ __('Email delivery log', 'superpowers') }} · {{ __('Ticket', 'superpowers') }} #{{ tickets_id }}</h2>
         <ul class="list-group list-group-flush">
             {% for row in entries %}
@@ -40,7 +40,7 @@
         </ul>
     </section>
 {% else %}
-<article class="superpowers-log-entry card card-body text-break">
+<article class="superpowers-log-entry card sp-glass-tile card-body text-break">
     <header class="mb-3">
         <h2>{{ entry.subject }}</h2>
         <div class="mb-2 text-muted">

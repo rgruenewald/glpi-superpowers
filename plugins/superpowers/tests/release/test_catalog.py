@@ -119,7 +119,7 @@ class CatalogTest(unittest.TestCase):
         self.rehash(tag)
         result = ET.fromstring(self.build())
         self.assertEqual(result.findtext("logo"), catalog.release_module.LOGO_URL)
-        self.assertTrue((ROOT / "plugins/superpowers/public/img/logo.png").is_file())
+        self.assertTrue((ROOT / "plugins/superpowers/logo.png").is_file())
 
     def test_history_is_sorted_and_normalizes_published_compatibility(self):
         original = copy.deepcopy(self.bodies)

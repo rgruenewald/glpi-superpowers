@@ -7,6 +7,7 @@ use GlpiPlugin\Superpowers\Modules;
 use GlpiPlugin\Superpowers\Navigation;
 use GlpiPlugin\Superpowers\AgentTemplates;
 use GlpiPlugin\Superpowers\NotificationSettings;
+use GlpiPlugin\Superpowers\SharedSearchRemoval;
 use GlpiPlugin\Superpowers\WorkspaceSettings;
 
 require_once __DIR__ . '/../inc/bootstrap.php';
@@ -62,6 +63,7 @@ $inline = $posted && ($_POST['inline_save'] ?? '') === '1' && $section !== 'togg
 $error = '';
 if ($posted) {
     try {
+        $before = $inline && $tab === 'overview' && isset($_POST['searches']) ? SharedSearchRemoval::assignments() : null;
         $result = Modules::save($audiencePost ? 'audience' : ($tab ?? $section), $_POST);
         if (!$inline) {
             if ($audiencePost && $section === 'mailer') {
@@ -81,6 +83,7 @@ if ($posted) {
             'stale' => __('Settings changed elsewhere. Reload the page before editing.', 'superpowers'),
             'default' => __('Check the GLPI default. Reload if it was changed elsewhere.', 'superpowers'),
             'hidden' => __('Keep unavailable searches in their original group.', 'superpowers'),
+            'standards' => __('Check standard filter names and day limits.', 'superpowers'),
             'searches' => __('Check the JSON format, start view and search groups.', 'superpowers'),
             'group' => __('Each group needs a name and at least one search.', 'superpowers'),
             'ids' => __('Use positive search IDs, each in one group only.', 'superpowers'),
@@ -103,6 +106,10 @@ if ($posted) {
 $snapshot = Modules::formSnapshot();
 $revision = $snapshot['revision'];
 if ($error !== '' && ($_POST['revision'] ?? null) !== $revision) {
+    $posted = false;
+}
+// A failed profile-only submission has no values for the surrounding settings form.
+if ($audiencePost) {
     $posted = false;
 }
 $settings = $snapshot['settings'];
@@ -142,9 +149,11 @@ $status = static fn(string $key): array => match (true) {
     default => [__('Active', 'superpowers'), 'success'],
 };
 if ($inline && isset($result)) {
+    $searchTokens = isset($before) && $revision === $result['revision'] ? SharedSearchRemoval::choices($before) : [];
     [$state, $color] = $status($section);
     header('Content-Type: application/json');
     echo json_encode([
+        'searchTokens' => $searchTokens,
         'branding' => $tab === 'branding' ? Branding::appearance() : null,
         'saved' => true, 'revision' => $result['revision'], 'original' => $result['original'], 'state' => $state, 'color' => $color,
         'issue' => $saved[$section] && $section !== 'notifications' ? ($issues[$section] ?? '') : '',
@@ -186,7 +195,20 @@ $check = static function (string $name, string $label, bool $checked, string $va
     <?php if (Modules::conflict()): ?>
         <p class="alert alert-danger"><?= $escape(__('Deactivate the predecessor plugins before using Superpowers.', 'superpowers')) ?></p>
     <?php elseif ($section === ''): ?>
-        <h2 class="sp-page-title mb-3"><i class="ti ti-rocket me-2" aria-hidden="true"></i>GLPI Superpowers</h2>
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+            <h2 class="sp-page-title mb-0"><i class="ti ti-rocket me-2" aria-hidden="true"></i>GLPI Superpowers</h2>
+            <div class="d-flex gap-3 flex-wrap ms-auto">
+                <a href="https://github.com/rgruenewald/glpi-superpowers" target="_blank" rel="noopener noreferrer"><i class="ti ti-brand-github me-1" aria-hidden="true"></i><?= $escape(__('Project page', 'superpowers')) ?></a>
+                <a href="https://github.com/rgruenewald/glpi-superpowers/wiki" target="_blank" rel="noopener noreferrer"><i class="ti ti-book me-1" aria-hidden="true"></i><?= $escape(__('Documentation', 'superpowers')) ?></a>
+            </div>
+        </div>
+        <nav class="d-flex gap-2 flex-wrap mb-3">
+            <a class="btn btn-outline-secondary text-wrap" id="sp-tickets" href="?section=workspace&amp;tab=details"><?= $escape(__('Working with tickets', 'superpowers')) ?></a>
+            <a class="btn btn-outline-secondary text-wrap" id="sp-search" href="?section=workspace#sp-groups"><?= $escape(__('Searching and organizing', 'superpowers')) ?></a>
+            <a class="btn btn-outline-secondary text-wrap" id="sp-communication" href="#sp-mailer"><?= $escape(__('Communication', 'superpowers')) ?></a>
+            <a class="btn btn-outline-secondary text-wrap" id="sp-display" href="?section=navigation&amp;tab=layout"><?= $escape(__('Display', 'superpowers')) ?></a>
+            <a class="btn btn-outline-secondary text-wrap" id="sp-policies" href="?section=workspace&amp;tab=details#sp-profiles"><?= $escape(__('Permissions and policies', 'superpowers')) ?></a>
+        </nav>
         <?php if ($error): ?><p role="alert" class="alert alert-danger"><?= $escape($error) ?></p><?php endif; ?>
         <div class="sp-tiles">
             <?php foreach ($labels as $key => $label):
@@ -312,14 +334,36 @@ $check = static function (string $name, string $label, bool $checked, string $va
                                 <?php endforeach; ?>
                             </ul>
                         </div>
-                        <?php $audience->panel($tab, 'Ticket Workspace', $tab, true); ?>
+                        <?php if ($overview): ?>
+                            <?php $audience->panel($tab, 'Ticket Workspace', $tab, true); ?>
+                        <?php else: ?>
+                            <fieldset data-depends="details" id="sp-workspace-options">
+                                <div id="sp-profiles"><?php $audience->panel('details', 'Ticket Workspace', '', true); ?></div>
+                                <details class="mt-3" id="sp-transfer">
+                                    <summary class="fw-semibold"><?= $escape(__('Ticket transfer', 'superpowers')) ?></summary>
+                                    <p><?= $escape(__('Selected agent profiles can transfer editable tickets to any entity, even without access to the destination. This does not grant read access.', 'superpowers')) ?></p>
+                                    <input type="hidden" name="transfer_present" value="1">
+                                    <?php $transfer = $posted && isset($_POST['transfer_present'])
+                                        ? (array) ($_POST['transfer_profiles'] ?? []) : explode(',', WorkspaceSettings::get('transfer_profiles')); ?>
+                                    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2">
+                                        <?php foreach ($profiles as $id => $name): ?>
+                                            <div class="col"><?php $check('transfer_profiles[]', $name, in_array((string) $id, $transfer, true), (string) $id); ?></div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </details>
+                                <?php require __DIR__ . '/../inc/detailsettings.php'; ?>
+                            </fieldset>
+                            <?php if ($saved['mailer']): ?>
+                                <a class="btn btn-outline-secondary mt-3" href="config.form.php#sp-creation"><?= $escape(__('Ticket creation', 'superpowers')) ?></a>
+                            <?php endif; ?>
+                        <?php endif; ?>
                     </fieldset>
                 <?php endif; ?>
                 <?php if ($tab === 'overview'):
                     $dashboard = WorkspaceSettings::systemDefault('default_dashboard_mini_ticket');
                     $groups = ['groups' => Navigation::searches()['groups'] ?? []];
                     ?>
-                    <section class="sp-card" data-depends="overview" aria-labelledby="sp-filter-title">
+                    <section class="sp-card" id="sp-search-settings" data-depends="overview" aria-labelledby="sp-filter-title">
                         <h3 id="sp-filter-title" class="h3"><?= $escape(__('Search filter sidebar', 'superpowers')) ?></h3>
                         <div class="sp-columns sp-pair">
                             <fieldset data-depends="overview" id="sp-sidebar-settings">
@@ -356,14 +400,24 @@ $check = static function (string $name, string $label, bool $checked, string $va
                         </div>
                         <fieldset data-depends="overview" id="sp-groups" class="sp-divider">
                             <legend class="visually-hidden"><?= $escape(__('Search filters', 'superpowers')) ?></legend>
-                            <div id="sp-group-editor" data-searches="<?= $escape(json_encode((object) WorkspaceSettings::sharedSearches(), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"></div>
+                            <p class="form-hint"><?= $escape(__('Group names are visible to all central ticket readers. Only shared ticket searches are listed.', 'superpowers')) ?></p>
+                            <?php $sharedNames = WorkspaceSettings::sharedSearches(); ?>
+                            <input type="hidden" name="standards" disabled value="<?= $escape($posted && isset($_POST['standards']) ? $value('standards') : WorkspaceSettings::get('standards')) ?>"
+                                data-standard-editor="<?= $escape(json_encode(\GlpiPlugin\Superpowers\StandardFilters::editor() + ['matches' => \GlpiPlugin\Superpowers\StandardFilters::matches(), 'deletable' => SharedSearchRemoval::choices(names: $sharedNames)], JSON_THROW_ON_ERROR)) ?>">
+                            <div id="sp-group-editor" data-searches="<?= $escape(json_encode((object) $sharedNames, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"></div>
                             <details open id="sp-advanced">
                                 <summary><?= $escape(__('Search filters (JSON)', 'superpowers')) ?></summary>
                                 <textarea id="sp-searches" class="form-control font-monospace mt-2" rows="3" name="searches" maxlength="12000" aria-label="<?= $escape(__('Search filters (JSON)', 'superpowers')) ?>" <?= $error ? 'aria-invalid="true" aria-describedby="sp-error-workspace"' : '' ?>><?= $escape($posted ? $value('searches') : json_encode($groups, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)) ?></textarea>
                                 <button type="button" class="btn btn-primary mt-2" data-save-json hidden><?= $escape(__('Save', 'superpowers')) ?></button>
                             </details>
                         </fieldset>
+                        <a href="?section=navigation&amp;tab=start#sp-landing"><?= $escape(__('Start view', 'superpowers')) ?></a>
                     </section>
+                    <details class="mt-3" id="sp-shared-searches">
+                        <summary class="fw-semibold"><?= $escape(__('Manage shared GLPI searches', 'superpowers')) ?></summary>
+                        <p class="form-hint"><?= $escape(__('Deleting a search affects everyone. To hide it in the sidebar, use the switch in its search group.', 'superpowers')) ?></p>
+                        <div id="sp-search-management"></div>
+                    </details>
                     <fieldset class="sp-card">
                         <legend class="h3"><?= $escape(__('Mini dashboard', 'superpowers')) ?></legend>
                         <?php $pictureChoice('show_mini', $posted ? $value('show_mini') : ($dashboard === 'disabled' ? '0' : '1'), [
@@ -560,7 +614,7 @@ $check = static function (string $name, string $label, bool $checked, string $va
                     </div>
                 <?php elseif ($tab === 'start'):
                     $searches = WorkspaceSettings::sharedSearches();
-                    $landing = Navigation::landingChoice();
+                    $landing = $posted && is_string($_POST['landing_id'] ?? null) ? $_POST['landing_id'] : Navigation::landingChoice();
                     $groups = Navigation::landingGroups($searches, $locale === 'de' ? 'Weitere Suchen' : 'Other searches');
                     $base = [0 => __('Ticket overview', 'superpowers')];
                     $selection = $base[$landing] ?? null;
@@ -614,6 +668,7 @@ $check = static function (string $name, string $label, bool $checked, string $va
                                 </div>
                             </details>
                         </fieldset>
+                        <a href="?section=workspace#sp-groups"><?= $escape(__('Start view and search groups', 'superpowers')) ?></a>
                         <?php $audience->panel('landing', __('Start page', 'superpowers'), 'landing', true); ?>
                     </fieldset>
                 <?php elseif ($section === 'notifications'): ?>
