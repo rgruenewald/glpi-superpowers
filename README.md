@@ -12,12 +12,10 @@
 
 </div>
 
-<p align="center">
-  <img src="plugins/superpowers/assets/readme/superpowers-tour.webp" width="960" alt="Animated walkthrough of GLPI Superpowers showing Ticket Workspace saved-search groups, Ticketmailer docked email and internal note composition, and the modular configuration hub">
-</p>
+https://github.com/user-attachments/assets/6ac4fc8b-823d-446f-b460-5f7150508c83
 
 <p align="center">
-  <sub>Animated highlight preview captured on GLPI 12.0.3 with synthetic demo data. <a href="plugins/superpowers/assets/readme/superpowers-tour.mp4">Watch or download the full 1-minute interactive 1440×900 MP4 with English voiceover</a>.</sub>
+  <sub>1-minute interactive walkthrough captured on GLPI 12.0.3 with synthetic demo data and English voiceover.</sub>
 </p>
 
 ---
