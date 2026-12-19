@@ -59,6 +59,7 @@ namespace {
         {
             public static ?self $lastInstance = null;
             public bool $willSend = true;
+            public int $sendCalls = 0;
             private string $error = 'SMTP unavailable';
             private FakeEmail $email;
 
@@ -75,6 +76,7 @@ namespace {
 
             public function send(): bool
             {
+                ++$this->sendCalls;
                 return $this->willSend;
             }
 
@@ -165,8 +167,13 @@ namespace {
 
         final class FakeHeader
         {
+            public static bool $unreadable = false;
+
             public function getBodyAsString(): string
             {
+                if (self::$unreadable) {
+                    throw new RuntimeException('Cannot read message ID');
+                }
                 return '<message@example.test>';
             }
         }
@@ -211,6 +218,22 @@ namespace {
             self::assertSame('Text', $email->text);
             self::assertCount(2, $email->parts);
             self::assertSame('image-1@superpowers', $email->parts[1]->contentId);
+        }
+
+        #[Test]
+        public function unreadable_message_id_does_not_reverse_successful_delivery(): void
+        {
+            FakeHeader::$unreadable = true;
+            try {
+                $result = PluginSuperpowersMailer::send([
+                    'from' => 'sender@example.test', 'to' => ['to@example.test'],
+                    'subject' => 'Subject', 'body_text' => 'Text',
+                ]);
+                self::assertSame(1, GLPIMailer::$lastInstance?->sendCalls);
+                self::assertSame(['status' => 'sent', 'msg_id' => null, 'error' => null], $result);
+            } finally {
+                FakeHeader::$unreadable = false;
+            }
         }
 
         #[Test]

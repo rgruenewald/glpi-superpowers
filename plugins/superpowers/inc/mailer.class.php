@@ -79,13 +79,6 @@ class PluginSuperpowersMailer
                     'error' => __('Unable to send email.', 'superpowers'),
                 ];
             }
-
-            $messageId = $message->getHeaders()->get('Message-Id');
-            return [
-                'status' => 'sent',
-                'msg_id' => $messageId?->getBodyAsString(),
-                'error' => null,
-            ];
         } catch (\Throwable) {
             return [
                 'status' => 'failed',
@@ -93,5 +86,13 @@ class PluginSuperpowersMailer
                 'error' => __('Unable to send email.', 'superpowers'),
             ];
         }
+
+        // The transport already accepted the message, even if its ID is unavailable.
+        try {
+            $messageId = $message->getHeaders()->get('Message-Id')?->getBodyAsString();
+        } catch (\Throwable) {
+            $messageId = null;
+        }
+        return ['status' => 'sent', 'msg_id' => $messageId, 'error' => null];
     }
 }
