@@ -15,14 +15,14 @@ $profileId = (string) $writer['profile'];
 $save = static function (string $section, array $input): void {
     Modules::save($section, $input + ['complete' => '1', 'revision' => Modules::revision()]);
 };
-foreach (['workspace', 'interface', 'mailer'] as $module) {
-    $save('toggle', ['module' => $module, 'enabled' => '1']);
-}
 $save('layout', ['header_mode' => 'compact']);
 $save('overview', ['overview' => '1']);
 $save('details', ['details' => '1', 'transfer_present' => '1', 'transfer_profiles' => [$profileId]]);
 foreach (['navigation', 'details'] as $feature) {
     $save('audience', ['feature' => $feature, 'profiles' => [$profileId]]);
+}
+foreach (['workspace', 'interface', 'mailer'] as $module) {
+    $save('toggle', ['module' => $module, 'enabled' => '1']);
 }
 $owner = (int) array_key_first((new User())->find(['name' => $writer['login']]));
 $groupId = (new Group())->add(['name' => 'Workspace group', 'entities_id' => $data['entity'], 'is_assign' => 1]);
