@@ -88,9 +88,14 @@ For each module update `plugins/superpowers/locales/` (POT, English and German P
 
 Keep English and German translations complete and do not introduce raw untranslated UI strings.
 
-## Pull requests
+## Integrating changes
 
-Use a focused branch and describe the problem, behavior change, verification performed, and any manual GLPI/SMTP checks. Keep developer documentation in English. Update [handbooks in both languages](docs/repository-layout.md) and the affected plugin README when installation, configuration, security, or user-visible behavior changes.
+Work on a separate, focused branch. For ordinary changes, you can merge it directly
+into `main` without a pull request or open a PR targeting `main`. Both routes
+require approval, passing checks and any required reviews. If branch protection
+requires a PR, use one.
+
+Describe the problem, behavior change, verification performed, and any manual GLPI/SMTP checks. Keep developer documentation in English. Update [handbooks in both languages](docs/repository-layout.md) and the affected plugin README when installation, configuration, security, or user-visible behavior changes.
 
 ## Releases
 

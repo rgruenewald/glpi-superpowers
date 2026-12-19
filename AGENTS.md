@@ -11,7 +11,12 @@ Read [CONTEXT.md](CONTEXT.md), the affected plugin’s AGENTS.md and CONTEXT.md,
 
 - This repo is already bare+worktree style; active work is under `main/` (or a feature worktree beside it).
 - New worktrees: create **inside** the project folder; path = branch name (`wt switch --create …` or absolute `git worktree add`).
-- Push the worktree branch only (`git push origin <branch>`), never force main casually.
+- For ordinary changes, either merge a separate feature branch directly into
+  `main` or use a pull request. Both routes require integration approval,
+  passing checks and any required reviews. Use a PR if branch protection requires it.
+- Push only the current worktree branch (`git push origin <branch>`). After an
+  approved direct merge, push `main` from its worktree unless the request is
+  local only. Never force-push.
 - Do not override git author/committer env for commits.
 - When a feature branch meets its acceptance criteria and integration is not
   already authorized, proactively recommend whether to merge it into `main`.

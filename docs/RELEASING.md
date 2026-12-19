@@ -11,9 +11,13 @@ Do not overwrite a Ticketmailer installation in place. Back up the database and
 files, follow the [offline migration procedure](../plugins/superpowers/docs/INSTALLATION.md),
 then review settings before enabling individual modules.
 
-Short-lived branches and pull requests target main. Squash PRs using Conventional
-Commit titles: fix for patches, feat for minor versions, and a breaking-change
-footer or ! for major versions. Review the release PR's changelog, compatibility,
+For ordinary changes, merge a short-lived branch directly into `main` or use a
+squash PR, subject to the [integration rules](../CONTRIBUTING.md#integrating-changes).
+Use Conventional Commits for the commits on the branch when merging directly
+or for the squash commit when using a PR: `fix` for patches, `feat` for minor
+versions, and a breaking-change footer or `!` for major versions.
+
+Review the release PR's changelog, compatibility,
 migration notes and required checks before merging. No automatic merge.
 
 Keep VERSION, setup.php, CHANGELOG.md and the version manifest aligned. The
