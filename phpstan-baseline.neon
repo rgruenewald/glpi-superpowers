@@ -1009,12 +1009,6 @@ parameters:
 			path: plugins/superpowers/front/send.php
 
 		-
-			message: '#^Call to static method getEmailSender\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/send.php
-
-		-
 			message: '#^Call to static method getFormURLWithID\(\) on an unknown class Ticket\.$#'
 			identifier: class.notFound
 			count: 3
@@ -1051,12 +1045,6 @@ parameters:
 			path: plugins/superpowers/front/send.php
 
 		-
-			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/front/send.php
-
-		-
 			message: '#^Constant WARNING not found\.$#'
 			identifier: constant.notFound
 			count: 1
@@ -1065,7 +1053,7 @@ parameters:
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 8
+			count: 5
 			path: plugins/superpowers/front/send.php
 
 		-
@@ -1305,7 +1293,7 @@ parameters:
 		-
 			message: '#^Call to static method getEmailSender\(\) on an unknown class Config\.$#'
 			identifier: class.notFound
-			count: 1
+			count: 2
 			path: plugins/superpowers/inc/composer.class.php
 
 		-
@@ -1317,13 +1305,13 @@ parameters:
 		-
 			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
 			identifier: constant.notFound
-			count: 1
+			count: 2
 			path: plugins/superpowers/inc/composer.class.php
 
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 10
+			count: 13
 			path: plugins/superpowers/inc/composer.class.php
 
 		-
@@ -1340,6 +1328,12 @@ parameters:
 
 		-
 			message: '#^Parameter \$ticket of method PluginSuperpowersComposer\:\:prepareDelivery\(\) has invalid type Ticket\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/inc/composer.class.php
+
+		-
+			message: '#^Parameter \$ticket of method PluginSuperpowersComposer\:\:prepareSubmission\(\) has invalid type Ticket\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/inc/composer.class.php

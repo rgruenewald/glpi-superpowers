@@ -498,10 +498,29 @@ final class AcceptanceTest extends TestCase
             $send,
         );
     }
+
+    /** Inspect validation at its call site, not unrelated methods elsewhere in Composer. */
+    private function sendPipeline(): string
+    {
+        $controller = (string) file_get_contents(self::REPO_ROOT . '/front/send.php');
+        $composer = (string) file_get_contents(self::REPO_ROOT . '/inc/composer.class.php');
+        $service = (string) file_get_contents(self::REPO_ROOT . '/inc/sendservice.class.php');
+        $this->assertSame(1, preg_match('/function prepareSubmission\(.*?^    }/ms', $composer, $method));
+        $this->assertMatchesRegularExpression(
+            '/Submission::fromPost.*self::readMessage.*self::checkMailbox.*validateSelectedAttachments.*getEmailSender.*self::readUploads.*TicketDetails::resolve/s',
+            $method[0],
+        );
+        $this->assertMatchesRegularExpression(
+            '/Actionstate::lock.*Composer::prepareSubmission.*Proactive::createTicket.*Sendservice::deliver/s',
+            $controller,
+        );
+        return str_replace('PluginSuperpowersComposer::prepareSubmission', $method[0], $controller) . $service;
+    }
+
     #[Test]
     public function dual_status_flags_are_rejected_and_cleared_before_audit_intent(): void
     {
-        $send = (string) file_get_contents(self::REPO_ROOT . '/front/send.php') . (string) file_get_contents(self::REPO_ROOT . '/inc/sendservice.class.php');
+        $send = $this->sendPipeline();
         $validation = strpos($send, 'PluginSuperpowersSubmission::fromPost');
         $audit = strpos($send, 'PluginSuperpowersAudit::createIntent');
         $this->assertNotFalse($validation);
@@ -675,7 +694,7 @@ final class AcceptanceTest extends TestCase
     {
         $action = (string) file_get_contents(self::REPO_ROOT . '/inc/timelineaction.class.php');
         $compose = (string) file_get_contents(self::REPO_ROOT . '/templates/compose.html.twig');
-        $send = (string) file_get_contents(self::REPO_ROOT . '/front/send.php') . (string) file_get_contents(self::REPO_ROOT . '/inc/sendservice.class.php');
+        $send = $this->sendPipeline();
         $setup = (string) file_get_contents(self::REPO_ROOT . '/setup.php');
         $hooks = (string) file_get_contents(self::REPO_ROOT . '/hook.php');
 
@@ -704,7 +723,7 @@ final class AcceptanceTest extends TestCase
         $this->assertStringContainsString('The internal note was added, but the ticket status could not be changed.', $hooks);
 
         $modeValidation = strpos($send, "\$_POST['delivery_mode']");
-        $recipientParsing = strpos($send, 'PluginSuperpowersComposer::readMessage');
+        $recipientParsing = strpos($send, 'self::readMessage');
         $audit = strpos($send, 'PluginSuperpowersAudit::createIntent');
         $this->assertNotFalse($modeValidation);
         $this->assertNotFalse($recipientParsing);

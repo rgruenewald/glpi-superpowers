@@ -8,6 +8,70 @@
  */
 class PluginSuperpowersComposer
 {
+    /** Validate a locked action before ticket creation or delivery. Keep all errors for redisplay. */
+    public static function prepareSubmission(
+        array $post,
+        Ticket $ticket,
+        int $tickets_id,
+        ?array $proactive_context,
+    ): array {
+        $errors = [];
+        $submission = null;
+        try {
+            $submission = PluginSuperpowersSubmission::fromPost($post, $proactive_context !== null);
+            if ($submission->action !== PluginSuperpowersSubmission::CREATE) {
+                $submission->validate($ticket);
+            }
+        } catch (InvalidArgumentException $error) {
+            $errors[] = $error->getMessage();
+        }
+        $message = self::readMessage($post, $tickets_id, $submission);
+        $errors = array_merge($errors, $message['errors']);
+        $selected_history_attachments = $message['selected_history_attachments'];
+
+        $mailbox_context = $proactive_context === null
+            ? 'ticket:' . $tickets_id
+            : 'new:' . $proactive_context['token'] . ':' . $proactive_context['entities_id'];
+        $mailbox = self::checkMailbox($post, $message, $mailbox_context);
+        $mailbox_matches = $mailbox['mailbox_matches'];
+        $mailbox_override = $mailbox['mailbox_override'];
+        if ($mailbox_matches !== [] && !$mailbox_override) {
+            $errors[] = sprintf(
+                __('Recipient(s) match an active incoming mailbox login: %s. Confirm the override to send anyway. Aliases, forwarding, and non-email logins are not detected.', 'superpowers'),
+                implode(', ', $mailbox_matches),
+            );
+        }
+
+        if ($proactive_context === null && $selected_history_attachments !== []) {
+            try {
+                PluginSuperpowersHistory::validateSelectedAttachments($ticket, $selected_history_attachments);
+            } catch (InvalidArgumentException) {
+                $errors[] = __('A selected history attachment is no longer available.', 'superpowers');
+            }
+        }
+
+        $sender = Config::getEmailSender((int) ($proactive_context['entities_id'] ?? $ticket->getField('entities_id')));
+        if (!filter_var($sender['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
+            $errors[] = __('No valid sender is configured for the ticket entity.', 'superpowers');
+        }
+        $ticket_files = GLPI_PLUGIN_DOC_DIR . '/superpowers/';
+        $upload_root = $proactive_context === null
+            ? $ticket_files . $tickets_id
+            : PluginSuperpowersActionstate::directory($proactive_context) . '/uploads';
+        [$uploaded_attachments, $uploaded_images, $upload_errors] = self::readUploads($post, $upload_root, $message['body_html']);
+        $errors = array_merge($errors, $upload_errors);
+
+        $details = null;
+        if ($proactive_context !== null) {
+            $details = PluginSuperpowersTicketDetails::resolve(
+                (int) $proactive_context['entities_id'], (array) ($post['details'] ?? []), true,
+                ['cc' => $message['recipients_cc'] !== []],
+            );
+            $errors = array_merge($errors, $details['errors']);
+        }
+        return compact('submission', 'message', 'mailbox', 'uploaded_attachments', 'uploaded_images', 'details', 'errors');
+    }
+
     /** Keep raw fields for correction even when one token or the selected action is invalid. */
     public static function readMessage(array $post, int $tickets_id, ?PluginSuperpowersSubmission $submission): array
     {

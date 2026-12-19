@@ -85,6 +85,57 @@ final class ComposerTest extends TestCase
     }
 
     #[Test]
+    public function preparation_preserves_invalid_input_and_checks_the_mailbox_even_after_action_errors(): void
+    {
+        require_once __DIR__ . '/../inc/submission.class.php';
+        require_once __DIR__ . '/../inc/mailboxguard.class.php';
+        if (!defined('GLPI_PLUGIN_DOC_DIR')) {
+            define('GLPI_PLUGIN_DOC_DIR', sys_get_temp_dir() . '/superpowers-unit-' . getmypid());
+        }
+        $previousDb = $GLOBALS['DB'] ?? null;
+        $previousSender = Config::$sender;
+        $previousEntity = Config::$requestedEntity;
+        $previousSession = $_SESSION ?? [];
+        $GLOBALS['DB'] = new class {
+            public function tableExists(string $table): bool { return $table === 'glpi_mailcollectors'; }
+            public function request(array $query): array { return [['login' => 'collector@example.test']]; }
+        };
+        Config::$sender = ['email' => 'invalid'];
+        $ticket = new Ticket(['id' => 42, 'entities_id' => 31]);
+        $post = [
+            'set_waiting' => '1', 'set_solved' => '1', 'subject' => 'Subject', 'body_html' => '<p>Text</p>',
+            'recipients_to' => 'collector@example.test, broken', 'attachments' => [['stored' => '../invalid']],
+        ];
+        try {
+            $result = PluginSuperpowersComposer::prepareSubmission($post, $ticket, 42, null);
+            self::assertNull($result['submission']);
+            self::assertSame($post['recipients_to'], $result['message']['recipients_to_raw']);
+            self::assertSame($post['body_html'], $result['message']['body_html']);
+            self::assertSame(31, Config::$requestedEntity);
+            self::assertSame([], $result['uploaded_attachments']);
+            self::assertSame(['collector@example.test'], $result['mailbox']['mailbox_matches']);
+            self::assertFalse($result['mailbox']['mailbox_override']);
+            self::assertSame([
+                'Choose either waiting or solved, not both.',
+                'Field "TO" contains an invalid address: broken',
+                'Recipient(s) match an active incoming mailbox login: collector@example.test. Confirm the override to send anyway. Aliases, forwarding, and non-email logins are not detected.',
+                'No valid sender is configured for the ticket entity.',
+                'An uploaded file is unavailable. Please attach it again.',
+            ], $result['errors']);
+            $post['mailbox_override'] = '1';
+            $post['mailbox_evidence'] = $result['mailbox']['mailbox_evidence'];
+            $confirmed = PluginSuperpowersComposer::prepareSubmission($post, $ticket, 42, null);
+            self::assertTrue($confirmed['mailbox']['mailbox_override']);
+            self::assertCount(4, $confirmed['errors']);
+        } finally {
+            $GLOBALS['DB'] = $previousDb;
+            Config::$sender = $previousSender;
+            Config::$requestedEntity = $previousEntity;
+            $_SESSION = $previousSession;
+        }
+    }
+
+    #[Test]
     public function inline_validation_uses_decoded_image_sources_only(): void
     {
         $cid = 'img-' . str_repeat('0', 32) . '@superpowers';

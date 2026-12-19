@@ -51,60 +51,18 @@ if ($proactive_context !== null) {
     PluginSuperpowersProactive::enterEntity($proactive_context);
 }
 $web = PluginSuperpowersConfig::getWebDir();
-$errors = [];
-$submission = null;
-try {
-    $submission = PluginSuperpowersSubmission::fromPost($_POST, $proactive_context !== null);
-    if ($submission->action !== PluginSuperpowersSubmission::CREATE) {
-        $submission->validate($ticket);
-    }
-} catch (InvalidArgumentException $error) {
-    $errors[] = $error->getMessage();
-}
-$message = PluginSuperpowersComposer::readMessage($_POST, $tickets_id, $submission);
-$errors = array_merge($errors, $message['errors']);
-$recipients_to = $message['recipients_to'];
-$recipients_cc = $message['recipients_cc'];
-$body_html = $message['body_html'];
+[
+    'submission' => $submission,
+    'message' => $message,
+    'mailbox' => $mailbox,
+    'uploaded_attachments' => $uploaded_attachments,
+    'uploaded_images' => $uploaded_images,
+    'details' => $details,
+    'errors' => $errors,
+] = PluginSuperpowersComposer::prepareSubmission($_POST, $ticket, $tickets_id, $proactive_context);
 $selected_history_attachments = $message['selected_history_attachments'];
-
-$mailbox_context = $proactive_context === null
-    ? 'ticket:' . $tickets_id
-    : 'new:' . $proactive_context['token'] . ':' . $proactive_context['entities_id'];
-$mailbox = PluginSuperpowersComposer::checkMailbox($_POST, $message, $mailbox_context);
-$mailbox_matches = $mailbox['mailbox_matches'];
-$mailbox_override = $mailbox['mailbox_override'];
-if ($mailbox_matches !== [] && !$mailbox_override) {
-    $errors[] = sprintf(
-        __('Recipient(s) match an active incoming mailbox login: %s. Confirm the override to send anyway. Aliases, forwarding, and non-email logins are not detected.', 'superpowers'),
-        implode(', ', $mailbox_matches),
-    );
-}
-
-if ($proactive_context === null && $selected_history_attachments !== []) {
-    try {
-        PluginSuperpowersHistory::validateSelectedAttachments($ticket, $selected_history_attachments);
-    } catch (InvalidArgumentException) {
-        $errors[] = __('A selected history attachment is no longer available.', 'superpowers');
-    }
-}
-
-$sender = Config::getEmailSender((int) ($proactive_context['entities_id'] ?? $ticket->getField('entities_id')));
-if (!filter_var($sender['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
-    $errors[] = __('No valid sender is configured for the ticket entity.', 'superpowers');
-}
-$ticket_files = GLPI_PLUGIN_DOC_DIR . '/superpowers/';
-$upload_root = $proactive_context === null
-    ? $ticket_files . $tickets_id
-    : PluginSuperpowersActionstate::directory($proactive_context) . '/uploads';
-[$uploaded_attachments, $uploaded_images, $upload_errors] = PluginSuperpowersComposer::readUploads($_POST, $upload_root, $body_html);
-$errors = array_merge($errors, $upload_errors);
-
-if ($proactive_context !== null) {
-    $details = PluginSuperpowersTicketDetails::resolve((int) $proactive_context['entities_id'], (array) ($_POST['details'] ?? []), true, ['cc' => $recipients_cc !== []]);
-    $errors = array_merge($errors, $details['errors']);
-}
 if ($errors !== [] || $submission === null) {
+    $body_html = $message['body_html'];
     $values = $mailbox + compact('errors', 'body_html', 'uploaded_attachments', 'uploaded_images');
     $values['subject'] = $message['human_subject'];
     $values['recipients_to_raw'] = $message['recipients_to_raw'];
@@ -134,7 +92,8 @@ if ($errors !== [] || $submission === null) {
 
 if ($proactive_context !== null) {
     $tickets_id = PluginSuperpowersProactive::createTicket(
-        $ticket, $proactive_context, $message['normalized_human_subject'], $recipients_to, $recipients_cc, $details,
+        $ticket, $proactive_context, $message['normalized_human_subject'],
+        $message['recipients_to'], $message['recipients_cc'], $details,
     );
     if ($tickets_id <= 0) {
         Session::addMessageAfterRedirect(__('Could not create the ticket. No email was sent.', 'superpowers'), true, ERROR);
@@ -168,7 +127,7 @@ try {
 
 try {
     $delivery = PluginSuperpowersSendservice::deliver(
-        $ticket, $submission, $action, $payload, $mailbox_override, $mailbox_matches,
+        $ticket, $submission, $action, $payload, $mailbox['mailbox_override'], $mailbox['mailbox_matches'],
     );
 } catch (PluginSuperpowersAuditException | InvalidArgumentException $error) {
     $error_message = $error instanceof PluginSuperpowersAuditException
