@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -71,6 +72,14 @@ def load_model():
         raise RuntimeError("Invalid Compose YAML") from exc
 
 
+@contextmanager
+def locked(name, mode=fcntl.LOCK_EX):
+    with (STATE / name).open("a") as handle:
+        fcntl.flock(handle, mode)
+        yield
+
+
+@locked("image.lock")
 def ensure_image():
     if not run(*DOCKER, "image", "ls", "-q", IMAGE, timeout=15):
         print("Building", IMAGE, flush=True)
@@ -130,7 +139,12 @@ def identity(root):
     )
 
 
+@locked("registry.lock", fcntl.LOCK_SH)
 def records():
+    return read_records()
+
+
+def read_records():
     result = []
     for path in sorted(STATE.glob("*/env.json")):
         e = read(path)
@@ -210,10 +224,32 @@ def verify(e):
             )
 
 
+def label(key, root):
+    if key in ("golden", "probe"):
+        return key
+    name = git(root, "rev-parse", "--abbrev-ref", "HEAD") or "detached"
+    if name == "HEAD":
+        name = git(root, "rev-parse", "--short", "HEAD")
+    return "main" if name == "main" else "dev-" + name
+
+
+def slug(key, root):
+    return re.sub("[^a-z0-9]+", "-", label(key, root).lower())[:45].strip("-") or "dev"
+
+
 def allocate(key, root):
+    title = slug(key, root)
+    with locked("registry.lock"):
+        e = reserve(key, root, title)
+    compose(e, "config", "-q", timeout=20)
+    verify(e)
+    return e
+
+
+def reserve(key, root, title):
     name = "gsp-" + secrets.token_hex(8)
     owner = secrets.token_hex(16)
-    ports = {p for item in records() for p in item["ports"]}
+    ports = {p for item in read_records() for p in item["ports"]}
     pair = []
     while len(pair) < 2:
         with socket.socket() as sock:
@@ -225,6 +261,7 @@ def allocate(key, root):
     e = {
         "id": name,
         "key": key,
+        "host": title + "-" + name[4:],
         "root": str(root),
         "ports": pair,
         "owner": owner,
@@ -256,8 +293,6 @@ def allocate(key, root):
     write(path, model)
     e["config"] = digest(path)
     save(e)
-    compose(e, "config", "-q", timeout=20)
-    verify(e)
     return e
 
 
@@ -282,7 +317,9 @@ def php(e, *args, **kwargs):
 
 
 def urls(e):
-    return [f"http://{e['id']}.localhost:{port}" for port in e["ports"]]
+    host = e.get("host", e["id"])
+    check(re.fullmatch(r"[a-z0-9-]{1,63}", host), "Invalid local hostname")
+    return [f"http://{host}.localhost:{port}" for port in e["ports"]]
 
 
 def health(e):
@@ -310,11 +347,13 @@ def info(e, as_json=False):
     status = compose(e, "ps", "--services", "--status", "running").splitlines()
     check(not orphan(e), "Orphaned or incomplete stack")
     data = {field: e[field] for field in ("id", "key", "root", "snapshot", "version")}
+    data["label"] = label(e["key"], root)
     data.update(services=status, glpi=urls(e)[0], mailpit=urls(e)[1])
     if as_json:
         print(json.dumps(data))
         return
     print(
+        "[" + data["label"] + "]",
         e["id"],
         e["key"],
         root,
@@ -405,6 +444,31 @@ def up(e, *services):
     compose(e, "up", "-d", "--wait", "--wait-timeout", "220", *services)
 
 
+def sync_identity(e):
+    # A previous checkout of the legacy controller may have restored its ID URL.
+    current_values = sql(
+        e,
+        "SELECT name, value FROM glpi_configs WHERE context='core' "
+        "AND name IN ('app_name','url_base')",
+    ).splitlines()
+    expected = {
+        "url_base": urls(e)[0],
+        "app_name": f"[{slug(e['key'], Path(e['root']))} · {e['id'][-6:]}] GLPI",
+    }
+    for key, value in expected.items():
+        if f"{key}\t{value}" not in current_values:
+            php(
+                e,
+                "bin/console",
+                "config:set",
+                key,
+                value,
+                "-c",
+                "core",
+                "--no-interaction",
+            )
+
+
 def boot(e, snap=None):
     root = Path(e["root"])
     meta = metadata(root)
@@ -459,16 +523,7 @@ def boot(e, snap=None):
         == meta["version"],
         "Unexpected plugin version",
     )
-    php(
-        e,
-        "bin/console",
-        "config:set",
-        "url_base",
-        urls(e)[0],
-        "-c",
-        "core",
-        "--no-interaction",
-    )
+    sync_identity(e)
     health(e)
     e.update(meta)
     save(e)
@@ -506,7 +561,8 @@ def dump(e, path):
 def destroy(e):
     verify(e)
     compose(e, "down", "--volumes")
-    shutil.rmtree(folder(e))
+    with locked("registry.lock"):
+        shutil.rmtree(folder(e))
 
 
 def create(key, root, snap=None):
@@ -659,7 +715,13 @@ def system(action, root):
             print("Stopped:", e["id"])
         else:
             if orphan(e):
-                print("Orphaned or incomplete:", e["id"])
+                print(
+                    "Orphaned or incomplete:",
+                    e["id"],
+                    e["phase"],
+                    e["root"],
+                    "(review with scripts/dev cleanup)",
+                )
                 continue
             info(e)
             if action == "doctor":
@@ -693,7 +755,7 @@ def parse(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     groups = parser.add_subparsers(dest="section", required=True)
     for section, actions in {
-        "worktree": "start restart status stop reset finish",
+        "worktree": "start restart status stop settle reset finish",
         "fixtures": "seed start status stop finish",
         "snapshot": "create list validate restore",
     }.items():
@@ -720,12 +782,22 @@ def parse(argv):
 def main(argv):
     args = parse(argv)
     configure()
-    with (STATE / "lock").open("w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        return dispatch(args)
+    # Older checkouts take this gate exclusively. Maintenance must also wait
+    # for in-flight builds before deciding whether a stack is abandoned.
+    if args.section != "worktree":
+        with locked("lock"):
+            return dispatch(args)
+    with locked("lock", fcntl.LOCK_SH):
+        key = identity(ROOT)
+        with locked(key + ".lock"):
+            if args.action == "settle" and not any(
+                e["key"] == key and e["phase"] == "ready" for e in records()
+            ):
+                return
+            return dispatch(args, key)
 
 
-def dispatch(args):
+def dispatch(args, key="golden"):
     root = ROOT
     check(
         "name=rootless"
@@ -736,7 +808,6 @@ def dispatch(args):
         return system(
             "overview" if args.section == "environments" else args.section, root
         )
-    key = identity(root) if args.section == "worktree" else "golden"
     action = args.action
     if action == "list":
         for path in sorted(SNAPS.glob("v*")):
@@ -788,6 +859,7 @@ def dispatch(args):
             and all(e.get(k) == v for k, v in metadata(root).items())
         ):
             health(e)
+            sync_identity(e)
             info(e)
             return
         if action == "restart":
@@ -822,7 +894,7 @@ def dispatch(args):
         confirm(e)
         destroy(e)
         print("Stack removed")
-    elif action == "stop":
+    elif action in ("stop", "settle"):
         compose(e, "stop")
         print("Stopped; volumes retained")
     elif action == "status":

@@ -4,7 +4,9 @@ import contextlib
 import io
 import json
 import tempfile
+import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -47,6 +49,74 @@ class EnvironmentTest(unittest.TestCase):
         self.stack["config"] = dev.digest(self.model)
         dev.save(self.stack)
 
+    def test_independent_starts_overlap_but_keep_maintenance_exclusive(self):
+        barrier = threading.Barrier(2, timeout=4)
+
+        def start(args, key):
+            barrier.wait()
+            for name in ("lock", key + ".lock"):
+                with (
+                    self.assertRaises(BlockingIOError),
+                    dev.locked(name, dev.fcntl.LOCK_EX | dev.fcntl.LOCK_NB),
+                ):
+                    self.fail("lock not held")
+            barrier.wait()
+            return key
+
+        with (
+            patch.object(dev, "configure"),
+            patch.object(dev, "identity", side_effect=["wt-a", "wt-b"]),
+            patch.object(dev, "dispatch", side_effect=start),
+            ThreadPoolExecutor(max_workers=2) as pool,
+        ):
+            self.assertEqual(
+                set(pool.map(dev.main, [["worktree", "start"]] * 2)), {"wt-a", "wt-b"}
+            )
+
+    def test_settle_does_not_create_or_remove_stacks(self):
+        with (
+            patch.object(dev, "configure"),
+            patch.object(dev, "identity", side_effect=["wt-absent", "worktree"]),
+            patch.object(dev, "run", return_value="name=rootless") as run,
+            patch.object(dev, "verify"),
+            patch.object(dev, "compose") as compose,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            dev.main(["worktree", "settle"])
+            run.assert_not_called()
+            dev.main(["worktree", "settle"])
+            compose.assert_called_once_with(self.stack, "stop")
+            self.assertEqual(dev.records(), [self.stack])
+
+    def test_old_urls_and_new_labels(self):
+        self.assertIn(self.stack["id"] + ".localhost", dev.urls(self.stack)[0])
+        with patch.object(dev, "git", return_value="Feature/Example_2" * 8):
+            self.assertTrue(dev.label("wt-test", dev.ROOT).startswith("dev-Feature/"))
+            self.assertEqual(dev.label("golden", dev.ROOT), "golden")
+        with self.assertRaisesRegex(RuntimeError, "hostname"):
+            dev.urls(self.stack | {"host": "outside.invalid/"})
+
+    def test_start_repairs_legacy_base_url_without_rewriting_title(self):
+        stack = self.stack | {"host": "dev-example-aaaaaaaaaaaaaaaa"}
+        legacy = "url_base\t" + dev.urls(self.stack)[0]
+        title = "app_name\t[dev-example · aaaaaa] GLPI"
+        with (
+            patch.object(dev, "git", return_value="example"),
+            patch.object(dev, "sql", return_value=legacy + "\n" + title),
+            patch.object(dev, "php") as php,
+        ):
+            dev.sync_identity(stack)
+            php.assert_called_once_with(
+                stack,
+                "bin/console",
+                "config:set",
+                "url_base",
+                dev.urls(stack)[0],
+                "-c",
+                "core",
+                "--no-interaction",
+            )
+
     def test_isolated_compose_projects(self):
         model = {
             "services": {
@@ -63,7 +133,10 @@ class EnvironmentTest(unittest.TestCase):
             ),
             patch.object(dev, "run", return_value=""),
         ):
-            a = dev.allocate("one", self.base / "one")
+            with patch.object(dev, "git", return_value="Feat/A_b" * 20):
+                a = dev.allocate("one", self.base / "one")
+            self.assertRegex(a["host"], "^dev-feat-a-b[a-z0-9-]+$")
+            self.assertLessEqual(len(a["host"]), 63)
             b = dev.allocate("two", self.base / "two")
         self.assertNotEqual(a["id"], b["id"])
         self.assertTrue(set(a["ports"]).isdisjoint(b["ports"]))

@@ -25,7 +25,7 @@ Read [CONTEXT.md](CONTEXT.md), the affected plugin’s AGENTS.md and CONTEXT.md,
 
 ## Local development
 
-- Use [isolated worktree stacks](docs/development/local-environment.md) for parallel manual checks. Keep data-changing automated tests on disposable stacks, not a developer's stack or template.
+- For manual checks in T3, use `scripts/dev worktree start` and `scripts/dev worktree status --json` from the current checkout. Do not switch a shared instance with `interactive`, `up` or legacy bootstrap. Use [isolated worktree stacks](docs/development/local-environment.md) for parallel manual checks. Keep data-changing automated tests on disposable stacks, not a developer's stack or template.
 - Use synthetic scenarios. Never reset, replace or remove manually curated data without explicit approval. Test changes to development tooling with the corresponding lifecycle and isolation checks.
 
 ## After changes

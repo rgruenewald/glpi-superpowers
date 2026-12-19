@@ -15,6 +15,30 @@ scripts/dev worktree status --json
 scripts/dev worktree stop
 ~~~
 
+### T3 workflow
+
+Create a separate worktree for each independent topic. No service is needed
+for documentation or other offline work. In the local T3 project, **Dev starten & öffnen**
+starts or resumes that checkout, checks readiness and opens GLPI in the host's
+browser. For T3's own preview use the printed URL (the action's automatic
+preview requires a fixed URL before ports have been assigned). **Dev: GLPI-Link**
+and **Dev: Mailpit-Link** print the current addresses without starting services.
+These actions use the host's `~/.local/bin/glpi-sp` wrapper, not a plugin dependency.
+
+New hostnames include a sanitized branch label and unique suffix. The address
+is fixed at creation even if the branch changes; status shows the current branch.
+Older stacks retain their original addresses. Start also synchronizes the local
+GLPI application name (including the tab title) with the branch label and a
+short instance ID. After switching back from an older controller, use start
+once to restore the branch-specific base URL. Changes to bind-mounted sources
+need no deployment. Restart after version or migration changes. Keep the main
+worktree as a separate reference, not a destination for unmerged changes.
+
+On settle, the local T3 stop action runs `scripts/dev worktree settle` in managed
+feature checkouts. It stops services without removing persistent volumes and
+skips absent stacks. Older checkouts without this action require manual stop.
+Use the overview to identify abandoned paths before confirming any removal.
+
 Use the printed GLPI and Mailpit URLs in a browser supporting *.localhost.
 Unique hostnames isolate login cookies; changing ports alone does not.
 Only loopback ports are published. Never forward these services to a public
@@ -72,7 +96,10 @@ in catalog.json. No database or uploaded documents are versioned.
 `scripts/dev environments` lists managed projects and resource usage.
 `scripts/dev stop-all` stops all managed projects including the template.
 `scripts/dev cleanup` asks before removing an orphan or incomplete build.
-Commands serialize changes across the checkout's worktrees. Never run cleanup
+Different updated worktrees can start, stop and query services concurrently.
+Commands within a worktree serialize. Image preparation and port reservation
+use separate locks. Maintenance, snapshots, template operations and older
+controllers still take the exclusive repository lock, so they can delay starts. Never run cleanup
 with a temporarily unmounted checkout. Unmanaged Docker projects are out of scope.
 
 Keep the private state directory outside Git. It defaults to
