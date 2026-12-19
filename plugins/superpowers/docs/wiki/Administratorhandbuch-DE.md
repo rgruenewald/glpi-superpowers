@@ -8,7 +8,7 @@
 
 Öffnen Sie die Profilzeile direkt an der jeweiligen Funktion. Der Zähler zeigt auch bei eingeklappter Liste, wie viele Profile ausgewählt sind. Beim Update übernehmen Schnellzugriffe, Startseite und Ticketdetails die bisherige gemeinsame Auswahl. Danach können Sie die Profile getrennt ändern. Funktionen ohne bisherige Einschränkung bleiben zunächst für alle berechtigten Profile verfügbar. Die Auswahl erteilt keine GLPI-Rechte. Menüposition und Mini-Dashboard bleiben GLPI-Systemstandards.
 
-**Unvollständig** weist auf fehlende Optionen oder Profile hin. **Blockiert** bedeutet, dass GLPI-E-Mail-Regeln den Versand der Agentenbenachrichtigungen verhindern. Öffnen Sie die Kachel, um die Ursache zu prüfen.
+**Unvollständig** weist auf fehlende Optionen oder Profile hin. Öffnen Sie die Kachel, um die Ursache zu prüfen.
 
 **Navigation & Darstellung → Menü & Layout:** Wählen Sie links oder oben als Position des Hauptmenüs. Sie ändern damit direkt den GLPI-Systemstandard der zentralen Oberfläche. Persönliche Einstellungen haben Vorrang. Nach dem Speichern der Menüposition oder Kopfzeile lädt die Seite neu. Die Beispiele für den Tabellenabstand zeigen, wie viele einzeilige Treffer auf dieselbe Fläche passen. Die tatsächliche Anzahl hängt vom Inhalt ab.
 

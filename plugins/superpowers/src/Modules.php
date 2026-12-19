@@ -157,6 +157,7 @@ final class Modules
                 NotificationSettings::save([
                     'notifications' => self::selected()['notifications'] ? '1' : '0',
                     'agent_profiles' => $input['recipients'] ?? [],
+                    'templates' => $input['templates'] ?? null,
                 ]);
             } else {
                 $original = WorkspaceSettings::save($section, $input);

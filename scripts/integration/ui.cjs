@@ -78,14 +78,25 @@ async function settings(page, enable) {
     await expect(recipient).toBeHidden();
     await form.locator('.sp-profiles summary').click();
     await recipient.check();
+    await saved(page);
+    const templates = form.locator('[data-agent-template]');
+    await expect(templates).toHaveCount(4);
+    const initial = await templates.evaluateAll(nodes => nodes.map(n => n.value));
+    expect(new Set(initial).size).toBe(4);
+    await templates.first().selectOption(initial[1]);
+    await saved(page);
+    const edit = form.locator('[data-edit-template]').first();
+    await expect(edit).toHaveAttribute('href', new RegExp('id=' + initial[1] + '$'));
+    await page.reload();
+    await expect(templates.first()).toHaveValue(initial[1]);
+    await templates.first().selectOption(initial[0]);
+    await saved(page);
     await expect(form.locator('[data-profile-count]')).toHaveText(
       (await form.locator('.sp-profiles input:checked').count()) + ' / ' + (await form.locator('.sp-profiles input').count()));
     await save();
-    await root.locator('#sp-notifications button').click();
-    await expect(form.locator('#sp-error-notifications')).toContainText('overlapping');
-    await expect(recipient).toBeChecked();
-    await root.locator('a[href="config.php#sp-notifications"]').click();
-    await expect(root.locator('#sp-notifications [role=switch]')).toHaveAttribute('aria-checked','false');
+    await toggle(page, 'notifications', true);
+    await expect(root.locator('#sp-notifications .badge')).toHaveText('Active');
+    await toggle(page, 'notifications', false);
   }
   const open = async (section, tab) => {
     await root.locator('#sp-' + section + ' a').click();
@@ -454,15 +465,23 @@ async function check(browser) {
       await page.setViewportSize({width, height:900});
       await expect.poll(() => form.evaluate(n => n.scrollWidth - n.clientWidth)).toBeLessThan(2);
     }
-    await root.uncheck();
+    await expect(form.locator('input[type=checkbox]:checked')).toHaveCount(0);
+    await root.check();
     await saved(page);
     const child = form.locator('tr').filter({hasText:'Sample team'});
-    await expect(child).toContainText('Inherited from ');
-    await expect(child.locator('[name$="[notify_new]"]')).not.toBeChecked();
-    const reset = form.locator('tr:has([name="prefs[0][inherit]"]) [data-superpowers-reset]');
-    await reset.click();
+    await expect(form.locator('thead th')).toHaveCount(5);
+    const replies = form.locator('[name="prefs[0][notify_unassigned]"]');
+    await expect(replies).not.toBeChecked();
+    await replies.check();
     await saved(page);
     await expect(root).toBeChecked();
+    await expect(child.locator('[name$="[notify_new]"]')).toBeChecked();
+    await root.uncheck();
+    await saved(page);
+    await expect(root).not.toBeChecked();
+    await expect(replies).toBeChecked();
+    await expect(child.locator('[name$="[notify_unassigned]"]')).toBeChecked();
+    await expect(child.locator('[name$="[notify_new]"]')).not.toBeChecked();
     return;
   }
   const agent = mode === 'fallback' ? await login(browser) : null;

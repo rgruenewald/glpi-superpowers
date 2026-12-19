@@ -1,6 +1,7 @@
 <?php
 // Exercise the install hook against an existing table in the disposable stack.
 use GlpiPlugin\Superpowers\Preferences;
+use GlpiPlugin\Superpowers\AgentTemplates;
 
 if (PHP_SAPI !== 'cli' || getenv('SUPERPOWERS_E2E') !== '1' || getenv('GLPI_SMTP_HOST') !== 'mailpit') {
     exit(1);
@@ -13,13 +14,31 @@ if (!$user->getFromDBbyName('glpi')) {
     throw new RuntimeException('Missing synthetic administrator');
 }
 $id = (int) $user->getID();
-$override = ['notify_new' => 0, 'notify_assigned' => 1, 'notify_assignment' => 0];
+$override = ['notify_new' => 1, 'notify_unassigned' => 0, 'notify_assigned' => 1, 'notify_assignment' => 0];
+$templates = AgentTemplates::choices();
+$ids = array_map(AgentTemplates::selected(...), array_keys(AgentTemplates::SUBJECTS));
+if (count(array_unique($ids)) !== 4 || array_diff($ids, array_keys($templates))) {
+    throw new RuntimeException('Missing editable ticket templates');
+}
+$translation = ['notificationtemplates_id' => $ids[1], 'language' => ''];
 if ($argv[1] === 'seed') {
+    $DB->update('glpi_notificationtemplatetranslations', ['subject' => 'Custom reply ##ticket.id##'], $translation);
     if (Preferences::all($id) !== [] || !$DB->insert(Preferences::TABLE, ['users_id' => $id, 'entities_id' => 0] + $override)) {
         throw new RuntimeException('Cannot seed clean preferences table');
     }
+    // Simulate the previous schema on the disposable stack. The new switch must stay off.
+    $DB->doQuery('ALTER TABLE ' . Preferences::TABLE . ' DROP COLUMN notify_unassigned');
 } elseif ($argv[1] !== 'verify' || Preferences::all($id) !== [0 => $override]) {
     throw new RuntimeException('Reinstallation changed preferences');
 } else {
+    $message = AgentTemplates::render($ids[1], 'en_GB', 42, 'https://example.test/ticket/42');
+    if ($message['subject'] !== 'Custom reply 42') {
+        throw new RuntimeException('Reinstallation overwrote custom subject');
+    }
+    $DB->update('glpi_notificationtemplatetranslations', ['subject' => '##ticket.content##'], $translation);
+    if (isset(AgentTemplates::choices()[$ids[1]]) || AgentTemplates::render($ids[1], 'en_GB', 42, 'test') !== null) {
+        throw new RuntimeException('Unsupported tags not rejected');
+    }
+    $DB->update('glpi_notificationtemplatetranslations', ['subject' => 'Custom reply ##ticket.id##'], $translation);
     echo "Verified existing agent preferences after reinstall" . PHP_EOL;
 }

@@ -6,6 +6,7 @@ namespace GlpiPlugin\Superpowers;
 
 use DBConnection;
 use Entity;
+use Migration;
 use RuntimeException;
 use Throwable;
 use User;
@@ -13,12 +14,19 @@ use User;
 final class Preferences
 {
     public const TABLE = 'glpi_plugin_superpowers_notification_preferences';
-    public const DEFAULTS = ['notify_new' => 1, 'notify_assigned' => 1, 'notify_assignment' => 1];
+    public const DEFAULTS = ['notify_new' => 0, 'notify_unassigned' => 0, 'notify_assigned' => 0, 'notify_assignment' => 0];
 
     public static function install(): void
     {
         global $DB;
         if ($DB->tableExists(self::TABLE)) {
+            if (!$DB->fieldExists(self::TABLE, 'notify_unassigned')) {
+                $migration = new Migration(PLUGIN_SUPERPOWERS_VERSION);
+                $migration->addField(self::TABLE, 'notify_unassigned', 'bool', ['after' => 'notify_new']);
+                $migration->migrationOneTable(self::TABLE);
+                // Refresh GLPI's cached column list after ALTER TABLE.
+                $DB->listFields(self::TABLE, false);
+            }
             foreach (['users_id', 'entities_id', ...array_keys(self::DEFAULTS)] as $column) {
                 if (!$DB->fieldExists(self::TABLE, $column)) {
                     throw new RuntimeException("Missing notification preference column: $column");
@@ -33,9 +41,10 @@ final class Preferences
             id int {$sign} NOT NULL AUTO_INCREMENT,
             users_id int {$sign} NOT NULL,
             entities_id int {$sign} NOT NULL,
-            notify_new tinyint NOT NULL DEFAULT 1,
-            notify_assigned tinyint NOT NULL DEFAULT 1,
-            notify_assignment tinyint NOT NULL DEFAULT 1,
+            notify_new tinyint NOT NULL DEFAULT 0,
+            notify_unassigned tinyint NOT NULL DEFAULT 0,
+            notify_assigned tinyint NOT NULL DEFAULT 0,
+            notify_assignment tinyint NOT NULL DEFAULT 0,
             PRIMARY KEY (id), UNIQUE KEY user_entity (users_id, entities_id), KEY (entities_id)
         ) ENGINE=InnoDB DEFAULT CHARSET={$charset} COLLATE={$collation}")) {
             throw new RuntimeException('Cannot install notification preferences');
@@ -63,7 +72,7 @@ final class Preferences
     public static function entities(int $user): array
     {
         global $DB;
-        $profiles = array_keys(NotificationSettings::profiles());
+        $profiles = self::profiles();
         if (!$profiles || $user <= 0) {
             return [];
         }

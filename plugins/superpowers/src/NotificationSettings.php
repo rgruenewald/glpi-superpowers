@@ -30,30 +30,7 @@ final class NotificationSettings
     public static function enabled(string $module): bool
     {
         return $module === 'notifications' && self::get($module) === '1'
-            && Modules::enabled('notifications') && !self::mailConflicts();
-    }
-
-    // Profiles, groups and dynamic actors can overlap in any entity. Do not
-    // guess recipient sets or change another plugin's rules. Fail closed.
-    public static function mailConflicts(): array
-    {
-        global $DB;
-        $ids = [];
-        foreach ($DB->request([
-            'SELECT' => ['glpi_notifications.id'],
-            'FROM' => 'glpi_notifications',
-            'INNER JOIN' => ['glpi_notifications_notificationtemplates' => [
-                'ON' => ['glpi_notifications_notificationtemplates' => 'notifications_id', 'glpi_notifications' => 'id'],
-            ]],
-            'WHERE' => [
-                'glpi_notifications.itemtype' => 'Ticket', 'glpi_notifications.is_active' => 1,
-                'glpi_notifications.event' => ['new', 'add_followup', 'assign_user'],
-                'glpi_notifications_notificationtemplates.mode' => 'mailing',
-            ],
-        ]) as $row) {
-            $ids[] = (int) $row['id'];
-        }
-        return array_unique($ids);
+            && Modules::enabled('notifications');
     }
 
     public static function profiles(): array
@@ -84,11 +61,25 @@ final class NotificationSettings
             }
             throw new InvalidArgumentException('recipients');
         }
-        // A later conflict pauses delivery in enabled(), not unrelated settings changes.
-        if ($values['notifications'] === '1' && !$alreadySelected && self::mailConflicts()) {
-            throw new \DomainException('Conflicting GLPI mailing rules');
-        }
         $values['agent_profiles'] = implode(',', array_unique($profiles));
+        $templates = $input['templates'] ?? null;
+        if ($templates !== null && !is_array($templates)) {
+            throw new InvalidArgumentException('templates');
+        }
+        $choices = $templates === null ? [] : AgentTemplates::choices();
+        foreach (AgentTemplates::SUBJECTS as $key => $_) {
+            $field = 'template_' . $key;
+            $id = self::get($field);
+            if ($templates !== null) {
+                $id = $templates[$key] ?? null;
+                if (!is_string($id) || !isset($choices[$id])) {
+                    throw new InvalidArgumentException('templates');
+                }
+            }
+            if ($id !== '') {
+                $values[$field] = $id;
+            }
+        }
         $json = json_encode($values, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         Config::setConfigurationValues(self::CONTEXT, ['notifications' => $json]);
         self::$values = null;

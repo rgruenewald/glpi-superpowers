@@ -30,13 +30,7 @@
             retry.type = 'button';
             retry.className = 'btn btn-sm ms-2';
             retry.textContent = t('Retry', 'Erneut versuchen');
-            retry.onclick = () => {
-                if (job.row) {
-                    const reset = job.row.querySelector('[name$="[inherit]"]');
-                    if (reset && job.data.has(reset.name)) reset.disabled = false;
-                }
-                schedule(job.form, key, job.row);
-            };
+            retry.onclick = () => schedule(job.form, key, job.row);
             notice.append(retry);
         } else if (busy || pending.size || (raw && raw.value !== savedGroups)) {
             notice.classList.add('bg-warning','text-dark');
@@ -58,7 +52,6 @@
 
     function preparePreferences(form) {
         form.querySelector('[data-fallback]')?.remove();
-        form.querySelectorAll('[data-superpowers-reset]').forEach(button => { button.hidden = false; });
     }
 
     // Serialize writes, including those from independent forms. Never submit the raw
@@ -139,7 +132,6 @@
                 }
             } catch {
                 if (row) {
-                    row.querySelector('[name$="[inherit]"]')?.setAttribute('disabled', '');
                     // A successful save replaces the entire form. Keep this edit
                     // recoverable before another entity can trigger a replacement.
                     form.querySelectorAll('tbody tr').forEach(other => { other.inert = other !== row; });
@@ -160,6 +152,11 @@
         const form = input.form;
         if (!form?.matches('[data-autosave]') || !input.name || input === raw) return;
         if (input.name === 'page_layout' || input.name === 'header_mode' || input.name === 'menu_source') reloadLayout = true;
+        if (input.hasAttribute('data-agent-template')) {
+            const link = input.parentElement.querySelector('[data-edit-template]');
+            link.hidden = !input.value;
+            link.href = link.dataset.editTemplate + encodeURIComponent(input.value);
+        }
         count(input.closest('.sp-profiles'));
         schedule(form, form, form.hasAttribute('data-sp-preferences') ? input.closest('tr') : null);
     }
@@ -169,13 +166,6 @@
     document.addEventListener('submit', event => {
         if (!event.target.matches('[data-autosave]')) return;
         event.preventDefault();
-    });
-    document.addEventListener('click', event => {
-        const button = event.target.closest('[data-superpowers-reset]');
-        if (!button) return;
-        const row = button.closest('tr');
-        row.querySelector('[name$="[inherit]"]').disabled = false;
-        schedule(button.form, button.form, row);
     });
     function guarded() {
         return busy || pending.size || failed.size || (raw && raw.value !== savedGroups);

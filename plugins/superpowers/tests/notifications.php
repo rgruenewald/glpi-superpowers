@@ -12,6 +12,7 @@ namespace {
         public static function enabled(string $key): bool { return $key === 'notifications'; }
     }
     require __DIR__ . '/../src/NotificationSettings.php';
+    require __DIR__ . '/../src/AgentTemplates.php';
     require __DIR__ . '/../src/Preferences.php';
     require __DIR__ . '/../src/Notifications.php';
     const UPDATE = 2;
@@ -58,7 +59,7 @@ namespace {
         public function tableExists($table): bool { return $table === 'glpi_plugin_superpowers_notification_preferences'; }
         public function fieldExists($table, $field): bool {
             return $this->tableExists($table) && in_array($field, [
-                'id', 'users_id', 'entities_id', 'notify_new', 'notify_assigned', 'notify_assignment',
+                'id', 'users_id', 'entities_id', 'notify_new', 'notify_unassigned', 'notify_assigned', 'notify_assignment',
             ], true);
         }
         public function request($q): ArrayIterator
@@ -134,8 +135,8 @@ namespace {
         check(NotificationMailing::$queue === array_map(fn($id) => ['agentnotifications_' . $event, $id], $users), $event);
         NotificationMailing::$queue = [];
     }
-    // Reinstall over the existing five preference fields, without rewriting rows.
-    $existing = [12 => [4 => ['users_id' => 12, 'entities_id' => 4, 'notify_new' => 0,
+    // Reinstall over the existing preference fields, without rewriting rows.
+    $existing = [12 => [4 => ['users_id' => 12, 'entities_id' => 4, 'notify_new' => 0, 'notify_unassigned' => 0,
         'notify_assigned' => 1, 'notify_assignment' => 1]]];
     $DB->rows = $existing;
     Preferences::install();
@@ -146,15 +147,14 @@ namespace {
     expectQueue('default off', []);
     $input = ['notifications' => '1', 'agent_profiles' => ['7']];
     $DB->rules = [['id' => 8]];
-    try {
-        NotificationSettings::save($input);
-        throw new RuntimeException('accepted conflicting mail rule');
-    } catch (DomainException $expected) {
-        check(Config::$values === [], 'rejected save changed settings');
-    }
-    $DB->rules = [];
     NotificationSettings::save($input);
+    check(NotificationSettings::enabled('notifications') && $DB->rules === [['id' => 8]], 'native rules unchanged');
     check(isset(Config::$values['plugin:superpowers']['notifications']), 'settings context');
+    Notifications::added($ticket);
+    expectQueue('no implicit subscription', []);
+    check(array_sum(Preferences::effective([], 4)) === 0, 'all notification types default off');
+    $optIn = ['complete' => '1'] + array_fill_keys(array_keys(Preferences::DEFAULTS), '1');
+    Preferences::save(13, [0 => $optIn]);
     Notifications::added($ticket);
     expectQueue('new', [13]);
     function preferenceForm(): string {
@@ -163,19 +163,22 @@ namespace {
         return ob_get_clean();
     }
     $form = preferenceForm();
-    check(substr_count($form, '>Default<') === 2 && !str_contains($form, 'data-superpowers-reset'), 'default rows');
-    $DB->rows[11][0] = ['users_id' => 11, 'entities_id' => 0] + Preferences::DEFAULTS;
+    check(!str_contains($form, ' checked'), 'default switches off');
+    check(substr_count($form, 'scope="col"') === 5 && substr_count($form, '<td ') === 8, 'entity and four switches');
+    check(substr_count($form, '[complete]') === 2 && !str_contains($form, 'data-superpowers-reset'), 'row markers without reset');
+    $DB->rows[11][0] = ['users_id' => 11, 'entities_id' => 0, 'notify_new' => 1] + Preferences::DEFAULTS;
     $form = preferenceForm();
-    check(str_contains($form, '>Own setting<') && str_contains($form, 'Inherited from Root &amp; Co'), 'saved root and inherited source');
-    check(substr_count($form, 'data-superpowers-reset') === 1, 'only own row can reset');
-    check(str_contains($form, 'type="hidden" disabled name="prefs[0][inherit]"'), 'reset initially inactive');
+    check(substr_count($form, ' checked') === 2 && !str_contains($form, '<small'), 'inherit switches without origin labels');
     $root = $DB->entities[0];
     unset($DB->entities[0]);
     $form = preferenceForm();
-    check(str_contains($form, '>Inherited<') && !str_contains($form, 'Root') && !str_contains($form, 'prefs[0]'), 'hide inaccessible source');
+    check(substr_count($form, ' checked') === 1 && !str_contains($form, 'Root') && !str_contains($form, 'prefs[0]'), 'hide inaccessible source');
     $DB->entities[0] = $root;
     unset($DB->rows[11]);
     Profile::$available = false;
+    check(preferenceForm() === '', 'no settings without a selected profile');
+    Preferences::save(11, [0 => $optIn]);
+    check(!isset($DB->rows[11]), 'cannot save without a selected profile');
     NotificationSettings::save(['notifications' => '1']);
     check(NotificationSettings::get('agent_profiles') === '7', 'preserve unavailable profile');
     Notifications::added($ticket);
@@ -189,16 +192,17 @@ namespace {
     Preferences::save(12, [4 => ['complete' => '1', 'inherit' => '1']]);
     check(Preferences::all(12) === [], 'restore inheritance after upgrade');
     $DB->rules = [['id' => 9]];
-    NotificationSettings::save($input); // Saving another module must not reactivate this queue.
+    NotificationSettings::save($input);
+    Preferences::save(11, [0 => $optIn]);
+    Preferences::save(12, [0 => ['notify_unassigned' => '0'] + $optIn]);
+    Preferences::save(13, [0 => ['notify_new' => '0'] + $optIn]);
     Notifications::added($ticket);
-    expectQueue('subsequent conflict', []);
-    $DB->rules = [];
-    Notifications::added($ticket);
-    expectQueue('new', [12, 13]);
+    expectQueue('new', [12]);
     check($TRANSLATE->getLocale() === 'en_GB', 'locale leaked');
     $reply = new ITILFollowup(['items_id' => 21, 'itemtype' => Ticket::class, 'users_id' => 16, 'is_private' => 0]);
     Notifications::added($reply);
-    expectQueue('add_followup', [11, 12, 13]);
+    expectQueue('add_followup', [11, 13]);
+    Preferences::save(12, [0 => $optIn]);
     $reply->input['_disablenotif'] = 1;
     Notifications::added($reply);
     $reply->input = [];
@@ -214,6 +218,11 @@ namespace {
     Ticket::$assigned = [['users_id' => 12, 'use_notification' => 1], ['users_id' => 13, 'use_notification' => 0]];
     Notifications::added($reply);
     expectQueue('add_followup', [12]);
+    $DB->rows[14] = $DB->rows[12];
+    Ticket::$assigned = [['users_id' => 14, 'use_notification' => 1]];
+    Notifications::added($reply);
+    expectQueue('saved opt-in without profile', []);
+    Ticket::$assigned = [['users_id' => 12, 'use_notification' => 1]];
     $ticket->input = ['_users_id_assign' => [11, 12, 13]];
     Notifications::prepare($ticket);
     foreach ([11, 12, 13, 13] as $id) {

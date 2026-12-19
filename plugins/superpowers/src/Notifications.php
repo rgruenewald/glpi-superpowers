@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GlpiPlugin\Superpowers;
 
 use CommonITILActor;
+use Config;
 use Entity;
 use Glpi\Plugin\Hooks;
 use ITILFollowup;
@@ -46,12 +47,14 @@ final class Notifications
     public static function install(): void
     {
         Preferences::install();
+        AgentTemplates::install();
     }
 
     public static function uninstall(): void
     {
         global $DB;
         $DB->dropTable(Preferences::TABLE, true);
+        Config::deleteConfigurationValues(NotificationSettings::CONTEXT, [AgentTemplates::CONFIG]);
     }
 
     public static function beforeUpdate(Ticket $ticket): void
@@ -164,7 +167,7 @@ final class Notifications
                 $assigned[$id] = $assignment['use_notification'] ? $id : 0;
             }
         }
-        self::notify($ticket, 'add_followup', $assigned ? 'notify_assigned' : 'notify_new', $assigned, $author);
+        self::notify($ticket, 'add_followup', $assigned ? 'notify_assigned' : 'notify_unassigned', $assigned, $author);
     }
 
     private static function hasAgentProfile(int $user, int $entity): bool
@@ -205,24 +208,32 @@ final class Notifications
         $sender = $target->getSender();
         $reply = $target->getReplyTo();
         $url = rtrim($target->getUrlBase(), '/') . '/front/ticket.form.php?id=' . (int) $ticket->getID();
-        $labels = [];
+        $messages = [];
+        $template = AgentTemplates::selected($switch);
         foreach ($target->target as $recipient) {
             $user = (int) ($recipient['users_id'] ?? 0);
-            if ($user <= 0 || $user === $actor || ($assigned && !in_array($user, $assigned, true))
+            if ($user <= 0 || $user === $actor || ($assigned && (!in_array($user, $assigned, true) || !self::hasAgentProfile($user, $entity)))
                 || empty($recipient['email']) || !Preferences::effective(Preferences::all($user), $entity)[$switch]) {
                 continue;
             }
-            $language = $recipient['language'];
-            $labels[$language] ??= self::label($event, $language);
-            $subject = $target->getSubjectPrefix() . $labels[$language];
-            (new NotificationMailing())->sendNotification([
+            $language = (string) $recipient['language'];
+            if (!isset($messages[$language])) {
+                $message = AgentTemplates::render($template, $language, (int) $ticket->getID(), $url);
+                if ($message === null) {
+                    $subject = $target->getSubjectPrefix() . self::label($event, $language);
+                    $message = ['_notificationtemplates_id' => 0, 'subject' => $subject, 'content_text' => $subject . "\n\n" . $url];
+                } else {
+                    $message['subject'] = $target->getSubjectPrefix() . $message['subject'];
+                }
+                $messages[$language] = $message;
+            }
+            (new NotificationMailing())->sendNotification($messages[$language] + [
                 '_itemtype' => Ticket::class, '_items_id' => (int) $ticket->getID(),
-                '_notificationtemplates_id' => 0, '_entities_id' => $entity,
+                '_entities_id' => $entity,
                 'event' => 'agentnotifications_' . $event, 'messageid' => $target->getMessageID(),
                 'from' => $sender['email'], 'fromname' => $sender['name'] ?? '',
                 'replyto' => $reply['email'], 'replytoname' => $reply['name'] ?? '',
                 'to' => $recipient['email'], 'toname' => $recipient['username'],
-                'subject' => $subject, 'content_text' => $subject . "\n\n" . $url,
                 'attach_documents' => NotificationSetting::ATTACH_NO_DOCUMENT,
             ]);
         }
