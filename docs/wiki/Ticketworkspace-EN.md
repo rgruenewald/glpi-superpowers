@@ -4,7 +4,7 @@
 
 **Ticket Workspace** makes finding, sorting, and working through tickets faster and clearer — both in the ticket overview and inside individual tickets.
 
-*Prefer a quick video tour? [Watch the 1-minute interactive walkthrough (MP4, English voiceover)](https://github.com/rgruenewald/glpi-superpowers/raw/main/plugins/superpowers/assets/readme/superpowers-tour.mp4).*
+*Prefer a quick video tour? [Watch the 1-minute interactive walkthrough (English voiceover)](https://github.com/user-attachments/assets/6ac4fc8b-823d-446f-b460-5f7150508c83).*
 
 ---
 
