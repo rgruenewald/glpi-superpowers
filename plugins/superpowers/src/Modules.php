@@ -124,7 +124,7 @@ final class Modules
                 'landing' => WorkspaceSettings::effective('landing') === '1',
                 'logo' => WorkspaceSettings::effective('logo') === 'tickets',
             ]);
-            if (!$features && !Branding::read($config)) {
+            if (!$features && !Branding::configured($config)) {
                 $issues['interface'] = 'features';
             } elseif (array_filter(array_keys($features), $missing)) {
                 $issues['interface'] = 'profiles';

@@ -64,6 +64,13 @@ final class Branding
         return $data;
     }
 
+    public static function configured(array $config): bool
+    {
+        $data = self::read($config);
+        return !empty($data['image']) || ($data['shape'] ?? 'rectangle') !== 'rectangle'
+            || ($data['light'] ?? 'default') !== 'default' || ($data['dark'] ?? 'default') !== 'default';
+    }
+
     public static function read(?array $config = null): array
     {
         $config ??= Config::getConfigurationValues(Modules::CONTEXT, ['branding']);

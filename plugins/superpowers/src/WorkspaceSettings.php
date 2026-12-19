@@ -280,7 +280,8 @@ final class WorkspaceSettings
             $feature = $input['feature'] ?? '';
             $profiles = $input['profiles'] ?? [];
             self::setAudience($values, $feature, $profiles);
-            if ($guard && $values['profiles_' . $feature] === '' && $feature !== 'mailer') {
+            // setAudience preserves unavailable IDs, but only validated selections grant access.
+            if ($guard && $profiles === [] && $feature !== 'mailer') {
                 $reset = 'feature:' . $feature;
                 $setting = $feature === 'knowledge' ? 'article_view' : $feature;
                 $values[$setting] = $feature === 'logo' ? 'default' : '0';

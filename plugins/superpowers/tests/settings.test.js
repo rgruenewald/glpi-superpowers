@@ -120,6 +120,30 @@ test('implicit shutdown can be cancelled or confirmed without losing other edits
     assert.deepEqual(await page.evaluate(() => sent.map(x => x.confirm_disable || '-')), ['-', '-', 'interface']);
 });
 
+test('a confirmed profile reset updates the form even when a draft prevents reload', async t => {
+    const page = await open(t, '<form data-autosave class="sp-detail">' +
+        '<input type="radio" name="overview" value="1" checked><input type="radio" name="overview" value="0">' +
+        '<details open class="sp-profiles" data-feature="overview" data-depends="overview"><summary><output data-profile-count></output></summary>' +
+        '<input form="profiles" name="profiles[]" value="5" type="checkbox" checked></details>' +
+        '<fieldset data-depends="overview"><textarea id="sp-searches" name="searches">{}</textarea></fieldset>' +
+        '<button data-save-json></button></form><form id="profiles" data-autosave hidden><input name="feature" value="overview"></form>');
+    await page.evaluate(() => {
+        window.fetch = async (_, {body}) => Response.json(body.has('confirm_disable') ? {saved:true} :
+            {saved:false, confirmDisable:'feature:overview', confirmAction:'Reset', message:'Reset overview?'});
+    });
+    await page.fill('textarea', 'draft');
+    await page.uncheck('[value="5"]');
+    await page.getByRole('button', {name:'Reset'}).click();
+    await page.waitForSelector('[data-saving]', {state:'detached'});
+    assert.equal(await page.isChecked('[value="0"]'), true);
+    assert.equal(await page.isVisible('fieldset'), false);
+    assert.equal(await page.inputValue('textarea'), 'draft');
+    assert.equal(await canLeave(page), false);
+    await page.check('[value="1"]');
+    assert.equal(await page.isVisible('[value="5"]'), true);
+    assert.equal(await page.inputValue('textarea'), 'draft');
+});
+
 test('Escape restores the previous view, dependent controls and unsaved search text', async t => {
     const page = await open(t, '<form data-autosave class="sp-detail">' +
         '<input type="radio" name="overview" value="1" checked><input type="radio" name="overview" value="0">' +

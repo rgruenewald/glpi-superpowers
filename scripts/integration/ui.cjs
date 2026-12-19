@@ -67,13 +67,15 @@ async function settings(page, enable) {
       expect(boxes.every(b => b.right <= width)).toBe(true);
     }
   }
-  for (const key of ['navigation','workspace','knowledge']) {
-    await toggle(page, key, enable);
-  }
-  if (enable) {
-    await expect(root.locator('#sp-workspace .badge')).toHaveText('Incomplete');
-    await root.locator('#sp-notifications button').click();
-    await expect(form.locator('#sp-error-notifications')).toBeVisible();
+  if (!enable) {
+    for (const key of ['navigation','workspace','knowledge']) await toggle(page, key, false);
+  } else {
+    for (const key of ['navigation','workspace','notifications']) {
+      await expect(root.locator('#sp-' + key + ' .badge')).toHaveText('Setup required');
+      await expect(root.locator('#sp-' + key + ' [role=switch]')).toBeDisabled();
+    }
+    await root.locator('#sp-notifications a').click();
+    await expect(form.locator('[data-profile-count]')).toHaveClass(/sp-profile-warning/);
     const recipient = form.locator('label').filter({hasText:'Super-Admin'}).locator('[name="recipients[]"]');
     await expect(recipient).toBeHidden();
     await form.locator('.sp-profiles summary').click();
@@ -106,9 +108,12 @@ async function settings(page, enable) {
     const panel = form.locator('[data-feature=' + feature + ']');
     await expect(panel).toBeVisible({visible:enable});
     if (!enable) return;
-    await expect(panel.locator('input').first()).toBeHidden();
-    await panel.locator('summary').press('Enter');
-    await panel.locator('label').filter({hasText:'Super-Admin'}).locator('input').check();
+    await expect(panel).toHaveAttribute('open', '');
+    const profile = panel.locator('label').filter({hasText:'Super-Admin'}).locator('input');
+    await expect(profile).toBeVisible();
+    if (feature === 'navigation') {
+      await Promise.all([page.waitForNavigation(), profile.check()]);
+    } else await profile.check();
     await expect(panel.locator('[data-profile-count]')).toHaveText('1 / ' + await panel.locator('input').count());
   };
   await open('knowledge');
@@ -118,20 +123,21 @@ async function settings(page, enable) {
   await pick('article_view', '1');
   await expect(form.locator('[data-feature=knowledge]')).toBeVisible();
   await save();
+  if (enable) await toggle(page, 'knowledge', true);
   await open('navigation');
   await expect(form.locator('.sp-header-preview [name=menu_source]')).toHaveCount(2);
   await expect(form.locator('[name=navigation], [name=compact_header], [name="shortcuts[]"]')).toHaveCount(0);
   const mode = enable ? 'custom' : 'standard';
   if (!await form.locator('[name=menu_source][value=' + mode + ']').isChecked()) {
-    await Promise.all([page.waitForNavigation(), pick('menu_source', mode)]);
+    if (enable) await pick('menu_source', mode);
+    else await Promise.all([page.waitForNavigation(), pick('menu_source', mode)]);
   }
+  await choose('navigation');
   if (enable && !await form.locator('#sp-mode-compact').isChecked()) {
     await Promise.all([page.waitForNavigation(), form.locator('[for=sp-mode-compact]').click()]);
   }
-  await pick('compact', Number(enable));
-  await expect(form.locator('[data-feature=compact]')).toBeVisible({visible:enable});
+  await expect(form.locator('[name=compact], [data-feature=compact]')).toHaveCount(0);
   await expect(form.locator('.sp-menu-bar')).toBeVisible({visible:enable});
-  await choose('navigation');
   await save();
   await open('navigation', 'start');
   for (const feature of ['logo', 'landing']) {
@@ -152,9 +158,10 @@ async function settings(page, enable) {
   }
   await choose('landing');
   await save();
+  if (enable) await toggle(page, 'navigation', true);
   await open('workspace','details');
   await pick('details', Number(enable));
-  await expect(form.locator('[data-depends=details]')).toBeVisible({visible:enable});
+  await expect(form.locator('fieldset[data-depends=details]')).toBeVisible({visible:enable});
   await expect(form.locator('.sp-number')).toHaveCount(4);
   const detailShot = form.locator('.sp-picture:has([name=details]:checked) img');
   await expect(detailShot).toHaveAttribute('src', new RegExp('details-' + (enable ? 'workspace' : 'standard') + '-en.png$'));
@@ -163,6 +170,7 @@ async function settings(page, enable) {
   await choose('details');
   await save();
   if (enable) {
+    await toggle(page, 'workspace', true);
     await expect(root.locator('#sp-navigation .badge')).toHaveText('Active');
     await expect(root.locator('#sp-workspace .badge')).toHaveText('Active');
   }
@@ -270,7 +278,7 @@ async function systemDefaults(page, limited) {
   await save();
   const order = await editor.locator('[name=menu_items]').inputValue();
   await Promise.all([page.waitForNavigation(), form.locator('[for=sp-mode-expanded]').click()]);
-  await expect(page.locator('meta[name=superpowers-header]')).toHaveCount(0);
+  await expect(page.locator('meta[name=superpowers-header]')).toHaveAttribute('data-mode', 'expanded');
   for (const value of ['standard','custom']) {
     await Promise.all([page.waitForNavigation(), pick('menu_source', value)]);
     await expect(form.locator('[name=menu_source]:checked')).toHaveValue(value);
@@ -282,7 +290,7 @@ async function systemDefaults(page, limited) {
   await expect(editor.locator('[name=menu_items]')).toHaveValue(order);
   await expect(pins.filter({hasText:destination})).toHaveCount(1);
   await Promise.all([page.waitForNavigation(), form.locator('[for=sp-mode-compact]').click()]);
-  await expect(page.locator('meta[name=superpowers-header]')).toHaveCount(1);
+  await expect(page.locator('meta[name=superpowers-header]')).toHaveAttribute('data-mode', 'compact');
   await expect(page.locator('.sp-navigation > li > a[href$="knowbaseitem.php"]')).toHaveCount(0);
   await page.locator('.sp-navigation button').first().evaluate(button => button.click());
   await expect(page.locator('ul[id^=menu_]').first()).not.toHaveClass(/sp-menu-hidden/);

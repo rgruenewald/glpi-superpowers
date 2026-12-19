@@ -79,6 +79,10 @@ namespace {
         return $PLUGIN_HOOKS;
     }
 
+    $DB = new class {
+        public function getLock(string $name): bool { return true; }
+        public function releaseLock(string $name): void {}
+    };
     $article = 'knowbaseitem.form.php?id=42';
     $before = ['plugin:superpowers' => ['other' => 'keep'], 'plugin:other' => ['knowledge' => 'keep']];
     Config::$data = $before;
@@ -97,9 +101,11 @@ namespace {
     }
     check(!isset(page('central.php?next=helpdesk.faq.php')['add_css']), 'no CSS outside article and FAQ');
     \GlpiPlugin\Superpowers\WorkspaceSettings::save('knowledge', ['article_view' => '0']);
-    check(!isset(page($article)['add_css']) && KnowledgeSettings::get('knowledge') === '1', 'standard view retains module');
+    check(!isset(page($article)['add_css']) && KnowledgeSettings::get('knowledge') === '1', 'standard view retains settings');
     \GlpiPlugin\Superpowers\WorkspaceSettings::save('knowledge', ['article_view' => '1']);
-    check(isset(page($article)['add_css']), 'enhanced view restored');
+    check(!isset(page($article)['add_css']), 'enhanced view requires manual reactivation');
+    Config::$data['plugin:superpowers']['modules'] = '{"knowledge":true}';
+    check(isset(page($article)['add_css']), 'enhanced view restored after reactivation');
     Plugin::$active = false;
     check(!isset(page($article)['add_css']) && KnowledgeSettings::get('knowledge') === '1', 'inactive but retained');
     Plugin::$active = true;

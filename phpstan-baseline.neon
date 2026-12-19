@@ -555,7 +555,7 @@ parameters:
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 48
+			count: 50
 			path: plugins/superpowers/front/config.form.php
 
 		-
@@ -609,7 +609,7 @@ parameters:
 		-
 			message: '#^Call to static method hidden\(\) on an unknown class Html\.$#'
 			identifier: class.notFound
-			count: 1
+			count: 2
 			path: plugins/superpowers/front/config.php
 
 		-
@@ -633,7 +633,7 @@ parameters:
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 162
+			count: 161
 			path: plugins/superpowers/front/config.php
 
 		-
@@ -2437,21 +2437,9 @@ parameters:
 			path: plugins/superpowers/inc/timelinereply.class.php
 
 		-
-			message: '#^Call to static method getCurrentInterface\(\) on an unknown class Session\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/setup.php
-
-		-
-			message: '#^Call to static method getLoginUserID\(\) on an unknown class Session\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/setup.php
-
-		-
 			message: '#^Call to static method haveRight\(\) on an unknown class Session\.$#'
 			identifier: class.notFound
-			count: 1
+			count: 2
 			path: plugins/superpowers/setup.php
 
 		-
@@ -2487,7 +2475,7 @@ parameters:
 		-
 			message: '#^Constant UPDATE not found\.$#'
 			identifier: constant.notFound
-			count: 1
+			count: 2
 			path: plugins/superpowers/setup.php
 
 		-
@@ -2685,7 +2673,7 @@ parameters:
 		-
 			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
 			identifier: class.notFound
-			count: 2
+			count: 3
 			path: plugins/superpowers/src/Modules.php
 
 		-

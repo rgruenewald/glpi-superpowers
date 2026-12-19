@@ -280,7 +280,20 @@ namespace {
     $confirm('overview', ['overview'=>'0'], 'workspace');
     Config::$values = $baseline;
     Config::$values['workspace'] = '{"navigation":"1","layout_saved":"1","profiles_navigation":"5","details":"1","profiles_details":"5"}';
+    Config::$values['branding'] = '{"shape":"rectangle","image":"","light":"default","dark":"default","light_colors":{"text":"#111111"}}';
     $confirm('layout', ['menu_source'=>'standard', 'header_mode'=>'compact'], 'interface');
+    check(!Modules::active('navigation'), 'unused colors do not keep navigation active');
+    try {
+        $enable('interface');
+        throw new RuntimeException('default branding counted as active');
+    } catch (InvalidArgumentException $expected) {
+        check($expected->getMessage() === 'incomplete', 'default branding cannot enable the module');
+    }
+    foreach (['image'=>'logo', 'shape'=>'rounded', 'light'=>'custom', 'dark'=>'sp-monokai'] as $field=>$value) {
+        Config::$values['branding'] = json_encode([$field=>$value] + ['shape'=>'rectangle']);
+        $enable('interface');
+        check(Modules::active('navigation'), 'active branding: ' . $field);
+    }
     Config::$values = $baseline;
     $confirm('knowledge', ['article_view'=>'0'], 'knowledge');
     check(!Modules::active('knowledge'), 'native articles turn off the reading module');
@@ -293,6 +306,9 @@ namespace {
     Config::$values['notifications'] = '{"notifications":"1","agent_profiles":"5","template_notify_new":"99"}';
     check(!Modules::active('notifications'), 'invalid template blocks queue');
     Config::$values = $baseline;
+    Config::$values['workspace'] = '{"logo":"tickets","overview":"1","profiles_overview":"5,999","details":"1","profiles_details":"5"}';
+    $confirm('audience', ['feature'=>'overview', 'profiles'=>[]], 'feature:overview');
+    check(Modules::active('workspace') && GlpiPlugin\Superpowers\WorkspaceSettings::get('overview') === '0', 'orphaned profile must not prevent reset');
     Config::$values['workspace'] = '{"overview":"1","profiles_overview":"999","details":"1","profiles_details":"5"}';
     Modules::register(static function ($active) {
         check(!$active['workspace'] && $active['mailer'], 'missing overview profile stops entire workspace only');

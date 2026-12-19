@@ -97,6 +97,28 @@
         form.dispatchEvent(new Event('sp-restored'));
     }
 
+    // Profile forms are separate. A pending draft may defer the reload after a reset.
+    function applyReset(owner) {
+        const panel = switches(owner)[0]?.closest('.sp-profiles');
+        const form = panel?.closest('form');
+        const name = panel?.dataset.depends;
+        if (!form || !name) return;
+        const standard = {menu_source:'standard', logo:'default'}[name] || '0';
+        const sync = controls => {
+            for (const entry of controls) {
+                if (entry[0].name === name) entry[1] = entry[0].value === standard;
+            }
+        };
+        form.elements.namedItem(name).value = standard;
+        sync(accepted.get(form));
+        for (const job of pending.values()) {
+            if (job.form !== form) continue;
+            job.data.set(name, standard);
+            sync(job.controls);
+        }
+        form.dispatchEvent(new Event('sp-restored'));
+    }
+
     function preparePreferences(form) {
         form.querySelector('[data-fallback]')?.remove();
     }
@@ -184,6 +206,7 @@
                     setup.delete(panel);
                 }
                 accepted.set(form, job.controls);
+                if (data.has('confirm_disable') && data.has('feature')) applyReset(form);
                 reload ||= job.reload || result.confirmedShutdown || data.get('confirm_disable')?.startsWith('feature:');
                 if (result.branding && !pending.has(key)) {
                     form.dispatchEvent(new CustomEvent('sp-brand-saved', {detail: result.branding, bubbles: true}));
