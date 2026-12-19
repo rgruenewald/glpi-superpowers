@@ -1203,6 +1203,9 @@ msgstr ""
 msgid "Refresh after saving all changes to see the effective template."
 msgstr ""
 
+msgid "user@example.org, …"
+msgstr ""
+
 msgid "Clear To"
 msgstr ""
 

@@ -1263,6 +1263,9 @@ msgstr "Save could not be confirmed. Check the settings before trying again."
 msgid "Refresh after saving all changes to see the effective template."
 msgstr "Refresh after saving all changes to see the effective template."
 
+msgid "user@example.org, …"
+msgstr "user@example.org, …"
+
 msgid "Clear To"
 msgstr "Clear To"
 

@@ -301,6 +301,39 @@ final class AcceptanceTest extends TestCase
         );
     }
 
+    #[Test]
+    public function a16_compose_recipient_placeholder_is_translated_in_all_catalogs(): void
+    {
+        $msgid = 'user@example.org, …';
+        $template = (string) file_get_contents(self::REPO_ROOT . '/templates/compose.html.twig');
+        $this->assertStringContainsString(
+            "__('" . $msgid . "', 'superpowers')",
+            $template,
+            'Compose recipient placeholder must stay translated (A16)',
+        );
+
+        foreach ([
+            'superpowers.pot' => false,
+            'superpowers.en.po' => true,
+            'superpowers.de.po' => true,
+        ] as $file => $mustTranslate) {
+            $contents = (string) file_get_contents(self::REPO_ROOT . '/locales/' . $file);
+            $pattern = '/^msgid "' . preg_quote($msgid, '/') . '"\nmsgstr "([^"]*)"/m';
+            $this->assertSame(
+                1,
+                preg_match($pattern, $contents, $matches),
+                "locales/$file must catalog the compose recipient placeholder (A16)",
+            );
+            if ($mustTranslate) {
+                $this->assertNotSame(
+                    '',
+                    trim($matches[1]),
+                    "locales/$file must translate the compose recipient placeholder (A16)",
+                );
+            }
+        }
+    }
+
     // ---- v2: glpi-ticket-email-client-v2 acceptance surfaces ----
 
     #[Test]

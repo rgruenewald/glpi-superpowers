@@ -1302,6 +1302,9 @@ msgstr ""
 "Laden Sie die Seite nach dem Speichern aller Änderungen neu, um die wirksame"
 " Vorlage zu sehen."
 
+msgid "user@example.org, …"
+msgstr "name@beispiel.de, …"
+
 msgid "Clear To"
 msgstr "An leeren"
 
