@@ -944,7 +944,7 @@ msgstr ""
 msgid "Ticket notifications"
 msgstr ""
 
-msgid "New tickets and replies to unassigned tickets"
+msgid "Replies to unassigned tickets"
 msgstr ""
 
 msgid "Replies to my tickets"
@@ -956,21 +956,10 @@ msgstr ""
 msgid "Restore inheritance"
 msgstr ""
 
-msgid ""
-"Changes apply to child entities unless overridden. All notifications are on "
-"by default."
-msgstr ""
-
 msgid "Inherited or default"
 msgstr ""
 
 msgid "Save preferences"
-msgstr ""
-
-msgid "Settings not saved. Resolve overlapping ticket email rules first."
-msgstr ""
-
-msgid "Agent notifications blocked by GLPI email rules (IDs):"
 msgstr ""
 
 msgid "GLPI Superpowers"
@@ -1076,16 +1065,7 @@ msgstr ""
 msgid "After sending, GLPI also saves the email text as the ticket solution."
 msgstr ""
 
-msgid "Own setting"
-msgstr ""
-
-msgid "Inherited"
-msgstr ""
-
 msgid "Default"
-msgstr ""
-
-msgid "Reset"
 msgstr ""
 
 msgid "Undo reset"
@@ -1182,9 +1162,6 @@ msgid "Details: "
 msgstr ""
 
 msgid "No agent profiles"
-msgstr ""
-
-msgid "Blocked"
 msgstr ""
 
 msgid "No recipients"
@@ -1288,9 +1265,7 @@ msgid ""
 "timeline. Use private notes for internal discussions."
 msgstr ""
 
-msgid ""
-"Choose which agent profiles receive automatic emails about new tickets, "
-"external replies and assignments."
+msgid "Choose which profiles can enable emails about new tickets, external replies and assignments in their personal settings."
 msgstr ""
 
 msgid ""
@@ -1465,16 +1440,22 @@ msgid ""
 "of the shared agent profiles."
 msgstr ""
 
-msgid "When does GLPI send an email?"
+msgid "Which emails can agents subscribe to?"
 msgstr ""
 
-msgid "External reply"
+msgid "Someone else creates a ticket in your entity."
 msgstr ""
 
-msgid "Assignment to an agent"
+msgid "Someone outside the support team posts a public reply before the ticket is assigned to a user."
 msgstr ""
 
-msgid "Users can adjust these events per entity in their preferences."
+msgid "Someone outside the support team posts a public reply to a ticket assigned to you."
+msgstr ""
+
+msgid "Someone else assigns a ticket to you."
+msgstr ""
+
+msgid "All four options are off by default. Each agent chooses which emails to receive per entity under Preferences → Ticket notifications."
 msgstr ""
 
 msgid "Last updated"
@@ -1751,15 +1732,10 @@ msgstr ""
 msgid "Start page"
 msgstr ""
 
-msgid "Reset restores the inherited setting."
-msgstr ""
-
 msgid "Settings changed elsewhere. Reload the page before editing."
 msgstr ""
 
-msgid ""
-"Choose who may receive ticket links by email. This does not change access to"
-" other features."
+msgid "Choose which profiles let users turn on ticket notifications."
 msgstr ""
 
 msgid "Reload the page to see the effective template."
@@ -1882,6 +1858,21 @@ msgid "Header & navigation"
 msgstr ""
 
 msgid "Expanded"
+msgstr ""
+
+msgid "Email template"
+msgstr ""
+
+msgid "Edit template"
+msgstr ""
+
+msgid "Choose a compatible template"
+msgstr ""
+
+msgid "Choose a valid ticket template for each event."
+msgstr ""
+
+msgid "Use ticket templates with a default translation. Only ##ticket.id## and ##ticket.url## are supported."
 msgstr ""
 
 #: templates/compose.html.twig

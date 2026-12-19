@@ -8,7 +8,7 @@ Open **Setup → Plugins → GLPI Superpowers** with configuration update permis
 
 Expand the profile row on each feature to select profiles. The count stays visible when the list is collapsed. On upgrade, shortcuts, the start page and ticket details inherit the former shared selection. You can then change them independently. Previously unrestricted features remain available to all eligible profiles. Profile switches never grant GLPI rights. Menu position and the mini dashboard remain GLPI system defaults.
 
-**Incomplete** indicates missing options or profiles. **Blocked** means GLPI email rules prevent agent notifications. Open the tile to see the cause.
+**Incomplete** indicates missing options or profiles. Open the tile to see the cause.
 
 **Navigation & Appearance → Menu & layout:** Place the main menu on the left or at the top. This directly changes the GLPI system default for the central interface. Personal settings take precedence. The page reloads after saving the menu position or header. Table spacing previews compare single-line results in the same space. The actual row count depends on the content.
 

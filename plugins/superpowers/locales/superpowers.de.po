@@ -1023,8 +1023,8 @@ msgstr "Neue Antwort auf ein Ticket"
 msgid "Ticket notifications"
 msgstr "Ticketbenachrichtigungen"
 
-msgid "New tickets and replies to unassigned tickets"
-msgstr "Neue Tickets und Antworten auf nicht zugewiesene Tickets"
+msgid "Replies to unassigned tickets"
+msgstr "Antworten auf nicht zugewiesene Tickets"
 
 msgid "Replies to my tickets"
 msgstr "Antworten auf meine Tickets"
@@ -1035,26 +1035,11 @@ msgstr "Zuweisungen an mich"
 msgid "Restore inheritance"
 msgstr "Vererbung wiederherstellen"
 
-msgid ""
-"Changes apply to child entities unless overridden. All notifications are on "
-"by default."
-msgstr ""
-"Änderungen gelten auch für Untereinheiten ohne eigene Einstellungen. "
-"Standardmäßig sind alle Benachrichtigungen eingeschaltet."
-
 msgid "Inherited or default"
 msgstr "Geerbt oder Standardwert"
 
 msgid "Save preferences"
 msgstr "Einstellungen speichern"
-
-msgid "Settings not saved. Resolve overlapping ticket email rules first."
-msgstr ""
-"Einstellungen nicht gespeichert. Kläre zuerst die Überschneidungen bei den "
-"E-Mail-Regeln für Tickets."
-
-msgid "Agent notifications blocked by GLPI email rules (IDs):"
-msgstr "GLPI-E-Mail-Regeln blockieren die Agentenbenachrichtigungen (IDs):"
 
 msgid "GLPI Superpowers"
 msgstr "GLPI Superpowers"
@@ -1173,17 +1158,8 @@ msgstr ""
 "Nach dem Versand speichert GLPI den E-Mail-Text zusätzlich als Lösung im "
 "Ticket."
 
-msgid "Own setting"
-msgstr "Eigene Einstellung"
-
-msgid "Inherited"
-msgstr "Übernommen"
-
 msgid "Default"
 msgstr "Standard"
-
-msgid "Reset"
-msgstr "Zurücksetzen"
 
 msgid "Undo reset"
 msgstr "Zurücksetzen rückgängig machen"
@@ -1280,9 +1256,6 @@ msgstr "Details: "
 
 msgid "No agent profiles"
 msgstr "Keine Agentenprofile"
-
-msgid "Blocked"
-msgstr "Blockiert"
 
 msgid "No recipients"
 msgstr "Keine Empfänger"
@@ -1400,12 +1373,8 @@ msgstr ""
 "Schreiben Sie E-Mails und Antworten direkt im Ticket. Gesendete Nachrichten "
 "erscheinen im Ticketverlauf. Für interne Absprachen gibt es private Notizen."
 
-msgid ""
-"Choose which agent profiles receive automatic emails about new tickets, "
-"external replies and assignments."
-msgstr ""
-"Wählen Sie aus, welche Agentenprofile bei neuen Tickets, externen Antworten "
-"und Zuweisungen automatisch eine E-Mail erhalten."
+msgid "Choose which profiles can enable emails about new tickets, external replies and assignments in their personal settings."
+msgstr "Wähle die Profile aus, deren Benutzer in ihren persönlichen Einstellungen E-Mails zu neuen Tickets, externen Antworten und Zuweisungen aktivieren können."
 
 msgid ""
 "Articles and FAQs that start with a main heading no longer show an extra "
@@ -1612,19 +1581,23 @@ msgstr ""
 "Wählen Sie, wer Ticketlinks per E-Mail erhalten darf. Diese Auswahl ist "
 "unabhängig von den gemeinsamen Agentenprofilen."
 
-msgid "When does GLPI send an email?"
-msgstr "Wann versendet GLPI eine E-Mail?"
+msgid "Which emails can agents subscribe to?"
+msgstr "Welche E-Mails können Agenten abonnieren?"
 
-msgid "External reply"
-msgstr "Externe Antwort"
+msgid "Someone else creates a ticket in your entity."
+msgstr "Jemand anderes erstellt ein Ticket in Ihrer Entität."
 
-msgid "Assignment to an agent"
-msgstr "Zuweisung an einen Agenten"
+msgid "Someone outside the support team posts a public reply before the ticket is assigned to a user."
+msgstr "Jemand von außerhalb des Supportteams antwortet öffentlich auf ein Ticket, das noch keinem Benutzer zugewiesen ist."
 
-msgid "Users can adjust these events per entity in their preferences."
-msgstr ""
-"Benutzer können diese Anlässe in ihren persönlichen Einstellungen je Einheit"
-" anpassen."
+msgid "Someone outside the support team posts a public reply to a ticket assigned to you."
+msgstr "Jemand von außerhalb des Supportteams antwortet öffentlich auf ein Ticket, das Ihnen zugewiesen ist."
+
+msgid "Someone else assigns a ticket to you."
+msgstr "Sie erhalten die E-Mail nur, wenn jemand anderes Ihnen ein Ticket zuweist."
+
+msgid "All four options are off by default. Each agent chooses which emails to receive per entity under Preferences → Ticket notifications."
+msgstr "Alle vier Optionen sind standardmäßig ausgeschaltet. Unter Persönliche Einstellungen → Ticketbenachrichtigungen legt jeder Agent selbst fest, welche E-Mails er pro Entität erhalten möchte."
 
 msgid "Last updated"
 msgstr "Zuletzt aktualisiert"
@@ -1930,20 +1903,13 @@ msgstr "Kompakte Tabellen"
 msgid "Start page"
 msgstr "Startseite"
 
-msgid "Reset restores the inherited setting."
-msgstr "Mit „Zurücksetzen“ gilt wieder die geerbte Einstellung."
-
 msgid "Settings changed elsewhere. Reload the page before editing."
 msgstr ""
 "Die Einstellungen wurden an anderer Stelle geändert. Laden Sie die Seite vor"
 " dem Bearbeiten neu."
 
-msgid ""
-"Choose who may receive ticket links by email. This does not change access to"
-" other features."
-msgstr ""
-"Wählen Sie aus, wer Ticketlinks per E-Mail erhalten darf. Der Zugriff auf "
-"andere Funktionen bleibt unverändert."
+msgid "Choose which profiles let users turn on ticket notifications."
+msgstr "Wer darf Ticketbenachrichtigungen aktivieren? Wählen Sie die passenden Profile aus."
 
 msgid "Reload the page to see the effective template."
 msgstr "Laden Sie die Seite neu, um die wirksame Vorlage zu sehen."
@@ -2074,6 +2040,21 @@ msgstr "Kopfzeile & Navigation"
 
 msgid "Expanded"
 msgstr "Erweitert"
+
+msgid "Email template"
+msgstr "E-Mail-Vorlage"
+
+msgid "Edit template"
+msgstr "Vorlage bearbeiten"
+
+msgid "Choose a compatible template"
+msgstr "Passende Vorlage auswählen"
+
+msgid "Choose a valid ticket template for each event."
+msgstr "Wählen Sie für jedes Ereignis eine gültige Ticketvorlage aus."
+
+msgid "Use ticket templates with a default translation. Only ##ticket.id## and ##ticket.url## are supported."
+msgstr "Verwenden Sie Ticketvorlagen mit einer Standardübersetzung. Als Platzhalter sind nur ##ticket.id## und ##ticket.url## möglich."
 
 #: templates/compose.html.twig
 msgid "Send without the ticket ID"

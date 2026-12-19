@@ -5,6 +5,7 @@ declare(strict_types=1);
 use GlpiPlugin\Superpowers\Branding;
 use GlpiPlugin\Superpowers\Modules;
 use GlpiPlugin\Superpowers\Navigation;
+use GlpiPlugin\Superpowers\AgentTemplates;
 use GlpiPlugin\Superpowers\NotificationSettings;
 use GlpiPlugin\Superpowers\SharedSearchRemoval;
 use GlpiPlugin\Superpowers\WorkspaceSettings;
@@ -32,7 +33,7 @@ $descriptions = [
     'navigation' => __('Choose the menu position and table spacing. Set up shortcuts and the start page for agents.', 'superpowers'),
     'workspace' => __('Group saved ticket searches in the sidebar. Agents can reply, create tasks and add documents directly in the ticket timeline.', 'superpowers'),
     'mailer' => __('Write emails and replies directly in a ticket. Sent messages appear in the timeline. Use private notes for internal discussions.', 'superpowers'),
-    'notifications' => __('Choose which agent profiles receive automatic emails about new tickets, external replies and assignments.', 'superpowers'),
+    'notifications' => __('Choose which profiles can enable emails about new tickets, external replies and assignments in their personal settings.', 'superpowers'),
     'knowledge' => __('Articles and FAQs that start with a main heading no longer show an extra title. Update details appear below the text.', 'superpowers'),
 ];
 $section = $_GET['section'] ?? '';
@@ -75,8 +76,6 @@ if ($posted) {
                 : '?section=' . $section . ($tab ? '&tab=' . $tab : '')));
             exit;
         }
-    } catch (DomainException $exception) {
-        $error = __('Settings not saved. Resolve overlapping ticket email rules first.', 'superpowers');
     } catch (InvalidArgumentException $exception) {
         $error = match ($exception->getMessage()) {
             'branding' => __('Check the shape, color values and palette.', 'superpowers'),
@@ -88,6 +87,7 @@ if ($posted) {
             'searches' => __('Check the JSON format, start view and search groups.', 'superpowers'),
             'group' => __('Each group needs a name and at least one search.', 'superpowers'),
             'ids' => __('Use positive search IDs, each in one group only.', 'superpowers'),
+            'templates' => __('Choose a valid ticket template for each event.', 'superpowers'),
             'recipients' => __('Choose at least one recipient profile.', 'superpowers'),
             default => __('Settings were not saved.', 'superpowers'),
         };
@@ -116,7 +116,6 @@ $settings = $snapshot['settings'];
 $saved = array_intersect_key($settings, $labels);
 $saved['navigation'] = $settings['interface'];
 $profiles = WorkspaceSettings::profiles();
-$conflicts = NotificationSettings::mailConflicts();
 $missing = static fn(string $feature): bool => !array_intersect(array_keys($profiles), WorkspaceSettings::audience($feature) ?? array_keys($profiles));
 $recipients = array_intersect(explode(',', NotificationSettings::get('agent_profiles')), array_keys($profiles));
 $needsAgents = WorkspaceSettings::effective('navigation') === '1' || WorkspaceSettings::effective('landing') === '1';
@@ -141,12 +140,11 @@ if ($missing('mailer')) {
 if (WorkspaceSettings::get('article_view') !== '0' && WorkspaceSettings::audience('knowledge') === []) {
     $issues['knowledge'] = __('Select profiles for the enabled features.', 'superpowers');
 }
-if (!$recipients || $conflicts) {
+if (!$recipients) {
     $issues['notifications'] = __('Choose at least one recipient profile.', 'superpowers');
 }
 $status = static fn(string $key): array => match (true) {
     !$saved[$key] => [__('Inactive', 'superpowers'), 'secondary'],
-    $key === 'notifications' && (bool) $conflicts => [__('Blocked', 'superpowers'), 'danger'],
     isset($issues[$key]) => [__('Incomplete', 'superpowers'), 'warning'],
     default => [__('Active', 'superpowers'), 'success'],
 };
@@ -268,7 +266,7 @@ $check = static function (string $name, string $label, bool $checked, string $va
                     <p id="sp-error-<?= $section ?>" role="alert" tabindex="-1" autofocus class="alert alert-danger"><?= $escape($error) ?></p>
                 <?php elseif ($enabled && isset($issues[$section]) && $section !== 'notifications'): ?>
                     <p data-issue class="alert alert-warning"><?= $escape($issues[$section]) ?></p>
-                <?php elseif (!$enabled && $section !== 'mailer'): ?>
+                <?php elseif (!$enabled && !in_array($section, ['mailer', 'notifications'], true)): ?>
                     <p class="alert alert-info"><?= $escape(__('Module off. Enable it on the overview to use its features.', 'superpowers')) ?></p>
                 <?php endif; ?>
                 <?php if (!isset($issues[$section]) && $enabled): ?>
@@ -674,15 +672,12 @@ $check = static function (string $name, string $label, bool $checked, string $va
                         <?php $audience->panel('landing', __('Start page', 'superpowers'), 'landing', true); ?>
                     </fieldset>
                 <?php elseif ($section === 'notifications'): ?>
-                    <?php if ($conflicts): ?>
-                        <p class="alert alert-warning"><?= $escape(__('Agent notifications blocked by GLPI email rules (IDs):', 'superpowers')) ?> <?= implode(', ', $conflicts) ?></p>
-                    <?php endif; ?>
                     <details class="sp-card sp-profiles">
                         <summary><i class="ti ti-chevron-right" aria-hidden="true"></i>
                             <span class="me-auto fw-semibold"><?= $escape(__('Recipient profiles', 'superpowers')) ?></span>
                             <output class="sp-chip" data-profile-count><?= count($recipients) ?> / <?= count($profiles) ?></output>
                         </summary>
-                        <p class="text-secondary"><?= $escape(__('Choose who may receive ticket links by email. This does not change access to other features.', 'superpowers')) ?></p>
+                        <p class="text-secondary"><?= $escape(__('Choose which profiles let users turn on ticket notifications.', 'superpowers')) ?></p>
                         <?php $selected = $posted ? (array) ($_POST['recipients'] ?? []) : $recipients; ?>
                         <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2">
                             <?php foreach ($profiles as $id => $name): ?>
@@ -691,13 +686,45 @@ $check = static function (string $name, string $label, bool $checked, string $va
                         </div>
                     </details>
                     <section class="sp-card">
-                        <h3><?= $escape(__('When does GLPI send an email?', 'superpowers')) ?></h3>
+                        <h3><?= $escape(__('Which emails can agents subscribe to?', 'superpowers')) ?></h3>
+                        <?php $templates = AgentTemplates::choices(); ?>
+                        <p class="text-secondary"><?= $escape(__('Use ticket templates with a default translation. Only ##ticket.id## and ##ticket.url## are supported.', 'superpowers')) ?></p>
                         <ul class="list-unstyled sp-scope my-3">
-                            <?php foreach (['ticket' => __('New ticket', 'superpowers'), 'message-reply' => __('External reply', 'superpowers'), 'user-check' => __('Assignment to an agent', 'superpowers')] as $icon => $event): ?>
-                                <li class="d-flex gap-2 align-items-center"><i class="ti ti-<?= $icon ?>" aria-hidden="true"></i><?= $escape($event) ?></li>
+                            <?php foreach ([
+                                'notify_new' => ['ticket', __('New tickets', 'superpowers'), __('Someone else creates a ticket in your entity.', 'superpowers')],
+                                'notify_unassigned' => ['messages', __('Replies to unassigned tickets', 'superpowers'), __('Someone outside the support team posts a public reply before the ticket is assigned to a user.', 'superpowers')],
+                                'notify_assigned' => ['message-reply', __('Replies to my tickets', 'superpowers'), __('Someone outside the support team posts a public reply to a ticket assigned to you.', 'superpowers')],
+                                'notify_assignment' => ['user-check', __('Assignments to me', 'superpowers'), __('Someone else assigns a ticket to you.', 'superpowers')],
+                            ] as $key => [$icon, $title, $description]):
+                                $selectedId = AgentTemplates::selected($key);
+                                $available = isset($templates[$selectedId]);
+                                $editUrl = $GLOBALS['CFG_GLPI']['root_doc'] . '/front/notificationtemplate.form.php?forcetab=NotificationTemplateTranslation%241&id=';
+                            ?>
+                                <li class="d-flex gap-2">
+                                    <i class="ti ti-<?= $icon ?>" aria-hidden="true"></i>
+                                    <div>
+                                        <strong><?= $escape($title) ?></strong>
+                                        <p><?= $escape($description) ?></p>
+                                        <label class="form-label mt-2" for="sp-<?= $key ?>"><?= $escape(__('Email template', 'superpowers')) ?></label>
+                                        <select class="form-select" id="sp-<?= $key ?>" name="templates[<?= $key ?>]" data-agent-template
+                                                aria-label="<?= $escape($title . ': ' . __('Email template', 'superpowers')) ?>">
+                                            <?php if (!$available): ?>
+                                                <option value=""><?= $escape(__('Choose a compatible template', 'superpowers')) ?></option>
+                                            <?php endif; ?>
+                                            <?php foreach ($templates as $id => $name): ?>
+                                                <option value="<?= (int) $id ?>" <?= (int) $id === $selectedId ? 'selected' : '' ?>><?= $escape($name) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <a class="mt-2" data-edit-template="<?= $escape($editUrl) ?>" target="_blank" rel="noopener"
+                                           <?= $available ? 'href="' . $escape($editUrl . $selectedId) . '"' : 'hidden' ?>>
+                                            <?= $escape(__('Edit template', 'superpowers')) ?><span class="visually-hidden">: <?= $escape($title) ?></span>
+                                            <i class="ti ti-external-link" aria-hidden="true"></i>
+                                        </a>
+                                    </div>
+                                </li>
                             <?php endforeach; ?>
                         </ul>
-                        <p class="text-secondary mb-0"><?= $escape(__('Users can adjust these events per entity in their preferences.', 'superpowers')) ?></p>
+                        <p class="text-secondary mb-0"><?= $escape(__('All four options are off by default. Each agent chooses which emails to receive per entity under Preferences → Ticket notifications.', 'superpowers')) ?></p>
                     </section>
                 <?php elseif ($section === 'knowledge'): ?>
                     <fieldset class="sp-card">

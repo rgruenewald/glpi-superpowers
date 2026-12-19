@@ -1,6 +1,7 @@
 <?php
 /** Real GLPI lifecycle and queue. Only the local disposable stack is supported. */
 use GlpiPlugin\Superpowers\Preferences;
+use GlpiPlugin\Superpowers\AgentTemplates;
 use GlpiPlugin\Superpowers\NotificationSettings;
 
 if (PHP_SAPI !== 'cli' || getenv('SUPERPOWERS_E2E') !== '1' || getenv('GLPI_SMTP_HOST') !== 'mailpit') {
@@ -12,28 +13,23 @@ global $DB, $CFG_GLPI;
 $_SESSION['glpicronuserrunning'] = 'agentnotifications-test';
 $profile = array_search('Technician', NotificationSettings::profiles(), true);
 if ($argv[1] === 'enable') {
-    $input = ['notifications' => '1', 'agent_profiles' => [(string) $profile]];
-    $rules = NotificationSettings::mailConflicts();
-    if (!$rules) {
-        throw new RuntimeException('Expected standard mailing rules');
-    }
+    $admin = array_search('Super-Admin', NotificationSettings::profiles(), true);
+    $rules = ['itemtype' => 'Ticket', 'event' => ['new', 'add_followup', 'assign_user'], 'is_active' => 1];
+    $bad = array_fill_keys(array_keys(AgentTemplates::SUBJECTS), '99999999');
     try {
-        NotificationSettings::save($input);
-        throw new RuntimeException('Overlapping rules accepted');
-    } catch (DomainException $expected) {
-        if (NotificationSettings::mailConflicts() !== $rules || NotificationSettings::get('notifications') === '1') {
-            throw new RuntimeException('Rejected configuration changed state');
+        NotificationSettings::save(['templates' => $bad]);
+        throw new RuntimeException('Invalid template accepted');
+    } catch (InvalidArgumentException $expected) {
+        if ($expected->getMessage() !== 'templates') {
+            throw $expected;
         }
     }
-    // Simulate explicit operator resolution only in the disposable test DB.
-    $DB->update('glpi_notifications', ['is_active' => 0], ['id' => array_values($rules)]);
-    NotificationSettings::save($input);
+    $before = countElementsInTable('glpi_notifications', $rules);
+    NotificationSettings::save(['notifications' => '1', 'agent_profiles' => [(string) $profile, (string) $admin]]);
     Config::setConfigurationValues('plugin:superpowers', ['modules' => '{"mailer":true,"notifications":true}']);
-    $DB->update('glpi_notifications', ['is_active' => 1], ['id' => array_values($rules)]);
-    if (NotificationSettings::enabled('notifications')) {
-        throw new RuntimeException('New conflicts must pause delivery');
+    if (!$before || countElementsInTable('glpi_notifications', $rules) !== $before || !NotificationSettings::enabled('notifications')) {
+        throw new RuntimeException('Expected parallel operation with native rules');
     }
-    $DB->update('glpi_notifications', ['is_active' => 0], ['id' => array_values($rules)]);
     exit(0);
 }
 $active = $argv[1] === 'on';
@@ -47,7 +43,7 @@ if (!$entity || !$profile) {
 }
 $run = bin2hex(random_bytes(3));
 $agents = [];
-foreach (['first', 'second', 'third', 'outside'] as $name) {
+foreach (['first', 'second', 'third', 'outside', 'default'] as $name) {
     $login = $run . '-' . $name;
     $id = (new User())->add(['name' => $login, 'is_active' => 1, 'language' => $name === 'second' ? 'de_DE' : 'en_GB']);
     $DB->delete('glpi_profiles_users', ['users_id' => $id]);
@@ -55,16 +51,32 @@ foreach (['first', 'second', 'third', 'outside'] as $name) {
         'entities_id' => $name === 'third' ? $entity : 0, 'is_recursive' => $name === 'outside' ? 0 : 1]);
     $DB->insert('glpi_useremails', ['users_id' => $id, 'email' => $login . '@example.test', 'is_default' => 1]);
     $agents[$name] = (int) $id;
+    if ($active && $name !== 'default') {
+        Preferences::save((int) $id, [($name === 'third' ? $entity : 0) => [
+            'complete' => '1', 'notify_new' => '1', 'notify_unassigned' => '1', 'notify_assigned' => '1', 'notify_assignment' => '1',
+        ]]);
+    }
 }
 function verifyQueue(string $event, array $expected): void
 {
     global $DB, $run;
     $actual = [];
     foreach ($DB->request(['FROM' => 'glpi_queuednotifications']) as $row) {
-        if (str_starts_with($row['recipient'], $run . '-')) {
+        if (str_starts_with($row['event'], 'agentnotifications_') && str_starts_with($row['recipient'], $run . '-')) {
             if ($row['event'] === 'agentnotifications_new' && str_contains($row['recipient'], '-second@')
                 && !str_contains($row['name'], 'Neues Ticket')) {
                 throw new RuntimeException('German notification missing');
+            }
+            $switch = match ($event) {
+                'new' => 'notify_new',
+                'assign_user' => 'notify_assignment',
+                'add_followup' => count($expected) === 3 ? 'notify_unassigned' : 'notify_assigned',
+            };
+            $url = '/front/ticket.form.php?id=' . $row['items_id'];
+            if ((int) $row['notificationtemplates_id'] !== AgentTemplates::selected($switch)
+                || !$row['notificationtemplates_id'] || !str_contains($row['body_text'], $url)
+                || !str_contains($row['body_html'], $url) || str_contains($row['body_text'], '##ticket.')) {
+                throw new RuntimeException('Wrong template or missing link: ' . $switch);
             }
             $actual[] = $row['event'] . ':' . explode('@', substr($row['recipient'], strlen($run) + 1))[0];
             $DB->delete('glpi_queuednotifications', ['id' => $row['id']]);
