@@ -1,138 +1,109 @@
 # Administratorhandbuch
 
-[Start](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN) · [Installation](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE) · [Benutzerhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Benutzerhandbuch-DE)
+[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN) · [Installation](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE) · [Benutzerhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Benutzerhandbuch-DE) · [Fehlerbehebung](https://github.com/rgruenewald/glpi-superpowers/wiki/Fehlerbehebung-DE)
+
+Technische Konfigurationsreferenz für GLPI-Administratoren von **GLPI Superpowers 3.x** unter GLPI 12.0.x (PHP ≥ 8.3).
+
+---
 
 ## Module einrichten
 
-Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers**. Dazu benötigen Sie das Recht, die Konfiguration zu ändern. Nach einer Neuinstallation sind alle sechs Module ausgeschaltet.
+Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** (`front/config.php`) mit Konfigurations-`UPDATE`-Recht. Alle **sechs Module** (verteilt auf fünf Kacheln) starten nach einer Neuinstallation **ausgeschaltet**.
 
-Die fünf Kacheln öffnen die jeweiligen Konfigurationsbereiche. Navigation und Darstellung teilen sich die Kachel **Navigation & Darstellung** und einen gemeinsamen Schalter. In diesem Bereich wählen Sie die einzelnen Funktionen aus.
+![GLPI Superpowers Modul-Hub mit Schaltern für Navigation und Darstellung, Ticket Workspace, Ticketmailer, Agentenbenachrichtigungen und Wissensdatenbank](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-de.png)
 
-Mit dem Schalter auf einer Kachel schalten Sie den Bereich sofort ein oder aus. Beim Ausschalten bleiben die Einstellungen erhalten. Laden Sie bereits geöffnete Seiten neu.
+- Klicken Sie auf eine Kachel, um Einstellungen anzupassen; der Schalter auf der Kachel aktiviert oder deaktiviert das Modul sofort.
+- Beim Ausschalten werden Hooks und UI gestoppt, alle Einstellungen bleiben erhalten. Laden Sie offene Browser-Tabs nach Moduländerungen neu.
+- **Unvollständig** auf einer Kachel weist auf fehlende Optionen oder Profilzuordnungen hin.
+- Profilauswahlen steuern **ausschließlich die UI-Verfügbarkeit** — sie erteilen niemals GLPI-Ticket-, Einheits- oder Suchrechte.
 
-Öffnen Sie die Profilzeile direkt an der jeweiligen Funktion. Der Zähler zeigt auch bei eingeklappter Liste, wie viele Profile ausgewählt sind. Beim Update übernehmen Schnellzugriffe, Startseite und Ticketdetails die bisherige gemeinsame Auswahl. Danach können Sie die Profile getrennt ändern. Funktionen ohne bisherige Einschränkung bleiben zunächst für alle berechtigten Profile verfügbar. Die Auswahl erteilt keine GLPI-Rechte. Menüposition und Mini-Dashboard bleiben GLPI-Systemstandards.
+### Navigation & Erscheinungsbild
 
-**Unvollständig** weist auf fehlende Optionen oder Profile hin. Öffnen Sie die Kachel, um die Ursache zu prüfen.
+- **Menü & Layout:** Legt die GLPI-Menüposition fest (`Links` oder `Oben`, ändert den GLPI-Systemstandard; persönliche Einstellungen haben Vorrang) und aktiviert **Kompakte Tabellen** für kompaktere Suchergebnisse.
+- **Kopfleiste & Navigation:** Wählen Sie je Profil **Superpowers** oder **GLPI Standard**.
+  - **Kompakt** bündelt angepinnte Schnellzugriffe, globale Suche (`Strg+K` / `⌘K`) und **Neue E-Mail** in einer einzigen oberen Zeile; **Erweitert** behält die zweite Zeile.
+  - Pinnen oder sortieren Sie GLPI-Menüeinträge per **+** / Drag-and-drop (`Alt + ←/→`). Benutzer sehen nur Ziele, für die ihr Profil berechtigt ist; **GLPI-Menü** bietet jederzeit Zugriff auf das Originalmenü.
+- **Logo & Farben:** Laden Sie ein PNG/JPG/WebP-Logo hoch (bis 2 MB) oder importieren Sie einmalig per direkter HTTPS-URL (gespeichert wird nur eine skalierte lokale PNG-Kopie). Wählen Sie rechteckige, abgerundete oder runde Darstellung sowie **Hellmodus**- und **Dunkelmodus**-Farbpaletten inkl. Kontrastwarnungen.
+- **Startseite & Links:** Konfigurieren Sie Logo-Ziel und einmalige Agenten-Startseite pro Sitzung (`Ticketübersicht` oder `GLPI Standard`) getrennt nach Profil. Berechtigte Agenten starten mit ihrer persönlichen Standardsuche (falls zugänglich), sonst mit der konfigurierten geteilten Startansicht.
 
-**Navigation & Darstellung → Menü & Layout:** Wählen Sie links oder oben als Position des Hauptmenüs. Sie ändern damit direkt den GLPI-Systemstandard der zentralen Oberfläche. Persönliche Einstellungen haben Vorrang. Nach dem Speichern der Menüposition oder Kopfzeile lädt die Seite neu. Die Beispiele für den Tabellenabstand zeigen, wie viele einzeilige Treffer auf dieselbe Fläche passen. Die tatsächliche Anzahl hängt vom Inhalt ab.
+### Weitere Modulhandbücher
 
-Unter **Kopfzeile & Navigation** wählen Sie zuerst **Superpowers** oder **GLPI-Standard**. Bei Superpowers zeigt **Kompakt** die Schnellzugriffe bei oberem Menü in einer Zeile, soweit alle Seitenaktionen erreichbar bleiben. **Erweitert** behält die zweite Zeile. **GLPI-Standard** stellt die ursprüngliche Navigation wieder her. Ticket Workspace, Logo und Farben ändern sich dadurch nicht. Für nicht ausgewählte Profile gilt die GLPI-Navigation. Beim Wechsel zum Standard bleiben die Profile und Schnellzugriffe gespeichert.
+- [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-DE#für-administratoren) — Seitenleiste, Standardfilter, JSON-Suchgruppen, Ticketdetails und kontrollierte Weiterleitung
+- [Wissensdatenbank](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-DE#für-administratoren) — vereinfachte Artikel-/FAQ-Leseansicht
+- [Agentenbenachrichtigungen](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-DE#für-administratoren) — Opt-in-Benachrichtigungen über die GLPI-Warteschlange und Vorlagen
 
-Im Menüeditor öffnet **+** die Suche nach verfügbaren Einträgen des GLPI-Hauptmenüs. Klicken Sie auf einen Treffer, um ihn anzufügen. Entfernen Sie einen Schnellzugriff mit **×** oder ziehen Sie ihn an die gewünschte Stelle. Mit der Tastatur verwenden Sie am Griff **Alt + Pfeil links/rechts**. Änderungen werden sofort gespeichert. Die bisherigen Schnellzugriffe bleiben erhalten.
+---
 
-Die Auswahl gilt für alle zugeordneten Profile. Nur für das jeweilige Profil verfügbare Ziele erscheinen. Bei Platzmangel bleiben weitere Ziele über **GLPI-Menü** erreichbar. Dort wechseln Sie zur ursprünglichen Navigation und über **Superpowers** wieder zurück.
+## Ticketmailer: Geltungsbereich & Berechtigungen
 
-**Logo & Farben:** Ziehen Sie eine PNG-, JPG- oder WebP-Datei (maximal 2 MB) in den Logo-Bereich oder klicken Sie auf **Logo hochladen**. Alternativ geben Sie unter **Aus URL** einen direkten HTTPS-Bildlink ein und klicken auf **Logo übernehmen**. Der Browser lädt das Bild einmalig. Wenn der Bildserver den Zugriff blockiert, laden Sie die Datei lokal hoch. Das Logo ist öffentlich sichtbar, die URL wird nicht gespeichert. Die Vorschau zeigt es rechteckig, abgerundet oder kreisförmig. GLPI Superpowers speichert nur eine verkleinerte PNG-Kopie. Mit **GLPI-Logo verwenden** entfernen Sie das eigene Logo, ohne die Farben zu ändern.
+Ticketmailer ist ein **ticketbezogener E-Mail-Versandclient**, kein Postfach und keine Warteschlange. Es gibt keinen IMAP-Abruf, keine dauerhaften Entwürfe, keine Retry-Queue und keine eigene SMTP-Konfiguration. Eingehende Antworten laufen weiterhin über Ihre GLPI-E-Mail-Kollektoren.
 
-Logo, Form und Farben werden sofort für die zentrale Oberfläche, den Self-Service und die Anmeldung gespeichert. Bereits geöffnete Seiten zeigen die Änderungen nach dem Neuladen. Mit **Heller Modus** und **Dunkler Modus** wechseln Sie nur die bearbeitete Palette. Wählen Sie eine Farbkachel, **Eigene Farben** oder **GLPI** für die persönlichen GLPI-Einstellungen. Achten Sie bei eigenen Farben auf Kontrastwarnungen. Das Ausschalten des Moduls setzt die Anpassungen vorübergehend außer Kraft.
+- **Auf Tickets antworten:** Erfordert Zentral-Oberfläche, Einheitszugriff, Ticket-`READ` + `UPDATE`, Recht zum Erstellen von Nachverfolgungen sowie ein berechtigtes Profil / passende Antwortrichtlinie.
+- **Proaktive Neue E-Mail:** Erfordert Zentral-Oberfläche sowie Ticket-`CREATE`, `READ` und `UPDATE` in der gewählten Absendereinheit.
+- **Audit & Anhänge:** Versandprotokoll, Nachrichtendetails und Dateidownloads prüfen `Ticket::canViewItem()`.
+- **Administration:** Erfordert GLPI-Konfigurations-`UPDATE`.
 
-**Startseite & Links:** Wählen Sie für das Logo-Ziel und die Startseite jeweils **Ticketübersicht** oder **GLPI-Standard**. Die Profilzuordnung finden Sie direkt unter der Bildauswahl. Für ausgewählte Profile öffnet sich einmal je Sitzung zuerst die persönliche Standardansicht, sofern sie zugänglich ist. Andernfalls gilt die zentral gewählte Startansicht. Öffnen Sie **Startansicht** und wählen Sie einen Filter aus den Gruppen der Ticketübersicht. Die Auswahl wird sofort gespeichert. Private Suchen stehen hier nicht zur Verfügung. Ist auch diese nicht zugänglich, öffnet sich die Ticketübersicht. Direktlinks mit Abfrageparametern bleiben erhalten.
+---
 
-Klicken Sie auf das Bild der gewünschten Ansicht. Ein grüner Rahmen und ein Häkchen markieren Ihre Auswahl. Die Lupe vergrößert das Bild, ohne die Auswahl zu ändern. Bildauswahl, Schalter und Auswahllisten speichern Änderungen sofort. Warten Sie auf **Gespeichert**. Bei einem Fehler prüfen Sie die Auswahl und klicken auf **Erneut versuchen**. Änderungen unter **Suchfilter (JSON)** übernehmen Sie mit **Speichern**.
+## Versandtransport & Absenderauflösung
 
-**Ticket Workspace:** Öffnen Sie **Ticketübersicht**, um die Seitenleiste und die Suchgruppen einzurichten. Das Entfernen aus einer Gruppe löscht keine Suche. Zum Bearbeiten oder endgültigen Löschen wählen Sie **Freigegebene GLPI-Suchen verwalten**. Unter **Ticketdetails** richten Sie Arbeitsliste und Aktionen ein. Geben Sie dort den Tickettransfer gesondert frei.
+- Konfigurieren und testen Sie SMTP in GLPIs zentralen E-Mail-Einstellungen. Ticketmailer sendet direkt über `GLPIMailer` und nutzt **niemals** die GLPI-Benachrichtigungswarteschlange für verfasste E-Mails.
+- Jeder validierte Versand führt **genau einen SMTP-Versuch** aus — ohne automatische Wiederholung.
+- **Antworten:** Absenderadresse und -name stammen aus der Einheit des Tickets.
+- **Neue E-Mail:** Der Benutzer wählt eine berechtigte Absendereinheit; diese bestimmt Absender, Ticketeinheit, Vorlage und Signatur, ohne die aktive GLPI-Einheit des Benutzers umzuschalten.
 
-Anleitungen für die weiteren Module:
+---
 
-- [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-DE)
-- [Knowledge Base](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-DE)
-- [Agent Notifications](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-DE)
+## Einheitsvorlagen, Signaturen & Antwortrichtlinie
 
-## Ticketmailer: Umfang und Berechtigungen
+Unter **Ticketmailer → Antworten und Verlauf** wählen Sie die Zentral-Profile aus, die Ticketmailer nutzen dürfen (alle übrigen Profile behalten native GLPI-Aktionen).
 
-Ticketmailer ist ein E-Mail-Client im Ticketkontext, kein Postfach und keine Benachrichtigungs-Engine. Es gibt keinen IMAP-Leser, keine Entwurfsspeicherung und keine eigene SMTP-Konfiguration. Empfängervorschläge für sichtbare GLPI-Benutzer stehen ab zwei eingegebenen Zeichen bereit. Eingehende Antworten hängen weiterhin von GLPI-Mailkollektoren und der Routing-Konfiguration ab.
-
-Für den Versand benötigt das aktive Profil in der zentralen GLPI-Oberfläche das Ticketrecht `UPDATE`. Antworten erfordern zusätzlich Einheitszugriff, Lese- und Änderungsrechte am Ticket sowie das Recht für Folgeeinträge. Für **Neue E-Mail** prüft GLPI die Erstellberechtigung und vor dem Versand den Lese- und Änderungszugriff auf das neue Ticket. Die Antwortrichtlinie ersetzt keine Rechte. Für die Konfiguration sind GLPI-Konfigurationsrechte erforderlich.
-
-## Versandtransport und Absender
-
-SMTP in den zentralen E-Mail-Einstellungen von GLPI konfigurieren und testen. Ticketmailer verwendet `GLPIMailer` direkt und stellt die verfasste Nachricht nicht in die Benachrichtigungswarteschlange. Pro Sendeanfrage erfolgt ein SMTP-Versuch. Das garantiert keine einmalige Zustellung über manuelle Wiederholungen oder Netzwerkfehler hinweg.
-
-Bei Antworten ermittelt GLPI Absenderadresse und Anzeigenamen aus der Ticketentität. Bei einer neuen ausgehenden Konversation bestimmt die gewählte Absendereinheit Absender, Vorlage, Signatur, Einstellungen und die spätere Ticketentität. Nur zugängliche Entitäten sind wählbar. Ein ungültiger Absender oder eine nicht verfügbare Entität verhindert den Versand.
-
-Ein Wechsel der Absendereinheit lädt entitätsspezifische Vorgaben neu. Eingegebener Betreff, Empfänger und Nachricht bleiben erhalten. Diese Felder danach erneut prüfen lassen.
-
-## Globale und entitätsspezifische Einstellungen
-
-Unter **Antworten und Ticketverlauf** wählen Sie die Profile für Ticketmailer. Für andere Profile gelten die nativen Ticketaktionen von GLPI. Die Auswahl ändert weder die Empfänger der Agentenbenachrichtigungen noch die Leserechte für den bisherigen Versandverlauf.
-
-Unter **Vorlage je Einheit** gilt jede Änderung sofort für die gewählte Einheit. Mit **Von übergeordneter Einheit erben** übernehmen Sie die Vorlage der übergeordneten Einheit.
+Unter **Vorlage nach Einheit** konfigurieren Sie Standards je Einheit (oder **Von übergeordneter Einheit erben**):
 
 | Einstellung | Zweck |
 | --- | --- |
-| Benachrichtigungsvorlage | Liefert Betreff und bearbeitbare Signatur, ohne den Versand über die Benachrichtigungs-Engine zu aktivieren. |
-| Signatur | Rich-Text-Signatur mit unterstützten Variablen. Eine nicht leere Signatur wird entlang der Entitätshierarchie gesucht. |
-| Wartend vorauswählen | Belegt **Status danach** mit **Wartend** vor, sofern zulässig. |
-| Neueste Timeline-Einträge zuerst | Steuert die Anzeigereihenfolge der Timeline. |
-| Antwortrichtlinie je Profil | Bietet die E-Mail-Aktion an, hebt sie hervor oder fordert das Ersetzen der nativen Antwort an. |
+| **Benachrichtigungsvorlage** | Liefert Ausgangsbetreff und bearbeitbare Signatur (aktiviert keinen Versand über die Benachrichtigungs-Engine). |
+| **Signatur** | Bereinigte Rich-Text-Signatur mit unterstützten Variablen (wird bei Leere über die Einheitshierarchie geerbt). |
+| **Status „Wartend“ vorauswählen** | Wählt **Wartend** unter **Status danach** vor, sofern zulässig. |
+| **Neuester Verlaufseintrag zuerst** | Steuert die angezeigte Sortierung des Ticketverlaufs. |
+| **Antwortrichtlinie nach Profil** | Steuert das Zusammenspiel mit dem nativen **Antworten** (`Verfügbar`, `Hervorgehoben`, `Nativ ausblenden`). |
 
-Benutzer können, soweit angeboten, eigene Vorgaben für Vorlage, Signatur und Wartend speichern. Diese Vorgaben sind Einstellungen, **keine Entwürfe**. Entitätskonfiguration und Benutzervorgaben können erklären, warum zwei Benutzer unterschiedliche Anfangsinhalte sehen.
+### Rangfolge der Antwortrichtlinie
 
-Ausgeblendete Felder ändern weder Rechte noch Serverprüfungen. Prüfen Sie nach einer Änderung, ob alle Pflichtangaben im Editor verfügbar oder gültig vorbelegt sind.
-
-## Manuelle Ticketerstellung
-
-Wählen Sie unter **Ticketerstellung** den **Standard der Entität** oder eine Ausnahme für ein Profil der zentralen Oberfläche. Die Profilregel hat Vorrang. **GLPI-Standard** lässt die native Erstellung und **Neue E-Mail** getrennt. Das ist die Voreinstellung. Damit können Sie die native Erstellung auch für ein einzelnes Profil wiederherstellen. Die Antwortrichtlinie bleibt unabhängig.
-
-Bei **Nur Ticketmailer** öffnen **Ticket erstellen** und das Plus in der Ticketliste den E-Mail-Editor. Der separate Menüpunkt **Neue E-Mail** entfällt. Die Bestätigung ist verpflichtend. Ticketmailer blockiert das Absenden des nativen Formulars, die Schnellerstellung im Kanban und die verknüpfte Erstellung. Bestehende Tickets, Self-Service, Mailkollektoren, APIs und automatische Erstellung bleiben unverändert.
-
-Prüfen Sie vor der Aktivierung Absenderadresse, SMTP, Rechte zum Erstellen, Lesen und Ändern von Tickets sowie die wirksamen GLPI-Ticketvorlagen. Beginnen Sie mit einem Profil. Verlangt eine Vorlage nicht unterstützte Felder, stoppt die Erstellung, statt das native Formular zu öffnen.
-
-## Antwortrichtlinie und native Antwort
-
-Die Auswertung verwendet Ticketentität und aktives Profil. Vorrang hat die genaue Entitäts-/Profilrichtlinie, danach die entitätsweite Richtlinie und zuletzt die globale Vorgabe Verfügbar.
+Auswertung in Reihenfolge: **exakte Einheit + Profil** → **Einheitsstandard** → **globaler Standard (`Verfügbar`)**.
 
 | Modus | Wirkung |
 | --- | --- |
-| Verfügbar | Bietet Ticketmailer neben der nativen GLPI-Antwort an. |
-| Hervorgehoben | Stellt Ticketmailer als bevorzugte Antwortaktion dar. |
-| Nativ ausblenden | Fordert das Ersetzen über einen unterstützten GLPI-Erweiterungspunkt an. Ohne verifizierten Erweiterungspunkt gilt als Rückfall Hervorgehoben. |
+| `Verfügbar` | Bietet Ticketmailer zusätzlich zur nativen GLPI-Antwort an. |
+| `Hervorgehoben` | Stellt Ticketmailer als bevorzugte Antwortaktion heraus. |
+| `Nativ ausblenden` | Blendet natives **Antworten** über den offiziellen GLPI-Hook `timeline_answer_actions` (`hide_in_menu=true`) aus — niemals per DOM/CSS oder Core-Patch. Fällt auf `Hervorgehoben` zurück, falls nicht verfügbar. |
 
-Ticketmailer ersetzt native Aktionen nur über die unterstützten GLPI-Erweiterungspunkte. Es ändert weder den GLPI-Kern noch blendet es die native Antwort per DOM oder CSS aus.
+---
 
-E-Mail und interne Notiz öffnen sich ohne zusätzlichen Schalter oder weiteres Plugin im selben Bereich des Tickets. Die Texte bleiben getrennt. Ticketmailer speichert sie nicht als Entwürfe. Eine E-Mail braucht einen Empfänger. Öffentliches Speichern ohne Versand ist in Ticketmailer nicht möglich. Aufgabe und Dokument öffnen native GLPI-Formulare. Für native Aktionen einschließlich Lösung gelten die GLPI-Rechte.
+## Manuelle Ticketerstellung
 
-## Vorlagen, Signaturen und Quelle des Folgeeintrags
+Unter **Ticketmailer → Ticketerstellung** konfigurieren Sie den Standard je Einheit sowie optionale Profilausnahmen (Profil überschreibt Einheit):
 
-Antwort- und Lösungsvorlagen kopieren Text in die Zwischenablage. Die Auswahl ändert weder den Inhalt des E-Mail-Editors noch den Status.
+- **`GLPI Standard` (Standard):** Hält natives **Ticket erstellen** und **Neue E-Mail** getrennt.
+- **`Nur Ticketmailer`:** Leitet zentrales **Ticket erstellen** und **Hinzufügen** in der Ticketliste auf den Ticketmailer-Composer (`front/new.php`) um und blockiert native zentrale Formular-/Kanban-Schnellerstellung. Self-Service, E-Mail-Kollektoren, APIs und automatisierte Erstellung bleiben unberührt.
+  - *Vor Aktivierung:* Testen Sie Absenderadressen, SMTP, Erstell-/Lese-/Änderungsrechte sowie Pflichtfelder in Ticketvorlagen zuerst mit einem Profil.
 
-Die Einstellungen zeigen unterstützte Ticket-, Bearbeiter- und Entitätsvariablen unter **Verfügbare Variablen**. Nicht verfügbare Werte werden leer dargestellt. HTML aus Vorlagen und Signaturen wird bereinigt. Vorlagen mit synthetischen Tickets in jeder relevanten Sprache und Entität prüfen.
+---
 
-Eine optionale Quelle des Folgeeintrags muss aktiv und für Folgeeinträge zugelassen sein. Erst **Status danach → Gelöst**, nicht die Auswahl eines Lösungstextes, führt die ausdrückliche Lösungsaktion aus, sofern GLPI sie erlaubt. Pflichtfelder und Lebenszyklusrechte werden vor dem Versand geprüft.
+## Empfänger, Postfach-Schutz & Verlaufs-Invarianten
 
-## Empfängervorgaben und Postfachwarnung
+- **Vorbelegung:** Anforderer → `An`; Beobachter → `CC`; Bearbeiter werden **nicht** automatisch ergänzt. Limit: **50 Empfänger gesamt** über `An`, `CC` und `BCC`. Antworten erlauben reines BCC; **Neue E-Mail** erfordert mindestens einen `An`-Empfänger. Ungültige Adressen werden serverseitig abgewiesen.
+- **Postfach-Schutz (Best Effort):** Vergleicht normalisierte Empfänger mit gültigen E-Mail-Logins aktiver `glpi_mailcollectors` und verlangt bei Treffer eine explizite CSRF-geschützte Bestätigung. Aliase, Weiterleitungen und Nicht-E-Mail-Logins werden **nicht** erkannt.
+- **Verlauf & `_disablenotif=1`:** Ein erfolgreicher SMTP-Versand legt genau ein öffentliches `ITILFollowup` mit `_disablenotif=1` an, sodass keine doppelte native Benachrichtigungsmail entsteht.
+- **Interne Notizen:** Binden GLPIs natives privates `ITILFollowup`-Formular im selben Dock ein und umgehen Ticketmailers SMTP-/Audit-Pipeline vollständig. **Native Benachrichtigungen für private Einträge gelten weiterhin.**
+- **Anhänge:** Gesendete Uploads werden unter `GLPI_PLUGIN_DOC_DIR/superpowers/` abgelegt und als GLPI-Ticketdokumente verknüpft (ohne Dokument-Benachrichtigung). Download-Links prüfen `Ticket::canViewItem()`.
+- **Unvollständige Ergebnisse:** Versand (`status=sent`) und Verlaufsdokumentation (`timeline_status=recorded`) werden getrennt geführt. Schlägt nach erfolgreichem SMTP-Versand der Verlaufseintrag oder die Dokumentverknüpfung fehl, gilt der Vorgang als **unvollständig** — ohne erneuten SMTP-Versuch.
 
-- To: Ticket-Anforderer. CC: Ticket-Beobachter. BCC: leer. Zugewiesene Bearbeiter werden nicht automatisch in CC aufgenommen.
-- Der Server validiert und dedupliziert ohne Beachtung der Groß- und Kleinschreibung. Vorrang: To → CC → BCC.
-- Eine Ticketantwort benötigt mindestens einen Empfänger in To, CC oder BCC. Eine neue ausgehende Konversation benötigt mindestens einen To-Empfänger. Für An, CC und BCC zusammen gilt ein Limit von 50 Einträgen.
-- Entspricht ein Empfänger dem gültigen E-Mail-Login eines aktiven GLPI-Kollektors, ist vor dem Versand eine ausdrückliche Bestätigung über eine CSRF-geschützte Anfrage nötig.
-
-Die Warnung arbeitet nach **Best Effort**. Aliasse, Weiterleitungen, nicht als E-Mail-Adresse geführte Logins, inaktive Kollektoren und bestimmte Postfachkonfigurationen werden nicht erkannt. Sie ist kein Schutz vor allen Mail-Schleifen. Eingehende Post separat konfigurieren und überwachen.
-
-## Timeline, Status und Benachrichtigungen
-
-Eine erfolgreiche E-Mail wird als regulärer GLPI-Folgeeintrag mit Empfängern, vollständigem Betreff, Nachricht und sicheren Anhangslinks dargestellt. Dieser entsteht mit `_disablenotif=1`: Die SMTP-E-Mail ist die Zustellung an die Empfänger; der Folgeeintrag darf keine zusätzliche native E-Mail auslösen.
-
-Ohne gewählten Statuswechsel bleibt der aktuelle Ticketstatus bei Antworten und Notizen erhalten. Ob Wartend, Zugewiesen oder Gelöst verfügbar sind, hängt vom Modus und den GLPI-Rechten ab. Bei E-Mails legt Ticketmailer die native Lösung erst nach Versand und Eintrag im Verlauf an. Eine eigene Lösungsschaltfläche hat Ticketmailer nicht. Hat sich der Ticketstatus seit dem Öffnen geändert, wird das veraltete Formular vor dem Versand abgewiesen. Fehler nach der Zustellung lösen keine SMTP-Wiederholung aus.
-
-Interne Notizen sind native private Folgeeinträge ohne E-Mail-Empfängerfelder und Versand-Audit. **Native Benachrichtigungen für private Folgeeinträge können weiterhin gelten**, beschränkt auf berechtigte interne Benutzer. Keine vollständige Benachrichtigungsstille zusichern.
-
-## Anhänge und Speicherung
-
-Uploads und ausgewählte Ticketdokumente unterliegen Ticket-/Dokumentrechten und dem GLPI-Uploadlimit. Downloadlinks im Folgeeintrag prüfen das Ticketleserecht und geben keine rohen Speicherpfade preis.
-
-Seit 2.6.2 speichert Ticketmailer erfolgreich gesendete Uploads zusätzlich als GLPI-Ticketdokumente und verknüpft sie mit dem Folgeeintrag. Bereits vorhandene Dokumente werden nicht dupliziert. Automatische native Benachrichtigungen für diese Dokumentverknüpfungen werden unterdrückt. Ältere gesendete Uploads werden nicht durch eine Migration nachträglich zu Ticketdokumenten.
-
-Scheitert die Dokumentverknüpfung nach dem Versand, wird ein Teilfehler gemeldet. Die vorhandene Verknüpfung zum Folgeeintrag bleibt bestehen, SMTP wird nicht wiederholt. Vor einer Korrektur Timeline und Ticketdokumente prüfen.
+---
 
 ## Datenschutz, Aufbewahrung und Deinstallation
 
-**Vollständige BCC-Adressen sind für jeden Ticketleser im Folgeeintrag und Auditdetail sichtbar.** Nur in den sichtbaren To-/CC-Headern der E-Mail wird BCC nicht aufgeführt. Dies vor dem Einsatz mit den Verantwortlichen für die Daten klären.
+> **Bewusste BCC-Sichtbarkeit:** Vollständige BCC-Adressen werden gespeichert und sind für **jeden Benutzer mit Ticket-Leserecht** im Verlaufseintrag und im Auditdetail sichtbar. Nur in den sichtbaren `To`/`CC`-Headern der ausgehenden E-Mail wird BCC ausgeblendet. Stimmen Sie dies vor dem Rollout mit dem Datenschutz ab.
 
-Das Plugin speichert Empfängerlisten, Betreff, bereinigtes HTML/Klartext, Anhangsmetadaten, Auditstatus, Konfiguration und Benutzervorgaben in der GLPI-Datenbank. Dateien liegen unter `GLPI_PLUGIN_DOC_DIR/superpowers/`. Der aktuelle Code kann zusätzlich GLPI-Dokumentdatensätze für gesendete Dateien anlegen. Datenbank und relevante GLPI-Dateien in Backups aufnehmen. Es gibt keine automatische Ablauf- oder Aufbewahrungsbereinigung.
-
-Eine Deinstallation löscht die Plugin-Tabellen einschließlich Auditprotokoll. Deaktivieren erhält sie. Aufbewahrung und Export vor einer Deinstallation klären. Siehe [Installation und Entfernung](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE).
-
-## Prüfung im Betrieb
-
-Für Fehlerfälle die [Fehlerbehebung](https://github.com/rgruenewald/glpi-superpowers/wiki/Fehlerbehebung-DE), für versionsabhängiges Verhalten die [Versionshinweise](https://github.com/rgruenewald/glpi-superpowers/wiki/Versionshinweise-DE) verwenden. Fehlermeldungen mit Versionen, Audit-ID/-Status und bereinigten Reproduktionsschritten melden, niemals mit SMTP-Zugangsdaten oder echten Kundennachrichten.
+- **Gespeicherte Daten:** Empfängerlisten, Betreff, bereinigter HTML-/Klartext, Anhangsmetadaten, Auditstatus (`glpi_plugin_superpowers_logs`), Modulkonfiguration und Benutzerpräferenzen liegen in der GLPI-Datenbank; ausgehende Dateien unter `GLPI_PLUGIN_DOC_DIR/superpowers/` sowie als GLPI-Dokumente. Sichern Sie beides im Backup. Eine automatische Aufbewahrungsfrist gibt es nicht.
+- **Deaktivieren vs. Deinstallieren:** Deaktivieren behält alle Tabellen. Deinstallieren **löscht alle Plugin-Tabellen einschließlich des Audit-Logs**. Exportieren Sie benötigte Nachweise vorab. Siehe [Installation und Updates](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE).

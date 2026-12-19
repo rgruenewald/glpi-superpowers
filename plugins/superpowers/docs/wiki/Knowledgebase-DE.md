@@ -1,13 +1,19 @@
-# Knowledge Base
+# Wissensdatenbank (Knowledge Base)
 
-[English](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-EN) · [GLPI Superpowers](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Installation](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE)
+[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-EN) · [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE)
 
-Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** mit dem Recht, die Konfiguration zu ändern. Schalten Sie **Wissensdatenbank** ein. Klicken Sie unter **Artikelansicht** auf das Bild **Superpowers** und wählen Sie die Profile aus. Laden Sie den Artikel oder die FAQ-Seite neu. Bei **GLPI-Standard** bleiben die Profilzuordnungen erhalten.
+Das Modul **Wissensdatenbank** sorgt für eine ruhigere Leseansicht bei Artikeln und FAQs, ohne Inhalte, Bearbeitung oder Berechtigungen zu verändern.
 
-## Ergebnis prüfen
+## Für Leser
 
-- Öffnen Sie einen Artikel, dessen Text mit einer H1-Überschrift beginnt. GLPI blendet den Artikeltitel aus, auch wenn er anders lautet als die Überschrift. Ohne H1 bleibt der Titel sichtbar.
-- Die Angaben zur letzten Aktualisierung stehen unter dem Artikel. Die Links zu den Autoren bleiben erhalten.
-- Editor, gespeicherte Inhalte und Zugriffsrechte bleiben unverändert.
+- Beginnt ein Artikel bereits mit einer Hauptüberschrift (`H1`), wird der doppelte GLPI-Standardtitel darüber automatisch ausgeblendet. Fehlt eine Hauptüberschrift, bleibt der normale Titel sichtbar.
+- Angaben zur letzten Aktualisierung und Autorenlinks stehen aufgeräumt unter dem Artikeltext, sodass der Inhalt sofort im Fokus steht.
+- Bearbeitung, gespeicherte Texte und Zugriffsrechte bleiben vollständig unverändert.
 
-Für die ursprüngliche Ansicht schalten Sie das Modul aus und laden Sie die Seite neu. Die Artikel bleiben erhalten.
+## Für Administratoren
+
+1. Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** mit Berechtigung zum Ändern der Konfiguration.
+2. Öffnen Sie die Kachel **Wissensdatenbank**, wählen Sie die Ansicht **Superpowers** und legen Sie die gewünschten Profile fest.
+3. Schalten Sie das Modul **Wissensdatenbank** ein und laden Sie geöffnete Artikel- oder FAQ-Seiten neu.
+
+Ein Wechsel zurück auf **GLPI Standard** oder das Ausschalten des Moduls stellt das ursprüngliche Layout sofort wieder her — Profilauswahl und Artikel bleiben erhalten.

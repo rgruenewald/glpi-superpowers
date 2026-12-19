@@ -1,138 +1,109 @@
-# Administrator guide
+# Administrator Guide
 
-[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE) · [Installation](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-EN) · [User guide](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-EN)
+[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE) · [Installation](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-EN) · [User guide](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-EN) · [Troubleshooting](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-EN)
+
+Technical configuration reference for GLPI administrators running **GLPI Superpowers 3.x** on GLPI 12.0.x (PHP ≥ 8.3).
+
+---
 
 ## Configure modules
 
-Open **Setup → Plugins → GLPI Superpowers**. You need permission to update the configuration. All six modules are off on a fresh install.
+Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with configuration `UPDATE` permission. All **six modules** (arranged across five tiles) start **off** on a fresh install.
 
-Each of the five tiles opens a configuration section. Navigation and Appearance share the **Navigation & Appearance** tile and a single switch. Choose individual features within that section.
+![GLPI Superpowers module hub showing active toggles for Navigation and Appearance, Ticket Workspace, Ticketmailer, Agent notifications, and Knowledge base](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
 
-The switch on each tile turns the section on or off immediately. Turning a section off preserves its settings. Reload any open pages.
+- Click any tile to configure its options; use the tile switch to toggle the module on or off immediately.
+- Turning off a module suspends its hooks and UI while preserving all settings. Reload open browser pages after module changes.
+- **Incomplete** on a tile means required options or profile assignments are still missing.
+- Profile selections control **UI availability only** — they never grant GLPI ticket, entity, or search permissions.
 
-Expand the profile row on each feature to select profiles. The count stays visible when the list is collapsed. On upgrade, shortcuts, the start page and ticket details inherit the former shared selection. You can then change them independently. Previously unrestricted features remain available to all eligible profiles. Profile switches never grant GLPI rights. Menu position and the mini dashboard remain GLPI system defaults.
+### Navigation & Appearance
 
-**Incomplete** indicates missing options or profiles. Open the tile to see the cause.
+- **Menu & layout:** Set the GLPI central menu position (`Left` or `Top`, updates the GLPI system default; personal preferences take precedence) and toggle **Compact tables** for higher-density central search results.
+- **Header & navigation:** Choose **Superpowers** or **GLPI standard** per profile.
+  - **Compact** puts pinned shortcuts, global search (`Ctrl+K` / `⌘K`), and **New email** into a single top row; **Expanded** keeps a second row.
+  - Pin or reorder GLPI main-menu shortcuts via **+** / drag-and-drop (`Alt + ←/→`). Only entries permitted by the user’s profile appear; **GLPI menu** always provides fallback access to the native menu.
+- **Logo & colors:** Upload a PNG/JPG/WebP logo (up to 2 MB) or import once via direct HTTPS URL (only a scaled local PNG copy is stored). Choose rectangular, rounded, or circular framing and configure **Light mode** / **Dark mode** color palettes with built-in contrast warnings.
+- **Start page & links:** Independently set the logo target and once-per-session agent start page (`Ticket overview` or `GLPI standard`) per profile. Selected agents land on their personal default saved search if accessible, otherwise the configured shared start view.
 
-**Navigation & Appearance → Menu & layout:** Place the main menu on the left or at the top. This directly changes the GLPI system default for the central interface. Personal settings take precedence. The page reloads after saving the menu position or header. Table spacing previews compare single-line results in the same space. The actual row count depends on the content.
+### Other module guides
 
-Under **Header & navigation**, choose **Superpowers** or **GLPI standard**. With Superpowers, **Compact** puts shortcuts in a single row for the top menu where all page actions remain accessible. **Expanded** keeps the second row. **GLPI standard** restores native navigation without changing Ticket Workspace, logo or colors. Profiles outside the selection use GLPI navigation. Switching to the standard keeps the selected profiles and shortcuts for later use.
+- [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-EN#for-administrators) — overview sidebar, standard filter presets, JSON search groups, ticket details, and controlled cross-entity transfer
+- [Knowledge Base](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-EN#for-administrators) — simplified article/FAQ reading view
+- [Agent Notifications](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-EN#for-administrators) — opt-in queued ticket event alerts and GLPI templates
 
-In the editor, select **+** to search available GLPI main menu entries and click a result to pin it. Remove a shortcut with **×** or drag it to reorder. On the keyboard, focus its handle and use **Alt + Left/Right**. Edits save immediately. Existing shortcuts are retained.
+---
 
-The selection applies to all assigned profiles. Only destinations available to the current profile appear. Use **GLPI menu** to access the original menu, including items that do not fit, and **Superpowers** to switch back.
+## Ticketmailer: Scope & permissions
 
-**Logo & colors:** Drop a PNG, JPG or WebP file (up to 2 MB) onto the logo area or click **Choose logo**. Alternatively, enter a direct HTTPS image link under **From URL** and click **Import logo**. The browser fetches the image once. If the image server blocks access, upload the file instead. The logo is public, but the URL is not stored. Preview rectangular, rounded and circular shapes. GLPI Superpowers stores only a scaled PNG copy. **Use GLPI logo** removes the custom logo without changing colors.
+Ticketmailer is a **ticket-context outbound email client**, not an inbox or notification queue. It has no IMAP reader, persistent draft storage, delivery queue, or separate SMTP settings. Incoming replies rely on your existing GLPI mail collectors.
 
-Logo, shape and color changes save immediately for the central interface, self-service and sign-in page. Reload other open pages to see them. **Light mode** and **Dark mode** switch only the palette being edited. Select a color tile, **Custom colors** or **GLPI** to follow personal GLPI preferences. Check contrast warnings when choosing custom colors. Disabling the module suspends overrides without deleting them.
+- **Sending replies:** Requires the central interface, entity access, ticket `READ` + `UPDATE`, followup creation permission, and an eligible profile/reply policy.
+- **Proactive New email:** Requires central interface + ticket `CREATE`, `READ`, and `UPDATE` in the selected sender entity.
+- **Audit & attachments:** Viewing the send log, message details, or downloading stored attachments requires `Ticket::canViewItem()`.
+- **Administration:** Requires GLPI configuration `UPDATE`.
 
-**Start page & links:** Choose **Ticket overview** or **GLPI standard** separately for the logo destination and the start page. Set profiles directly under each picture selection. Once per session, selected profiles start with their personal default ticket search if accessible. Otherwise, the configured start view applies. Open **Start view** and select a filter from the ticket overview groups. The selection saves immediately. Private searches are not available here. If that search is inaccessible too, the ticket overview opens. Direct links with query parameters are preserved.
+---
 
-Select a view by clicking its picture. A green border and check mark indicate your selection. Use the magnifier to enlarge an image without selecting it. Pictures, switches and lists save changes immediately. Wait for **Saved**. If saving fails, check your selection and choose **Retry**. Use **Save** for manual changes to **Search filters (JSON)**.
+## Outbound transport & sender resolution
 
-**Ticket Workspace:** Open **Ticket overview** to configure the sidebar and search groups. Removing a search from a group does not delete it. To edit or permanently delete a search, use **Manage shared GLPI searches**. Open **Ticket details** to configure the worklist and actions. Authorize ticket transfers separately there.
+- Configure and test SMTP in GLPI’s core email settings. Ticketmailer sends directly via `GLPIMailer` and **never** routes composed emails through GLPI’s notification queue.
+- Each validated send makes **exactly one SMTP attempt** with no automatic retry.
+- **Replies:** `From` address and name are resolved from the ticket’s entity.
+- **New email:** The user selects an authorized sender entity; this determines the `From` address, ticket entity, template, and signature without switching the user’s active GLPI entity.
 
-Other module guides:
+---
 
-- [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-EN)
-- [Knowledge Base](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-EN)
-- [Agent Notifications](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-EN)
+## Entity templates, signatures & reply policy
 
-## Ticketmailer: scope and permissions
+Under **Ticketmailer → Replies and timeline**, assign central profiles that may use Ticketmailer (other profiles keep native GLPI ticket actions).
 
-Ticketmailer is a ticket-context email client, not a mailbox or notification engine. It has no IMAP reader, draft storage, or SMTP settings of its own. Recipient suggestions for visible GLPI users are available from two typed characters. Incoming replies still depend on your GLPI mail collectors and routing setup.
-
-Sending requires native ticket `UPDATE` on the active central-interface profile. Replies also require entity access, read and update access to the ticket, and permission to add a followup. For **New email**, GLPI checks creation rights and verifies read and update access to the new ticket before delivery. Reply policy cannot grant rights. Administration requires GLPI configuration rights.
-
-## Outbound transport and sender
-
-Configure and test SMTP in GLPI’s core email settings. Ticketmailer uses `GLPIMailer` directly and does not queue the composed message through GLPI’s notification engine. It makes one SMTP attempt per send request; it is not a guaranteed exactly-once delivery service across user retries or network failures.
-
-For a reply, GLPI resolves the From address and display name from the ticket’s entity. For a new outgoing conversation, the selected sender entity determines the sender, template, signature, preferences and eventual ticket entity. Users may select only accessible entities. An invalid sender or unavailable entity blocks sending.
-
-Changing a sender entity rebuilds entity-specific defaults while preserving the typed subject, recipients and message. Advise users to check these fields again before sending.
-
-## Global and entity settings
-
-Select Ticketmailer profiles under **Replies and timeline**. Other profiles use native GLPI ticket actions. The selection does not change agent notification recipients or read access to existing delivery history.
-
-Under **Template by entity**, changes apply immediately to the selected entity. Choose **Inherit from parent** to use the parent entity’s template.
+Under **Template by entity**, configure defaults per entity (or choose **Inherit from parent**):
 
 | Setting | Purpose |
 | --- | --- |
-| Notification template | Supplies the initial subject and editable signature without enabling notification-engine delivery. |
-| Signature | Rich-text signature with supported variables. A non-empty signature is resolved through the entity ancestry. |
-| Preselect waiting status | Sets **Status afterwards** to **Waiting** where permitted. |
-| Newest timeline entry first | Controls the displayed timeline order. |
-| Reply policy by profile | Makes the email action available, promotes it, or requests native-answer replacement. |
+| **Notification template** | Supplies initial subject and editable signature (does not enable notification-engine delivery). |
+| **Signature** | Sanitized rich-text signature with supported variables (resolved up the entity tree if empty). |
+| **Preselect waiting status** | Defaults **Status afterwards** to **Waiting** where permitted. |
+| **Newest timeline entry first** | Controls displayed timeline sort order. |
+| **Reply policy by profile** | Controls how Ticketmailer appears alongside native **Answer** (`Available`, `Promoted`, or `Hide native`). |
 
-Where supported, users can save preferences for the effective template, signature and default Waiting behavior. These preferences are settings, **not drafts**. Entity configuration and user preferences can therefore explain why two users see different initial content.
+### Reply policy precedence
 
-Hiding fields changes neither permissions nor server validation. Check that required inputs are available or have valid defaults.
-
-## Manual ticket creation
-
-In **Ticket creation**, choose an entity default or an exception for a central profile. The profile setting takes precedence over the entity default. **GLPI standard** keeps native creation and **New email** separate. It is the initial setting and also restores native creation for an individual profile. The reply policy is independent.
-
-With **Ticketmailer only**, **Create ticket** and the ticket list’s **Add** open the email composer. There is no separate **New email** entry or option to skip the acknowledgement. Native form submissions, Kanban quick creation and linked creation are blocked. Existing tickets, Self-Service, mail collectors, APIs and automated creation are unaffected.
-
-Before enabling this mode, test the sender address, SMTP, ticket creation, read and update rights and the effective GLPI ticket templates for each affected profile. Start with one profile. If a template requires unsupported fields, creation stops rather than opening the native form.
-
-## Reply policy and native Answer
-
-Policies are evaluated for the ticket’s entity and active profile. Precedence is exact entity/profile policy, then entity-wide policy, then the global default (available).
+Evaluated in order: **exact entity + profile** → **entity-wide default** → **global default (`Available`)**.
 
 | Mode | Effect |
 | --- | --- |
-| Available | Offers Ticketmailer alongside GLPI’s native reply. |
-| Promoted | Presents Ticketmailer as the preferred reply action. |
-| Hide native | Requests replacement through a supported GLPI extension point. If no verified extension point is available, the effective behavior falls back to promoted. |
+| `Available` | Offers Ticketmailer alongside GLPI’s native reply. |
+| `Promoted` | Presents Ticketmailer as the primary reply action. |
+| `Hide native` | Suppresses native **Answer** via GLPI’s supported `timeline_answer_actions` hook (`hide_in_menu=true`); never via DOM/CSS or core patches. Falls back to `Promoted` if unavailable. |
 
-Ticketmailer replaces native actions only through supported GLPI hooks. It neither patches core nor hides the native reply through DOM or CSS.
+---
 
-Email and Internal note share the ticket dock without a separate setting or another plugin. The two texts stay separate and are not saved as drafts. Ticketmailer requires a recipient for email and cannot save a public entry without sending. Task and Document use native GLPI forms. Native actions, including Solution, depend on GLPI permissions.
+## Manual ticket creation mode
 
-## Templates, signatures and followup source
+Under **Ticketmailer → Ticket creation**, configure per entity and optional profile exception (profile overrides entity):
 
-Answer and solution templates copy text to the clipboard. Selecting one changes neither the email editor content nor the status.
+- **`GLPI standard` (default):** Keeps native **Create ticket** and **New email** separate.
+- **`Ticketmailer only`:** Routes central **Create ticket** and ticket-list **Add** to the Ticketmailer composer (`front/new.php`) and blocks native central form/Kanban quick-creation. Self-Service, mail collectors, APIs, and automated creation remain unaffected.
+  - *Before enabling:* Test sender addresses, SMTP, ticket creation/read/update rights, and mandatory ticket-template fields with one profile first.
 
-Ticket, agent and entity variables are listed in **Available variables** in the settings UI. Values unavailable in the current context render empty. Template and signature HTML is sanitized. Verify templates with a synthetic ticket in each relevant language and entity.
+---
 
-The optional followup source must be active and allowed for followups. **Status afterwards → Solved**, not merely selecting solution-template text, performs the explicit solve action where GLPI permits it. Required fields and lifecycle rights are checked before delivery.
+## Recipients, mailbox guard & timeline invariants
 
-## Recipient defaults and mailbox guard
+- **Defaults:** Requesters → `To`; observers → `CC`; assignees are **not** auto-added. Limit: **50 combined entries** across `To`, `CC`, and `BCC`. Replies allow BCC-only; **New email** requires at least one `To` recipient. Malformed tokens are rejected server-side.
+- **Mailbox guard (best effort):** Matches normalized recipients against active `glpi_mailcollectors.login` valid-email values and requires an explicit CSRF-protected override. Aliases, forwarding, and non-email collector logins are **not** detected.
+- **Timeline & `_disablenotif=1`:** Successful SMTP delivery creates one public `ITILFollowup` with `_disablenotif=1` so GLPI does not fan out a duplicate notification email.
+- **Internal notes:** Mount GLPI’s native private `ITILFollowup` form in the same dock, completely bypassing Ticketmailer’s SMTP/audit pipeline. **Native private-followup notifications still apply.**
+- **Attachments:** Sent uploads are stored under `GLPI_PLUGIN_DOC_DIR/superpowers/` and linked as GLPI ticket documents (suppressing document-link notifications). Download URLs enforce `Ticket::canViewItem()`.
+- **Incomplete outcomes:** Delivery (`status=sent`) and timeline recording (`timeline_status=recorded`) are tracked separately. If SMTP succeeds but followup creation or document linking fails, the outcome is **incomplete** and no SMTP retry occurs.
 
-- To: ticket requesters. CC: ticket observers. BCC: empty. Assigned technicians are not added to CC automatically.
-- Recipients are validated and deduplicated server-side, ignoring case, with To → CC → BCC precedence.
-- A ticket reply needs at least one recipient in To, CC or BCC. A new outgoing conversation requires at least one To recipient. The limit is 50 entries across To, CC and BCC combined.
-- A recipient matching an active GLPI collector’s valid-email login blocks sending until the user explicitly confirms the warning on a CSRF-protected submission.
-
-The mailbox guard is **best effort**: aliases, forwarding, non-email logins, inactive collectors and some mailbox configurations are not detected. It is not loop prevention. Configure and monitor incoming mail separately.
-
-## Timeline, status and notification behavior
-
-A successful email is represented by a standard GLPI followup containing recipients, full subject, message and secure attachment links. The followup is created with `_disablenotif=1`: the composed SMTP email is the recipient delivery, and the followup must not fan out another native email.
-
-Without a requested transition, replies and notes preserve the current ticket status. Waiting, assigned and solved depend on mode and native lifecycle rights. For email, Ticketmailer adds the native solution only after delivery and timeline recording, not via a separate plugin button. A stale form whose ticket status has changed is rejected before sending. An error after delivery is reported without an SMTP retry.
-
-Internal notes are native private followups, without the email recipient fields or send audit. **Native private-followup notifications can still apply** to authorized internal users. Do not promise that notes generate no notifications at all.
-
-## Attachments and storage
-
-Uploads and selected ticket documents are subject to ticket/document access checks and GLPI’s upload-size limit. Followup download links enforce ticket read permission and do not expose raw storage paths.
-
-Since 2.6.2, Ticketmailer also stores successfully sent uploads as GLPI ticket documents and links them to the created followup. Reused existing documents are not duplicated; automatic native notifications for these document links are suppressed. There is no migration that backfills older sent uploads into ticket documents.
-
-A post-send document-link failure produces a partial-error result, keeps the existing followup link, and does not retry SMTP. Check both the timeline and the ticket’s documents before recovery.
+---
 
 ## Privacy, retention and uninstall
 
-**Full BCC addresses are visible to every ticket reader in the followup and audit detail.** BCC is excluded from the email’s visible To/CC headers only. Review this with data owners before deployment.
+> **Deliberate BCC visibility:** Full BCC addresses are stored and visible to **every user with ticket read access** in both the timeline followup and the secure audit detail. BCC is omitted only from the outbound email’s visible `To`/`CC` headers. Review this with data owners before rollout.
 
-The plugin stores recipient lists, subject, sanitized HTML/plain text, attachment metadata, audit status, configuration and preferences in GLPI’s database. Files are stored under `GLPI_PLUGIN_DOC_DIR/superpowers/`; current code can additionally create core GLPI document records for sent files. Include the relevant database and GLPI files in backups. No automatic expiry or retention cleanup is provided.
-
-Uninstalling drops plugin tables, including the audit log. Disabling retains them. Decide retention and export requirements before uninstalling. See [installation and removal](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-EN).
-
-## Operational checks
-
-Use [troubleshooting](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-EN) for failures and the [version notes](https://github.com/rgruenewald/glpi-superpowers/wiki/Version-Notes-EN) for version-specific behavior. Report bugs with versions, audit ID/status and sanitized reproduction steps, never SMTP credentials or real customer message contents.
+- **Stored data:** Recipient lists, subject, sanitized HTML/plain body, attachment metadata, audit outcomes (`glpi_plugin_superpowers_logs`), module configuration, and user preferences are stored in GLPI’s database; outbound files live under `GLPI_PLUGIN_DOC_DIR/superpowers/` and GLPI documents. Include both in backups. No automatic retention purge is built in.
+- **Disable vs. uninstall:** Disabling retains all tables. Uninstalling **drops all plugin tables including the audit log**. Export any required audit history before uninstalling. See [Installation and upgrades](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-EN).

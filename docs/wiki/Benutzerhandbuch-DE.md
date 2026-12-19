@@ -1,173 +1,152 @@
 <!-- markdownlint-disable MD013 -->
 
-# Benutzerhandbuch: Ticketmailer (GLPI Superpowers)
+# Benutzerhandbuch: E-Mails & interne Notizen (Ticketmailer)
 
-[Dokumentationsstart](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-EN) · [Installation und Administration](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE)
+[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-EN) · [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-DE) · [Fehlerbehebung](https://github.com/rgruenewald/glpi-superpowers/wiki/Fehlerbehebung-DE)
 
-Mit Ticketmailer schreiben Sie E-Mails aus einem Ticket, beginnen eine neue Unterhaltung oder erfassen eine interne Notiz direkt in GLPI. Das Modul Ticketmailer muss aktiviert sein. GLPI Superpowers 3.x benötigt GLPI 12.0.x und PHP ab 8.3. Die [Versionshinweise](https://github.com/rgruenewald/glpi-superpowers/wiki/Versionshinweise-DE) helfen beim Vergleich mit Ihrer installierten Version.
+Mit **Ticketmailer** antworten Sie Kunden direkt aus einem Ticket per E-Mail, starten neue E-Mail-Unterhaltungen oder schreiben interne Notizen für Ihr Team — ohne GLPI zu verlassen.
 
-Die Bilder stammen als Beispiele aus der Testinstanz zu Version 2.4.0 mit synthetischen Tickets und Empfängern unter example.test. Sichtbare Aktionen und Felder hängen von Ihren Rechten und der Konfiguration ab. Je nach GLPI-Sprache und Konfiguration heißt die E-Mail-Aktion auch **Antworten**.
+> **Gut zu wissen:** Welche Schaltflächen und Optionen Sie sehen, hängt von Ihren Rechten und den Einstellungen Ihres Administrators ab.
 
-## Schnellstart
+## Schnellstart: Auf ein Ticket antworten
 
-1. Öffnen Sie ein Ticket und wählen Sie **E-Mail antworten** oder die konfigurierte Aktion **Antworten**.
-2. Lassen Sie **E-Mail** ausgewählt. Prüfen Sie An, CC und BCC.
-3. Schreiben Sie Betreff und Nachricht. Fügen Sie die benötigten Dateien hinzu.
-4. Prüfen Sie **Status danach** und mögliche Empfängerwarnungen.
-5. Wählen Sie einmal **E-Mail senden**. Prüfen Sie das Ergebnis im **Versandprotokoll**.
+1. Öffnen Sie ein Ticket und klicken Sie auf **Antworten** (oder **E-Mail antworten**).
+2. Prüfen Sie die Empfänger (**An**, **CC**, **BCC**) und den **Betreff**.
+3. Schreiben Sie Ihre Nachricht und hängen Sie bei Bedarf Dateien an.
+4. Prüfen Sie **Status danach** (z. B. aktuellen Status behalten, auf **Wartend** setzen oder als **Gelöst** markieren).
+5. Klicken Sie einmal auf **Senden**. Ihre gesendete E-Mail erscheint direkt im Ticketverlauf.
 
-> **BCC ist innerhalb von GLPI nicht vertraulich.** Jeder mit Leserecht auf das Ticket sieht die vollständige BCC-Liste im Ticketbeitrag und im Versanddetail. In den sichtbaren An-/CC-Kopfzeilen der E-Mail erscheinen BCC-Empfänger nicht.
+> **Wichtig zu BCC:** Adressen im Feld **BCC** sind für die E-Mail-Empfänger unsichtbar. **Innerhalb von GLPI kann jedoch jeder, der das Ticket öffnen darf, die vollständige BCC-Liste** im Verlauf und im Versandprotokoll sehen. Nutzen Sie BCC daher nicht für Adressen, die vor Kollegen mit Ticketzugriff geheim bleiben müssen.
 
-## 1. Aus einem Ticket antworten
+---
 
-**Antworten** öffnet den E-Mail-Editor neben dem Ticketverlauf. Sie können beide Bereiche unabhängig voneinander scrollen. Ziehen Sie die Trennlinie oder verschieben Sie sie mit den Pfeiltasten. Ein Doppelklick oder die Eingabetaste stellt die ursprüngliche Aufteilung wieder her.
+## 1. Eine E-Mail-Antwort schreiben
 
-Bei wenig Platz wechseln Sie zwischen Verlauf und Editor. Im angedockten Editor bleiben Ihre Eingaben mit **Editor ausblenden** auf der geöffneten Ticketseite erhalten. Mit **Eingaben verwerfen** löschen Sie nach Bestätigung sowohl die E-Mail als auch die interne Notiz. Laden Sie die Seite nicht neu, wenn Sie weiterschreiben möchten.
+Mit einem Klick auf **Antworten** öffnet sich der E-Mail-Editor direkt im Ticket, sodass Sie den bisherigen Verlauf beim Schreiben im Blick behalten.
 
-![Früherer E-Mail-Dialog mit Empfängern, Ticketkennung im Betreff, Editor, Anhängen und Statusschaltern](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/current/compose-de.png)
+![Ticketmailer-E-Mail-Editor direkt im GLPI-Ticket mit An, CC, BCC, Betreffkennung, Rich-Text-Editor, Anhängen, Vorlagen und Status danach](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/ticketmailer-reply-de.png)
 
-Fehlt die Aktion? Für eine E-Mail-Antwort benötigen Sie die zentrale GLPI-Oberfläche, Zugriff auf die Einheit, Lese- und Änderungsrechte am Ticket sowie das Recht, einen Folgeeintrag hinzuzufügen. Lassen Sie auch die Antwortrichtlinie prüfen. Im Self-Service bleibt die native GLPI-Antwort verfügbar, soweit Ihre Rechte dies erlauben.
+- Brauchen Sie mehr Platz? Ziehen Sie die Trennlinie oder klicken Sie auf **−**, um den Editor vorübergehend zu minimieren.
+- Mit **×** (oder **Änderungen verwerfen**) leeren Sie Ihre unfertige Nachricht nach Bestätigung.
+- **Hinweis:** Nicht gesendete Nachrichten werden nicht dauerhaft gespeichert. Wenn Sie die Seite neu laden oder das Ticket verlassen, geht der ungesendete Text verloren.
 
 ### Empfänger auswählen
 
-- **An:** Antragsteller des Tickets werden vorbelegt.
-- **CC:** Beobachter des Tickets werden vorbelegt.
-- Zugewiesene Bearbeiter werden nicht automatisch hinzugefügt.
-- **BCC:** Empfänger hinzufügen, die nicht in den sichtbaren Kopfzeilen der E-Mail stehen sollen. Ticketleser können sie trotzdem sehen.
+- **An** wird automatisch mit den Anforderern des Tickets vorausgefüllt.
+- **CC** wird automatisch mit den Beobachtern des Tickets vorausgefüllt.
+- Zugewiesene Bearbeiter werden **nicht** automatisch hinzugefügt.
+- Klicken Sie auf **+ CC** oder **+ BCC**, um weitere Felder einzublenden.
 
-Leere Felder blenden Sie mit **+ CC** oder **+ BCC** ein. An, CC und BCC dürfen zusammen höchstens **50 Einträge** enthalten.
+Sie können insgesamt bis zu **50 Empfänger** angeben (An, CC und BCC zusammen):
 
-Trennen Sie mehrere Adressen durch Komma, Semikolon oder Zeilenumbruch. Für GLPI-Benutzer geben Sie mindestens zwei Zeichen eines Anmeldenamens, Namens oder einer Standard-E-Mail-Adresse ein und wählen einen Vorschlag. Die Vorschläge berücksichtigen die Sichtbarkeit der Einheiten. Externe E-Mail-Adressen sind ebenfalls möglich.
+- **Kollegen und GLPI-Benutzer:** Tippen Sie mindestens zwei Zeichen eines Namens, Logins oder einer E-Mail-Adresse ein und wählen Sie einen Vorschlag aus.
+- **Externe Empfänger:** Tippen oder fügen Sie beliebige E-Mail-Adressen direkt ein. Mehrere Adressen trennen Sie mit Komma, Semikolon oder Zeilenumbruch.
+- Über das **×** an einer Adresse entfernen Sie diese wieder.
 
-Prüfen Sie die Empfängermarken vor dem Versand. Über **×** entfernen Sie eine Adresse; die Löschschaltfläche des Feldes leert das Feld. Mindestens ein gültiger Empfänger in An, CC oder BCC ist erforderlich. Versand ausschließlich an BCC ist erlaubt. Ungültige, nicht leere Adresseingaben führen zu einem Fehler und werden nicht stillschweigend entfernt.
+Enthält eine Adresse einen Tippfehler, weist GLPI vor dem Versand darauf hin — keine Adresse wird stillschweigend ausgelassen.
 
 ### Betreff und Zuordnung von Antworten
 
-Schreiben Sie den Betreff neben der festen Kennung **[GLPI #Ticketnummer]**. Diese Kennung bleibt normalerweise im versendeten Betreff, damit GLPI eingehende Antworten dem Ticket zuordnen kann.
+Neben dem Betreff sehen Sie eine feste Kennung wie **`[GLPI #123]`**. Lassen Sie diese unverändert, damit Antworten des Kunden automatisch wieder im richtigen Ticket landen.
 
-Aktivieren Sie unter **Versandoptionen** die Option **Ohne Ticketnummer senden** nur, wenn Sie die Kennung bewusst weglassen möchten. **Antworten können dadurch ein neues Ticket erzeugen.** Die Option selbst erstellt beim Antworten aus einem bestehenden Ticket kein weiteres Ticket.
+Aktivieren Sie **Versandoptionen → Ohne Ticket-ID senden** nur, wenn Sie bewusst eine neue E-Mail-Unterhaltung beginnen möchten. **Antworten auf eine solche Mail können ein neues Ticket erzeugen.**
 
-Betreff und Nachricht dürfen nicht leer sein. Je nach Einheitskonfiguration kann eine Ticketvorlage Betrefftext und eine bearbeitbare Signatur liefern. Prüfen Sie beides vor dem Versand.
+### Vorlagen und Wissensdatenbank nutzen
 
-### Vorlagen und Wissensdatenbank
+Öffnen Sie **Vorlagen** oder **Wissensdatenbank**, um Antwortvorlagen, Lösungsvorlagen oder Hilfeartikel zu finden. Ein Klick kopiert den Text in die Zwischenablage, sodass Sie ihn genau an der gewünschten Stelle einfügen können — Ihr bisheriger Text und der Ticketstatus bleiben dabei unverändert.
 
-Öffnen Sie **Vorlagen und Wissensdatenbank**. Die Auswahl einer Antwortvorlage, einer Lösungsvorlage oder eines Wissensartikels kopiert den Text in die Zwischenablage. Setzen Sie den Cursor an die gewünschte Stelle und fügen Sie den Text ein. Die Auswahl ersetzt weder Ihre Nachricht noch ändert sie den Ticketstatus. Welche Vorlagen und Quellen verfügbar sind, hängt von der Konfiguration ab.
+---
 
-## 2. Dateien, eingebettete Bilder und öffentlicher Verlauf
+## 2. Dateien und Ticketverlauf anhängen
 
-### Neue Datei hochladen
+### Neue Dateien oder Screenshots hinzufügen
 
-Wählen Sie **Dateien anhängen** oder ziehen Sie Dateien in den Anhangsbereich. Prüfen Sie die angezeigte Auswahl. Es gelten die Uploadgrenzen von GLPI. Zu große oder abgewiesene Dateien müssen vor dem Versand korrigiert werden.
+- Klicken Sie auf **Dateien anhängen** oder ziehen Sie Dateien einfach in das Upload-Feld.
+- Bilder im Text fügen Sie direkt per Einfügen (Strg+V) oder über das Bild-Symbol im Editor hinzu.
+- Nach dem Versand werden hochgeladene Dateien automatisch am Ticket gespeichert, sodass Sie oder Kollegen sie bei späteren Antworten wiederverwenden können.
 
-Seit 2.6.2 speichert GLPI neue Uploads nach erfolgreichem Versand als Ticketdokumente und verknüpft sie mit dem Folgeeintrag. Sie können sie in späteren Antworten wiederverwenden. Vorhandene Dokumente werden nicht dupliziert.
+### Vorhandene Ticket-Dateien mitversenden
 
-Für eingebettete Bilder nutzen Sie die Bildfunktionen des Editors, fügen ein kopiertes Bild ein oder ziehen ein Bild in den Nachrichtentext. Kontrollieren Sie die Darstellung vor dem Versand.
+Klicken Sie auf **Ticket-Dateien**, um Anhänge auszuwählen, die bereits am Ticket oder an öffentlichen Antworten hängen. Dateien aus privaten internen Notizen erscheinen hier **nie** und können nicht versehentlich an Kunden geschickt werden.
 
-### Vorhandene Ticketanhänge verwenden
+### Bisherigen Verlauf anhängen
 
-Öffnen Sie **Ticketdateien**. Bei mehr als fünf Dateien können Sie die Liste filtern. Der Zähler zeigt auch ausgewählte Dateien, die der Filter ausblendet. Wenn am Ticket oder an öffentlichen Ticketbeiträgen Dateien hängen, können Sie die gewünschten Dateien einzeln auswählen. Öffnen Sie einen Dateilink zum Prüfen in einem eigenen Tab. Anhänge privater Ticketbeiträge werden über diese Auswahl weder angeboten noch versendet.
+Aktivieren Sie **Verlauf anhängen** (bzw. **Öffentlichen Verlauf einfügen**), wenn der bisherige öffentliche Gesprächsverlauf unterhalb Ihrer Nachricht zitiert werden soll.
 
-### Öffentlichen Ticketverlauf hinzufügen
+- Private interne Notizen und deren Anhänge werden **nie** mitgesendet.
+- Prüfen Sie den öffentlichen Verlauf trotzdem kurz, bevor Sie ihn an neue Empfänger mitschicken.
 
-Prüfen Sie unter **Öffentlichen Verlauf anzeigen**, welche Inhalte die Empfänger sehen würden. Erst **Öffentlichen Ticketverlauf als Text einfügen** ergänzt die Nachricht. Die Option ist zunächst aus. Dateien wählen Sie separat aus.
+---
 
-Bei früheren Ticketmailer-E-Mails wird nur der Nachrichtentext zitiert, nicht die automatisch eingefügte Empfängerliste mit BCC oder die Downloadlinks. Lässt sich der Text eines verknüpften Eintrags nicht mehr erkennen, fehlt dieser Eintrag im Zitat. Adressen im Nachrichtentext bleiben sichtbar.
+## 3. Eine interne Notiz schreiben
 
-Private Ticketbeiträge und deren Dokumente bleiben ausgeschlossen. Prüfen Sie auch den öffentlichen Verlauf: Er kann Informationen enthalten, die Sie diesen Empfängern nicht weitergeben möchten.
+Möchten Sie etwas festhalten, das nur Ihr Team sehen soll? Klicken Sie unten im Ticket auf **Interne Notiz** (oder wechseln Sie im Editor auf **Interne Notiz**).
 
-## 3. Interne Notizen und Moduswechsel
+![Editor für interne Notizen direkt im GLPI-Ticket mit Hinweis zur privaten Sichtbarkeit](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/ticketmailer-note-de.png)
 
-Wählen Sie **Interne Notiz** direkt im Ticket oder wechseln Sie im Editor zu dieser Option. Das native GLPI-Formular für private Ticketbeiträge öffnet sich im selben Bereich wie die E-Mail. Es enthält keine Ticketmailer-Empfängerfelder und keine automatisch erzeugte E-Mail-Signatur. Schreiben Sie die Notiz, fügen Sie bei Bedarf Dateien hinzu, prüfen Sie die Statusoptionen und wählen Sie **Interne Notiz hinzufügen**. Die Empfängerprüfung beginnt beim direkten Einstieg erst, wenn Sie zu **E-Mail** wechseln.
+- Interne Notizen haben **keine E-Mail-Empfänger** und werden **nie an Kunden gesendet**.
+- Ein gelber Hinweis zeigt deutlich, dass nur berechtigte Benutzer diese Notiz sehen.
+- Sie können bei geöffnetem Ticket frei zwischen **E-Mail** und **Interne Notiz** wechseln — beide Texte bleiben getrennt erhalten.
+- Klicken Sie auf **Interne Notiz hinzufügen**, um den Eintrag im Verlauf zu speichern.
 
-![Früherer Dialog für eine interne Notiz mit nativem GLPI-Editor und der Aktion Hinzufügen](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/current/internal-note-de.png)
+> **Hinweis:** Interne Notizen nutzen die normale private Notizfunktion von GLPI. Je nach den GLPI-Einstellungen Ihres Unternehmens können Kollegen, die das Ticket beobachten, eine reguläre GLPI-Benachrichtigung erhalten.
 
-Die Notiz ist nach den nativen GLPI-Rechten und Sichtbarkeitsregeln privat. **Sie durchläuft weder den SMTP-Versand noch das Versandprotokoll von Ticketmailer. Die in GLPI konfigurierten Benachrichtigungen für Ticketbeiträge gelten jedoch weiterhin.** Eine private Notiz bedeutet deshalb nicht grundsätzlich, dass keine Benachrichtigungs-E-Mail entstehen kann.
+---
 
-Beim Wechsel zwischen E-Mail und interner Notiz bleiben die Eingaben und Anhänge der beiden Formulare erhalten, solange der Editor auf der Seite bleibt. Das sind keine gespeicherten Entwürfe. Verlassen Sie sich nach Neuladen, Verlassen des Tickets oder Sitzungsende nicht auf eine Wiederherstellung.
+## 4. Ticketstatus festlegen
 
-[Video: E-Mail → Interne Notiz → E-Mail](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/videos/switch-modes.mp4) (etwa 7 Sekunden, englische Oberfläche, ohne Ton).
+Prüfen Sie vor dem Klick auf **Senden** (oder **Interne Notiz hinzufügen**) die Auswahl unter **Status danach**:
 
-*Die echte Bildschirmaufnahme zeigt, wie die Empfängerfelder im Notizmodus verschwinden und der E-Mail-Text beim Zurückwechseln wieder erscheint. Anfang und Ende sind gekürzt. Die Aufnahme läuft in Originalgeschwindigkeit und zeigt keinen Versand.*
+- **Aktueller Status / Unverändert:** Belässt das Ticket im bisherigen Status.
+- **Wartend:** Praktisch, wenn Sie auf eine Rückmeldung warten (kann für E-Mails voreingestellt sein).
+- **In Bearbeitung:** Setzt das Ticket auf aktiv in Bearbeitung (sofern Ihre Rechte dies erlauben).
+- **Gelöst:** Sendet Ihre E-Mail und markiert das Ticket in einem Schritt als gelöst.
 
-## 4. Ticketstatus wählen
+Hat jemand anderes das Ticket geändert, während Sie geschrieben haben, bittet GLPI Sie vor dem Versand um ein kurzes Neuladen, damit nichts überschrieben wird.
 
-Wählen Sie den Status getrennt von der Art des Beitrags. Eine E-Mail braucht mindestens einen Empfänger. Auch mit leeren Empfängerfeldern können Sie in Ticketmailer keinen öffentlichen Beitrag ohne Versand speichern. Für einen privaten Beitrag wechseln Sie zu **Interne Notiz** und schreiben den Text dort.
+---
 
-Prüfen Sie **Status danach**, bevor Sie die E-Mail senden oder die Notiz hinzufügen. Die Auswahl hängt vom Modus, dem Ticketstatus und Ihren Rechten ab:
+## 5. Warnung bei GLPI-eigenen Postfächern
 
-- **Der aktuelle Status** (außerhalb des Ticket Workspace: **Unverändert**) behält den aktuellen Status bei, auch bei gelösten oder geschlossenen Tickets, sofern GLPI Folgeeinträge erlaubt.
-- **Wartend** kann bei E-Mails je nach Einheit und persönlichen Einstellungen vorausgewählt sein. Wählen Sie stattdessen den aktuellen Status, wenn Sie den Status beibehalten möchten.
-- Mit **In Bearbeitung** wechseln Sie zum Status Zugewiesen, sofern GLPI das erlaubt.
-- Um eine Lösung per E-Mail zu schicken, wählen Sie **Gelöst** und dann **Senden und lösen**. Erst nach dem Versand und dem Eintrag im Verlauf legt Ticketmailer die Lösung in GLPI an. Eine eigene Lösungsschaltfläche gibt es in Ticketmailer nicht. Die Auswahl einer Vorlage allein löst das Ticket nicht.
+Wenn eine Empfängeradresse zu einem E-Mail-Postfach gehört, das GLPI selbst für neue Tickets abruft, erscheint eine Warnung. Eine Mail an diese Adresse könnte sonst wieder zurück in GLPI laufen.
 
-Hat sich der Status seit dem Öffnen geändert, laden Sie das Formular vor dem Senden neu. Statusänderungen erfolgen nach erfolgreichem Versand oder Anlegen der Notiz. Ein SMTP-Fehler ändert den Status nicht. Scheitert der Statuswechsel erst nach Zustellung, wird die E-Mail nicht erneut gesendet.
+1. Prüfen Sie die Adresse und entfernen Sie sie, falls sie versehentlich eingetragen wurde.
+2. Bestätigen Sie die Ausnahme nur dann, wenn die Mail wirklich an diese Adresse gehen soll.
 
-## 5. Warnung vor einem GLPI-Postfach
+---
 
-Stimmt ein Empfänger mit der E-Mail-Anmeldung eines aktiven GLPI-Mail-Kollektors überein, erscheint eine Warnung. Der Versand an einen Kollektor kann E-Mails wieder in GLPI einspeisen.
+## 6. Prüfen, ob die E-Mail gesendet wurde
 
-1. Prüfen Sie die Adresse. Entfernen oder korrigieren Sie sie bei Bedarf.
-2. Ist sie beabsichtigt, bestätigen Sie ausdrücklich den Versand trotz Postfachtreffer.
-3. Senden Sie erst nach Prüfung der Warnung erneut ab.
+Klicken Sie einmal auf **Senden** und warten Sie auf die Rückmeldung. Die E-Mail wird sofort versendet — es gibt keinen automatischen zweiten Versuch im Hintergrund.
 
-Der Server prüft Adresse und Bestätigung vor dem Versand nochmals. **Die Erkennung ist nicht vollständig:** Sie vergleicht exakte, normalisierte E-Mail-Anmeldungen, aber keine Aliasse, Weiterleitungen oder Kollektor-Anmeldungen ohne E-Mail-Format. Keine Warnung ist kein Nachweis für eine sichere Adresse.
+Wenn Sie unsicher sind, ob eine Nachricht rausgegangen ist, schauen Sie im Tab **Versandprotokoll** des Tickets nach:
 
-## 6. Senden und Ergebnis prüfen
-
-Prüfen Sie Empfänger, Betreff, Text, Dateien, Verlauf und Statusoptionen. Wählen Sie anschließend einmal **E-Mail senden**. Ticketmailer unternimmt einen SMTP-Versuch über die vorhandenen GLPI-Mail-Einstellungen. Es gibt weder automatische Wiederholung noch Versandwarteschlange.
-
-| Ergebnis | Bedeutung | Nächster Schritt |
+| Ergebnis | Bedeutung | Was Sie tun sollten |
 | --- | --- | --- |
-| Gesendet und protokolliert | SMTP war erfolgreich und die E-Mail wurde als Ticketbeitrag gespeichert. | Verlauf oder Versanddetail prüfen. SMTP-Erfolg beweist weder den Eingang im Postfach noch das Lesen durch den Empfänger. |
-| Fehlgeschlagen | Der SMTP-Versuch ist fehlgeschlagen. | Geschütztes Versanddetail öffnen und die Ursache administrativ prüfen lassen. Es gibt keinen automatischen Neuversand. |
-| Unvollständig | SMTP war erfolgreich, aber ein späterer GLPI-Schritt schlug fehl: Folgeeintrag, Dokumentverknüpfung. Ein Folgeeintrag kann bereits existieren. | **Nicht erneut senden.** Die E-Mail wurde bereits versendet. Lassen Sie den fehlgeschlagenen GLPI-Schritt prüfen. |
+| **Gesendet und dokumentiert** | Die E-Mail wurde an den Mailserver übergeben und im Ticketverlauf gespeichert. | Alles erledigt. |
+| **Fehlgeschlagen** | Die E-Mail konnte nicht gesendet werden. | Prüfen Sie die Fehlermeldung oder wenden Sie sich an Ihren Administrator. |
+| **Unvollständig** (Gesendet, aber nicht im Ticket) | **Die E-Mail wurde bereits versendet**, aber der Eintrag im Ticketverlauf ist fehlgeschlagen. | **Klicken Sie nicht erneut auf Senden**, sonst erhält der Empfänger die Mail doppelt. Bitten Sie Ihren Administrator um Prüfung. |
 
-Bei unklarem Ergebnis prüfen Sie im **Versandprotokoll** beide Angaben: **Versand (SMTP)** und **Verlauf**. Steht der Versand auf **Offen**, klären Sie den Versuch vor einer Wiederholung. Bei **Gesendet** nicht erneut senden, auch wenn der Verlauf noch **Ausstehend** ist. Ein fehlgeschlagener Statuswechsel wird separat gemeldet. Prüfen Sie in diesem Fall den Ticketstatus, auch wenn der Verlauf als **Erfasst** angezeigt wird.
+---
 
-### Ticketverlauf und Versandprotokoll
+## 7. Eine neue E-Mail ohne bestehendes Ticket starten
 
-Ein vollständiger E-Mail-Versand erzeugt einen normalen öffentlichen Ticketbeitrag mit Absender, Zeit, An/CC/BCC, Betreff, Nachricht und geschützten Dateilinks. Dieser E-Mail-Beitrag löst keine zweite GLPI-Benachrichtigungs-E-Mail aus.
+Möchten Sie jemanden proaktiv anschreiben und dabei automatisch ein neues Ticket anlegen?
 
-Öffnen Sie im Ticket **Versandprotokoll** und wählen Sie einen Betreff. Die Detailansicht zeigt Protokoll, Versandinformationen und Dateien. Nur Ticketleser können Nachrichtendetails und gespeicherte ausgehende Anhänge öffnen. Dazu gehört auch die vollständige BCC-Liste.
+![Seite Neue E-Mail in GLPI mit Absenderauswahl, An/CC/BCC, Betreff, Rich-Text-Editor und Dateianhängen](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/ticketmailer-new-email-de.png)
 
-![Früheres Versanddetail mit vollständiger BCC-Liste, Nachricht und gespeichertem Anhang](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/current/sent-detail-de.png)
+1. Klicken Sie oben in der Navigationsleiste auf **Neue E-Mail** (oder unter **Helpdesk → Neue E-Mail**). *(Hat Ihr Administrator **Nur Ticketmailer** aktiviert, klicken Sie einfach auf **Ticket erstellen**.)*
+2. Wählen Sie den **Absender** (die Abteilung bzw. Einheit, in deren Namen Sie schreiben).
+3. Tragen Sie mindestens einen Empfänger unter **An** ein, schreiben Sie Betreff und Nachricht und hängen Sie bei Bedarf Dateien an.
+4. Prüfen Sie die Signatur und klicken Sie einmal auf **Ticket erstellen und senden**.
 
-Private Notizen bleiben native GLPI-Ticketbeiträge und erscheinen nicht als E-Mail-Einträge im Ticketmailer-Versandprotokoll.
+GLPI legt das Ticket automatisch an, trägt **An**-Empfänger als Anforderer und **CC**-Empfänger als Beobachter ein und sendet Ihre Nachricht als ersten Verlaufseintrag. Über **Abbrechen** verlassen Sie das Formular, ohne ein Ticket anzulegen.
 
-## 7. Neue E-Mail ohne vorhandenes Ticket
-
-Ist **Nur Ticketmailer** aktiv, wählen Sie **Ticket erstellen** statt **Neue E-Mail**. Schreiben Sie auch bei telefonischen oder persönlichen Meldungen eine Bestätigung. Wählen Sie unter **Ticketdetails** die tatsächliche Anfragequelle. Fehlen Pflichtangaben, öffnet sich der Bereich automatisch. Prüfen Sie nach einem Wechsel von Absender, Typ oder Kategorie die Vorgaben erneut.
-
-Im Standardmodus wählen Sie **Helpdesk → Neue E-Mail**. In der englischen GLPI-Oberfläche heißt das Menü **Assistance → New email**. Diese Aktion ist etwas anderes als **Ohne Ticketnummer senden** in einer Ticketantwort.
-
-![Frühere Seite Neue E-Mail mit Absendereinheit, Empfängerfeldern, Editor und Senden](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/current/new-email-de.png)
-
-1. Wählen Sie **Absender**. Die Liste enthält berechtigte Einheiten mit einer konfigurierten Absenderadresse.
-2. Geben Sie mindestens einen Empfänger in **An** ein. Ergänzen Sie Betreff, Nachricht und bei Bedarf Dateien.
-3. Prüfen Sie die ausgewählte Einheit und Signatur.
-4. Wählen Sie einmal **Ticket erstellen und senden**.
-
-Mit **Abbrechen** kehren Sie zur Ticketliste zurück, ohne ein Ticket anzulegen. Beim Senden wird das Ticket in der gewählten Absendereinheit erstellt. Danach wird die E-Mail versendet und protokolliert. An-Empfänger werden Antragsteller, CC-Empfänger Beobachter. BCC-Empfänger werden keine Beobachter, bleiben aber für Ticketleser im Versanddatensatz sichtbar. Die Ticketbeschreibung enthält einen Punkt (`.`), damit das Pflichtfeld ausgefüllt ist. Der Nachrichtentext steht im Verlauf.
-
-Die Absenderauswahl bestimmt Ticketeinheit und Signatur, ohne Ihre aktive GLPI-Einheit umzuschalten. Die Aktion benötigt Rechte zum Erstellen, Aktualisieren und Lesen von Tickets in einer berechtigten Einheit. Fehlt ein gültiger Absender, lassen Sie Einheitsadresse und Rechte prüfen.
-
-Tritt nach der Ticketerstellung ein Fehler auf, prüfen Sie das erstellte Ticket und das Versandprotokoll, bevor Sie etwas wiederholen. Erzeugen Sie keine doppelten Tickets und versenden Sie keine E-Mail erneut, deren SMTP-Versuch bereits erfolgreich war.
-
-## 8. Grenzen und Fehlersuche
-
-- Ticketmailer ist ein ausgehender E-Mail-Editor, kein Posteingang. Es ruft keine E-Mails ab und synchronisiert kein IMAP.
-- Es speichert keine dauerhaften Entwürfe, stellt keine Versandaufträge in eine Warteschlange und wiederholt den Versand nicht automatisch.
-- Der Mailtransport wird in GLPI eingerichtet, nicht in Ticketmailer.
-- Schaltflächen, Vorlagen, Quellenauswahl, Statusvorgaben und Reihenfolge des Verlaufs sind administrativ konfigurierbar.
-- Auch mit bekannter Downloadadresse benötigen gespeicherte Anhänge ein Ticketleserecht.
-
-Nennen Sie bei einer Fehlermeldung Ticketnummer, Zeitpunkt, angezeigtes Ergebnis und bereinigten Fehlertext. Veröffentlichen Sie keine SMTP-Zugangsdaten, echten Empfängerlisten oder privaten Ticketinhalte in öffentlichen Issues.
-
-[Installation und Administration](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE) · [Sicherheitsrichtlinie](https://github.com/rgruenewald/glpi-superpowers/blob/main/SECURITY.md) · [Zur Dokumentationsstartseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home)
+---
 
 ## Weitere Hilfe
 
-- [Installation](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE)
-- [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE)
-- [Fehlerbehebung](https://github.com/rgruenewald/glpi-superpowers/wiki/Fehlerbehebung-DE)
-- [Versionshinweise](https://github.com/rgruenewald/glpi-superpowers/wiki/Versionshinweise-DE)
+- [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-DE) — Ticketlisten, Filter, Arbeitsliste, Aufgaben und Dokumente
+- [Agentenbenachrichtigungen](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-DE) — persönliche E-Mail-Hinweise zu Ticket-Ereignissen einschalten
+- [Fehlerbehebung](https://github.com/rgruenewald/glpi-superpowers/wiki/Fehlerbehebung-DE) — Hilfe bei fehlenden Buttons oder Versandproblemen
+- [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE) — Einrichtung und Richtlinien für Administratoren

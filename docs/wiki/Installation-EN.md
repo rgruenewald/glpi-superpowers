@@ -1,80 +1,91 @@
-# Installation and upgrades
+# Installation and Upgrades
 
-[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE) · [Administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN)
+[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE) · [Administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN) · [Troubleshooting](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-EN)
+
+This guide is intended for GLPI administrators installing, upgrading, or removing **GLPI Superpowers 3.x**.
 
 ## Requirements
 
-- GLPI 12.0.x and PHP 8.3 or later within GLPI’s supported range.
-- Back up the database, configuration, plugin files and documents.
-- Moving from standalone plugins? Plan the [offline migration](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md) first. Do not uninstall, rename or run both versions together. The following steps are for fresh installs.
+- **GLPI 12.0.x** and **PHP ≥ 8.3** within GLPI’s supported range.
+- A current backup of the GLPI database, configuration, plugin files, and documents.
+- **Migrating from standalone predecessor plugins?** Follow the [offline migration guide](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md) first. Never uninstall, rename, or run overlapping predecessor plugins alongside GLPI Superpowers.
 
-Use a versioned [release package](https://github.com/rgruenewald/glpi-superpowers/releases), not a branch snapshot, for production. Compare the installed version with the [version notes](https://github.com/rgruenewald/glpi-superpowers/wiki/Version-Notes-EN).
+---
 
-## 1. Install the package
+## Option A: Install from the official GLPI Marketplace (Recommended)
 
-1. Download `superpowers-<version>.tar.gz` from the chosen GitHub release and verify its published SHA-256 checksum from `SHA256SUMS`.
-2. Extract the package into GLPI’s `plugins/` directory, or the `marketplace/` plugin directory used by your installation.
-3. Keep the directory name exactly `superpowers`. Do not nest it inside a second `superpowers/` directory or use a version suffix.
-4. Ensure the web server can read the plugin files and write to GLPI’s normal files directory. Follow your installation’s existing ownership and permission policy; do not make the plugin world-writable.
+1. Sign in to GLPI as an administrator and open **Setup → Plugins → Marketplace**.
+2. Search for **GLPI Superpowers**.
+3. Click **Download / Install**, then **Enable**.
+4. Open **Setup → Plugins → GLPI Superpowers**. All six modules start **off** — enable only the modules and profiles your environment needs and reload open pages.
 
-Expected layout, using `plugins/` as an example:
+---
+
+## Option B: Manual installation from a GitHub release package
+
+Use a versioned [release package](https://github.com/rgruenewald/glpi-superpowers/releases), never a raw repository archive.
+
+1. Download `superpowers-<version>.tar.gz` and verify its SHA-256 checksum against `SHA256SUMS`.
+2. Extract the archive into GLPI’s `plugins/` (or `marketplace/`) directory so GLPI finds `superpowers/setup.php` directly — do not nest a second `superpowers/` directory or add a version suffix.
+3. Apply your standard web-server ownership and permissions (readable by the web server, never world-writable). Node.js, npm, and Composer are not required; the release archive includes runtime files and compiled translations.
+
+Expected directory layout:
 
 ```text
 <glpi>/plugins/superpowers/
 ├── setup.php
 ├── hook.php
+├── src/
 ├── inc/
 ├── front/
 ├── ajax/
 ├── templates/
-├── src/
-├── bin/migrate.php
 ├── public/
 ├── locales/
+├── bin/migrate.php
 └── sql/
 ```
 
-The package contains runtime files and compiled translations. Node.js, npm, Composer and source-build tooling are not required for package installation.
+4. Install and activate via **Setup → Plugins** in the UI, or via the GLPI CLI as your web-server user (replace `ADMIN` with an administrator login):
 
-## 2. Install and enable in GLPI
+   ```bash
+   php bin/console plugin:install superpowers --username=ADMIN
+   php bin/console plugin:activate superpowers
+   ```
 
-1. Sign in as an administrator and open **Setup → Plugins**.
-2. Find **GLPI Superpowers**, choose **Install**, then **Enable**.
-3. All six modules are off by default. Use the switches on the five tiles in the plugin configuration to enable the sections you need. Navigation and Appearance share one switch.
-4. Review the plugin configuration, entity settings and profile permissions using the [administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN).
+5. Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) and enable the required modules using the [administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN).
 
-Menu names can vary with GLPI’s language. Missing translated strings may require GLPI’s usual cache refresh after an upgrade.
+---
 
-## 3. Verify before production use
+## Post-install verification (Recommended before production)
 
-Check enabled modules against their guides. For Ticketmailer, configure SMTP in GLPI first.
+Verify each enabled module with a synthetic ticket and a controlled test mailbox:
 
-### Ticketmailer
+- **Navigation & Appearance / Ticket Workspace:** Confirm the selected profiles see the expected header, sidebar groups, worklist, and detail view without bypassing native GLPI entity or ticket permissions.
+- **Ticketmailer:** Configure and test GLPI’s core SMTP settings first. Verify that a permitted central-interface profile can send one test email, that **To** defaults to requesters and **CC** to observers, that the message arrives once in the test mailbox, and that the resulting public timeline followup does **not** trigger a second native notification email.
+- **Internal notes:** Confirm switching between **Email** and **Internal note** keeps both texts separate in the dock. Note that native private-followup notifications still apply to internal notes.
+- **Agent Notifications:** Verify GLPI’s notification queue cron/automatic action and test with a single opted-in profile and entity before broad rollout.
 
-Use a synthetic ticket and a controlled test mailbox, not customer data.
+---
 
-- Test a central-interface profile: replies require entity access, ticket read and update rights, and followup creation rights. Ticketmailer must not send without update permission.
-- To defaults to requesters, CC to observers, BCC is empty.
-- Send one test message and verify it in the receiving mailbox.
-- Verify one corresponding email followup and the send log. The email followup must not cause an additional native notification.
-- Open Email and Internal note in the same ticket dock. Verify that texts stay separate, **Unchanged** preserves status and only permitted transitions are available.
-- From 2.6.2 onwards, verify that a sent upload appears among the ticket’s documents and can be selected in another reply.
+## Upgrading GLPI Superpowers
 
-Internal notes are different: native private-followup notifications may apply. Do not use a note test as proof that email replies suppress native notification delivery.
+1. Review the [version notes](https://github.com/rgruenewald/glpi-superpowers/wiki/Version-Notes-EN) and [changelog](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/CHANGELOG.md).
+2. Back up the database and plugin files.
+3. Update via the **GLPI Marketplace**, or manually disable the plugin, replace `plugins/superpowers/` with the new release archive, run **Update** if prompted, and re-enable.
+4. Clear GLPI’s cache if translated strings are missing, reload open sessions, and run a quick smoke check.
 
-## Upgrade an existing GLPI Superpowers installation
+> **Never click Uninstall during an upgrade.** Uninstalling drops all plugin tables.
 
-1. Read the [version notes](https://github.com/rgruenewald/glpi-superpowers/wiki/Version-Notes-EN) and the [full changelog](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/CHANGELOG.md).
-2. Back up the database and plugin files; schedule the update so nobody sends from an outdated form.
-3. Disable the plugin, replace its files with the new package, then run the **Update** action if GLPI offers it.
-4. Enable the plugin, refresh GLPI’s cache if required, and repeat the smoke checks above.
+---
 
-Do not click **Uninstall** as an upgrade step. Updating files does not retroactively convert old attachment records into ticket documents; check the release notes for the installed version.
+## Disabling vs. uninstalling
 
-## Disable or remove
+- **Disable:** Stops UI integration and hooks while retaining all configuration, user preferences, and Ticketmailer audit tables.
+- **Uninstall:** **Permanently drops all plugin tables**, including module settings, user notification preferences, and the Ticketmailer audit log (`glpi_plugin_superpowers_logs`). Export or back up any required audit records before uninstalling. Core GLPI ticket followups and GLPI documents remain intact.
 
-Disabling the plugin stops its UI integration while retaining its tables. Uninstalling **drops plugin tables, including configuration, preferences and the audit log**. Preserve required audit data and backups before uninstalling. Ticket followups and GLPI documents are separate core records.
+---
 
-## Development setup
+## Local development environment
 
-Contributors can use the repository’s Docker and SMTP-sink environment. See the rendered [repository installation guide](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/INSTALLATION.md) and [contributing guide](https://github.com/rgruenewald/glpi-superpowers/blob/main/CONTRIBUTING.md). These development tools are not a production deployment method.
+Contributors can run an isolated Docker + MariaDB + Mailpit stack from the repository root (`scripts/dev worktree start`). See [contributing](https://github.com/rgruenewald/glpi-superpowers/blob/main/CONTRIBUTING.md) and the [repository installation guide](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/INSTALLATION.md). Development stacks are not intended for production deployment.

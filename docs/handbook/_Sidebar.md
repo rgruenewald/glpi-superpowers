@@ -1,45 +1,32 @@
 [Home / Start](https://github.com/rgruenewald/glpi-superpowers/wiki/Home)
 
-## English
+## English — Agents
 
-- [User guide](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-EN)
-- [Installation and upgrades](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-EN)
-- [Administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN)
+- [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-EN)
+- [Email & Internal Notes](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-EN)
+- [Agent Notifications](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-EN)
+- [Knowledge Base](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-EN)
+
+## English — Admins
+
+- [Installation & Upgrades](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-EN)
+- [Administrator Guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN)
 - [Troubleshooting](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-EN)
-- [Version notes](https://github.com/rgruenewald/glpi-superpowers/wiki/Version-Notes-EN)
+- [Version Notes](https://github.com/rgruenewald/glpi-superpowers/wiki/Version-Notes-EN)
 
-## Deutsch
+## Deutsch — Agenten
 
-- [Benutzerhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Benutzerhandbuch-DE)
+- [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-DE)
+- [E-Mails & interne Notizen](https://github.com/rgruenewald/glpi-superpowers/wiki/Benutzerhandbuch-DE)
+- [Agentenbenachrichtigungen](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-DE)
+- [Wissensdatenbank](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-DE)
+
+## Deutsch — Admins
+
 - [Installation und Updates](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE)
 - [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE)
 - [Fehlerbehebung](https://github.com/rgruenewald/glpi-superpowers/wiki/Fehlerbehebung-DE)
 - [Versionshinweise](https://github.com/rgruenewald/glpi-superpowers/wiki/Versionshinweise-DE)
-
-## Modules / Module
-
-### Navigation · Appearance / Erscheinungsbild
-
-[Logo, agent landing page and compact tables](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN#configure-modules) · [Logo, Agentenstartseite und kompakte Tabellen](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE#module-einrichten)
-
-### Ticketmailer
-
-[Email and internal notes](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-EN) · [E-Mail und interne Notizen](https://github.com/rgruenewald/glpi-superpowers/wiki/Benutzerhandbuch-DE)
-
-### Ticket Workspace
-
-- [English handbook](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-EN)
-- [Deutsches Handbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-DE)
-
-### Agent Notifications
-
-- [English handbook](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-EN)
-- [Deutsches Handbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-DE)
-
-### Knowledge Base
-
-- [English handbook](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-EN)
-- [Deutsches Handbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-DE)
 
 ## Project / Projekt
 

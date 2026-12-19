@@ -1,80 +1,91 @@
 # Installation und Updates
 
-[Start](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-EN) · [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE)
+[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-EN) · [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE) · [Fehlerbehebung](https://github.com/rgruenewald/glpi-superpowers/wiki/Fehlerbehebung-DE)
+
+Diese Anleitung richtet sich an GLPI-Administratoren für Installation, Upgrade und Entfernung von **GLPI Superpowers 3.x**.
 
 ## Voraussetzungen
 
-- GLPI 12.0.x und eine von GLPI unterstützte PHP-Version ab 8.3.
-- Sichern Sie Datenbank, Konfiguration, Plugin-Dateien und Dokumente.
-- Bei bisherigen Einzelplugins zuerst die [Offline-Umstellung](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md) planen. Nicht deinstallieren, umbenennen oder parallel betreiben. Die folgenden Schritte gelten für eine Neuinstallation.
+- **GLPI 12.0.x** und **PHP ≥ 8.3** im von GLPI unterstützten Bereich.
+- Aktuelles Backup von GLPI-Datenbank, Konfiguration, Plugin-Dateien und Dokumenten.
+- **Wechsel von eigenständigen Vorgänger-Plugins?** Führen Sie zuerst die [Offline-Migration](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md) durch. Deinstallieren oder benennen Sie Vorgänger-Plugins nicht einfach um und betreiben Sie beide Versionen niemals parallel.
 
-Für den Produktivbetrieb ein versioniertes [Release-Paket](https://github.com/rgruenewald/glpi-superpowers/releases) verwenden, keinen Branch-Snapshot. Vergleichen Sie die installierte Version mit den [Versionshinweisen](https://github.com/rgruenewald/glpi-superpowers/wiki/Versionshinweise-DE).
+---
 
-## 1. Paket installieren
+## Option A: Installation über den offiziellen GLPI Marketplace (Empfohlen)
 
-1. `superpowers-<version>.tar.gz` aus dem gewünschten GitHub-Release herunterladen und die veröffentlichte SHA-256-Prüfsumme aus `SHA256SUMS` prüfen.
-2. Das Paket in das Verzeichnis `plugins/` von GLPI entpacken, alternativ in das von der Installation verwendete Plugin-Verzeichnis `marketplace/`.
-3. Der Ordner muss genau `superpowers` heißen. Kein zusätzliches Unterverzeichnis `superpowers/` und keinen Versionssuffix verwenden.
-4. Der Webserver muss die Plugin-Dateien lesen und in das reguläre GLPI-Dateiverzeichnis schreiben können. Bestehende Eigentümer- und Rechtevorgaben der Installation beibehalten; das Plugin nicht für alle beschreibbar machen.
+1. Melden Sie sich als Administrator in GLPI an und öffnen Sie **Konfiguration → Plugins → Marketplace**.
+2. Suchen Sie nach **GLPI Superpowers**.
+3. Klicken Sie auf **Herunterladen / Installieren** und anschließend auf **Aktivieren**.
+4. Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers**. Alle sechs Module starten **ausgeschaltet** — aktivieren Sie nur die benötigten Module und Profile und laden Sie geöffnete Seiten neu.
 
-Erwartete Struktur am Beispiel `plugins/`:
+---
+
+## Option B: Manuelle Installation per GitHub-Release-Paket
+
+Nutzen Sie für den Produktivbetrieb ausschließlich ein versioniertes [Release-Paket](https://github.com/rgruenewald/glpi-superpowers/releases), keinen Repository-Snapshot.
+
+1. Laden Sie `superpowers-<version>.tar.gz` herunter und prüfen Sie die SHA-256-Prüfsumme anhand von `SHA256SUMS`.
+2. Entpacken Sie das Archiv in das GLPI-Verzeichnis `plugins/` (oder `marketplace/`), sodass GLPI direkt `superpowers/setup.php` findet — ohne verschachteltes zweites `superpowers/`-Verzeichnis und ohne Versionszusatz im Ordnernamen.
+3. Setzen Sie die üblichen Dateibesitzer und Rechte Ihres Webservers (lesbar für den Webserver, niemals weltweit beschreibbar). Node.js, npm oder Composer werden nicht benötigt; das Archiv enthält alle Laufzeitdateien und kompilierten Übersetzungen.
+
+Erwartete Verzeichnisstruktur:
 
 ```text
 <glpi>/plugins/superpowers/
 ├── setup.php
 ├── hook.php
+├── src/
 ├── inc/
 ├── front/
 ├── ajax/
 ├── templates/
-├── src/
-├── bin/migrate.php
 ├── public/
 ├── locales/
+├── bin/migrate.php
 └── sql/
 ```
 
-Das Paket enthält die Laufzeitdateien und kompilierten Übersetzungen. Node.js, npm, Composer und Werkzeuge zum Bauen aus dem Quellcode sind für die Paketinstallation nicht erforderlich.
+4. Installieren und aktivieren Sie das Plugin unter **Konfiguration → Plugins** oder per GLPI-CLI als Webserver-Benutzer (`ADMIN` durch einen Administrator-Login ersetzen):
 
-## 2. In GLPI installieren und aktivieren
+   ```bash
+   php bin/console plugin:install superpowers --username=ADMIN
+   php bin/console plugin:activate superpowers
+   ```
 
-1. Als Administrator **Konfiguration → Plugins** öffnen.
-2. **GLPI Superpowers** auswählen, **Installieren** und danach **Aktivieren** ausführen.
-3. Alle sechs Module sind zunächst ausgeschaltet. Schalten Sie die gewünschten Bereiche über die fünf Kacheln in der Plugin-Konfiguration ein. Navigation und Darstellung haben einen gemeinsamen Schalter.
-4. Plugin-Konfiguration, Entitätseinstellungen und Profilrechte anhand des [Administratorhandbuchs](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE) prüfen.
+5. Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** (`front/config.php`) und richten Sie die gewünschten Module anhand des [Administratorhandbuchs](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE) ein.
 
-Die Menübezeichnungen hängen von der GLPI-Sprache ab. Fehlen nach einem Update übersetzte Texte, kann die übliche GLPI-Cache-Aktualisierung nötig sein.
+---
 
-## 3. Vor dem Produktivbetrieb prüfen
+## Prüfung vor dem Produktiveinsatz
 
-Prüfen Sie die aktivierten Module anhand der jeweiligen Anleitung. Für Ticketmailer zuerst den SMTP-Versand in GLPI konfigurieren.
+Prüfen Sie aktivierte Module mit einem synthetischen Testticket und einem kontrollierten Testpostfach:
 
-### Ticketmailer
+- **Navigation & Erscheinungsbild / Ticket Workspace:** Prüfen Sie, ob ausgewählte Profile die gewünschte Kopfleiste, Seitenleistengruppen, Arbeitsliste und Detailansicht sehen, ohne GLPI-Einheits- oder Ticketrechte zu umgehen.
+- **Ticketmailer:** Konfigurieren und testen Sie zuerst GLPIs eigene SMTP-Einstellungen. Prüfen Sie mit einem berechtigten Zentral-Profil, dass **An** die Anforderer und **CC** die Beobachter vorbelegt, die Testmail genau einmal ankommt und der erzeugte Verlaufseintrag **keine** zweite native GLPI-Benachrichtigung auslöst.
+- **Interne Notizen:** Prüfen Sie im Ticket-Dock, dass **E-Mail** und **Interne Notiz** getrennte Texte halten. Für interne Notizen gelten weiterhin GLPIs native Benachrichtigungen für private Einträge.
+- **Agentenbenachrichtigungen:** Prüfen Sie GLPIs Benachrichtigungswarteschlange und testen Sie zuerst mit einem einzelnen Profil und einer Testeinheit.
 
-Ein synthetisches Ticket und ein kontrolliertes Testpostfach verwenden, keine Kundendaten.
+---
 
-- Mit einem Profil der zentralen Oberfläche prüfen: Eine Antwort erfordert Einheitszugriff, Lese- und Änderungsrechte am Ticket und das Recht für Folgeeinträge. Ohne Änderungsrecht darf Ticketmailer nicht senden.
-- To enthält anfangs die Anforderer, CC die Beobachter, BCC ist leer.
-- Genau eine Testnachricht senden und im Zielpostfach prüfen.
-- Den zugehörigen E-Mail-Folgeeintrag und das Versandprotokoll prüfen. Der E-Mail-Folgeeintrag darf keine zusätzliche native Benachrichtigung auslösen.
-- E-Mail und interne Notiz im selben Ticket öffnen. Prüfen, dass die Texte getrennt bleiben, **Unverändert** den Status erhält und nur erlaubte Wechsel möglich sind.
-- Ab 2.6.2 prüfen, ob ein gesendeter Upload als Ticketdokument erscheint und in einer weiteren Antwort auswählbar ist.
+## Upgrade einer bestehenden Installation
 
-Interne Notizen verhalten sich anders: Native Benachrichtigungen für private Folgeeinträge können gelten. Ein Notiztest belegt daher nicht die Unterdrückung nativer Benachrichtigungen bei E-Mail-Antworten.
+1. Lesen Sie die [Versionshinweise](https://github.com/rgruenewald/glpi-superpowers/wiki/Versionshinweise-DE) und das [Changelog](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/CHANGELOG.md).
+2. Sichern Sie Datenbank und Plugin-Dateien.
+3. Aktualisieren Sie über den **GLPI Marketplace** — oder deaktivieren Sie das Plugin manuell, ersetzen `plugins/superpowers/` durch das neue Release-Paket, führen ggf. **Aktualisieren** aus und aktivieren es wieder.
+4. Leeren Sie bei fehlenden Übersetzungen den GLPI-Cache, laden Sie offene Sitzungen neu und wiederholen Sie einen kurzen Rauchtest.
 
-## GLPI Superpowers aktualisieren
+> **Klicken Sie bei einem Upgrade niemals auf Deinstallieren.** Dabei werden alle Plugin-Tabellen gelöscht.
 
-1. [Versionshinweise](https://github.com/rgruenewald/glpi-superpowers/wiki/Versionshinweise-DE) und [vollständiges Changelog](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/CHANGELOG.md) lesen.
-2. Datenbank und Plugin-Dateien sichern. Das Update so planen, dass niemand aus einem veralteten Formular sendet.
-3. Plugin deaktivieren, Dateien durch das neue Paket ersetzen und die Aktion **Aktualisieren** ausführen, falls GLPI sie anbietet.
-4. Plugin aktivieren, bei Bedarf den GLPI-Cache aktualisieren und die obigen Prüfungen wiederholen.
+---
 
-**Deinstallieren** ist kein Update-Schritt. Ein Dateiaustausch wandelt alte Anhangsdatensätze nicht nachträglich in Ticketdokumente um. Die Hinweise der installierten Version beachten.
+## Deaktivieren vs. Deinstallieren
 
-## Deaktivieren oder entfernen
+- **Deaktivieren:** Stoppt UI-Integration und Hooks, behält aber alle Einstellungen, Benutzerpräferenzen und Ticketmailer-Audit-Tabellen.
+- **Deinstallieren:** **Löscht dauerhaft alle Plugin-Tabellen**, einschließlich Moduleinstellungen, Benachrichtigungspräferenzen und Ticketmailer-Versandprotokoll (`glpi_plugin_superpowers_logs`). Sichern Sie benötigte Audit-Daten vorab. Reguläre GLPI-Verlaufseinträge und GLPI-Dokumente bleiben erhalten.
 
-Deaktivieren beendet die UI-Integration, die Tabellen bleiben erhalten. Eine Deinstallation **löscht die Plugin-Tabellen einschließlich Konfiguration, Benutzereinstellungen und Auditprotokoll**. Benötigte Auditdaten und Backups vorher sichern. Ticket-Folgeeinträge und GLPI-Dokumente sind eigenständige Core-Datensätze.
+---
 
-## Entwicklungsumgebung
+## Lokale Entwicklungsumgebung
 
-Für die Mitarbeit gibt es eine Docker-Umgebung mit SMTP-Sink. Siehe die gerenderte [Installationsanleitung im Repository](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/INSTALLATION-DE.md) und [CONTRIBUTING](https://github.com/rgruenewald/glpi-superpowers/blob/main/CONTRIBUTING.md). Diese Werkzeuge sind kein Produktiv-Deployment.
+Mitwirkende können im Repository-Root eine isolierte Docker-+MariaDB-+Mailpit-Umgebung starten (`scripts/dev worktree start`). Details stehen in [CONTRIBUTING.md](https://github.com/rgruenewald/glpi-superpowers/blob/main/CONTRIBUTING.md) und der [Entwicklungs-Installationsanleitung](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/INSTALLATION.md). Diese Umgebung ist nicht für den Produktivbetrieb gedacht.
