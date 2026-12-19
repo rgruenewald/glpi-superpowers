@@ -29,7 +29,6 @@ class PluginSuperpowersRecipients
      */
     public static function parseRaw(string $raw): array
     {
-        $raw = trim($raw);
         if ($raw === '') {
             return ['valid' => [], 'invalid' => []];
         }
@@ -37,7 +36,7 @@ class PluginSuperpowersRecipients
         $valid = [];
         $invalid = [];
         foreach ($tokens as $token) {
-            $token = trim($token);
+            $token = trim($token, " \t");
             if ($token === '') {
                 continue;
             }

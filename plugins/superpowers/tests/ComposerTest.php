@@ -73,6 +73,19 @@ require_once __DIR__ . '/../inc/composer.class.php';
 final class ComposerTest extends TestCase
 {
     #[Test]
+    public function malformed_recipient_tokens_are_not_trimmed_into_valid_or_empty_addresses(): void
+    {
+        $post = [
+            'subject' => 'Subject', 'body_html' => '<p>Text</p>',
+            'recipients_to' => "  valid@example.test\t; \0 ; other@example.test\0",
+        ];
+        $message = PluginSuperpowersComposer::readMessage($post, 42, null);
+        self::assertNotEmpty($message['errors']);
+        self::assertSame(['valid@example.test'], $message['recipients_to']);
+        self::assertSame($post['recipients_to'], $message['recipients_to_raw']);
+    }
+
+    #[Test]
     public function replies_require_recipients_even_when_solved_and_bcc_only_is_reply_only(): void
     {
         $post = ['subject'=>'Subject', 'body_html'=>'<p>Text</p>', 'set_solved'=>'1'];
