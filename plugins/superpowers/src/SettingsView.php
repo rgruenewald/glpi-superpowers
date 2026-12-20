@@ -121,7 +121,7 @@ final class SettingsView
     private function overview(): array
     {
         $dashboard = WorkspaceSettings::systemDefault('default_dashboard_mini_ticket');
-        $groups = ['groups' => Navigation::searches()['groups'] ?? []];
+        $groups = ['groups' => WorkspaceSettings::storedSearches()['groups'] ?? []];
         $sharedNames = WorkspaceSettings::sharedSearches();
         $editor = StandardFilters::editor() + [
             'matches' => StandardFilters::matches(),

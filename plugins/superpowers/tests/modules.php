@@ -567,6 +567,17 @@ namespace {
     $before = SharedSearchRemoval::assignments();
     $token = SharedSearchRemoval::choices()[42];
     $assigned = ['workspace'=>json_encode(['searches'=>'{"groups":[{"label":"Team","ids":[42]}]}'])];
+    $searchConfig = ['landing' => 42, 'groups' => [['label' => 'Team', 'ids' => [42]]]];
+    foreach ([
+        [[], []],
+        [['searches' => '{'], []],
+        [['searches' => 'false'], []],
+        [['searches' => json_encode($searchConfig)], $searchConfig],
+    ] as [$snapshot, $expectedSearches]) {
+        $workspace::loadSnapshot(['workspace' => json_encode($snapshot)]);
+        check($workspace::storedSearches() === $expectedSearches, 'read stored workspace searches');
+        check(GlpiPlugin\Superpowers\Navigation::searches() === $expectedSearches, 'read stored searches without changing landing or groups');
+    }
     $workspace::loadSnapshot($assigned);
     $renewed = SharedSearchRemoval::choices($before)[$token];
     check($renewed !== $token && $renewed === SharedSearchRemoval::choices()[42], 'renew assignment changes');

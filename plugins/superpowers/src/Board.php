@@ -50,7 +50,7 @@ final class Board
             $context = [
                 'agent' => $agent,
                 'user' => (int) Session::getLoginUserID(),
-                'groups' => Navigation::searches()['groups'] ?? [],
+                'groups' => WorkspaceSettings::storedSearches()['groups'] ?? [],
             ];
             if ($list) {
                 $context += self::entities();

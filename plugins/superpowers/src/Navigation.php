@@ -71,8 +71,7 @@ final class Navigation
 
     public static function searches(): array
     {
-        $config = json_decode(WorkspaceSettings::get('searches'), true);
-        return is_array($config) ? $config : [];
+        return WorkspaceSettings::storedSearches();
     }
 
     public static function landingChoice(): string

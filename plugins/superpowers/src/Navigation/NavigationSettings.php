@@ -140,7 +140,7 @@ final class NavigationSettings
                     }
                 }
                 $values['landing_preset'] = str_starts_with($choice, 'preset:') ? substr($choice, 7) : '';
-                $searches = Navigation::searches();
+                $searches = WorkspaceSettings::storedSearches();
                 $searches['landing'] = (int) $choice;
                 $values['searches'] = WorkspaceSettings::searches(json_encode($searches, JSON_THROW_ON_ERROR));
             }

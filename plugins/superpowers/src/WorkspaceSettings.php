@@ -202,7 +202,7 @@ final class WorkspaceSettings
 
     private static function mergeGroups(mixed $raw): string
     {
-        $old = Navigation::searches();
+        $old = self::storedSearches();
         $new = json_decode(self::searches($raw), true);
         if (isset($new['landing']) && $new['landing'] !== ($old['landing'] ?? 0)) {
             throw new InvalidArgumentException('searches');
@@ -287,6 +287,13 @@ final class WorkspaceSettings
             $names[(int) $row['id']] = $row['name'];
         }
         return $names;
+    }
+
+    /** Read existing groups and landing tolerantly; validate submitted changes separately. */
+    public static function storedSearches(): array
+    {
+        $config = json_decode(self::get('searches'), true);
+        return is_array($config) ? $config : [];
     }
 
     public static function searches(mixed $raw): string

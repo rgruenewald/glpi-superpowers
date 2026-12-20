@@ -23,6 +23,11 @@ namespace GlpiPlugin\Superpowers {
     {
         public static array $config = [];
         public static array $modules = [];
+        public static function storedSearches(): array
+        {
+            $config = json_decode(self::get('searches'), true);
+            return is_array($config) ? $config : [];
+        }
         public static function get(string $key): string { return self::$config[$key] ?? ''; }
         public static function allows(string $feature): bool
         {

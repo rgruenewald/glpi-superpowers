@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GlpiPlugin\Superpowers;
 
+use GlpiPlugin\Superpowers\Core\Access\ProfileSelection;
 use Html;
 use Session;
 
@@ -15,8 +16,8 @@ final class Audience
     public function panel(string $feature, string $title, string $depends = '', bool $inline = false): void
     {
         $this->owners[] = $feature;
-        $profiles = WorkspaceSettings::profiles($feature);
-        $selected = array_map('strval', WorkspaceSettings::audience($feature) ?? array_keys($profiles));
+        $profiles = ProfileSelection::profiles($feature);
+        $selected = array_map('strval', ProfileSelection::audience($feature) ?? array_keys($profiles));
         $owner = 'sp-access-' . $feature;
         ?>
         <details class="sp-profiles <?= $inline ? 'sp-divider' : 'sp-card' ?>" data-feature="<?= $feature ?>" <?= $depends ? 'data-depends="' . $depends . '"' : '' ?>>

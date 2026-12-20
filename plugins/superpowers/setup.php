@@ -8,7 +8,7 @@
 use GlpiPlugin\Superpowers\Board;
 use GlpiPlugin\Superpowers\Core\Integration\PageAssets;
 use GlpiPlugin\Superpowers\Branding;
-use GlpiPlugin\Superpowers\WorkspaceSettings;
+use GlpiPlugin\Superpowers\Core\Access\ProfileSelection;
 use GlpiPlugin\Superpowers\KnowledgeSettings;
 use GlpiPlugin\Superpowers\Modules;
 use GlpiPlugin\Superpowers\Navigation;
@@ -63,7 +63,7 @@ function plugin_superpowers_register_modules(array $active, string $path): void
 {
     global $PLUGIN_HOOKS;
 
-    if (!empty($active['mailer']) && !WorkspaceSettings::allows('mailer')) {
+    if (!empty($active['mailer']) && !ProfileSelection::allows('mailer')) {
         // Profile selection controls composition, not audit retention or template privacy.
         $active['mailer'] = false;
         $PLUGIN_HOOKS['post_init']['superpowers'] = 'plugin_superpowers_register_log_tab';
