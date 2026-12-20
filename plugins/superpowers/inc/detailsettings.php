@@ -76,11 +76,15 @@ $labelsDetails = array_combine(array_keys(TicketDetails::LAYOUT['groups'] + Tick
             </section>
         <?php endforeach; ?>
     </div>
-    <h3 class="mt-4"><?= $deDetails ? 'Rechte Seitenleiste' : 'Right sidebar' ?></h3>
-    <p class="text-secondary"><?= $deDetails ? 'Ziehe Kacheln und Felder an ihre Position oder nutze die Pfeile. Der Zustand der Kacheln gilt beim Öffnen eines Tickets. Pflichtfelder und Fehler bleiben erreichbar.' : 'Drag cards and fields or use the arrows. Cards use this initial state when opening a ticket. Required fields and errors stay accessible.' ?></p>
-    <input type="hidden" name="detail_layout" value="<?= $escape(json_encode($layout, JSON_THROW_ON_ERROR)) ?>">
-    <div class="sp-layout-canvas"></div>
-    <h3 class="mt-4"><?= $deDetails ? 'Aktionsleiste' : 'Action bar' ?></h3>
-    <p class="text-secondary"><?= $deDetails ? 'Die Auswahl gilt nur für verfügbare Aktionen. Berechtigungen und Versandregeln bleiben unverändert.' : 'Only available actions are shown. Permissions and delivery policies still apply.' ?></p>
-    <div class="sp-action-settings sp-glass-tile card p-3"></div>
+    <section class="sp-card">
+        <h3><i class="ti ti-layout-sidebar-right me-2" aria-hidden="true"></i><?= $deDetails ? 'Rechte Seitenleiste' : 'Right sidebar' ?></h3>
+        <p class="text-secondary"><?= $deDetails ? 'Ziehe Kacheln und Felder an ihre Position oder nutze die Pfeile. Der Zustand der Kacheln gilt beim Öffnen eines Tickets. Pflichtfelder und Fehler bleiben erreichbar.' : 'Drag cards and fields or use the arrows. Cards use this initial state when opening a ticket. Required fields and errors stay accessible.' ?></p>
+        <input type="hidden" name="detail_layout" value="<?= $escape(json_encode($layout, JSON_THROW_ON_ERROR)) ?>">
+        <div class="sp-layout-canvas"></div>
+    </section>
+    <section class="sp-card">
+        <h3><i class="ti ti-layout-bottombar me-2" aria-hidden="true"></i><?= $deDetails ? 'Aktionsleiste' : 'Action bar' ?></h3>
+        <p class="text-secondary"><?= $deDetails ? 'Die Auswahl gilt nur für verfügbare Aktionen. Berechtigungen und Versandregeln bleiben unverändert.' : 'Only available actions are shown. Permissions and delivery policies still apply.' ?></p>
+        <div class="sp-action-settings"></div>
+    </section>
 </section>

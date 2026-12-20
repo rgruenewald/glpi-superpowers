@@ -1,19 +1,8 @@
 {% import '@superpowers/settings/controls.html.twig' as controls %}
 
-<details class="sp-card sp-profiles" data-feature="notifications">
-    <summary><i class="ti ti-chevron-right" aria-hidden="true"></i>
-        <span class="fw-semibold">{{ __('Recipient profiles', 'superpowers') }}</span>
-        <output class="sp-chip" data-profile-count>{{ recipientCount }} / {{ profiles|length }}</output>
-    </summary>
-    <p class="text-secondary">{{ __('Choose which profiles let users turn on ticket notifications.', 'superpowers') }}</p>
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2">
-        {% for id, name in profiles %}
-            <div class="col">{{ controls.check('recipients[]', name, selected[id], id) }}</div>
-        {% endfor %}
-    </div>
-</details>
 <section class="sp-card">
     <h3>{{ __('Which emails can agents subscribe to?', 'superpowers') }}</h3>
+    <p class="text-secondary">{{ __('All four options are off by default. Each agent chooses which emails to receive per entity under Preferences → Ticket notifications.', 'superpowers') }}</p>
     <p class="text-secondary">{{ __('Use ticket templates with a default translation. Only ##ticket.id## and ##ticket.url## are supported.', 'superpowers') }}</p>
     <ul class="list-unstyled sp-scope my-3">
         {% for key, event in events %}
@@ -43,5 +32,16 @@
             </li>
         {% endfor %}
     </ul>
-    <p class="text-secondary mb-0">{{ __('All four options are off by default. Each agent chooses which emails to receive per entity under Preferences → Ticket notifications.', 'superpowers') }}</p>
+    <details class="sp-profiles mt-3" data-feature="notifications">
+        <summary><i class="ti ti-chevron-right" aria-hidden="true"></i>
+            <span class="fw-semibold">{{ __('Recipient profiles', 'superpowers') }}</span>
+            <output class="sp-chip" data-profile-count>{{ recipientCount }} / {{ profiles|length }}</output>
+        </summary>
+        <p class="text-secondary">{{ __('Choose which profiles let users turn on ticket notifications.', 'superpowers') }}</p>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2">
+            {% for id, name in profiles %}
+                <div class="col">{{ controls.check('recipients[]', name, selected[id], id) }}</div>
+            {% endfor %}
+        </div>
+    </details>
 </section>

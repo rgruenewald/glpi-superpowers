@@ -71,6 +71,13 @@ if ($posted) {
             }
             Session::addMessageAfterRedirect(__('Settings saved.', 'superpowers'), false, INFO);
             $anchor = $section === 'toggle' ? $_POST['module'] : $section;
+            if ($section === 'toggle' && isset($_POST['return_detail'])) {
+                $detail = $anchor === 'interface' ? 'navigation' : $anchor;
+                $returnTab = $_POST['return_detail'];
+                $target = is_string($returnTab) && isset($pages[$detail][$returnTab]) ? '&tab=' . $returnTab : '';
+                Html::redirect($url . '?section=' . $detail . $target);
+                exit;
+            }
             Html::redirect($url . ($section === 'toggle' ? '#sp-' . ($anchor === 'interface' ? 'navigation' : $anchor)
                 : '?section=' . $section . ($tab ? '&tab=' . $tab : '')));
             exit;
@@ -190,7 +197,10 @@ if (!$conflict && $confirmDisable !== null) {
     $view += compact('saved', 'issues', 'states', 'tokens');
 } elseif (!$conflict) {
     [$state, $color] = $status($section);
-    $view += compact('state', 'color', 'issue', 'tabs', 'tab', 'posted');
+    $view += compact('state', 'color', 'issue', 'tabs', 'tab', 'posted') + [
+        'toggleToken' => Session::getNewCSRFToken(),
+        'moduleEnabled' => $saved[$section],
+    ];
     $view += (new SettingsView($posted ? $_POST : null))->detail($tab ?? $section, $action, $revision, $snapshot['branding']);
 }
 echo TemplateRenderer::getInstance()->render('@superpowers/settings/index.html.twig', $view);

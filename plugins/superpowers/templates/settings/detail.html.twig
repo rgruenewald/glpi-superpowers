@@ -5,7 +5,9 @@
         <a class="btn btn-icon btn-ghost-secondary flex-shrink-0" href="config.php#sp-{{ section }}"
            aria-label="{{ back }}" title="{{ back }}"><i class="ti ti-arrow-left fs-2" aria-hidden="true"></i></a>
         <h2 class="mb-0"><i class="ti ti-{{ icons[section] }} me-2" aria-hidden="true"></i>{{ labels[section] }}</h2>
-        <span data-state class="badge bg-{{ color }}-lt"><span class="text-body">{{ state }}</span></span>
+        <button type="submit" form="sp-module-toggle" role="switch" aria-label="{{ labels[section] }}"
+                aria-checked="{{ moduleEnabled ? 'true' : 'false' }}" data-state class="badge bg-{{ color }}-lt"
+                {{ color == 'warning' ? 'disabled' : '' }}><span class="text-body">{{ state }}</span></button>
     </div>
     {% if tabs %}
         <nav class="nav nav-tabs px-2" aria-label="{{ labels[section] }}">
@@ -43,5 +45,13 @@
             <span role="status" data-unsaved {{ posted ? '' : 'hidden' }}>{{ __('Unsaved changes', 'superpowers') }}</span>
         </div>
     {% endif %}
+</form>
+<form id="sp-module-toggle" method="post" action="?section=toggle" hidden>
+    <input type="hidden" name="revision" value="{{ revision }}">
+    <input type="hidden" name="_glpi_csrf_token" value="{{ toggleToken }}">
+    <input type="hidden" name="module" value="{{ section == 'navigation' ? 'interface' : section }}">
+    <input type="hidden" name="enabled" value="{{ moduleEnabled ? '0' : '1' }}">
+    <input type="hidden" name="return_detail" value="{{ tab }}">
+    <input type="hidden" name="complete" value="1">
 </form>
 {{ audienceForms|raw }}

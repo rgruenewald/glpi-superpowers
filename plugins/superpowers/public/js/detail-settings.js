@@ -165,17 +165,33 @@
     alternative:t('Additional reply method','Zusätzlicher Antwortweg'),
   };
   for (const [key,mode] of Object.entries(layout.actions || {})) {
-    const row = node('label','d-flex align-items-center gap-2 mb-1');
-    const select = node('select','form-select form-select-sm w-50 ms-auto');
+    const row = node('label','sp-placement');
+    const select = node('select','form-select form-select-sm');
+    const preview = node('span','sp-ticket-example');
+    preview.setAttribute('aria-hidden','true');
+    const glyphs = {reply:'arrow-back-up', note:'lock', task:'list-check', solution:'check', document:'paperclip', validation:'thumb-up', alternative:'arrows-exchange'};
+    function illustrate() {
+      preview.dataset.placement = select.value;
+      const bar = node('span','d-flex align-items-center gap-2');
+      const action = node('b','',captions[key]);
+      action.prepend(icon(glyphs[key]), ' ');
+      bar.append(icon('plus'), icon('message'));
+      if (select.value === 'bar') bar.append(action);
+      bar.append(icon('dots'));
+      preview.replaceChildren(bar);
+      if (select.value !== 'bar') preview.append(action);
+    }
     for (const [value,text] of [['bar',t('Action bar','Aktionsleiste')],['menu',t('More (…)','Mehr (…)')],['hide',t('Hidden','Ausgeblendet')]]) {
       select.add(new Option(text,value,false,value === mode));
     }
     select.onchange = () => {
+      illustrate();
       layout.actions[key] = select.value;
       input.value = JSON.stringify(layout);
       input.dispatchEvent(new Event('change',{bubbles:true}));
     };
-    row.append(captions[key],select);
+    illustrate();
+    row.append(preview,node('span','fw-semibold',captions[key]),select);
     actions.append(row);
   }
 })();

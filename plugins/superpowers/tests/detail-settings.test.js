@@ -17,8 +17,13 @@ test('edit sidebar cards and fields in place without losing hidden entries', asy
     await page.addScriptTag({path:require.resolve('../public/js/detail-settings.js')});
     const value = async () => JSON.parse(await page.locator('input').inputValue());
     const click = name => page.getByRole('button',{name,exact:true}).click({timeout:2000});
+    const preview = page.locator('.sp-action-settings .sp-ticket-example').first();
+    assert.equal(await preview.getAttribute('data-placement', {timeout:1000}), 'bar');
     await page.getByLabel('Aufgabe').selectOption('menu');
+    assert.equal(await preview.getAttribute('data-placement'), 'menu');
+    assert.match(await preview.innerText(), /Aufgabe/);
     await page.getByLabel('Dokument').selectOption('hide');
+    assert.equal(await page.locator('.sp-action-settings .sp-ticket-example').last().getAttribute('data-placement'), 'hide');
     await click('Nach oben: Personen');
     assert.deepEqual((await value()).actions,{task:'menu',document:'hide'});
     assert.deepEqual(Object.keys((await value()).groups),['actors','item-main']);

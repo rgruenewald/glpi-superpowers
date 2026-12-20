@@ -16,7 +16,7 @@ Technische Konfigurationsreferenz für GLPI-Administratoren von **GLPI Superpowe
 - Beim Ausschalten werden Hooks und UI gestoppt, alle Einstellungen bleiben erhalten. Laden Sie offene Browser-Tabs nach Moduländerungen neu.
 - **Einrichtung erforderlich** bedeutet, dass das Modul ausgeschaltet ist. Wenn Sie eine Ansicht, eine Navigationsfunktion oder eine eigene Gestaltung einschalten und alle Voraussetzungen erfüllt sind, wird das zugehörige Modul sofort aktiv.
 - Das Mini-Dashboard allein genügt, um Ticket Workspace zu aktivieren. Wenn Sie das Modul in der Übersicht ausschalten, bleibt die globale GLPI-Einstellung für das Mini-Dashboard erhalten.
-- Änderungen an bestehenden Funktionen und reine Profilkorrekturen schalten kein Modul ein. Für Ticketmailer und Agentenbenachrichtigungen verwenden Sie den Schalter in der Modulübersicht.
+- Änderungen an bestehenden Funktionen und reine Profilkorrekturen schalten kein Modul ein. Verwenden Sie den Schalter in der Modulübersicht. Auf den Detailseiten können Sie das Modul auch über **Aktiv** oder **Inaktiv** neben der Überschrift umschalten.
 - Wenn Sie eine Funktion ohne zugewiesene Profile wählen, öffnet sich die Profilauswahl. Mit dem ersten Profil speichern Sie beide Einstellungen zusammen. Entfernen Sie das letzte Profil, fragt das Plugin nach: Entweder wird die Funktion auf den GLPI-Standard zurückgesetzt oder das Modul wird ausgeschaltet, wenn keine nutzbare Funktion übrig bleibt.
 - Profilauswahlen steuern **ausschließlich die UI-Verfügbarkeit** — sie erteilen niemals GLPI-Ticket-, Einheits- oder Suchrechte.
 

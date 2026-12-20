@@ -243,6 +243,11 @@
                     const badge = document.querySelector('[data-state]');
                     badge.className = 'badge bg-' + result.color + '-lt';
                     badge.firstElementChild.textContent = result.state;
+                    if (badge.form?.id === 'sp-module-toggle') {
+                        badge.disabled = result.color === 'warning';
+                        badge.setAttribute('aria-checked', String(result.color === 'success'));
+                        badge.form.elements.enabled.value = result.color === 'success' ? '0' : '1';
+                    }
                     const issue = document.querySelector('[data-issue]');
                     if (issue) {
                         issue.hidden = !result.issue;
@@ -344,10 +349,13 @@
     if (window.jQuery) window.jQuery(document).on('change', changed);
     else document.addEventListener('change', changed);
     document.addEventListener('submit', event => {
-        if (event.target.matches('[data-sp-presets]') && guarded()) {
+        if (event.target.matches('[data-sp-presets], #sp-module-toggle') && guarded()) {
             event.preventDefault();
             updateStatus();
             return;
+        }
+        if (event.target.id === 'sp-module-toggle') {
+            event.target.elements.revision.value = document.getElementById('superpowers-settings').dataset.revision;
         }
         if (!event.target.matches('[data-autosave]')) return;
         event.preventDefault();

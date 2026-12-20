@@ -16,7 +16,7 @@ Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with config
 - Turning off a module suspends its hooks and UI while preserving all settings. Reload open browser pages after module changes.
 - **Setup required** means the module is off. Turning on a view, a navigation feature or custom branding activates the corresponding module if all requirements are met.
 - Turning on the mini dashboard alone activates Ticket Workspace. Switching off the module on the overview leaves the global GLPI dashboard setting unchanged.
-- Edits to existing features and profile changes alone do not enable a module. Use the overview switches for Ticketmailer and Agent notifications.
+- Edits to existing features and profile changes alone do not enable a module. Use the switch in the module overview. On detail pages, you can also select **Active** or **Inactive** next to the heading to toggle the module.
 - When you select a feature without assigned profiles, the list opens. Selecting the first profile saves both choices together. Removing the last profile requires confirmation: the feature returns to GLPI standard, or the module turns off if no usable feature remains.
 - Profile selections control **UI availability only** — they never grant GLPI ticket, entity, or search permissions.
 

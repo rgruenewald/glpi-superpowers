@@ -78,6 +78,9 @@ async function settings(page, enable) {
     }
     await root.locator('#sp-notifications a').click();
     await expect(form.locator('[data-profile-count]')).toHaveClass(/sp-profile-warning/);
+    const badge = form.locator('button[data-state]');
+    await expect(badge).toBeDisabled();
+    await expect(form.locator('.sp-card:has(h3) > details[data-feature=notifications]')).toHaveCount(1);
     const recipient = form.locator('label').filter({hasText:'Super-Admin'}).locator('[name="recipients[]"]');
     await expect(recipient).toBeHidden();
     await form.locator('.sp-profiles summary').click();
@@ -97,6 +100,12 @@ async function settings(page, enable) {
     await saved(page);
     await expect(form.locator('[data-profile-count]')).toHaveText(
       (await form.locator('.sp-profiles input:checked').count()) + ' / ' + (await form.locator('.sp-profiles input').count()));
+    await expect(badge).toBeEnabled();
+    await badge.click();
+    await expect(badge).toHaveAttribute('aria-checked','true');
+    await badge.press('Space');
+    await expect(badge).toHaveAttribute('aria-checked','false');
+    await expect(recipient).toBeChecked();
     await save();
     await toggle(page, 'notifications', true);
     await expect(root.locator('#sp-notifications .badge')).toHaveText('Active');
@@ -200,10 +209,12 @@ async function settings(page, enable) {
   await expect(form.locator('.sp-view [data-feature=details]')).toHaveCount(1);
   if (enable) {
     const options = form.locator('#sp-workspace-options');
-    await expect(options.locator('section.sp-card')).toHaveCount(5);
+    await expect(options.locator('section.sp-card')).toHaveCount(7);
+    await expect(options.locator('section.sp-card > .sp-layout-canvas')).toHaveCount(1);
+    await expect(options.locator('section.sp-card > .sp-action-settings .sp-ticket-example')).toHaveCount(7);
     await expect(options.locator('#sp-transfer [name="transfer_profiles[]"]').first()).toBeVisible();
     const previews = options.locator('section.sp-card .sp-ticket-example');
-    await expect(previews).toHaveCount(19);
+    await expect(previews).toHaveCount(26);
     await expect.poll(() => previews.evaluateAll(nodes => nodes.every(n => n.closest('[hidden]')
       || (n.innerText.trim() && n.offsetWidth > 0 && n.offsetWidth <= 240 && n.scrollWidth <= n.clientWidth)))).toBe(true);
   }
@@ -223,7 +234,9 @@ async function settings(page, enable) {
   await expect(form.locator('[data-state]')).toHaveText(enable ? 'Active' : 'Inactive');
   await expect(form.locator('.sp-card:has(#sp-sidebar-settings):has(#sp-sidebar-demo) #sp-groups')).toBeVisible();
   await expect(form.locator('.sp-features .sp-on:visible')).toHaveCount(5);
-  await expect(form.locator('button[type=submit]:visible')).toHaveCount(0);
+  await expect(form.locator('button[type=submit]:visible')).toHaveCount(1);
+  await expect(form.locator('button[type=submit]:visible')).toHaveAttribute('form','sp-module-toggle');
+  await expect(form.locator('a[href$="#sp-landing"]')).toHaveCount(0);
   await form.locator('#sp-advanced summary').click();
   const json = form.locator('#sp-searches');
   if (enable) {
