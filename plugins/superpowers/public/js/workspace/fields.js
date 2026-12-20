@@ -182,6 +182,7 @@
   function titleEditor(header, data, schedule, signal) {
     const subject = header.querySelector('.sp-subject');
     if (!subject || !data.name) return null;
+    subject.title = subject.textContent = data.name;
     subject.setAttribute('role','button');
     subject.tabIndex = 0;
     subject.onkeydown = event => {
@@ -253,8 +254,6 @@
         return;
       }
       status.textContent = t('Saved','Gespeichert');
-      const subject = status.parentElement.querySelector('.sp-subject');
-      if (subject && data.name) subject.title = subject.textContent = data.name;
     }
     const keys = new Set([...Object.keys(data.layout.fields),'_actors']);
     const title = data.features?.title !== false && titleEditor(status.parentElement,data,() => run(),signal);

@@ -49,24 +49,41 @@ test('card replacement retains the saved title and revision and detaches old han
     assert.equal(previous, 'First');
 
     // GLPI may replace the card before the response reaches the original editor.
-    await page.evaluate(() => {
-        const send = window.fetch;
-        window.fetch = (...args) => {
-            window.fetch = send;
-            const response = send(...args);
-            return new Promise(resolve => { window.finishSave = () => resolve(response); });
-        };
-    });
-    await page.locator('.sp-subject').click();
-    await page.locator('.sp-title-field').fill('Third');
-    await page.locator('.sp-title-field').press('Enter');
-    await page.waitForFunction(() => window.finishSave !== undefined);
+    const startDelayedSave = async name => {
+        await page.evaluate(() => {
+            const send = window.fetch;
+            window.finishSave = undefined;
+            window.fetch = (...args) => {
+                window.fetch = send;
+                const response = send(...args);
+                return new Promise(resolve => { window.finishSave = () => resolve(response); });
+            };
+        });
+        await page.locator('.sp-subject').click();
+        await page.locator('.sp-title-field').fill(name);
+        await page.locator('.sp-title-field').press('Enter');
+        await page.waitForFunction(() => window.finishSave !== undefined);
+    };
+    await startDelayedSave('Third');
     await page.locator('#itil-object-container').evaluate((card, html) => card.outerHTML = html, html);
     await page.waitForSelector('.sp-work', {state:'attached'});
     await page.evaluate(() => window.finishSave());
     await page.waitForSelector('.sp-subject:text("Third")');
     assert.equal(await rename('Second'), 'Third');
     assert.deepEqual(await page.evaluate(() => window.writes), ['v0','v1','v2','v3']);
+    // The response can also arrive in the gap between removal and insertion.
+    await startDelayedSave('Fourth');
+    await page.locator('#itil-object-container').evaluate(card => card.remove());
+    await page.waitForSelector('.sp-title-field', {state:'detached'});
+    await page.evaluate(async () => {
+        window.finishSave();
+        await new Promise(requestAnimationFrame);
+    });
+    await page.locator('#tab-Ticket_main-1').evaluate((tab, html) => tab.innerHTML = html, html);
+    await page.waitForSelector('.sp-title-field', {state:'attached'});
+    assert.equal(await page.locator('.sp-subject').textContent(), 'Fourth');
+    assert.equal(await rename('Fifth'), 'Fourth');
+    assert.deepEqual(await page.evaluate(() => window.writes), ['v0','v1','v2','v3','v4','v5']);
     assert.equal(await page.locator('.sp-title-field').count(), 1);
     assert.equal(await listeners('window', 'beforeunload'), 1);
     assert.equal(await listeners('document.querySelector("#navigationheader")', 'click'), 1);
