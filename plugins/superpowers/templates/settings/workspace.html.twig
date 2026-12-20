@@ -87,6 +87,14 @@
                 {% endfor %}
             </div>
         </section>
+        <details class="mt-3">
+            <summary class="fw-semibold">{{ __('Handbook links for the quick guide', 'superpowers') }}</summary>
+            {% for lang, url in guides %}
+                <label class="form-label mt-2">{{ lang|upper }} (HTTPS)
+                    <input type="url" name="guide_{{ lang }}" value="{{ url }}" maxlength="1024" class="form-control" placeholder="https://">
+                </label>
+            {% endfor %}
+        </details>
         {{ detailSettings|raw }}
     </fieldset>
 {% endif %}

@@ -2528,3 +2528,45 @@ msgstr "user@example.org, …"
 
 msgid "Could not refresh the list. Try again."
 msgstr "Could not refresh the list. Try again."
+
+msgid "Select available entities and a preset."
+msgstr "Select available entities and a preset."
+
+msgid "Change notifications for several entities"
+msgstr "Change notifications for several entities"
+
+msgid "A preset replaces all four switches. Child entities inherit changes unless they have their own settings."
+msgstr "A preset replaces all four switches. Child entities inherit changes unless they have their own settings."
+
+msgid "Select entities"
+msgstr "Select entities"
+
+msgid "Preset"
+msgstr "Preset"
+
+msgid "Only assignments to me and replies to my tickets"
+msgstr "Only assignments to me and replies to my tickets"
+
+msgid "Only new tickets and replies to unassigned tickets"
+msgstr "Only new tickets and replies to unassigned tickets"
+
+msgid "Use inherited settings (off if none)"
+msgstr "Use inherited settings (off if none)"
+
+msgid "Turn off for selected entities"
+msgstr "Turn off for selected entities"
+
+msgid "Turn off for ALL listed entities, regardless of selection"
+msgstr "Turn off for ALL listed entities, regardless of selection"
+
+msgid "Apply preset"
+msgstr "Apply preset"
+
+msgid "Custom settings"
+msgstr "Custom settings"
+
+msgid "Drafts stay in this tab only. Reloading can erase them."
+msgstr "Drafts stay in this tab only. Reloading can erase them."
+
+msgid "Handbook links for the quick guide"
+msgstr "Handbook links for the quick guide"

@@ -65,6 +65,7 @@ plugin activate superpowers
 SP_FIXTURE=$(php /opt/suite/fixture.php)
 export SP_FIXTURE
 ui on
+php < plugins/superpowers/tests/ticket-activity.php
 queue off
 ui both
 ui fallback

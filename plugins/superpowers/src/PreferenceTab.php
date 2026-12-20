@@ -41,6 +41,29 @@ final class PreferenceTab extends CommonGLPI
             'notify_assignment' => __('Assignments to me', 'superpowers'),
         ];
         $url = $CFG_GLPI['root_doc'] . '/plugins/superpowers/front/preferences.php';
+        echo '<details class="card p-3 mb-2"><summary>'
+            . htmlescape(__('Change notifications for several entities', 'superpowers')) . '</summary>'
+            . '<form data-sp-presets method="post" action="' . htmlescape($url) . '"><p class="mt-2">'
+            . htmlescape(__('A preset replaces all four switches. Child entities inherit changes unless they have their own settings.', 'superpowers'))
+            . '</p><fieldset><legend class="fs-5">' . htmlescape(__('Select entities', 'superpowers')) . '</legend>';
+        foreach ($entities as $id => $name) {
+            echo '<label class="form-check text-break"><input type="checkbox" class="form-check-input" name="entities[]" value="'
+                . $id . '">' . htmlescape($name) . '</label>';
+        }
+        echo '</fieldset><label class="form-label">' . htmlescape(__('Preset', 'superpowers'))
+            . '<select class="form-select mt-1" required name="preset"><option value=""></option>';
+        foreach ([
+            'mine' => __('Only assignments to me and replies to my tickets', 'superpowers'),
+            'inbox' => __('Only new tickets and replies to unassigned tickets', 'superpowers'),
+            'inherit' => __('Use inherited settings (off if none)', 'superpowers'),
+            'off' => __('Turn off for selected entities', 'superpowers'),
+            'off_all' => __('Turn off for ALL listed entities, regardless of selection', 'superpowers'),
+        ] as $value => $label) {
+            echo '<option value="' . $value . '">' . htmlescape($label) . '</option>';
+        }
+        echo '</select></label><input type="hidden" name="complete" value="1">'
+            . '<button type="submit" class="btn btn-primary">' . htmlescape(__('Apply preset', 'superpowers'))
+            . '</button></form></details>';
         echo '<form class="card" data-autosave data-sp-preferences method="post" action="' . htmlescape($url) . '">';
         echo '<div class="card-body"><table class="table align-middle mb-0"><thead><tr class="d-none d-lg-table-row">';
         foreach ([__('Entity', 'superpowers'), ...array_values($labels)] as $label) {
@@ -50,7 +73,9 @@ final class PreferenceTab extends CommonGLPI
         foreach ($entities as $id => $name) {
             $effective = Preferences::effective($saved, $id);
             echo '<tr class="d-block d-lg-table-row border-bottom"><th scope="row" class="d-block d-lg-table-cell text-wrap text-break">'
-                . htmlescape($name) . '</th>';
+                . htmlescape($name) . '<span class="d-block fw-normal">'
+                . htmlescape(isset($saved[$id]) ? __('Custom settings', 'superpowers') : __('Inherited or default', 'superpowers'))
+                . ' · ' . array_sum($effective) . '/4</span></th>';
             foreach ($labels as $key => $label) {
                 echo '<td class="d-block d-lg-table-cell text-lg-center"><label class="form-check form-switch d-flex align-items-center gap-2 justify-content-lg-center p-1 m-0">'
                     . '<input class="form-check-input m-0 flex-shrink-0" type="checkbox" name="prefs[' . $id . '][' . $key . ']" value="1"'

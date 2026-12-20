@@ -20,6 +20,8 @@ Alle Benachrichtigungen sind **standardmäßig ausgeschaltet**, sodass Sie nur d
 
 Änderungen wirken sofort. Untereinheiten übernehmen automatisch die Einstellung der nächsthöheren Einheit, solange Sie sie nicht separat überschreiben.
 
+**Mehrere Einheiten ändern:** Die Zahl neben jeder Einheit zeigt, wie viele der vier Hinweise aktiv sind. Öffnen Sie **Benachrichtigungen für mehrere Einheiten ändern**, markieren Sie die Einheiten und wählen Sie eine Voreinstellung. Erst **Voreinstellung anwenden** ersetzt alle vier Schalter. Sie können nur Ihre Zuweisungen und Antworten oder nur neue Tickets und Antworten auf nicht zugewiesene Tickets wählen. **Einstellungen übernehmen** entfernt eigene Einstellungen. Ohne übergeordnete Vorgabe bleiben die Hinweise dann aus. Die Option für **ALLE** schaltet die Hinweise für alle aufgeführten Einheiten aus, auch ohne Auswahl. Native GLPI-Regeln bleiben unverändert.
+
 ![Tab Ticketbenachrichtigungen in den GLPI-Benutzereinstellungen mit Schaltern je Einheit für alle vier Ereignistypen](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/agent-notifications-prefs-de.png)
 
 **Was Sie per E-Mail erhalten:**

@@ -2419,3 +2419,45 @@ msgstr ""
 
 msgid "Could not refresh the list. Try again."
 msgstr ""
+
+msgid "Select available entities and a preset."
+msgstr ""
+
+msgid "Change notifications for several entities"
+msgstr ""
+
+msgid "A preset replaces all four switches. Child entities inherit changes unless they have their own settings."
+msgstr ""
+
+msgid "Select entities"
+msgstr ""
+
+msgid "Preset"
+msgstr ""
+
+msgid "Only assignments to me and replies to my tickets"
+msgstr ""
+
+msgid "Only new tickets and replies to unassigned tickets"
+msgstr ""
+
+msgid "Use inherited settings (off if none)"
+msgstr ""
+
+msgid "Turn off for selected entities"
+msgstr ""
+
+msgid "Turn off for ALL listed entities, regardless of selection"
+msgstr ""
+
+msgid "Apply preset"
+msgstr ""
+
+msgid "Custom settings"
+msgstr ""
+
+msgid "Drafts stay in this tab only. Reloading can erase them."
+msgstr ""
+
+msgid "Handbook links for the quick guide"
+msgstr ""

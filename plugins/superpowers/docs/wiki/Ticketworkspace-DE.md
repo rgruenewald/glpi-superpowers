@@ -36,6 +36,21 @@ Links neben der Ticketliste sind Filter übersichtlich in klappbare Gruppen gegl
 
 ### 2. Im Ticket arbeiten
 
+**Ungelesen** und **Antwort erforderlich** in der Seitenleiste durchsuchen alle für Sie sichtbaren Tickets der gewählten Einheiten. Die Schnellfilter grenzen dagegen die aktuelle Suche ein, auch auf späteren Seiten. Fehlt eine Zahl, ist das nicht gleichbedeutend mit null Treffern.
+
+- Wenn Sie ein Ticket öffnen und die letzte relevante Nachricht im aktiven Tab sichtbar wird, gilt es für Sie als gelesen. Mit dem Briefumschlag können Sie es wieder ungelesen markieren. Eine Vorschau, die Übernahme eines Tickets oder das Neuladen der Seite ändert daran nichts. Öffnen Sie das Ticket erneut, kann es wieder als gelesen gelten. Eine neue öffentliche Nachricht eines anderen erkannten Beteiligten macht es wieder ungelesen. Ohne Zugriff auf die angepassten Ticketdetails entfallen die persönlichen Lesefilter. Gespeichert werden nur Benutzer-, Ticket- und Ereignisnummer, kein Text.
+- **Antwort erforderlich** zeigt offene Erstanfragen und Kundenantworten, auf die das Team noch reagieren muss. **Noch keine öffentliche Antwort** zeigt davon nur die Tickets, auf die das Team noch nie öffentlich geantwortet hat. Anonyme technische Beiträge und interne Notizen zählen nicht. Die erste Anfrage zählt, wenn der Ersteller selbst Anforderer ist. Bei Beiträgen gelten Anforderer als Kunden und persönlich zugeteilte Bearbeiter oder bestätigte Ticketmailer-Sendungen als Antworten des Teams. Unklare Rollen, unbekannte Absender und private Notizen sind keine Kundenantworten. Die Zuordnung verwendet die heutigen Rollen. Ein automatischer Beitrag unter einem persönlichen Konto ist nicht immer zu erkennen.
+- **Ungelesene Kundenantworten** zeigt offene Tickets mit einer für Sie ungelesenen Kundenantwort, auch wenn das Team inzwischen geantwortet hat.
+- **Warte auf Rückmeldung** setzt den Status „Wartend“ und eine letzte öffentliche Teamantwort voraus. **Heute fällig** betrifft die Lösungsfrist. Die Aufgabenfilter prüfen stattdessen den geplanten Beginn eigener offener Aufgaben. Ein Hinweis macht auf Kundenantworten seit der letzten Aufgabenänderung aufmerksam.
+- **Ticket übernehmen** weist Ihnen ein bearbeitbares Ticket ohne zugeteilte Person, Gruppe oder Lieferanten zu. Hat jemand das Ticket zwischenzeitlich geändert, laden Sie es neu.
+- Unter **Ticketoptionen → Ticketdarstellung** verkleinert **Kompakt** die Abstände. **Groß** vergrößert Nachrichtentext und Feldbeschriftungen. **Standard** setzt die Ansicht zurück. Bei aktivierter Speicherung merkt sich der Browser die Wahl pro Benutzer. Die Administration kann unter **Ticketdetails** je einen HTTPS-Handbuchlink für Deutsch und Englisch eintragen.
+
+Unter **Ticketoptionen (…) → Kurze Einführung** können Sie ein Thema auswählen oder mit **Weiter** durch sechs kurze Hinweise gehen. **Schließen** oder **Esc** beendet die Einführung. Sie können sie jederzeit erneut öffnen.
+
+**Später nachsehen:** Öffnen Sie eine Aufgabe und wählen Sie **Termin festlegen**. Die Schnellwahl setzt den Beginn auf heute 15 Uhr (nur vor 15 Uhr) oder auf 9 Uhr morgen, in drei Tagen, einer oder zwei Wochen oder einem Monat. Fehlt der Tag im Zielmonat, gilt dessen letzter Tag. Prüfen Sie Datum, Uhrzeit, Dauer und Zuständigkeit vor dem Speichern. Sie können auch selbst ein Datum eingeben. **Termin entfernen** behält die Aufgabe. Erledigte Aufgaben verschwinden aus der Liste der offenen Aufgaben.
+
+**Ungesendete Texte:** Im Ticketmailer bleiben E-Mail und interne Notiz beim Wechsel und Ausblenden getrennt, solange die Ticketansicht geöffnet ist. **Eingaben verwerfen** betrifft beide Texte. Beim Ticketwechsel, Neuladen, Schließen oder Absturz gibt es keine Wiederherstellung. Es wird nichts automatisch gesendet.
+
 ![Ticket Workspace Detailansicht mit geöffneter Arbeitsliste links, übersichtlichem Verlauf in der Mitte und Details-Seitenleiste rechts](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/workspace-worklist-de.png)
 
 #### Mit der Arbeitsliste (Worklist) durch Tickets gehen

@@ -101,6 +101,7 @@ final class SettingsView
         return $data + [
             'profiles' => $profiles,
             'transfer' => self::checkedProfiles($profiles, $transfer),
+            'guides' => ['de' => $this->value('guide_de'), 'en' => $this->value('guide_en')],
             'detailSettings' => self::capture(function (): void {
                 $posted = $this->submission !== null;
                 $escape = static fn(string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

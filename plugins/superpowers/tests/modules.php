@@ -55,7 +55,7 @@ namespace {
     function getEntitiesRestrictCriteria(...$args): array { return []; }
     require __DIR__ . '/../setup.php';
     require __DIR__ . '/../hook.php';
-    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'NotificationSettings', 'AgentTemplates', 'KnowledgeSettings'] as $class) {
+    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'TicketActivity', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'NotificationSettings', 'AgentTemplates', 'KnowledgeSettings'] as $class) {
         require __DIR__ . '/../src/' . $class . '.php';
     }
     class PluginSuperpowersProactive {
@@ -90,7 +90,7 @@ namespace {
         }
     }
     class Entity { public static function getTable(): string { return 'glpi_entities'; } }
-    class ITILFollowup { public static string $rightname = 'followup'; public const SEEPRIVATE = 1; }
+    class ITILFollowup { public static string $rightname = 'followup'; public const SEEPRIVATE = 1, SEEPUBLIC = 2; }
     class CommonITILActor { public const ASSIGN = 2; }
     class Ticket_User { public function find($where, $order): array { return []; } }
     class Group_Ticket extends Ticket_User {}
@@ -168,7 +168,9 @@ namespace {
     $_SESSION['glpiactiveprofile']['id'] = 5;
     plugin_init_superpowers();
     $base = $PLUGIN_HOOKS;
-    check(array_keys($base) === ['csrf_compliant', 'config_page'], 'only administration on a clean install');
+    check(array_keys($base) === ['csrf_compliant', 'config_page', 'item_purge']
+        && array_keys($base['item_purge']['superpowers']) === [Ticket::class, User::class],
+        'only administration and read mark cleanup on a clean install');
     $_SERVER['REQUEST_URI'] = '/plugins/superpowers/front/config.php?section=navigation';
     $PLUGIN_HOOKS = [];
     plugin_init_superpowers();

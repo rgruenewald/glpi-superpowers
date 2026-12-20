@@ -557,12 +557,18 @@ async function check(browser) {
   if (mode === 'preferences') {
     await page.goto('/front/preference.php');
     await page.getByText('Ticket notifications', {exact:true}).first().click();
-    const form = page.locator('form[action$="/superpowers/front/preferences.php"]');
+    const forms = page.locator('form[action$="/superpowers/front/preferences.php"]');
+    const form = forms.and(page.locator('[data-sp-preferences]'));
+    const presets = forms.and(page.locator('[data-sp-presets]'));
+    await page.getByText('Change notifications for several entities', {exact:true}).click();
+    await expect(presets.locator('select')).toBeVisible();
+    await expect(presets.locator('input[type=checkbox]:checked')).toHaveCount(0);
     const root = form.locator('[name="prefs[0][notify_new]"]');
     await expect(root).toBeVisible();
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({width, height:900});
       await expect.poll(() => form.evaluate(n => n.scrollWidth - n.clientWidth)).toBeLessThan(2);
+      await expect.poll(() => presets.evaluate(n => n.scrollWidth - n.clientWidth)).toBeLessThan(2);
     }
     await expect(form.locator('input[type=checkbox]:checked')).toHaveCount(0);
     await root.check();
@@ -658,6 +664,8 @@ async function check(browser) {
   const options = page.locator('.sp-options');
   await expect(options).toBeVisible();
   await options.getByRole('button', {name:'Ticket options'}).click();
+  await expect(options.getByRole('button', {name:'Getting started'})).toBeVisible();
+  await expect(options.getByLabel('Ticket display')).toBeVisible();
   const tabItems = options.locator('button.dropdown-item');
   await expect(tabItems.first()).toBeVisible();
   const tabNames = await page.locator('#tabspanel [data-bs-toggle="tab"]').evaluateAll(links =>

@@ -20,6 +20,8 @@ All notifications are **off by default**, so you only receive the alerts you exp
 
 Changes take effect immediately. Child entities automatically inherit the settings from their parent entity unless you override them.
 
+**Change several entities:** The number next to each entity shows how many of the four alerts are active. Open **Change notifications for several entities**, select entities and choose a preset. Only **Apply preset** replaces all four switches. Choose your assignments and replies, or new tickets and replies to unassigned tickets. **Use inherited settings** removes your override. Without a parent setting, alerts then stay off. The **ALL** option turns alerts off for every listed entity, even without a selection. Native GLPI rules are unaffected.
+
 ![Personal Ticket notifications tab in GLPI Preferences showing per-entity switches for all four notification types](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/agent-notifications-prefs-en.png)
 
 **What you will receive:**

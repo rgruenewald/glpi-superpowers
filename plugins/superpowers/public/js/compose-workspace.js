@@ -203,6 +203,7 @@
                 .some(editor => form.contains(editor.getElement()) && editor.isDirty());
         if (discard && delivery.closest('.superpowers-dock')) {
             discard.hidden = false;
+            delivery.querySelector('[data-draft-scope]')?.removeAttribute('hidden');
             const note = delivery.querySelector('.superpowers-note-actions');
             if (note) note.prepend(discard.cloneNode(true));
             delivery.addEventListener('click', event => {

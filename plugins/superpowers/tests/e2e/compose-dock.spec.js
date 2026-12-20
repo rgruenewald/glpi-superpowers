@@ -62,8 +62,20 @@ test('private text stays separate and discard requires confirmation even after h
   const mail = dock.locator('[data-superpowers-panel=email]').frameLocator('iframe').first().locator('body');
   const note = dock.locator('[data-superpowers-panel=internal_note]').frameLocator('iframe').first().locator('body');
   const discard = dock.locator('[data-discard]:visible');
+  await expect(dock.locator('[data-draft-scope]')).toBeVisible();
   await dock.locator('[value=internal_note]').check();
   await note.fill('Private draft only');
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('Private draft only');
+  const second = await page.context().newPage();
+  try {
+    await openTicket(second);
+    await second.locator('.superpowers-action-reply').click();
+    const other = second.locator('#superpowers-dock');
+    await other.locator('[value=internal_note]').check();
+    await expect(other.locator('[data-superpowers-panel=internal_note]').frameLocator('iframe').first().locator('body'))
+      .not.toContainText('Private draft only');
+  } finally { await second.close(); }
+  await page.bringToFront();
   await note.press('Space');
   await dock.locator('[data-delivery-mode][value=email]').check();
   await expect(mail).not.toContainText('Private draft only');

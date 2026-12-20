@@ -176,6 +176,19 @@ namespace {
     $DB->rows[11][0] = ['users_id' => 11, 'entities_id' => 0, 'notify_new' => 1] + Preferences::DEFAULTS;
     $form = preferenceForm();
     check(substr_count($form, ' checked') === 2 && !str_contains($form, '<small'), 'inherit switches without origin labels');
+    check(str_contains($form, 'data-sp-presets') && substr_count($form, '1/4') === 2, 'effective totals');
+    $before = $DB->rows;
+    check(!Preferences::applyPreset(11, [0, 999], 'mine') && !Preferences::applyPreset(11, [], 'inbox')
+        && !Preferences::applyPreset(11, [4], 'unknown') && $DB->rows === $before, 'reject invalid selections without partial edits');
+    check(Preferences::applyPreset(11, ['0', '4'], 'mine'), 'apply to multiple entities');
+    check(!isset(Preferences::all(11)[4]) && Preferences::effective(Preferences::all(11), 4) == ['notify_assigned' => 1, 'notify_assignment' => 1] + Preferences::DEFAULTS, 'only mine');
+    check(Preferences::applyPreset(11, [4], 'off') && array_sum(Preferences::all(11)[4]) === 0, 'selected off');
+    check(Preferences::applyPreset(11, [4], 'inherit') && !isset(Preferences::all(11)[4]), 'remove override');
+    check(Preferences::applyPreset(11, [0], 'inbox') && Preferences::effective(Preferences::all(11), 4)['notify_unassigned'] === 1,
+        'inherit inbox');
+    check(Preferences::applyPreset(11, [], 'off_all') && array_sum(Preferences::effective(Preferences::all(11), 4)) === 0
+        && !isset(Preferences::all(11)[4]) && Preferences::all(13)[0]['notify_new'] === 1, 'all off preserves inheritance and other users');
+    $DB->rows = $before;
     $root = $DB->entities[0];
     unset($DB->entities[0]);
     $form = preferenceForm();

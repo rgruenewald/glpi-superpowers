@@ -118,6 +118,39 @@
     return buttons;
   }
 
+  function scheduleShortcuts(form) {
+    for (const field of form.querySelectorAll('.sp-plan input[name="plan[begin]"]:not(:disabled)')) {
+      const picker = field.closest('.flatpickr');
+      if (!picker || picker.previousElementSibling?.matches('.sp-date-shortcuts')) continue;
+      const select = element('select','form-select sp-date-shortcuts mb-2');
+      select.setAttribute('aria-label',t('Schedule task','Aufgabe planen'));
+      for (const [value,label] of [
+        ['',t('Choose a date below or use a shortcut','Datum unten wählen oder Schnellwahl nutzen')],
+        ['0',t('Today at 3 pm','Heute um 15 Uhr')], ['1',t('Tomorrow','Morgen')],
+        ['3',t('In 3 days','In 3 Tagen')], ['7',t('In 1 week','In 1 Woche')],
+        ['14',t('In 2 weeks','In 2 Wochen')], ['month',t('In 1 month','In 1 Monat')],
+      ]) select.add(new Option(label,value));
+      const refresh = () => { select.options[1].disabled = new Date().getHours() >= 15; };
+      refresh();
+      select.onfocus = refresh;
+      select.onchange = () => {
+        const value = select.value;
+        select.value = '';
+        const calendar = picker._flatpickr;
+        if (!calendar || field.disabled || !value) return;
+        const date = new Date();
+        date.setHours(value === '0' ? 15 : 9,0,0,0);
+        if (value === 'month') {
+          const day = date.getDate();
+          date.setMonth(date.getMonth()+2,0);
+          date.setDate(Math.min(day,date.getDate()));
+        } else date.setDate(date.getDate()+Number(value));
+        if (date > new Date()) calendar.setDate(date,true);
+      };
+      picker.before(select);
+    }
+  }
+
   function simplifyForms(forms,history,features) {
     function mount() {
       const fresh = forms.querySelectorAll(':is(#new-TicketTask-block,#new-Document_Item-block) form:not(.sp-entry)');
@@ -209,6 +242,8 @@
         const submit = form.querySelector('[name=add] span');
         if (submit) submit.textContent = task ? t('Add task','Aufgabe hinzufügen') : t('Add document','Dokument hinzufügen');
       }
+      forms.querySelectorAll('.sp-task-form').forEach(scheduleShortcuts);
+      history.querySelectorAll('.sp-task-form').forEach(scheduleShortcuts);
     }
     mount();
     const observer = new MutationObserver(mount);

@@ -19,6 +19,33 @@ $keys = $_GET['keys'] ?? null;
 $requested = is_string($keys) ? array_fill_keys(explode(',', $keys), true) : null;
 $counts = [];
 $start = microtime(true);
+if (isset($_GET['activity'])) {
+    $input = array_intersect_key($_GET, array_flip(['criteria', 'metacriteria', 'is_deleted', 'as_map', 'browse', 'unpublished']));
+    if (!is_array($input['criteria'][0]['criteria'] ?? null) || !$input['criteria'][0]['criteria']
+        || !GlpiPlugin\Superpowers\TicketActivity::enabled('overview')) {
+        throw new AccessDeniedHttpException();
+    }
+    $available = GlpiPlugin\Superpowers\TicketActivity::filters();
+    foreach (['unread', 'reply'] as $name) {
+        if (!isset($available[$name])) {
+            continue;
+        }
+        $activity = $input;
+        $activity['criteria'] = [
+            ['link' => 'AND', 'criteria' => $input['criteria'][0]['criteria']],
+            StandardFilters::criteria($name, 0)[1],
+        ];
+        $count = TicketGroups::countPreset(Search::manageParams(Ticket::class, $activity, false));
+        if ($count !== null) {
+            $counts[$name] = $count;
+        }
+        if (microtime(true) - $start > 1.0) {
+            break;
+        }
+    }
+    echo json_encode((object) $counts, JSON_THROW_ON_ERROR);
+    exit;
+}
 foreach (StandardFilters::available() as $key => $preset) {
     if ($preset['saved'] || ($keys !== null && !isset($requested[$key]))) {
         continue;

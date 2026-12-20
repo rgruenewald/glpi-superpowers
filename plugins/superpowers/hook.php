@@ -6,6 +6,11 @@
 use GlpiPlugin\Superpowers\Modules;
 use GlpiPlugin\Superpowers\Notifications;
 
+function plugin_superpowers_getAddSearchOptionsNew($itemtype): array
+{
+    return $itemtype === Ticket::class ? GlpiPlugin\Superpowers\TicketActivity::options() : [];
+}
+
 function plugin_superpowers_before_update(Ticket $ticket): void
 {
     PluginSuperpowersTicketDetails::suppressAssignmentNotification($ticket);

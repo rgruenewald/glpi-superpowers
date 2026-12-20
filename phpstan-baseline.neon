@@ -69,7 +69,7 @@ parameters:
 		-
 			message: '#^Instantiated class Glpi\\Exception\\Http\\AccessDeniedHttpException not found\.$#'
 			identifier: class.notFound
-			count: 1
+			count: 2
 			path: plugins/superpowers/ajax/standard_counts.php
 
 		-
@@ -825,7 +825,7 @@ parameters:
 		-
 			message: '#^Call to static method addMessageAfterRedirect\(\) on an unknown class Session\.$#'
 			identifier: class.notFound
-			count: 1
+			count: 3
 			path: plugins/superpowers/front/preferences.php
 
 		-
@@ -849,13 +849,13 @@ parameters:
 		-
 			message: '#^Constant INFO not found\.$#'
 			identifier: constant.notFound
-			count: 1
+			count: 2
 			path: plugins/superpowers/front/preferences.php
 
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 1
+			count: 3
 			path: plugins/superpowers/front/preferences.php
 
 		-
@@ -1119,7 +1119,7 @@ parameters:
 		-
 			message: '#^Class Ticket not found\.$#'
 			identifier: class.notFound
-			count: 2
+			count: 3
 			path: plugins/superpowers/hook.php
 
 		-
@@ -2445,7 +2445,7 @@ parameters:
 		-
 			message: '#^Class Ticket not found\.$#'
 			identifier: class.notFound
-			count: 5
+			count: 6
 			path: plugins/superpowers/setup.php
 
 		-
@@ -3009,13 +3009,13 @@ parameters:
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 8
+			count: 20
 			path: plugins/superpowers/src/PreferenceTab.php
 
 		-
 			message: '#^Function htmlescape not found\.$#'
 			identifier: function.notFound
-			count: 7
+			count: 16
 			path: plugins/superpowers/src/PreferenceTab.php
 
 		-
@@ -3141,7 +3141,7 @@ parameters:
 		-
 			message: '#^Access to constant ASSIGN on an unknown class CommonITILActor\.$#'
 			identifier: class.notFound
-			count: 1
+			count: 3
 			path: plugins/superpowers/src/TicketDetails.php
 
 		-
@@ -3171,7 +3171,7 @@ parameters:
 		-
 			message: '#^Call to static method getLoginUserID\(\) on an unknown class Session\.$#'
 			identifier: class.notFound
-			count: 3
+			count: 5
 			path: plugins/superpowers/src/TicketDetails.php
 
 		-
@@ -3683,3 +3683,135 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/Ticketmailer/TicketmailerSettings.php
+
+		-
+			message: '#^Class Ticket not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/ajax/standard_counts.php
+
+		-
+			message: '#^Call to static method manageParams\(\) on an unknown class Search\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/ajax/standard_counts.php
+
+		-
+			message: '#^Constant ERROR not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: plugins/superpowers/front/preferences.php
+
+		-
+			message: '#^Call to static method checkLoginUser\(\) on an unknown class Session\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/front/readmark.php
+
+		-
+			message: '#^Call to static method getLoginUserID\(\) on an unknown class Session\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/front/readmark.php
+
+		-
+			message: '#^Instantiated class Ticket not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/front/readmark.php
+
+		-
+			message: '#^Constant READ not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: plugins/superpowers/front/readmark.php
+
+		-
+			message: '#^Instantiated class Glpi\\Exception\\Http\\AccessDeniedHttpException not found\.$#'
+			identifier: class.notFound
+			count: 2
+			path: plugins/superpowers/front/readmark.php
+
+		-
+			message: '#^Class User not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/setup.php
+
+		-
+			message: '#^Access to constant SEEPRIVATE on an unknown class ITILFollowup\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketActivity.php
+
+		-
+			message: '#^Access to constant SEEPUBLIC on an unknown class ITILFollowup\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketActivity.php
+
+		-
+			message: '#^Access to static property \$rightname on an unknown class ITILFollowup\.$#'
+			identifier: class.notFound
+			count: 2
+			path: plugins/superpowers/src/TicketActivity.php
+
+		-
+			message: '#^Call to static method canView\(\) on an unknown class Ticket\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketActivity.php
+
+		-
+			message: '#^Call to static method getCurrentInterface\(\) on an unknown class Session\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketActivity.php
+
+		-
+			message: '#^Call to static method getLoginUserID\(\) on an unknown class Session\.$#'
+			identifier: class.notFound
+			count: 4
+			path: plugins/superpowers/src/TicketActivity.php
+
+		-
+			message: '#^Call to static method haveRight\(\) on an unknown class Session\.$#'
+			identifier: class.notFound
+			count: 2
+			path: plugins/superpowers/src/TicketActivity.php
+
+		-
+			message: '#^Class Ticket not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketActivity.php
+
+		-
+			message: '#^Parameter \$item of method GlpiPlugin\\Superpowers\\TicketActivity\:\:purge\(\) has invalid type Ticket\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketActivity.php
+
+		-
+			message: '#^Parameter \$item of method GlpiPlugin\\Superpowers\\TicketActivity\:\:purge\(\) has invalid type User\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketActivity.php
+
+		-
+			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketActivity\:\:mark\(\) has invalid type Ticket\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketActivity.php
+
+		-
+			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketActivity\:\:state\(\) has invalid type Ticket\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketActivity.php
+
+		-
+			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketDetails\:\:claimable\(\) has invalid type Ticket\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketDetails.php

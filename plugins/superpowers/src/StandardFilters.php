@@ -13,6 +13,12 @@ use Ticket;
 /** Portable GLPI searches. No installation-specific IDs or writes to saved searches. */
 final class StandardFilters
 {
+    public const ACTIVITY = [
+        'unread' => 87101, 'reply' => 87102, 'unanswered' => 87103,
+        'awaiting' => 87104, 'customer' => 87105, 'due' => 87106,
+        'scheduled' => 87107, 'pastdue' => 87108,
+    ];
+
     private const GROUPS = [
         'mine' => ['My tickets', 'Meine Tickets'],
         'team' => ['All tickets', 'Alle Tickets'],
@@ -33,6 +39,14 @@ final class StandardFilters
         'free' => ['team', false, 'Unassigned', 'Nicht zugeteilt'],
         'today' => ['team', false, 'Received today', 'Heute eingegangen'],
         'updated' => ['team', false, 'Updated today', 'Heute geändert'],
+        'unread' => ['attention', true, 'Unread', 'Ungelesen'],
+        'reply' => ['attention', true, 'Reply required', 'Antwort erforderlich'],
+        'unanswered' => ['attention', false, 'No public reply yet', 'Noch keine öffentliche Antwort'],
+        'awaiting' => ['attention', false, 'Waiting for a reply', 'Warte auf Rückmeldung'],
+        'customer' => ['attention', false, 'Unread customer replies', 'Ungelesene Kundenantworten'],
+        'due' => ['attention', false, 'Due today', 'Heute fällig'],
+        'scheduled' => ['attention', false, 'My tasks due today', 'Meine Aufgaben heute'],
+        'pastdue' => ['attention', false, 'My overdue tasks', 'Meine überfälligen Aufgaben'],
         'idle' => ['attention', true, 'Unchanged for %d days', 'Seit %d Tagen unverändert', 7],
         'aged' => ['attention', true, 'Open for %d days', 'Seit %d Tagen offen', 14],
         'high' => ['attention', false, 'High priority or higher', 'Hohe Priorität oder höher'],
@@ -199,6 +213,9 @@ final class StandardFilters
         };
         $rule = static fn(string $field, string $value, string $searchtype = 'equals') =>
             ['link' => 'AND', 'field' => $field, 'searchtype' => $searchtype, 'value' => $value];
+        if (isset(self::ACTIVITY[$key])) {
+            return [$rule('12', 'all'), $rule((string) self::ACTIVITY[$key], '1')];
+        }
         $rules = [$rule('12', $status)];
         if (self::PRESETS[$key][0] === 'mine') {
             $rules[] = $rule('5', 'myself');

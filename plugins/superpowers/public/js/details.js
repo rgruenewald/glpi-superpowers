@@ -27,6 +27,10 @@
   const ticket = JSON.parse(document.querySelector('meta[name=sp-ticket-details]')?.content || 'null');
   if (!ticket) return;
   let mounted;
+  // Only the first card belongs to the navigation. Subsequent cards are GLPI refreshes.
+  let activityMounted = false;
+  let marking = false;
+  const displayedEvent = ticket.activity?.event;
   const small = (label, glyph) => {
     const control = button('', 'btn btn-icon btn-sm btn-ghost-secondary');
     control.title = label;
@@ -141,6 +145,13 @@
       get(key) { if (!remember) return null; try {return localStorage.getItem(prefix + key);} catch {return null;} },
       put(key,value) { if (!remember) return; try {localStorage.setItem(prefix + key,value);} catch { /* optional */ } },
     };
+    mounted.setSize = value => {
+      const size = ['compact','large'].includes(value) ? value : 'standard';
+      card.dataset.readingSize = size;
+      if (value !== null) storage.put('readingSize',size);
+    };
+    const preferred = storage.get('readingSize');
+    card.dataset.readingSize = ['compact','large'].includes(preferred) ? preferred : 'standard';
     card.classList.add('sp-work');
     card.classList.toggle('sp-highlight',data.features?.active_outline !== false);
     sidebar.querySelectorAll('#itil-data > .accordion-item').forEach(group => group.classList.add('card','sp-glass-tile'));
@@ -166,6 +177,121 @@
     const focus = small(t('Ticket details','Ticketdetails'),'layout-sidebar-right');
     focus.classList.add('sp-focus');
     focus.classList.remove('btn-icon');
+    header.querySelector('.sp-readmark')?.remove();
+    if (data.activity) {
+      const initial = !activityMounted;
+      activityMounted = true;
+      const request = read => post(data,'readmark',{
+        event:displayedEvent,user:data.user,read,cursor:data.activity.cursor ?? 'none',
+      });
+      const hint = answered => {
+        sidebar.querySelector('.sp-task-reply')?.remove();
+        if (answered) sidebar.querySelector('#itil-data')?.prepend(element('p','sp-task-reply alert alert-info mb-1',
+          t('A customer replied since you scheduled a task. Check whether it is still needed.',
+            'Seit der Aufgabenplanung kam eine Kundenantwort. Prüfen Sie, ob die Aufgabe noch nötig ist.')));
+      };
+      let revision = 0;
+      const refreshHint = async () => {
+        const current = ++revision;
+        hint(false);
+        try {
+          const result = await request('status');
+          if (!signal.aborted && current === revision) hint(result.answered);
+        } catch { /* Do not keep a stale reminder after a task or permission change. */ }
+      };
+      if (initial) hint(data.activity.answered); else refreshHint();
+      // GLPI toggles .done after a successful task update, not on the checkbox click.
+      const tasks = new MutationObserver(records => {
+        if (records.some(({target}) => target.matches('.ITILTask .read-only-content, .ITILTask .task-state-checkbox'))) refreshHint();
+      });
+      tasks.observe(card.querySelector('#itil-timeline'),{subtree:true,attributes:true,attributeFilter:['class','aria-label']});
+      signal.addEventListener('abort', () => tasks.disconnect());
+      const mark = small(t('Read status','Lesestatus'), 'mail');
+      mark.classList.add('sp-readmark');
+      mounted.updateMark = () => {
+        mark.disabled = marking;
+        const unread = data.activity.unread;
+        mark.title = unread ? t('Mark as read','Als gelesen markieren') : t('Mark as unread','Als ungelesen markieren');
+        mark.setAttribute('aria-label',mark.title);
+        mark.classList.toggle('text-primary',unread);
+        mark.replaceChildren(icon(unread ? 'mail-filled' : 'mail-opened'));
+        mark.classList.toggle('btn-icon',!unread);
+        if (unread) mark.append(element('span','ms-1 d-none d-xl-inline',t('Unread','Ungelesen')));
+        card.querySelectorAll('.ITILFollowup[data-items-id]').forEach(item => {
+          item.classList.toggle('border-start',unread && item.dataset.itemsId === String(data.activity.event));
+          item.classList.toggle('border-primary',unread && item.dataset.itemsId === String(data.activity.event));
+        });
+      };
+      mounted.updateMark();
+      const save = async automatic => {
+        if (marking || signal.aborted) return;
+        marking = true;
+        mark.disabled = true;
+        try {
+          const result = await request(automatic ? 'auto' : data.activity.unread ? '1' : '0');
+          if (result.event !== displayedEvent) {
+            if (!automatic) window.alert(t('New activity. Reload the ticket before marking it read.', 'Neue Nachricht. Laden Sie das Ticket neu, bevor Sie es als gelesen markieren.'));
+          } else {
+            data.activity.unread = result.unread;
+            data.activity.cursor = result.cursor;
+          }
+        } catch {
+          if (!automatic) window.alert(t('Could not save read status.', 'Lesestatus konnte nicht gespeichert werden.'));
+        } finally {
+          marking = false;
+          // Refresh the current card, not the one that started the request.
+          mounted?.updateMark?.();
+        }
+      };
+      mark.onclick = () => save(false);
+      // Reloading after assignment (or restoring history) is not a new ticket opening.
+      if (initial && data.activity.unread && window.top === window.self
+          && performance.getEntriesByType('navigation')[0]?.type === 'navigate'
+          && location.pathname === data.root + '/front/ticket.form.php'
+          && new URLSearchParams(location.search).get('id') === String(data.id)) {
+        const entry = card.querySelector(displayedEvent
+          ? '#itil-timeline .ITILFollowup[data-items-id="' + displayedEvent + '"]'
+          : '#itil-timeline .ITILContent[data-items-id="' + data.id + '"]');
+        const message = entry?.querySelector('.read-only-content > .rich_text_container');
+        if (message) {
+          let stopped = false;
+          let retry;
+          const stop = () => {
+            stopped = true;
+            clearTimeout(retry);
+            watch.disconnect();
+            window.removeEventListener('focus', observe);
+            document.removeEventListener('visibilitychange', observe);
+          };
+          const observe = () => {
+            clearTimeout(retry);
+            if (stopped) return;
+            watch.disconnect();
+            if (!document.hidden && document.hasFocus() && !document.prerendering) watch.observe(message);
+          };
+          const watch = new IntersectionObserver(entries => {
+            const entry = entries.at(-1);
+            if (stopped || !entry.isIntersecting || !entry.intersectionRect.height || !entry.intersectionRect.width
+                || signal.aborted || !message.isConnected || document.hidden || !document.hasFocus() || document.prerendering) return;
+            // CSS transitions can reveal the text without changing its intersection.
+            if (!message.checkVisibility) return;
+            if (!message.checkVisibility({visibilityProperty:true, opacityProperty:true, contentVisibilityAuto:true})) {
+              clearTimeout(retry);
+              retry = setTimeout(observe, 250);
+              return;
+            }
+            stop();
+            save(true);
+          });
+          mark.addEventListener('click',stop,{once:true});
+          signal.addEventListener('abort',stop);
+          window.addEventListener('focus',observe);
+          document.addEventListener('visibilitychange',observe);
+          observe();
+        }
+      }
+      header.append(mark);
+    }
     header.append(focus);
     header.append(status);
     arrange(card,data);
@@ -196,6 +322,7 @@
     signal.addEventListener('abort', () => {
       observer.disconnect();
       focus.remove();
+      header.querySelector('.sp-readmark')?.remove();
       status.remove();
       header.querySelector('.sp-queue-toggle')?.remove();
       header.classList.remove('sp-queue-open');
@@ -203,6 +330,58 @@
     requestAnimationFrame(fit);
   }
   // Keep GLPI's tab handlers, form targets and access checks on the original controls.
+  function quickGuide(toggle) {
+    const topics = [
+      [t('Find a ticket','Ticket finden'), t('Start a search in the overview. Quick filters narrow the results. The worklist only filters the current page.',
+        'Starten Sie eine Suche in der Übersicht. Schnellfilter grenzen die Treffer ein. Die Arbeitsliste filtert nur die aktuelle Seite.')],
+      [t('Email or internal note?','E-Mail oder interne Notiz?'), t('Check the recipients before sending an email. Use an internal note for the team. The two texts stay separate in this tab. Reloading can lose them.',
+        'Prüfen Sie vor dem Senden die Empfänger. Für das Team nutzen Sie eine interne Notiz. Beide Texte bleiben in diesem Tab getrennt. Beim Neuladen können sie verloren gehen.')],
+      [t('Hand over a ticket','Ticket weitergeben'), t('Check who is assigned in the ticket details. Changing the entity can change who can see the ticket.',
+        'Prüfen Sie in den Ticketdetails, wer zuständig ist. Wenn Sie die Einheit ändern, kann sich ändern, wer das Ticket sieht.')],
+      [t('Waiting or solved?','Wartend oder gelöst?'), t('Use Waiting if you need more information. Choose Solved only when the issue is resolved.',
+        'Wählen Sie Wartend, wenn Ihnen noch Informationen fehlen. Wählen Sie Gelöst erst, wenn das Anliegen erledigt ist.')],
+      [t('Follow up later','Später nachsehen'), t('Plan a task with a date and check who is responsible. Mark the task done when you finish.',
+        'Planen Sie eine Aufgabe mit Datum und prüfen Sie die Zuständigkeit. Markieren Sie die Aufgabe anschließend als erledigt.')],
+      [t('Email alerts','E-Mail-Hinweise'), t('If available, open Preferences → Ticket notifications. Choose which events you want to hear about for each entity.',
+        'Falls verfügbar, öffnen Sie Einstellungen → Ticketbenachrichtigungen. Wählen Sie je Einheit, worüber Sie informiert werden möchten.')],
+    ];
+    const dialog = element('dialog','sp-question sp-glass-tile');
+    dialog.setAttribute('aria-label',t('Getting started','Kurze Einführung'));
+    const topic = element('select','form-select mb-3');
+    topic.setAttribute('aria-label',t('Topic','Thema'));
+    topics.forEach(([title], index) => topic.add(new Option((index + 1) + '. ' + title, index)));
+    const body = element('p','');
+    body.setAttribute('aria-live','polite');
+    const actions = element('div','d-flex flex-wrap justify-content-end gap-2');
+    const close = button(t('Close','Schließen'),'btn');
+    const next = button('', 'btn btn-primary');
+    function show() {
+      body.textContent = topics[topic.selectedIndex][1];
+      next.textContent = topic.selectedIndex === topics.length - 1 ? t('Done','Fertig') : t('Next','Weiter');
+    }
+    topic.onchange = show;
+    next.onclick = () => {
+      if (topic.selectedIndex === topics.length - 1) return dialog.close();
+      topic.selectedIndex++;
+      show();
+    };
+    close.onclick = () => dialog.close();
+    dialog.onclose = () => { dialog.remove(); toggle.focus(); };
+    dialog.onkeydown = event => { if (event.key === 'Escape') event.stopPropagation(); };
+    actions.append(close,next);
+    dialog.append(topic,body,actions);
+    if (ticket.guide && URL.canParse(ticket.guide) && new URL(ticket.guide).protocol === 'https:') {
+      const link = element('a','d-inline-block mt-2',t('Open handbook','Handbuch öffnen'));
+      link.href = ticket.guide;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      dialog.append(link);
+    }
+    document.body.append(dialog);
+    show();
+    dialog.showModal();
+  }
+
   function ticketOptions() {
     const header = document.querySelector('#navigationheader');
     const tabs = document.querySelector('.card-tabs > #tabspanel');
@@ -223,7 +402,8 @@
       const items = links();
       return items.includes(main) && items.length > 1 && items.every(supported);
     };
-    if (!canCompact()) return;
+    // With only the main tab, keep its native navigation and still offer help.
+    if (!available(main) || !supported(main) || !links().every(supported)) return;
     const wrapper = element('div', 'dropdown sp-options');
     const toggle = small(t('Ticket options', 'Ticketoptionen'),'dots');
     toggle.dataset.bsToggle = 'dropdown';
@@ -241,19 +421,20 @@
         mounted.controller.abort();
         mounted = null;
       }
-      const compact = canCompact();
+      const card = current() && document.querySelector('#itil-object-container');
+      if (card) workspace(card,header);
+      const compact = (!current() || !!mounted) && canCompact();
       // Keep native navigation (including GLPI's mobile selector) available.
       tabs.classList.toggle('sp-ticket-tabs', compact);
-      wrapper.hidden = !compact;
+      // On first load GLPI can insert the tabs before the actual ticket card.
+      wrapper.hidden = !compact && !(current() && mounted && available(main) && supported(main));
       back.hidden = !compact || current();
       if (!current()) return;
-      const card = document.querySelector('#itil-object-container');
       const heading = card?.querySelector('.ITILContent .read-only-content > .card-title.card-header');
       if (heading && !heading.childElementCount) {
         const title = heading.textContent.trim();
         heading.hidden = !!title && !!header.querySelector('h1')?.textContent.includes(title);
       }
-      if (card) workspace(card,header);
     };
     tabs.addEventListener('shown.bs.tab', sync);
     const observer = new MutationObserver(sync);
@@ -265,7 +446,7 @@
       const footerTop = document.querySelector('#itil-footer')?.getBoundingClientRect().top || innerHeight;
       const room = Math.min(innerHeight, footerTop) - toggle.getBoundingClientRect().bottom - 12;
       list.style.setProperty('--sp-room', Math.max(130, room) + 'px');
-      for (const link of links().sort((a,b) => name(a).localeCompare(name(b)))) {
+      for (const link of (canCompact() ? links() : []).sort((a,b) => name(a).localeCompare(name(b)))) {
         if (link === main || link.classList.contains('active')) continue;
         const entry = button(name(link), 'dropdown-item');
         const glyph = link.querySelector('i.ti'); if (glyph) entry.prepend(glyph.cloneNode(true));
@@ -273,6 +454,21 @@
           if (tabs.contains(link) && available(link)) link.click();
         });
         list.append(entry);
+      }
+      const guide = button(t('Getting started','Kurze Einführung'),'btn btn-ghost-secondary w-100 justify-content-start');
+      guide.prepend(icon('help'));
+      guide.onclick = () => quickGuide(toggle);
+      list.append(guide);
+      if (mounted?.card.isConnected && current()) {
+        const style = element('label','d-block px-3 py-2',t('Ticket display','Ticketdarstellung'));
+        const select = element('select','form-select mt-1');
+        select.add(new Option(t('Compact','Kompakt'),'compact'));
+        select.add(new Option('Standard','standard'));
+        select.add(new Option(t('Large','Groß'),'large'));
+        select.value = mounted.card.dataset.readingSize;
+        select.onchange = () => mounted?.setSize(select.value);
+        style.append(select);
+        list.append(style);
       }
     });
     sync();

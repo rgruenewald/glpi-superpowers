@@ -11,7 +11,7 @@ test('card replacement retains the saved title and revision and detaches old han
     const html = '<div id="itil-object-container"><aside class="itil-right-side"><form><div id="itil-data"></div>' +
         '<div id="right-actions"><button name="update"></button></div></form></aside>' +
         '<div id="itil-timeline"><div class="itil-timeline"></div></div><div id="itil-footer"></div></div>';
-    await page.setContent(`<meta name="sp-ticket-details" content='{"id":1,"name":"Original","revision":"v0","root":"","user":1,"layout":{"fields":{},"groups":{}}}'>
+    await page.setContent(`<meta name="sp-ticket-details" content='{"id":1,"name":"Original","revision":"v0","guide":"https://example.org/help","root":"","user":1,"layout":{"fields":{},"groups":{}}}'>
         <div id="navigationheader"><h1>Original (1)</h1></div><div class="card-tabs"><nav id="tabspanel">
         <button class="active" data-bs-toggle="tab" data-bs-target="#tab-Ticket_main-1">Ticket</button>
         <button data-bs-toggle="tab" data-bs-target="#other">Other</button></nav>
@@ -32,6 +32,28 @@ test('card replacement retains the saved title and revision and detaches old han
         return listeners.filter(item => item.type === type).length;
     };
     await loadWorkspace(page, 'details');
+    const start = async () => {
+        await page.locator('.sp-options > button').dispatchEvent('show.bs.dropdown');
+        await page.getByRole('button', {name:'Getting started'}).click();
+        await page.waitForSelector('dialog[open]');
+    };
+    assert.equal(await page.locator('dialog').count(), 0);
+    await start();
+    assert.equal(await page.locator('dialog a').getAttribute('href'), 'https://example.org/help');
+    await page.getByRole('button', {name:'Next'}).click();
+    assert.match(await page.locator('dialog p').innerText(), /internal note/);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog', {state:'detached'});
+    await start();
+    assert.equal(await page.locator('dialog select').inputValue(), '0');
+    await page.locator('dialog select').selectOption('5');
+    await page.getByRole('button', {name:'Done'}).click();
+    const size = page.getByLabel('Ticket display');
+    for (const value of ['large','compact','standard']) {
+        await size.selectOption(value);
+        assert.equal(await page.locator('.sp-work').getAttribute('data-reading-size'), value);
+    }
+    assert.deepEqual(await page.evaluate(() => window.writes), []);
     const rename = async name => {
         await page.locator('.sp-subject').click();
         const title = page.locator('.sp-title-field:visible');
@@ -87,6 +109,114 @@ test('card replacement retains the saved title and revision and detaches old han
     assert.equal(await page.locator('.sp-title-field').count(), 1);
     assert.equal(await listeners('window', 'beforeunload'), 1);
     assert.equal(await listeners('document.querySelector("#navigationheader")', 'click'), 1);
+});
+
+test('only an opened, visible ticket acknowledges the rendered event once; task changes refresh only the hint', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(3000);
+    const html = '<div id="itil-object-container"><aside class="itil-right-side"><form><div id="itil-data"></div>' +
+        '<div id="right-actions"></div></form></aside><div id="itil-timeline"><div class="itil-timeline">' +
+        '<div class="timeline-item ITILFollowup" data-items-id="7"><header>Customer</header>' +
+        '<div class="read-only-content"><div class="rich_text_container">Question</div></div></div>' +
+        '<div class="timeline-item ITILTask"><div class="read-only-content">Task</div></div></div></div><div id="itil-footer"></div></div>';
+    await page.route('https://fixture.invalid/**', route => route.fulfill({contentType:'text/html', body:
+        '<meta name="sp-ticket-details" content="{}"><div id="navigationheader"></div>' +
+        '<div class="card-tabs"><nav id="tabspanel"><button class="active" data-bs-toggle="tab" data-bs-target="#tab-Ticket_main-1">Ticket</button></nav>' +
+        '<div class="tab-content"><div id="tab-Ticket_main-1">' + html + '</div></div></div>'}));
+    await page.goto('https://fixture.invalid/front/ticket.form.php?id=1');
+    const setup = async () => page.evaluate(() => {
+        document.querySelector('meta').content = JSON.stringify({id:1,user:4,root:'',layout:{fields:{},groups:{}},activity:{event:7,unread:true,answered:true,cursor:6}});
+        window.bootstrap = {Dropdown:class {},Tab:class {}};
+        window.jQuery = Object.assign(() => ({on() {}}), {fn:{}});
+        window.writes = [];
+        window.fetch = async (_, {body}) => {
+            window.writes.push([body.get('read'),body.get('event'),body.get('user'),body.get('cursor')]);
+            return Response.json({event:7,cursor:body.get('read') === '0' ? 5000000000 : 7,
+                unread:body.get('read') === '0',answered:body.get('read') !== 'status'});
+        };
+    });
+    await setup();
+    await page.evaluate(() => {
+        document.querySelector('.ITILFollowup .rich_text_container').hidden = true;
+        document.hasFocus = () => false;
+    });
+    await loadWorkspace(page, 'details');
+    await page.waitForSelector('.sp-readmark');
+    const writes = () => page.evaluate(() => window.writes);
+    assert.deepEqual(await writes(), []);
+    const content = page.locator('.ITILFollowup .rich_text_container');
+    const rendered = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await content.evaluate(item => item.hidden = false);
+    await rendered();
+    assert.deepEqual(await writes(), [], 'visible content without focus');
+    await page.evaluate(() => {
+        document.querySelector('.ITILFollowup .rich_text_container').hidden = true;
+        document.hasFocus = () => true;
+        window.dispatchEvent(new Event('focus'));
+    });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.deepEqual(await writes(), [], 'the header alone is not a displayed message');
+    await content.evaluate(item => {
+        item.style.visibility = 'hidden';
+        item.hidden = false;
+    });
+    await rendered();
+    assert.deepEqual(await writes(), [], 'visibility:hidden still occupies space');
+    await content.evaluate(item => {
+        item.parentElement.style.opacity = '0';
+        item.style.visibility = '';
+        window.dispatchEvent(new Event('focus'));
+    });
+    await rendered();
+    assert.deepEqual(await writes(), [], 'transparent ancestor');
+    await content.evaluate(item => item.parentElement.style.opacity = '');
+    await page.waitForSelector('.sp-readmark[title="Mark as unread"]');
+    await page.locator('.sp-readmark').click();
+    await page.waitForSelector('.sp-readmark[title="Mark as read"]');
+    await page.evaluate(() => {
+        window.dispatchEvent(new Event('focus'));
+        document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForSelector('.sp-task-reply');
+    await page.locator('.ITILTask .read-only-content').evaluate(item => item.classList.add('done'));
+    await page.waitForSelector('.sp-task-reply',{state:'detached'});
+    assert.deepEqual(await writes(), [['auto','7','4','6'],['0','7','4','7'],['status','7','4','5000000000']]);
+    await page.locator('#itil-object-container').evaluate((card, html) => card.outerHTML = html, html);
+    await page.waitForFunction(() => window.writes.length === 4);
+    await page.waitForSelector('.sp-readmark[title="Mark as read"]');
+    assert.deepEqual((await writes()).slice(3), [['status','7','4','5000000000']]);
+    // Claim and other technical reloads must not undo the manual unread action.
+    await page.reload();
+    await setup();
+    await loadWorkspace(page, 'details');
+    await page.waitForSelector('.sp-readmark[title="Mark as read"]');
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.deepEqual(await writes(), []);
+
+    // GLPI can replace the ticket card before the first read request returns.
+    await page.goto('https://fixture.invalid/front/ticket.form.php?id=1&fresh=1');
+    await setup();
+    await page.evaluate(() => {
+        const send = window.fetch;
+        window.fetch = async (...args) => {
+            const result = await send(...args);
+            if (args[1].body.get('read') === 'auto') await new Promise(resolve => { window.confirmRead = resolve; });
+            return result;
+        };
+    });
+    await loadWorkspace(page, 'details');
+    await page.waitForFunction(() => !!window.confirmRead);
+    await page.locator('#itil-object-container').evaluate((card, html) => card.outerHTML = html, html);
+    await page.waitForFunction(() => window.writes.length === 2);
+    const locked = await page.locator('.sp-readmark').isDisabled();
+    await page.evaluate(() => window.confirmRead());
+    await page.waitForSelector('.sp-readmark:enabled[title="Mark as unread"]');
+    assert.equal(locked, true);
+    await page.locator('.sp-readmark').click();
+    await page.waitForSelector('.sp-readmark:enabled[title="Mark as read"]');
+    assert.deepEqual((await writes()).map(row => row[0]), ['auto','status','0']);
 });
 
 test('timeline uses accessible icons, a separate sidebar agenda and native task controls', async t => {
@@ -175,4 +305,20 @@ test('timeline uses accessible icons, a separate sidebar agenda and native task 
     }
     await page.locator('.sp-kind-task input').evaluate(box => box.click());
     assert.equal(await page.isVisible('.sp-agenda'), false);
+
+    await page.clock.setFixedTime(new Date(2028,0,31,11));
+    await page.locator('#new-itilobject-form').evaluate(forms => {
+        forms.insertAdjacentHTML('beforeend', '<form class="sp-task-form"><div class="sp-plan"><div class="flatpickr">' +
+            '<input name="plan[begin]"></div></div></form>');
+        forms.querySelector('.flatpickr')._flatpickr = {setDate(date, notify) {
+            if (notify) forms.querySelector('.flatpickr input').value = [date.getMonth()+1,date.getDate(),date.getHours()].join('/');
+        }};
+    });
+    const preset = page.getByLabel('Aufgabe planen');
+    const startDate = page.locator('[name="plan[begin]"]');
+    assert.equal(await startDate.inputValue(), '');
+    for (const [value, expected] of [['0','1/31/15'],['1','2/1/9'],['3','2/3/9'],['7','2/7/9'],['14','2/14/9'],['month','2/29/9']]) {
+        await preset.selectOption(value);
+        assert.equal(await startDate.inputValue(),expected);
+    }
 });

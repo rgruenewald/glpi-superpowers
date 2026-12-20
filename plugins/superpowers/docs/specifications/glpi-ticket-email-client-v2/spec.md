@@ -198,7 +198,11 @@ Related feature under verification: [Exclusive manual ticket creation](exclusive
 
 Ticketmailer offers Email and Internal note in one dock on the ticket page.
 Each action opens its own mode without a modal. Keep text and files separate
-across mode switches while mounted. Do not persist drafts. On narrow layouts
+across mode switches while mounted. Acceptance: show the tab-only scope alongside
+Discard, preserve unsent text on hide/reopen within this mounted ticket only,
+keep modes isolated, and clear both on confirmed discard. Do not persist text
+in web storage or on the server, restore it across users, tickets or tabs, or
+automatically send it. Reload, close and crash recovery are out of scope. On narrow layouts
 switch between timeline and editor. Keep the direct compose page as a fallback.
 No configuration switch or second plugin is required for this workflow.
 

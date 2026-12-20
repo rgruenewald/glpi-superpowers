@@ -48,6 +48,7 @@ namespace {
     use GlpiPlugin\Superpowers\WorkspaceSettings;
 
     require __DIR__ . '/../src/Board.php';
+    require __DIR__ . '/../src/TicketActivity.php';
 
     const READ = 1;
     const UPDATE = 2;
@@ -62,6 +63,7 @@ namespace {
     }
     function getSonsOf(string $table, int $id): array { return $id === 0 ? [0, 1] : [$id => $id]; }
     function getTreeLeafValueName(string $table, int $id): string { return 'Site ' . $id; }
+    final class ITILFollowup { public static string $rightname = 'followup'; public const SEEPRIVATE = 1, SEEPUBLIC = 2; }
     final class Ticket
     {
         public static bool $visible = true;

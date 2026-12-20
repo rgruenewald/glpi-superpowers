@@ -4,7 +4,7 @@
 
   function transfer(data, host) {
     if (!data.transfer) return;
-    const label = t('Transfer ticket', 'Ticket transferieren');
+    const label = t('Move ticket to another entity', 'Ticket an andere Einheit weitergeben');
     const badge = host.querySelector('.glpi-badge');
     const launch = button('', 'form-select sp-transfer');
     launch.append(element('span', '', badge?.textContent.trim() || data.transfer.source));
@@ -266,11 +266,25 @@
     const launch = form.querySelector('.sp-transfer');
     const native = () => { update.hidden = false; update.classList.add('sp-extra-save'); };
     update.hidden = true;
-    const run = async () => {
+    const claim = data.claim ? button(t('Assign to me','Ticket übernehmen'),'btn btn-sm btn-outline-primary mb-2') : null;
+    if (claim) {
+      claim.prepend(icon('user-plus'));
+      claim.onclick = () => run(true);
+      form.prepend(claim);
+    }
+    const run = async (take = false) => {
       if (pending || blocked || !card.isConnected) return;
       const current = read();
       const changes = Object.fromEntries(Object.entries(current).filter(([k,v]) => v !== saved[k]));
+      if (take) {
+        if (Object.keys(changes).length || !update.hidden) {
+          status.textContent = t('Save your changes first.','Speichern Sie zuerst Ihre Änderungen.');
+          return;
+        }
+        changes._claim = true;
+      }
       if (!Object.keys(changes).length) return;
+      if (claim) claim.disabled = true;
       pending = true;
       let finish;
       inFlight = new Promise(resolve => { finish = resolve; });
@@ -283,6 +297,16 @@
         if (!result.revision) throw Error();
         saved = current;
         data.revision = result.revision;
+        if (take || changes._actors) {
+          data.claim = false;
+          claim?.remove();
+        }
+        if (take) {
+          status.textContent = t('Assigned to you','Ihnen zugewiesen');
+          // Finish this save first; keep the unload guard for unrelated drafts.
+          requestAnimationFrame(() => location.reload());
+          return;
+        }
         if (changes.name) data.name = changes.name;
         for (const key of ['priority','status']) {
           const control = form.querySelector('select[name=' + key + ']');
@@ -308,6 +332,7 @@
         pending = false;
         inFlight = null;
         finish(blocked ? status.textContent : null);
+        if (claim && !blocked) claim.disabled = false;
         if (!blocked) run();
       }
     };

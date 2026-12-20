@@ -2586,3 +2586,45 @@ msgstr "name@beispiel.de, …"
 
 msgid "Could not refresh the list. Try again."
 msgstr "Die Liste konnte nicht aktualisiert werden. Versuchen Sie es erneut."
+
+msgid "Select available entities and a preset."
+msgstr "Wählen Sie verfügbare Einheiten und eine Voreinstellung aus."
+
+msgid "Change notifications for several entities"
+msgstr "Benachrichtigungen für mehrere Einheiten ändern"
+
+msgid "A preset replaces all four switches. Child entities inherit changes unless they have their own settings."
+msgstr "Eine Voreinstellung ersetzt alle vier Schalter. Untereinheiten ohne eigene Einstellungen übernehmen die Änderungen."
+
+msgid "Select entities"
+msgstr "Einheiten auswählen"
+
+msgid "Preset"
+msgstr "Voreinstellung"
+
+msgid "Only assignments to me and replies to my tickets"
+msgstr "Nur Zuweisungen an mich und Antworten auf meine Tickets"
+
+msgid "Only new tickets and replies to unassigned tickets"
+msgstr "Nur neue Tickets und Antworten auf nicht zugewiesene Tickets"
+
+msgid "Use inherited settings (off if none)"
+msgstr "Einstellungen übernehmen (sonst aus)"
+
+msgid "Turn off for selected entities"
+msgstr "Für ausgewählte Einheiten ausschalten"
+
+msgid "Turn off for ALL listed entities, regardless of selection"
+msgstr "Für ALLE aufgeführten Einheiten ausschalten, unabhängig von der Auswahl"
+
+msgid "Apply preset"
+msgstr "Voreinstellung anwenden"
+
+msgid "Custom settings"
+msgstr "Eigene Einstellungen"
+
+msgid "Drafts stay in this tab only. Reloading can erase them."
+msgstr "Entwürfe bleiben nur in diesem Tab. Beim Neuladen können sie verloren gehen."
+
+msgid "Handbook links for the quick guide"
+msgstr "Handbuchlinks für die kurze Einführung"

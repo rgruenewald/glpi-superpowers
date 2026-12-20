@@ -56,6 +56,20 @@ function plugin_init_superpowers(): void
     $path = rawurldecode(explode('?', $_SERVER['REQUEST_URI'] ?? '', 2)[0]);
     $layoutEditor = PageAssets::administration($path);
     Modules::register(static fn(array $active) => plugin_superpowers_register_modules($active, $path));
+    // Retention is independent of the currently enabled modules and profiles.
+    foreach ([Ticket::class, User::class] as $type) {
+        $previous = $PLUGIN_HOOKS['item_purge']['superpowers'][$type] ?? null;
+        if ($previous === null) {
+            $PLUGIN_HOOKS['item_purge']['superpowers'][$type] = [GlpiPlugin\Superpowers\TicketActivity::class, 'purge'];
+            continue;
+        }
+        $PLUGIN_HOOKS['item_purge']['superpowers'][$type] = static function ($item) use ($previous): void {
+            GlpiPlugin\Superpowers\TicketActivity::purge($item);
+            if ($previous !== null) {
+                $previous($item);
+            }
+        };
+    }
     PageAssets::finish($layoutEditor);
 }
 

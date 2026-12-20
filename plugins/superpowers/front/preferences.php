@@ -17,7 +17,15 @@ if ($user <= 0 || !NotificationSettings::enabled('notifications')) {
     throw new AccessDeniedHttpException();
 }
 // CheckCsrfListener checks the request origin before dispatch in GLPI 12.
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_array($_POST['prefs'] ?? null)) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['preset'])) {
+    $selection = $_POST['entities'] ?? [];
+    if (($_POST['complete'] ?? '') !== '1' || !is_array($selection) || !is_string($_POST['preset'])
+        || !Preferences::applyPreset($user, $selection, $_POST['preset'])) {
+        Session::addMessageAfterRedirect(__('Select available entities and a preset.', 'superpowers'), false, ERROR);
+    } else {
+        Session::addMessageAfterRedirect(__('Ticket notification preferences saved.', 'superpowers'), false, INFO);
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && is_array($_POST['prefs'] ?? null)) {
     $inline = ($_POST['inline_save'] ?? '') === '1';
     if ($inline) {
         $id = array_key_first($_POST['prefs']);

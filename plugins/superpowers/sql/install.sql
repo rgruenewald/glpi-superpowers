@@ -39,6 +39,15 @@ CREATE TABLE IF NOT EXISTS glpi_plugin_superpowers_reply_policies (
     UNIQUE KEY uq_entity_profile (entities_id, profiles_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- A cursor of zero covers the initial request; no message text is retained.
+CREATE TABLE IF NOT EXISTS glpi_plugin_superpowers_readmarks (
+    users_id INT UNSIGNED NOT NULL,
+    tickets_id INT UNSIGNED NOT NULL,
+    event_id BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (users_id, tickets_id),
+    KEY ticket (tickets_id)
+) ENGINE=InnoDB;
+
 -- Per-entity compose preferences. Global defaults use entities_id = 0.
 CREATE TABLE IF NOT EXISTS glpi_plugin_superpowers_configs (
     entities_id              INT          NOT NULL,

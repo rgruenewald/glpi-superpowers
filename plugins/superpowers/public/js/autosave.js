@@ -344,6 +344,11 @@
     if (window.jQuery) window.jQuery(document).on('change', changed);
     else document.addEventListener('change', changed);
     document.addEventListener('submit', event => {
+        if (event.target.matches('[data-sp-presets]') && guarded()) {
+            event.preventDefault();
+            updateStatus();
+            return;
+        }
         if (!event.target.matches('[data-autosave]')) return;
         event.preventDefault();
     });

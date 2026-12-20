@@ -114,9 +114,14 @@ final class TicketDetails
         $data = [
             'id' => $id, 'user' => Session::getLoginUserID(), 'root' => $root, 'layout' => self::layout(),
             'features' => $features,
+            'claim' => $editable && self::claimable($ticket),
+            'guide' => WorkspaceSettings::get(str_starts_with($_SESSION['glpilanguage'] ?? '', 'de') ? 'guide_de' : 'guide_en'),
             'name' => $editable ? $ticket->fields['name'] : null,
             'revision' => $editable ? self::revision($ticket) : null,
         ];
+        if (TicketActivity::enabled('details')) {
+            $data['activity'] = TicketActivity::state($ticket);
+        }
         if ($editable && in_array((string) ($_SESSION['glpiactiveprofile']['id'] ?? 0), explode(',', WorkspaceSettings::get('transfer_profiles')), true)) {
             $data['transfer'] = TicketTransfer::choices($ticket);
         }
@@ -127,6 +132,11 @@ final class TicketDetails
     {
         return Session::haveRight(Ticket::$rightname, UPDATE) && !$ticket->isDeleted() && !$ticket->isSolved(true)
             && $ticket->can($ticket->getID(), UPDATE);
+    }
+
+    private static function claimable(Ticket $ticket): bool
+    {
+        return $ticket->canAssignToMe() && !$ticket->getActorsForType(CommonITILActor::ASSIGN);
     }
 
     private static function revision(Ticket $ticket): string
@@ -234,11 +244,23 @@ final class TicketDetails
             if (!$ticket->can($id, READ) || !self::editable($ticket) || !hash_equals(self::revision($ticket), $revision)) {
                 throw new DomainException('conflict');
             }
-            $input = self::changes($ticket, $fields);
+            $claim = $fields === ['_claim' => true];
+            if ($claim && !self::claimable($ticket)) {
+                throw new DomainException('conflict');
+            }
+            $input = $claim ? ['id' => $id, '_users_id_assign' => (int) Session::getLoginUserID()]
+                : self::changes($ticket, $fields);
             if (!$ticket->update($ticket->enforceReadonlyFields($input)) || !$ticket->getFromDB($id)) {
                 throw new DomainException('update');
             }
-            foreach ($fields as $key => $value) {
+            if ($claim) {
+                $owners = $ticket->getActorsForType(CommonITILActor::ASSIGN);
+                if (count($owners) !== 1 || $owners[0]['itemtype'] !== 'User'
+                    || (int) $owners[0]['items_id'] !== (int) Session::getLoginUserID()) {
+                    throw new DomainException('conflict');
+                }
+            }
+            foreach ($claim ? [] : $fields as $key => $value) {
                 if ($key === '_actors' ? self::team($ticket) !== $input['_actors'] : (string) $ticket->fields[$key] !== $value) {
                     throw new DomainException('update');
                 }

@@ -56,6 +56,10 @@ final class Board
                 $context += self::entities();
                 $context['viewKey'] = self::viewKey();
                 $context['shortcuts'] = StandardFilters::shortcuts($context['user']);
+                if ($activity = TicketActivity::filters()) {
+                    $context['activity'] = $activity;
+                    $context['activityLabels'] = array_intersect_key(StandardFilters::editor()['labels'], $activity);
+                }
                 $context['privateScopes'] = self::privateScopes();
                 $context += StandardFilters::catalog($context['groups']);
                 foreach ($context['standards'] as $key => $preset) {

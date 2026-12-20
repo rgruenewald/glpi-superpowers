@@ -7,7 +7,7 @@ use GlpiPlugin\Superpowers\StandardFilters;
 require __DIR__ . '/../src/StandardFilters.php';
 function check(bool $ok, string $test): void { if (!$ok) throw new RuntimeException($test); }
 $defaults = StandardFilters::settings('');
-check(count($defaults) === 18 && count(array_filter(array_column($defaults, 'enabled'))) === 11, 'default selection');
+check(count($defaults) === 26 && count(array_filter(array_column($defaults, 'enabled'))) === 13, 'default selection');
 check($defaults['mine']['enabled'] && $defaults['all']['enabled'], 'mine and all');
 check(StandardFilters::groups('')['archive']['enabled'] && $defaults['solved']['enabled'] && !$defaults['closed']['enabled'], 'archive shows solved only');
 check(!StandardFilters::settings('{"all":{"enabled":false,"group":"team","label":"","days":0}}')['all']['enabled'], 'keep explicit opt-out');

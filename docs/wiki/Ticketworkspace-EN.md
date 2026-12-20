@@ -38,6 +38,21 @@ On the left side of the ticket list, filters are grouped into collapsible sectio
 
 ### 2. Working inside a ticket
 
+The **Unread** and **Reply required** sidebar views cover all tickets you can see in the selected entities. Quick filters narrow the current search across all pages. A missing count does not mean zero results.
+
+- When you open a ticket and the latest relevant message becomes visible in the active tab, it is marked read for you. Use the envelope to mark it unread again. Previewing a ticket, claiming it or reloading the page does not mark it read. Opening it again can mark it read. Personal read filters require access to the customized ticket details. A new public message from another recognized participant marks it unread again. Only user, ticket and event IDs are stored, not message content.
+- **Reply required** shows open initial requests and customer replies that need a response. **No public reply yet** narrows these to tickets that have never had a public team reply. Anonymous automated entries and internal notes do not count. The initial request counts when its creator is a requester. The filter recognizes requesters as customers, and assigned individuals or confirmed Ticketmailer deliveries as team replies. Ambiguous roles, unknown authors and private notes do not count as customer replies. Roles reflect current assignments. Automation using a personal account cannot always be distinguished.
+- **Unread customer replies** includes open tickets with a customer reply you have not read, even if the team has replied since then.
+- **Waiting for a reply** requires Pending status and a team reply as the last public followup. **Due today** checks the resolution deadline. Task filters use the scheduled start of your own open tasks instead. A notice flags customer replies since the task was last changed.
+- **Assign to me** claims an editable ticket with no assigned individual, group or supplier. Reload if another person changed the ticket first.
+- Under **Ticket options → Ticket display**, **Compact** reduces spacing, **Large** enlarges message text and field labels and **Standard** restores the original view. When remembering preferences is enabled, your browser keeps this choice per user. Administrators can add one HTTPS handbook link per language (English and German) under **Ticket details**.
+
+Under **Ticket options (…) → Getting started**, choose a topic or use **Next** to read six short tips. **Close** or **Esc** ends the guide. You can reopen it at any time.
+
+**Follow up later:** Open a task and choose **Schedule a date**. Shortcuts set the start to 3 pm today (before 3 pm only) or 9 am tomorrow, in three days, one or two weeks, or one month. If the day does not exist next month, the last day of that month is used. Check the date, time, duration and assignee before saving. You can also enter a custom date. **Remove schedule** keeps the task. Completed tasks disappear from the open task list.
+
+**Unsent text:** Ticketmailer keeps email and internal note text separate when switching modes or hiding the editor while the ticket view stays open. **Discard changes** affects both texts. There is no recovery after changing tickets, reloading, closing the tab or a crash. Nothing is sent automatically.
+
 ![Ticket Workspace detail view with the slide-out Worklist open on the left, clean conversation timeline in the center, and Details sidebar on the right](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/workspace-worklist-en.png)
 
 #### Step through tickets with the Worklist

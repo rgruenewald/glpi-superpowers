@@ -561,6 +561,18 @@ body:has(.sp-work #superpowers-dock) #modal_search_knowbaseitem .knowbaseitem-co
   outline:2px solid #4986d6; outline-offset:-2px;
 }
 
+/* Native pagination sides otherwise reserve half the header each at desktop zoom. */
+#navigationheader.sp-glass-tile :is(.pagination-left,.pagination-right) { width:auto!important; }
+.sp-work[data-reading-size=compact] #itil-data { gap:4px; }
+.sp-work[data-reading-size=compact] #itil-data .accordion-button { padding-block:6px; }
+.sp-work[data-reading-size=compact] .timeline-content > .card-body { padding-block:6px!important; }
+.sp-work[data-reading-size=large] :is(.read-only-content,.text-content),
+.sp-work[data-reading-size=large] #itil-data :is(.accordion-button,.form-field label) {
+  font-size:1.125rem;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+
 /* Never wait indefinitely for a missing plugin script. */
 @media (scripting: enabled) {
   .card-tabs > #tabspanel:not(.sp-ticket-tabs), #navigationheader:not(:has(.sp-options)) {

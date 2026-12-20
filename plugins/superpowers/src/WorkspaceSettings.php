@@ -257,6 +257,19 @@ final class WorkspaceSettings
 
     private static function saveDetails(array &$values, array $input): void
     {
+        foreach (['guide_de', 'guide_en'] as $name) {
+            if (!array_key_exists($name, $input)) {
+                continue;
+            }
+            $url = $input[$name];
+            if (!is_string($url) || strlen($url) > 1024 || ($url !== '' && (
+                !filter_var($url, FILTER_VALIDATE_URL) || parse_url($url, PHP_URL_SCHEME) !== 'https'
+                || parse_url($url, PHP_URL_USER) !== null || parse_url($url, PHP_URL_PASS) !== null
+            ))) {
+                throw new InvalidArgumentException('guide');
+            }
+            $values[$name] = $url;
+        }
         $transfer = self::get('transfer_profiles');
         if (($input['transfer_present'] ?? '') === '1') {
             $allowed = self::profiles();

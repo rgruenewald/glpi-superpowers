@@ -50,9 +50,14 @@ test('failed preferences block other entities until the failed row is saved', as
     await page.locator('input').first().check();
     await page.waitForSelector('#sp-save-status.bg-danger');
     assert.equal(await page.locator('tr').last().evaluate(row => row.inert), true);
+    await page.evaluate(() => document.body.insertAdjacentHTML('beforeend','<form data-sp-presets></form>'));
+    const canApply = () => page.locator('[data-sp-presets]').evaluate(form =>
+        form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+    assert.equal(await canApply(), false);
     await page.getByRole('button', {name:'Retry'}).click();
     await saved(page);
     assert.equal(await page.locator('tr').last().evaluate(row => row.inert), false);
+    assert.equal(await canApply(), true);
     assert.deepEqual(await page.evaluate(() => window.sent.map(s => s['prefs[1][notify]'])), ['on', 'on']);
 });
 

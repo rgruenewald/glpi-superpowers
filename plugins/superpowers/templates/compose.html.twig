@@ -59,7 +59,9 @@
             {{ __('Internal note', 'superpowers') }}
         </label>
         {% endif %}
-    </fieldset>{% else %}
+    </fieldset>
+    <p class="small text-secondary mb-1" data-draft-scope hidden>{{ __('Drafts stay in this tab only. Reloading can erase them.', 'superpowers') }}</p>
+    {% else %}
         <p class="text-secondary">{{ __('GLPI creates a ticket first, then sends the email.', 'superpowers') }}</p>
     {% endif %}
 <div data-superpowers-panel="email">

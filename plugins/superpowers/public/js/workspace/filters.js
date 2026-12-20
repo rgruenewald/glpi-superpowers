@@ -64,7 +64,7 @@
       const value = params.get(rule + '[value]');
       const type = params.get(rule + '[searchtype]');
       const date = dates.find(([key]) => key === value);
-      if (!dimensions.has(field) || value === null || (type !== 'equals' && !(type === 'morethan' && date))) break;
+      if ((!dimensions.has(field) && !shortcuts.some(([, , id]) => id === field)) || value === null || (type !== 'equals' && !(type === 'morethan' && date))) break;
       const keys = criteria.filter(([key]) => key.startsWith(prefix + '[') && !key.startsWith(nested + '['));
       if (keys.length !== 5 || !criteria.some(([key]) => key.startsWith(nested + '['))) break;
       const input = native.elements.namedItem(rule + '[value]');
@@ -123,6 +123,9 @@
     const labels = {mine: t('Assigned to me', 'Mir zugeteilt'), new: t('New tickets', 'Neue Tickets'),
       free: t('Unassigned', 'Nicht zugeteilt')};
     const shortcuts = Object.entries(context.shortcuts || {}).map(([key, rule]) => [key, labels[key], ...rule]);
+    for (const [key,id] of Object.entries(context.activity || {})) {
+      shortcuts.push([key,context.activityLabels[key],String(id),'1']);
+    }
     const dates = [['TODAY', t('Today', 'Heute')], ['-7DAY', t('Last 7 days', 'Letzte 7 Tage')], ['-30DAY', t('Last 30 days', 'Letzte 30 Tage')]];
     const {layers, remove} = quickLayers(native, params, shortcuts, dates);
     const base = name && name !== t('Search', 'Suchen') && !(standard && name === 'Status') ? name : t('Filters', 'Filter');
@@ -139,6 +142,8 @@
     options.hidden = true;
     menu.append(options);
     advancedRules(controls, advanced, t('Advanced filters', 'Erweiterte Filter'));
+    list.prepend(element('p','px-3 py-1 mb-1 text-wrap',t('Quick filters narrow this search on every page.',
+      'Schnellfilter grenzen diese Suche auf allen Seiten ein.')));
     if (layers.length) {
       activeFilters(controls, layers, remove);
     } else if (!standard && !appliedSearch(params) && params.has('criteria[0][field]')
@@ -178,10 +183,27 @@
     trigger.addEventListener('hidden.bs.dropdown', back);
     const fields = [...dimensions].filter(([id]) => id !== '7' && id !== '80');
     fields.push(...shortcuts);
+    const counters = new Map();
+    if (context.activity && context.showCounts && context.sidebar?.counts
+      && [...params.keys()].some(key => key.startsWith('criteria['))) {
+      trigger.addEventListener('shown.bs.dropdown', async () => {
+        const input = new URLSearchParams({activity:'1'});
+        copyView(native,input);
+        try {
+          const response = await fetch(root + '/plugins/superpowers/ajax/standard_counts.php?' + input);
+          if (!response.ok || !trigger.isConnected) return;
+          const counts = await response.json();
+          for (const [key, item] of counters) {
+            if (Number.isInteger(counts[key])) item.append(element('span','ms-auto',String(counts[key])));
+          }
+        } catch { /* Missing count is not zero. */ }
+      }, {once:true});
+    }
     for (const [id, label, preset, value] of fields.sort((a, b) => alphabet.compare(a[1], b[1]))) {
       if (preset) {
         if (layers.some(layer => layer.field === preset && layer.value === value)) continue;
-        const item = choice(list, fieldIcons[preset], label, () => apply(preset, value, 'equals'));
+        const item = choice(list, fieldIcons[preset] || 'filter', label, () => apply(preset, value, 'equals'));
+        if (id === 'unread' || id === 'reply') counters.set(id,item);
         if (preset === '12') item.firstElementChild.replaceWith(statusIcon(value));
         continue;
       }

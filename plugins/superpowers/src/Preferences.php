@@ -146,6 +146,50 @@ final class Preferences
         return null;
     }
 
+    public static function applyPreset(int $user, array $selection, string $preset): bool
+    {
+        $allowed = self::entities($user);
+        $values = match ($preset) {
+            'mine' => ['notify_assignment' => '1', 'notify_assigned' => '1'],
+            'inbox' => ['notify_new' => '1', 'notify_unassigned' => '1'],
+            'inherit' => ['inherit' => '1'],
+            'off', 'off_all' => [],
+            default => null,
+        };
+        if ($values === null || !$allowed) {
+            return false;
+        }
+        $ids = $preset === 'off_all' ? array_keys($allowed) : $selection;
+        $input = [];
+        foreach ($ids as $id) {
+            if ((!is_string($id) && !is_int($id)) || !isset($allowed[$id])) {
+                return false;
+            }
+            $input[$id] = $values + ['complete' => '1'];
+        }
+        if (!$input) {
+            return false;
+        }
+        // A selected ancestor already covers inherited children. An intervening
+        // unselected override (even outside the current grants) breaks that chain.
+        $rows = self::all($user);
+        $sources = $rows + $input;
+        foreach ($input as $id => $_) {
+            if (isset($rows[$id])) {
+                continue;
+            }
+            unset($sources[$id]);
+            $source = self::source($sources, $id);
+            if ($source !== null && isset($input[$source])) {
+                unset($input[$id]);
+            } else {
+                $sources[$id] = [];
+            }
+        }
+        self::save($user, $input);
+        return true;
+    }
+
     public static function save(int $user, array $input): void
     {
         global $DB;
