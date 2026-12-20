@@ -17,10 +17,13 @@ $save = static function (string $section, array $input): void {
 };
 $save('layout', ['header_mode' => 'compact']);
 $save('overview', ['overview' => '1']);
-$save('details', ['details' => '1', 'transfer_present' => '1', 'transfer_profiles' => [$profileId]]);
-foreach (['navigation', 'details'] as $feature) {
-    $save('audience', ['feature' => $feature, 'profiles' => [$profileId]]);
-}
+$save('details', [
+    'details' => '1',
+    'setup_profiles' => ['details' => [$profileId]],
+    'transfer_present' => '1',
+    'transfer_profiles' => [$profileId],
+]);
+$save('audience', ['feature' => 'navigation', 'profiles' => [$profileId]]);
 foreach (['workspace', 'interface', 'mailer'] as $module) {
     $save('toggle', ['module' => $module, 'enabled' => '1']);
 }
