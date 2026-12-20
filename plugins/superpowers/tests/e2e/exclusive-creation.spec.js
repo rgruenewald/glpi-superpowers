@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { compose, sql } = require('./status-helpers');
+const { compose, sql, restartMailpit } = require('./status-helpers');
 
 const fixture = scenario => JSON.parse(compose('exec', '-T', '--user', 'www-data', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php', scenario));
 const mailURL = process.env.SUPERPOWERS_MAIL_URL || 'http://127.0.0.1:8025';
@@ -327,11 +327,8 @@ test('SMTP outage during exclusive creation leaves one failed audit and no follo
     expect(sql(`SELECT COUNT(*) FROM glpi_itilfollowups WHERE itemtype='Ticket' AND items_id=${id}`)).toBe('0');
     await expect(page.locator('.superpowers-error')).toContainText('Unable to send email.');
   } finally {
-    compose('start', 'mailpit');
+    await restartMailpit(request);
   }
-  await expect.poll(async () => {
-    try { return (await request.get(mailURL + '/api/v1/info')).ok(); } catch { return false; }
-  }).toBe(true);
   const mails = await (await request.get(mailURL + '/api/v1/search?query=' + encodeURIComponent('subject:"' + subject + '"'))).json();
   expect(mails.messages).toHaveLength(0);
 });

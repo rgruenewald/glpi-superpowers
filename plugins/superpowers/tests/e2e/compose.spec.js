@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { openDock, mailIDs } = require('./status-helpers');
+const { openDock, mailIDs, restartMailpit } = require('./status-helpers');
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../../../..');
@@ -193,11 +193,8 @@ test('SMTP outage records failure without a followup and recovers for subsequent
     expect(sql('SELECT COUNT(*) FROM glpi_itilfollowups WHERE itemtype="Ticket" AND items_id=' + fixture.ticket)).toBe('0');
     expect(sql('SELECT COUNT(*) FROM glpi_documents_items WHERE itemtype="Ticket" AND items_id=' + fixture.ticket)).toBe('0');
   } finally {
-    compose('start', 'mailpit');
+    await restartMailpit(request);
   }
-  await expect.poll(async () => {
-    try { return (await request.get((process.env.SUPERPOWERS_MAIL_URL || 'http://127.0.0.1:8025') + '/api/v1/info')).ok(); } catch { return false; }
-  }).toBe(true);
   const found = await (await request.get((process.env.SUPERPOWERS_MAIL_URL || 'http://127.0.0.1:8025') + '/api/v1/search?query=' + encodeURIComponent('subject:' + subject))).json();
   expect(found.messages).toHaveLength(0);
 });
