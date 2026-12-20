@@ -22,7 +22,7 @@ final class TicketmailerSettings
     {
         $values = [];
         foreach ($profiles as $id => $name) {
-            $values[$id] = $stored[Creation::key($entity, $id)] ?? ($id ? 'inherit' : 'standard');
+            $values[$id] = $stored[Creation::key($entity, $id)] ?? 'inherit';
         }
         return $values;
     }
@@ -38,6 +38,7 @@ final class TicketmailerSettings
         $read = static fn(): array => match ($scope) {
             'global' => self::switches(MailConfig::forEntity(0)),
             'template' => [MailConfig::notificationTemplateAssignmentForEntity($entity)['direct']],
+            'creation_default' => [Config::getConfigurationValues('plugin:superpowers', [Creation::GLOBAL_DEFAULT])[Creation::GLOBAL_DEFAULT] ?? 'standard'],
             'creation' => self::policies($entity, Creation::profiles(), Config::getConfigurationValues('plugin:superpowers')),
             default => throw new InvalidArgumentException(),
         };
@@ -49,6 +50,13 @@ final class TicketmailerSettings
                     $expected[$key] = !empty($input[$key]);
                 }
                 MailConfig::saveGlobalPreferences($input);
+            } elseif ($scope === 'creation_default') {
+                $mode = $input['creation_default'] ?? null;
+                if (!in_array($mode, ['standard', 'exclusive'], true)) {
+                    throw new InvalidArgumentException('creation_default');
+                }
+                Config::setConfigurationValues('plugin:superpowers', [Creation::GLOBAL_DEFAULT => $mode]);
+                $expected = [$mode];
             } elseif ($scope === 'creation') {
                 $expected = $input['creation'] + $before;
                 Creation::save($entity, $input['creation']);

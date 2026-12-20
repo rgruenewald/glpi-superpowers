@@ -37,7 +37,7 @@ function plugin_superpowers_uninstall(): bool
     $policies = preg_grep('/^creation_[0-9]+_[0-9]+$/D', $keys);
     // Older installations can still have keys retired with the shared workspace.
     Config::deleteConfigurationValues('plugin:superpowers', array_merge(
-        array_keys(PluginSuperpowersConfig::interfaceOptions()), $policies, ['unified_replies', 'show_action_solution', 'modules', 'workspace', 'branding', 'knowledge', 'notifications'],
+        array_keys(PluginSuperpowersConfig::interfaceOptions()), $policies, ['creation_default', 'unified_replies', 'show_action_solution', 'modules', 'workspace', 'branding', 'knowledge', 'notifications'],
     ));
     unset($_SESSION['glpimenu'], $_SESSION['superpowers_creation_menu']);
     $files_root = GLPI_PLUGIN_DOC_DIR . '/superpowers';

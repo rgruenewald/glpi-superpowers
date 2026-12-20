@@ -2,6 +2,8 @@
 /** Central manual creation only. Never intercept API, collector or plugin writes. */
 final class PluginSuperpowersCreation
 {
+    public const GLOBAL_DEFAULT = 'creation_default';
+
     public static function key(int $entity, int $profile): string
     {
         return "creation_{$entity}_{$profile}";
@@ -15,9 +17,14 @@ final class PluginSuperpowersCreation
         $entity ??= (int) $_SESSION['glpiactive_entity'];
         $key = self::key($entity, (int) $_SESSION['glpiactiveprofile']['id']);
         $default = self::key($entity, 0);
-        $values = Config::getConfigurationValues('plugin:superpowers', [$key, $default]);
-        $mode = $values[$key] ?? 'inherit';
-        return ($mode === 'inherit' ? ($values[$default] ?? 'standard') : $mode) === 'exclusive';
+        $values = Config::getConfigurationValues('plugin:superpowers', [$key, $default, self::GLOBAL_DEFAULT]);
+        foreach ([$key, $default, self::GLOBAL_DEFAULT] as $policy) {
+            $mode = $values[$policy] ?? 'inherit';
+            if ($mode !== 'inherit') {
+                return $mode === 'exclusive';
+            }
+        }
+        return false;
     }
 
     public static function profiles(): array
@@ -35,8 +42,7 @@ final class PluginSuperpowersCreation
         $values = [];
         $profiles = self::profiles();
         foreach ($modes as $id => $mode) {
-            if (!isset($profiles[$id]) || !in_array($mode, ['standard', 'exclusive', 'inherit'], true)
-                || (!$id && $mode === 'inherit')) {
+            if (!isset($profiles[$id]) || !in_array($mode, ['standard', 'exclusive', 'inherit'], true)) {
                 PluginSuperpowersConfig::displayRightError();
             }
             $values[self::key($entity, (int) $id)] = $mode;

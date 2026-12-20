@@ -224,6 +224,53 @@ test('navigation warns when empty and reloads only when the current profile chan
     await Promise.all([page.waitForNavigation(), page.click('[value="4"]')]);
 });
 
+test('autosave restores open profile panels and keyboard focus only on its own reload', async t => {
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    page.setDefaultTimeout(3000);
+    await page.route('http://settings.test/', route => route.fulfill({contentType:'text/html', body:
+        '<main id="superpowers-settings"><form data-autosave>' +
+        '<details class="sp-profiles" data-feature="navigation"><summary>Profiles</summary>' +
+        '<output data-profile-count></output><input name="profiles[]" value="4" type="checkbox" data-current-profile></details>' +
+        '<details id="sp-advanced"><summary>Advanced</summary></details></form></main>' +
+        '<script>window.fetch = async () => Response.json({saved:true})</script>'}));
+    const init = () => page.addScriptTag({path: require.resolve('../public/js/autosave.js')});
+    await page.goto('http://settings.test/');
+    await init();
+    await page.locator('summary').first().click();
+    await page.locator('summary').last().click();
+    await page.focus('input');
+    await Promise.all([page.waitForEvent('load'), page.keyboard.press('Space')]);
+    await init();
+    assert.equal(await page.locator('details[open]').count(), 2);
+    assert.equal(await page.locator('input:focus').count(), 1);
+    await page.reload();
+    await init();
+    assert.equal(await page.locator('details[open]').count(), 0);
+});
+
+test('template reset uses the entity fallback and saves zero through autosave', async t => {
+    const page = await open(t,
+        '<section data-mail-panel="templates"><form data-entity-filter><input name="entity_search"><div data-pages></div></form>' +
+        '<div data-entity-rows>' + ['No template', 'Inherit from parent'].map((label, index) =>
+            '<form data-autosave data-template="0"><input type="hidden" name="assignment_entities_id" value="' + index + '">' +
+            '<div><select name="notificationtemplates_id"><option value="0">' + label + '</option>' +
+            '<option value="7">Ticket</option></select></div></form>').join('') + '</div></section>');
+    const child = page.locator('select').last();
+    await child.selectOption('7');
+    await saved(page);
+    const reset = page.getByRole('button', {name:'Inherit from parent'});
+    assert.equal(await reset.isVisible(), true);
+    await reset.click();
+    await saved(page);
+    assert.equal(await child.inputValue(), '0');
+    assert.equal(await reset.isVisible(), false);
+    assert.deepEqual(await page.evaluate(() => sent.map(s => [s.assignment_entities_id, s.notificationtemplates_id])),
+        [['1','7'], ['1','0']]);
+    await page.locator('select').first().selectOption('7');
+    assert.equal(await page.getByRole('button', {name:'No template'}).isVisible(), true);
+});
+
 test('layout reload waits for failed saves to be retried', async t => {
     const page = await open(t, '<form data-autosave><input name="header_mode" type="checkbox"></form>');
     await page.evaluate(() => {

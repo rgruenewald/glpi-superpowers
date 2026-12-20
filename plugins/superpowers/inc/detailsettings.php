@@ -61,13 +61,14 @@ $labelsDetails = array_combine(array_keys(TicketDetails::LAYOUT['groups'] + Tick
     ?>
     <div class="sp-feature-settings">
         <?php foreach ($featureGroups as [$title, $glyph, $options]): ?>
-            <section class="card sp-glass-tile">
+            <section class="sp-card">
                 <h3><i class="ti ti-<?= $glyph ?> me-2" aria-hidden="true"></i><?= $escape($title) ?></h3>
                 <?php foreach ($options as $key => [$label, $hint]): ?>
                     <label class="form-check form-switch">
                         <input type="hidden" name="detail_features[<?= $key ?>]" value="0">
                         <input type="checkbox" role="switch" class="form-check-input" name="detail_features[<?= $key ?>]"
                                value="1" data-option="<?= $key ?>" <?= $features[$key] ? 'checked' : '' ?>>
+                        <?php require __DIR__ . '/detailpreview.php'; ?>
                         <span class="form-check-label"><?= $escape($label) ?></span>
                         <small class="text-secondary d-block"><?= $escape($hint) ?></small>
                     </label>

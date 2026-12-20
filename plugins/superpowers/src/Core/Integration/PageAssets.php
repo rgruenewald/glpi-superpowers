@@ -38,7 +38,8 @@ final class PageAssets
     public static function detailSettings(): void
     {
         global $PLUGIN_HOOKS;
-        $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/detail-settings.css';
+        $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/detail-settings.css?rev='
+            . hash_file('sha256', dirname(__DIR__, 3) . '/public/css/detail-settings.css');
         $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/detail-settings.js';
     }
 

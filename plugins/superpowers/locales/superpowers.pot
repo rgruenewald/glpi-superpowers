@@ -2399,7 +2399,10 @@ msgstr ""
 msgid "Which form opens for new tickets?"
 msgstr ""
 
-msgid "Set the default for each entity. Select a different form for individual profiles if needed."
+msgid "Global default"
+msgstr ""
+
+msgid "The global default applies to existing and new entities. Entity and profile overrides take precedence."
 msgstr ""
 
 msgid "Use the usual GLPI ticket form."

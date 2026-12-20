@@ -65,6 +65,9 @@ define('GLPI_PLUGIN_DOC_DIR', sys_get_temp_dir() . '/superpowers-nonexistent-' .
 require __DIR__ . '/../inc/config.class.php';
 require __DIR__ . '/../hook.php';
 require __DIR__ . '/../inc/creation.class.php';
+require __DIR__ . '/../src/Core/Settings/SettingsWriter.php';
+require __DIR__ . '/../src/Ticketmailer/TicketmailerSettings.php';
+use GlpiPlugin\Superpowers\Ticketmailer\TicketmailerSettings;
 
 class Session
 {
@@ -84,6 +87,43 @@ const ERROR = 1;
 $CFG_GLPI = ['root_doc' => '/glpi'];
 $_SESSION = ['glpiactive_entity' => 0, 'glpiactiveprofile' => ['id' => 1]];
 check(!PluginSuperpowersCreation::exclusive(), 'No policy must mean standard');
+Config::$values['plugin:superpowers'] = [
+    'creation_default' => 'exclusive', 'creation_0_0' => 'standard', 'creation_0_2' => 'exclusive',
+    'creation_7_0' => 'inherit', 'creation_7_1' => 'inherit', 'creation_8_1' => 'standard',
+];
+check(PluginSuperpowersCreation::exclusive(99), 'New entities inherit the global default');
+check(PluginSuperpowersCreation::exclusive(7), 'Entity and profile can return to inheritance');
+check(!PluginSuperpowersCreation::exclusive(0), 'Explicit root standard wins over global exclusive');
+check(!PluginSuperpowersCreation::exclusive(8), 'Profile standard wins over inherited exclusive');
+$_SESSION['glpiactiveprofile']['id'] = 2;
+check(PluginSuperpowersCreation::exclusive(0), 'Explicit profile wins over its entity');
+$_SESSION['glpiactiveprofile']['id'] = 1;
+$DB = new class {
+    public function getLock(string $name): bool { return true; }
+    public function beginTransaction(): void {}
+    public function commit(): void {}
+    public function rollBack(): void {}
+    public function releaseLock(string $name): void {}
+};
+$rules = Config::$values['plugin:superpowers'];
+check(TicketmailerSettings::policies(99, [0 => 'Default', 1 => 'Agent'], $rules) === ['inherit', 'inherit'], 'Form defaults to inheritance');
+$saveDefault = static function (string $old, string $next): void {
+    TicketmailerSettings::save('creation_default', 0, [
+        'revision' => TicketmailerSettings::revision('creation_default', 0, [$old]),
+        'complete' => '1', 'creation_default' => $next,
+    ]);
+};
+$saveDefault('exclusive', 'standard');
+foreach ([['standard', 'inherit', 'creation_default'], ['exclusive', 'exclusive', 'stale']] as [$old, $next, $error]) {
+    try {
+        $saveDefault($old, $next);
+        throw new RuntimeException('Invalid or stale global policy accepted');
+    } catch (InvalidArgumentException $e) {
+        check($e->getMessage() === $error, 'Unexpected global policy validation error');
+    }
+}
+check(Config::$values['plugin:superpowers'] === ['creation_default' => 'standard'] + $rules, 'Only the global setting changes');
+check(!PluginSuperpowersCreation::exclusive(7), 'Inherited mode follows subsequent global changes');
 Config::$values['plugin:superpowers'] = ['creation_0_0' => 'exclusive', 'creation_0_2' => 'standard'];
 require __DIR__ . '/../inc/ticketdetails.class.php';
 $applied = PluginSuperpowersTicketDetails::apply(new Ticket(), ['name' => 'Phone'], ['values' => ['urgency' => 1]]);
@@ -118,7 +158,7 @@ PluginSuperpowersCreation::guard($ticket);
 check(!$ticket->input, 'Exclusive target must be checked even from a standard entity');
 echo "PASS creation rules, subdirectory and channel isolation (doubles)\n";
 
-Config::$values = ['plugin:superpowers' => ['unrelated' => 'keep', 'creation_0_1' => 'exclusive'], 'core' => ['unrelated' => 'keep']];
+Config::$values = ['plugin:superpowers' => ['unrelated' => 'keep', 'creation_default' => 'exclusive', 'creation_0_1' => 'exclusive'], 'core' => ['unrelated' => 'keep']];
 PluginSuperpowersConfig::saveInterfaceSettings([]);
 check(!in_array(true, PluginSuperpowersConfig::interfaceSettings(), true), 'Settings must start disabled');
 check(plugin_superpowers_uninstall(), 'Uninstall must succeed');

@@ -1,11 +1,19 @@
 {% for profile, name in profiles %}
-    <label class="col-12 col-md-6 col-xl-4 form-label">{{ name }}
+    {% if not profile %}
+        <div class="col-12">
+            <label class="form-label bg-primary-lt rounded p-3 mb-0 d-block">
+                <span class="fw-bold text-body"><i class="ti ti-building me-2" aria-hidden="true"></i>{{ name }}</span>
+    {% else %}
+        <label class="col-12 col-md-6 col-xl-4 form-label">{{ name }}
+    {% endif %}
         <select class="form-select mt-1" name="creation[{{ profile }}]">
-            {% if profile %}
-                <option value="inherit"{% if modes[profile] == 'inherit' %} selected{% endif %}>{{ __('Entity default', 'superpowers') }}</option>
-            {% endif %}
+            <option value="inherit"{% if modes[profile] == 'inherit' %} selected{% endif %}>{{ profile ? __('Entity default', 'superpowers') : __('Global default', 'superpowers') }}</option>
             <option value="standard"{% if modes[profile] == 'standard' %} selected{% endif %}>{{ __('GLPI standard', 'superpowers') }}</option>
             <option value="exclusive"{% if modes[profile] == 'exclusive' %} selected{% endif %}>{{ __('Ticketmailer only', 'superpowers') }}</option>
         </select>
-    </label>
+        </label>
+    {% if not profile %}
+        </div>
+        <div class="col-12 fw-semibold text-secondary"><i class="ti ti-users me-2" aria-hidden="true"></i>{{ __('Profiles') }}</div>
+    {% endif %}
 {% endfor %}

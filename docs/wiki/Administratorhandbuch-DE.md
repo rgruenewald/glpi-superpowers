@@ -87,7 +87,7 @@ Auswertung in Reihenfolge: **exakte Einheit + Profil** → **Einheitsstandard** 
 
 ## Manuelle Ticketerstellung
 
-Unter **Ticketmailer → Ticketerstellung** konfigurieren Sie den Standard je Einheit sowie optionale Profilausnahmen (Profil überschreibt Einheit):
+Unter **Ticketmailer → Ticketerstellung** legen Sie den **Globalen Standard** für bestehende und neue Einheiten fest. Ohne Auswahl gilt **GLPI-Standard**. Eigene Einstellungen bleiben erhalten: Das Profil hat Vorrang vor der Einheit, die Einheit vor dem globalen Standard. Um eine Ausnahme aufzuheben, wählen Sie für die Einheit **Globaler Standard** oder für das Profil **Standard der Einheit**.
 
 - **`GLPI Standard` (Standard):** Hält natives **Ticket erstellen** und **Neue E-Mail** getrennt.
 - **`Nur Ticketmailer`:** Leitet zentrales **Ticket erstellen** und **Hinzufügen** in der Ticketliste auf den Ticketmailer-Composer (`front/new.php`) um und blockiert native zentrale Formular-/Kanban-Schnellerstellung. Self-Service, E-Mail-Kollektoren, APIs und automatisierte Erstellung bleiben unberührt.

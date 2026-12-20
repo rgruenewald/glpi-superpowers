@@ -14,8 +14,26 @@
         let page = Number(new URL(location.href).searchParams.get('entity_page')) || 1;
         const saving = () => rows.querySelector('[data-saving],[data-save-error]');
         function enhance() {
-            if (window.jQuery?.fn.select2) {
-                window.jQuery(rows).find('[name=notificationtemplates_id]').select2({width:'100%'});
+            for (const select of rows.querySelectorAll('select[name=notificationtemplates_id]')) {
+                // Select2 scrolls to the assigned template, often hiding the first option.
+                const reset = document.createElement('button');
+                reset.type = 'button';
+                reset.className = 'btn btn-sm btn-ghost-secondary mt-1 text-wrap';
+                reset.innerHTML = '<i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>';
+                reset.append(select.querySelector('option[value="0"]').textContent);
+                select.after(reset);
+                const sync = () => { reset.hidden = select.value === '0'; };
+                if (window.jQuery?.fn.select2) {
+                    window.jQuery(select).select2({width:'100%'}).on('change', sync);
+                } else {
+                    select.addEventListener('change', sync);
+                }
+                sync();
+                reset.onclick = () => {
+                    select.value = '0';
+                    select.dispatchEvent(new Event('change', {bubbles:true}));
+                    (select.parentElement.querySelector('.select2-selection') || select).focus({preventScroll:true});
+                };
             }
         }
         enhance();

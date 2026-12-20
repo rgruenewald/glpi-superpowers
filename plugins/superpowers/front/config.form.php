@@ -32,7 +32,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $result = [];
     $redirect = $config_url . '?entities_id=' . $entities_id . '&' . $listQuery;
     $entity = $entities_id;
-    if (isset($_POST['creation']) && is_array($_POST['creation'])) {
+    if (isset($_POST['creation_default'])) {
+        $scope = 'creation_default';
+        $entity = 0;
+        $message = __('Ticket creation settings saved.', 'superpowers');
+        $redirect .= '#creation';
+    } elseif (isset($_POST['creation']) && is_array($_POST['creation'])) {
         $scope = 'creation';
         $message = __('Ticket creation settings saved.', 'superpowers');
         $redirect .= '#creation-' . $entity;
@@ -255,13 +260,26 @@ if ($fragment !== 'templates') {
     $policies = Config::getConfigurationValues('plugin:superpowers');
     echo '<section data-mail-panel="creation" id="sp-creation"><h2 class="h3">'
         . __('Which form opens for new tickets?', 'superpowers') . '</h2><p>'
-        . __('Set the default for each entity. Select a different form for individual profiles if needed.', 'superpowers') . '</p>'
+        . __('The global default applies to existing and new entities. Entity and profile overrides take precedence.', 'superpowers') . '</p>'
         . '<ul><li><strong>' . __('GLPI standard', 'superpowers') . ':</strong> '
         . __('Use the usual GLPI ticket form.', 'superpowers') . '</li><li><strong>'
         . __('Ticketmailer only', 'superpowers') . ':</strong> '
         . __('Write an email to create a ticket. This replaces the GLPI form and Kanban quick creation. Users need permission to create, read and update tickets.', 'superpowers')
         . '</li></ul><p class="text-secondary">'
         . __('With Ticketmailer only, you cannot create a ticket directly from an asset, followup or task. Create it separately instead.', 'superpowers') . '</p>';
+    if ($fragment === null) {
+        $default = $policies[PluginSuperpowersCreation::GLOBAL_DEFAULT] ?? 'standard';
+        echo '<form data-autosave data-own-revision class="sp-card" method="post" action="' . $listUrl . '">'
+            . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken()])
+            . Html::hidden('entities_id', ['value' => $entities_id])
+            . '<label class="form-label d-block fw-bold"><i class="ti ti-world me-2" aria-hidden="true"></i>'
+            . __('Global default', 'superpowers') . '<select class="form-select mt-2" name="creation_default">';
+        foreach (['standard' => __('GLPI standard', 'superpowers'), 'exclusive' => __('Ticketmailer only', 'superpowers')] as $value => $label) {
+            echo '<option value="' . $value . '"' . ($default === $value ? ' selected' : '') . '>' . $escape($label) . '</option>';
+        }
+        echo '</select></label>';
+        $footer('creation_default', 0, [$default]);
+    }
     $entityFilter('creation');
     echo '<div data-entity-rows>';
     foreach ($list['rows'] as $id => $entity) {

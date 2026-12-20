@@ -268,7 +268,41 @@
         busy = false;
         updateStatus();
         if (cancelled && !guarded()) notice.hidden = true;
-        if (reload && !guarded()) window.location.reload();
+        if (reload && !guarded()) {
+            rememberPanels();
+            window.location.reload();
+        }
+    }
+
+    // Keep disclosure state on this history entry only, never the submitted values.
+    const panels = () => document.querySelectorAll('#superpowers-settings details:is([data-feature], [id])');
+    const panelKey = panel => panel.id || panel.dataset.feature;
+    function rememberPanels() {
+        const open = [...panels()].filter(panel => panel.open);
+        if (!open.length) return;
+        const active = document.activeElement;
+        const focused = active.closest('details');
+        const spPanels = {open: open.map(panelKey)};
+        if (open.includes(focused)) {
+            spPanels.focus = panelKey(focused);
+            spPanels.profile = active.name === 'profiles[]' ? active.value : null;
+        }
+        history.replaceState({...history.state, spPanels}, '');
+    }
+
+    function restorePanels() {
+        const {spPanels, ...state} = history.state || {};
+        if (!spPanels) return;
+        history.replaceState(state, '');
+        for (const panel of panels()) {
+            const key = panelKey(panel);
+            if (!spPanels.open.includes(key) || panel.closest('[hidden]')) continue;
+            panel.open = true;
+            if (key !== spPanels.focus) continue;
+            const profile = [...panel.querySelectorAll('input[name="profiles[]"]')]
+                .find(input => input.value === spPanels.profile);
+            (profile || panel.querySelector('summary'))?.focus({preventScroll:true});
+        }
     }
 
     function changed(event) {
@@ -332,6 +366,7 @@
         document.querySelectorAll('form[data-autosave]').forEach(form => accepted.set(form, snapshot(form)));
         document.querySelectorAll('#superpowers-settings [data-fallback]').forEach(el => { el.style.setProperty('display', 'none', 'important'); });
         document.querySelectorAll('.sp-profiles').forEach(count);
+        restorePanels();
         if (raw) {
             savedGroups = raw.value;
             standards = raw.form.querySelector('[data-standard-editor]');

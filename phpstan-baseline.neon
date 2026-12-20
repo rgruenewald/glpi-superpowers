@@ -495,7 +495,7 @@ parameters:
 		-
 			message: '#^Call to static method getNewCSRFToken\(\) on an unknown class Session\.$#'
 			identifier: class.notFound
-			count: 3
+			count: 4
 			path: plugins/superpowers/front/config.form.php
 
 		-
@@ -519,7 +519,7 @@ parameters:
 		-
 			message: '#^Call to static method hidden\(\) on an unknown class Html\.$#'
 			identifier: class.notFound
-			count: 12
+			count: 14
 			path: plugins/superpowers/front/config.form.php
 
 		-
@@ -555,7 +555,7 @@ parameters:
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 64
+			count: 68
 			path: plugins/superpowers/front/config.form.php
 
 		-
@@ -1631,6 +1631,12 @@ parameters:
 			identifier: function.notFound
 			count: 40
 			path: plugins/superpowers/inc/detailsettings.php
+
+		-
+			message: '#^Function __ not found\.$#'
+			identifier: function.notFound
+			count: 19
+			path: plugins/superpowers/inc/detailpreview.php
 
 		-
 			message: '#^Constant CREATE not found\.$#'
@@ -3668,6 +3674,12 @@ parameters:
 
 		-
 			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
+			identifier: class.notFound
+			count: 2
+			path: plugins/superpowers/src/Ticketmailer/TicketmailerSettings.php
+
+		-
+			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/Ticketmailer/TicketmailerSettings.php

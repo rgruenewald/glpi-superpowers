@@ -114,7 +114,9 @@ async function settings(page, enable) {
     const profile = panel.locator('label').filter({hasText:'Super-Admin'}).locator('input');
     await expect(profile).toBeVisible();
     if (feature === 'navigation') {
-      await Promise.all([page.waitForNavigation(), profile.check()]);
+      await Promise.all([page.waitForEvent('load'), profile.check()]);
+      await expect(panel).toHaveAttribute('open', '');
+      await expect(profile).toBeChecked();
     } else await profile.check();
     await expect(panel.locator('[data-profile-count]')).toHaveText('1 / ' + await panel.locator('input').count());
   };
@@ -137,7 +139,7 @@ async function settings(page, enable) {
   }
   await choose('navigation');
   if (enable && !await form.locator('#sp-mode-compact').isChecked()) {
-    await Promise.all([page.waitForNavigation(), form.locator('[for=sp-mode-compact]').click()]);
+    await Promise.all([page.waitForEvent('load'), form.locator('[for=sp-mode-compact]').click()]);
   }
   await expect(form.locator('[name=compact], [data-feature=compact]')).toHaveCount(0);
   await expect(form.locator('.sp-menu-bar')).toBeVisible({visible:enable});
@@ -196,6 +198,15 @@ async function settings(page, enable) {
   await expect(detailShot).toHaveAttribute('src', new RegExp('details-' + (enable ? 'workspace' : 'standard') + '-en.png$'));
   await expect.poll(() => detailShot.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
   await expect(form.locator('.sp-view [data-feature=details]')).toHaveCount(1);
+  if (enable) {
+    const options = form.locator('#sp-workspace-options');
+    await expect(options.locator('section.sp-card')).toHaveCount(5);
+    await expect(options.locator('#sp-transfer [name="transfer_profiles[]"]').first()).toBeVisible();
+    const previews = options.locator('section.sp-card .sp-ticket-example');
+    await expect(previews).toHaveCount(19);
+    await expect.poll(() => previews.evaluateAll(nodes => nodes.every(n => n.closest('[hidden]')
+      || (n.innerText.trim() && n.offsetWidth > 0 && n.offsetWidth <= 240 && n.scrollWidth <= n.clientWidth)))).toBe(true);
+  }
   await choose('details');
   if (enable) await expect(form.locator('[data-state]')).toHaveText('Active');
   await save();
@@ -451,7 +462,22 @@ async function mailSettings(page) {
     }
     if (key === 'templates' || key === 'creation') {
       const filter = panel.locator('[name=entity_search]');
-      const rows = panel.locator('form[data-autosave]');
+      const rows = panel.locator('[data-entity-rows] form[data-autosave]');
+      if (key === 'creation') {
+        const globalDefault = panel.locator('[name=creation_default]');
+        await expect(globalDefault).toHaveValue('standard');
+        const defaults = rows.locator('[name="creation[0]"]');
+        await expect(defaults.first()).toBeVisible();
+        await expect(defaults.first().locator('option[value=inherit]')).toHaveCount(1);
+        const before = await defaults.evaluateAll(nodes => nodes.map(n => n.value));
+        await globalDefault.selectOption('exclusive');
+        await saved(page);
+        await page.reload();
+        await expect(globalDefault).toHaveValue('exclusive');
+        expect(await defaults.evaluateAll(nodes => nodes.map(n => n.value))).toEqual(before);
+        await globalDefault.selectOption('standard');
+        await saved(page);
+      }
       await expect(rows.first()).toBeVisible();
       await filter.fill('no-such-entity-9999');
       await expect(rows).toHaveCount(0);
@@ -467,6 +493,12 @@ async function mailSettings(page) {
         expect(other).toBeTruthy();
         await select.selectOption(other, {force:true});
         await expect(rows.first().locator('[data-effective]')).toHaveText(await select.locator('option:checked').textContent());
+        const fallback = await select.locator('option[value="0"]').textContent();
+        const reset = rows.first().getByRole('button', {name:fallback, exact:true});
+        await reset.click();
+        await expect(select).toHaveValue('0');
+        await expect(reset).toBeHidden();
+        await expect(rows.first()).toHaveAttribute('data-template', '0');
         await select.selectOption(initial, {force:true});
         await saved(page);
       }

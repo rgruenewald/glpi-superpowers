@@ -2566,8 +2566,11 @@ msgstr "Weiter"
 msgid "Which form opens for new tickets?"
 msgstr "Welches Formular öffnet sich für neue Tickets?"
 
-msgid "Set the default for each entity. Select a different form for individual profiles if needed."
-msgstr "Legen Sie für jede Einheit ein Standardformular fest. Für einzelne Profile können Sie ein anderes Formular auswählen."
+msgid "Global default"
+msgstr "Globaler Standard"
+
+msgid "The global default applies to existing and new entities. Entity and profile overrides take precedence."
+msgstr "Der globale Standard gilt für bestehende und neue Einheiten. Eigene Einstellungen für Einheiten und Profile haben Vorrang."
 
 msgid "Use the usual GLPI ticket form."
 msgstr "Sie erstellen Tickets wie gewohnt mit dem GLPI-Formular."

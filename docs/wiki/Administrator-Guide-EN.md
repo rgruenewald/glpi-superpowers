@@ -87,7 +87,7 @@ Evaluated in order: **exact entity + profile** → **entity-wide default** → *
 
 ## Manual ticket creation mode
 
-Under **Ticketmailer → Ticket creation**, configure per entity and optional profile exception (profile overrides entity):
+Under **Ticketmailer → Ticket creation**, set the **Global default** for existing and new entities. It starts at **GLPI standard**. Existing overrides are preserved: a profile overrides its entity, and an entity overrides the global default. To remove an override, select **Global default** for the entity or **Entity default** for the profile.
 
 - **`GLPI standard` (default):** Keeps native **Create ticket** and **New email** separate.
 - **`Ticketmailer only`:** Routes central **Create ticket** and ticket-list **Add** to the Ticketmailer composer (`front/new.php`) and blocks native central form/Kanban quick-creation. Self-Service, mail collectors, APIs, and automated creation remain unaffected.

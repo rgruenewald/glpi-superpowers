@@ -63,22 +63,30 @@
     {% if overview %}
         {{ panels.overview|raw }}
     {% else %}
-        <fieldset data-depends="details" id="sp-workspace-options">
-            <div id="sp-profiles">{{ panels.details|raw }}</div>
-            <details class="mt-3" id="sp-transfer">
-                <summary class="fw-semibold">{{ __('Ticket transfer', 'superpowers') }}</summary>
-                <p>{{ __('Selected agent profiles can transfer editable tickets to any entity, even without access to the destination. This does not grant read access.', 'superpowers') }}</p>
-                <input type="hidden" name="transfer_present" value="1">
-                <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2">
-                    {% for id, name in profiles %}
-                        <div class="col">{{ controls.check('transfer_profiles[]', name, transfer[id], id) }}</div>
-                    {% endfor %}
-                </div>
-            </details>
-            {{ detailSettings|raw }}
-        </fieldset>
+        <div id="sp-profiles">{{ panels.details|raw }}</div>
     {% endif %}
 </fieldset>
 {% if overview %}
     {% include '@superpowers/settings/overview.html.twig' %}
+{% else %}
+    <fieldset data-depends="details" id="sp-workspace-options">
+        <section class="sp-card" id="sp-transfer">
+            <h3><i class="ti ti-arrows-exchange me-2" aria-hidden="true"></i>{{ __('Ticket transfer', 'superpowers') }}</h3>
+            <div class="sp-transfer-preview">
+                <span class="sp-ticket-example" aria-hidden="true">
+                    <strong><i class="ti ti-ticket"></i> #1042 · VPN</strong>
+                    <span>{{ __('Entity', 'superpowers') }}</span>
+                    <span>Berlin <i class="ti ti-arrow-right"></i> <b>Hamburg</b></span>
+                </span>
+                <p class="mb-0">{{ __('Selected agent profiles can transfer editable tickets to any entity, even without access to the destination. This does not grant read access.', 'superpowers') }}</p>
+            </div>
+            <input type="hidden" name="transfer_present" value="1">
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2 mt-2">
+                {% for id, name in profiles %}
+                    <div class="col">{{ controls.check('transfer_profiles[]', name, transfer[id], id) }}</div>
+                {% endfor %}
+            </div>
+        </section>
+        {{ detailSettings|raw }}
+    </fieldset>
 {% endif %}
