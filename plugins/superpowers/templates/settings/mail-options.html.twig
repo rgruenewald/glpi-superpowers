@@ -1,7 +1,6 @@
 {% for group in groups %}
-    <div class="sp-card sp-mail-options" data-mail-panel="{{ loop.first ? 'replies' : 'actions' }}">
-        <h3 class="mb-2">{{ group[0] }}</h3>
-        <p class="text-secondary mt-2">{{ group[1] }}</p>
+    <div class="sp-card sp-mail-options" data-mail-panel="{{ group[0] }}">
+        <h3 class="mb-2">{{ group[1] }}</h3>
         {% for key, label in group[2] %}
             <label class="form-check form-switch mb-0" for="superpowers-{{ key }}">
                 <input class="form-check-input" role="switch" type="checkbox" id="superpowers-{{ key }}"

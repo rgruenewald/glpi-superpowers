@@ -30,6 +30,15 @@ namespace Glpi\UI {
     }
 }
 
+namespace Glpi\Dashboard {
+    class Dashboard {
+        public static function getAll(...$args): array { return ['mini_tickets'=>'Tickets']; }
+    }
+    class Grid {
+        public static function canViewSpecificicDashboard($key): bool { return $key === 'mini_tickets'; }
+    }
+}
+
 namespace {
     require __DIR__ . '/../src/Core/Settings/SettingsSnapshot.php';
     require __DIR__ . '/../src/Core/Settings/SettingsSections.php';
@@ -188,10 +197,13 @@ namespace {
         $scripts = $PLUGIN_HOOKS['add_javascript']['superpowers'] ?? [];
         $css = $PLUGIN_HOOKS['add_css']['superpowers'] ?? [];
         check(in_array('js/logo.js', $scripts, true) === $active['navigation'], 'independent logo');
-        check(in_array('js/details.js', $scripts, true) === $active['workspace'], 'workspace');
+        $detailsScript = 'js/details.js';
+        $editor = 'js/workspace/editor.js?rev=' . hash_file('sha256', __DIR__ . '/../public/js/workspace/editor.js');
+        check(in_array($editor, $scripts, true) === $active['workspace'], 'fresh workspace action bar');
+        check(in_array($detailsScript, $scripts, true) === $active['workspace'], 'workspace');
         check(in_array('js/header.js', $scripts, true) === $active['navigation'], 'global header follows navigation');
         $links = array_column(array_column($PLUGIN_HOOKS['add_header_tag']['superpowers'] ?? [], 'properties'), 'href');
-        check(in_array('/plugins/superpowers/js/details.js?v=cache-' . PLUGIN_SUPERPOWERS_VERSION, $links, true) === $active['workspace'], 'preload only enabled ticket scripts');
+        check(in_array('/plugins/superpowers/' . $detailsScript . '?v=cache-' . PLUGIN_SUPERPOWERS_VERSION, $links, true) === $active['workspace'], 'preload only enabled ticket scripts');
         check(!in_array('css/compact.css', $css, true), 'legacy appearance never overrides native table spacing');
         check(in_array('public/js/compose-dock.js', $scripts, true) === $active['mailer'], 'mailer');
         check(!in_array('css/knowledge.css', $css, true), 'no article CSS on tickets');
@@ -241,16 +253,42 @@ namespace {
             check($expected->getMessage() === 'incomplete', 'explain activation refusal');
         }
         $save('audience', ['feature'=>$feature, 'profiles'=>['5']]);
+        check(!Modules::selected()[$key], 'profiles alone do not enable ' . $key);
         match ($feature) {
             'navigation' => $save('layout', ['menu_source'=>'custom', 'header_mode'=>'compact']),
             'details' => $save('details', ['details'=>'1']),
             'knowledge' => $save('knowledge', ['article_view'=>'1']),
             default => null,
         };
-        check(!Modules::selected()[$key], 'no implicit reactivation');
+        check(Modules::selected()[$key] === ($key !== 'mailer'), 'explicit feature activates ' . $key);
         $enable($key);
         check(Modules::active($key), 'explicit reactivation');
     }
+    Config::$values = $baseline;
+    Config::$values['workspace'] = '{"navigation":"1","agent_profiles":"5","overview":"0","details":"0","profiles_overview":""}';
+    Config::$values['modules'] = '{}';
+    $before = Modules::selected();
+    $mini = 'default_dashboard_mini_ticket';
+    Config::$values[$mini] = 'disabled';
+    $save('overview', ['overview'=>'0', 'show_mini'=>'1', 'original_default'=>'disabled']);
+    check(Modules::active('workspace') && Config::$values[$mini] === 'mini_tickets', 'mini dashboard alone activates workspace');
+    $save('toggle', ['module'=>'workspace', 'enabled'=>'0']);
+    check(!Modules::active('workspace') && Config::$values[$mini] === 'mini_tickets', 'manual shutdown preserves GLPI dashboard');
+    $enable('workspace');
+    $confirm('overview', ['overview'=>'0', 'show_mini'=>'0', 'original_default'=>'mini_tickets'], 'workspace');
+    check(!Modules::active('workspace') && Config::$values[$mini] === 'disabled', 'confirmed shutdown disables last feature');
+    $save('overview', ['overview'=>'1', 'setup_profiles'=>['overview'=>['5']]]);
+    check(Modules::selected() === array_replace($before, ['workspace'=>true]) && Modules::active('workspace'), 'first view and profile activate only workspace');
+    $save('overview', ['overview'=>'1', 'show_mini'=>'1', 'original_default'=>'disabled']);
+    $save('overview', ['overview'=>'0', 'show_mini'=>'1', 'original_default'=>'mini_tickets']);
+    check(Modules::active('workspace'), 'dashboard keeps workspace active without views');
+    $save('overview', ['overview'=>'1', 'show_mini'=>'0', 'original_default'=>'mini_tickets']);
+    check(Modules::active('workspace'), 'overview replaces dashboard without shutdown');
+    $save('toggle', ['module'=>'workspace', 'enabled'=>'0']);
+    $save('overview', ['overview'=>'1', 'show_mini'=>'0']);
+    check(!Modules::selected()['workspace'], 'editing an existing view respects manual shutdown');
+    $save('details', ['details'=>'1', 'setup_profiles'=>['details'=>['5']]]);
+    check(Modules::active('workspace'), 'turning on another view activates workspace');
     foreach (['navigation','landing','logo','overview','details'] as $feature) {
         Config::$values = $baseline;
         Config::$values['workspace'] = '{"navigation":"1","landing":"1","logo":"tickets","start_saved":"1","layout_saved":"1","overview":"1","details":"1","agent_profiles":"5"}';
@@ -295,6 +333,11 @@ namespace {
     } catch (InvalidArgumentException $expected) {
         check($expected->getMessage() === 'incomplete', 'default branding cannot enable the module');
     }
+    $save('branding', ['shape'=>'circle', 'logo_action'=>'keep', 'light'=>'default', 'dark'=>'default']);
+    check(Modules::active('navigation'), 'first custom branding activates interface');
+    $save('toggle', ['module'=>'interface', 'enabled'=>'0']);
+    $save('start', ['landing'=>'1', 'setup_profiles'=>['landing'=>['5']]]);
+    check(Modules::active('navigation'), 'enabling landing activates interface');
     foreach (['image'=>'logo', 'shape'=>'rounded', 'light'=>'custom', 'dark'=>'sp-monokai'] as $field=>$value) {
         Config::$values['branding'] = json_encode([$field=>$value] + ['shape'=>'rectangle']);
         $enable('interface');
@@ -548,9 +591,12 @@ namespace {
     $save('details', ['details'=>'1', 'detail_features'=>['title'=>'1'], 'detail_layout'=>json_encode($layout),
         'transfer_present'=>'1', 'transfer_profiles'=>['6']]);
     $standards = GlpiPlugin\Superpowers\StandardFilters::settings('');
+    check(Modules::active('workspace'), 'valid details activate workspace before overview edit');
+    $save('toggle', ['module'=>'workspace', 'enabled'=>'0']);
     $standards['free']['enabled'] = true;
     $save('overview', ['overview'=>'1', 'standards'=>json_encode($standards), 'searches'=>'{"groups":[]}',
         'transfer_present'=>'1', 'detail_features'=>['title'=>'0']]);
+    check(!Modules::selected()['workspace'], 'missing overview profiles prevent activation');
     check($details::features()['title'] && $details::layout() === $layout && $workspace::get('transfer_profiles') === '6',
         'overview cannot change details, layout or transfer rights');
     check($workspace::audience('details') === ['5'] && $workspace::audience('overview') === [], 'per-feature rights survive legacy and section saves');

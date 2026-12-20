@@ -61,10 +61,17 @@ final class SettingsSections
             }
         }
         $json = json_encode($values, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $original = $default === null ? null : WorkspaceSettings::proposedDefault($default, $input);
         if ($guard) {
-            $guard(['workspace' => $json], $reset ?? null);
+            $changes = ['workspace' => $json];
+            if ($section === 'overview' && $original !== null) {
+                $changes['default_dashboard_mini_ticket'] = $original;
+            }
+            $guard($changes, $reset ?? null);
         }
-        $original = $default === null ? null : WorkspaceSettings::saveDefault($default, $input);
+        if ($default !== null && $original !== null) {
+            WorkspaceSettings::saveDefault($default, $original);
+        }
         SettingsSnapshot::save($json);
         return $original;
     }

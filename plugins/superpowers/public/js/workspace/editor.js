@@ -56,6 +56,7 @@
       ['#new-ITILSolution-block','solution'],['#new-Document_Item-block','document'],
       ['#new-TicketValidation-block','validation'],
     ]);
+    const pinned = actions.querySelector('[data-pin-native]')?.dataset.pinNative.split(' ') || [];
     const buttons = new Map();
     for (const control of actions.querySelectorAll('.main-actions [data-bs-target],.superpowers-action-dropdown [data-bs-target],[data-compose-mode],.sp-direct')) {
       const key = control.dataset.composeMode === 'email' ? 'email'
@@ -75,7 +76,7 @@
     for (const key of new Set([...Object.keys(modes), ...buttons.keys()])) {
       const el = buttons.get(key);
       if (!el) continue;
-      const mode = modes[key] || 'menu';
+      const mode = modes[key] === 'hide' ? 'hide' : pinned.includes(key) ? 'bar' : modes[key] || 'menu';
       if (mode === 'hide') { el.hidden = true; continue; }
       if (key === 'reply' || key === 'alternative' || key === 'solution') {
         const label = key === 'reply' ? t('Reply','Antworten') : key === 'solution' ? t('Solution','Lösung') : t('GLPI reply','GLPI-Antwort');

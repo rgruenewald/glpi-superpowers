@@ -48,8 +48,8 @@ final class PageAssets
         // GLPI's version key stays constant between releases. An older autosave
         // client treats a request for confirmation as a failed write.
         foreach ($PLUGIN_HOOKS['add_javascript']['superpowers'] ?? [] as $index => $script) {
-            if (in_array($script, ['js/modules.js', 'js/brand-editor.js', 'js/autosave.js', 'public/js/autosave.js'], true)) {
-                $revision = hash_file('sha256', dirname(__DIR__, 3) . '/public/js/' . basename($script));
+            if (in_array($script, ['js/modules.js', 'js/brand-editor.js', 'js/autosave.js', 'public/js/autosave.js', 'public/js/settings.js', 'public/js/ticket-timeline.js', 'js/workspace/editor.js'], true)) {
+                $revision = hash_file('sha256', dirname(__DIR__, 3) . '/public/' . preg_replace('~^public/~', '', $script));
                 $PLUGIN_HOOKS['add_javascript']['superpowers'][$index] = $script . '?rev=' . $revision;
             }
         }

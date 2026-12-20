@@ -135,7 +135,7 @@ final class SettingsView
             'sidebar' => $sidebar,
             'filter' => $this->value('sidebar_filter'),
             'dashboard' => $dashboard,
-            'showMini' => $this->submission !== null ? $this->value('show_mini') : ($dashboard === 'disabled' ? '0' : '1'),
+            'showMini' => $this->submission !== null ? $this->value('show_mini') : (WorkspaceSettings::miniEnabled($dashboard) ? '1' : '0'),
             'standards' => isset($this->submission['standards']) ? $this->value('standards') : WorkspaceSettings::get('standards'),
             'editor' => json_encode($editor, JSON_THROW_ON_ERROR),
             'searches' => json_encode((object) $sharedNames, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),

@@ -469,12 +469,6 @@ parameters:
 			path: plugins/superpowers/front/config.form.php
 
 		-
-			message: '#^Call to static method dropdown\(\) on an unknown class NotificationTemplate\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/config.form.php
-
-		-
 			message: '#^Call to static method footer\(\) on an unknown class Html\.$#'
 			identifier: class.notFound
 			count: 1
@@ -525,7 +519,7 @@ parameters:
 		-
 			message: '#^Call to static method hidden\(\) on an unknown class Html\.$#'
 			identifier: class.notFound
-			count: 11
+			count: 12
 			path: plugins/superpowers/front/config.form.php
 
 		-
@@ -561,7 +555,7 @@ parameters:
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 49
+			count: 64
 			path: plugins/superpowers/front/config.form.php
 
 		-
@@ -572,12 +566,6 @@ parameters:
 
 		-
 			message: '#^Instantiated class Glpi\\Exception\\Http\\BadRequestHttpException not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/config.form.php
-
-		-
-			message: '#^Instantiated class NotificationTemplate not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/front/config.form.php
@@ -1449,7 +1437,7 @@ parameters:
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 13
+			count: 15
 			path: plugins/superpowers/inc/config.class.php
 
 		-

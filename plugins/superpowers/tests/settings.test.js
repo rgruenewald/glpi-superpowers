@@ -26,6 +26,18 @@ async function open(t, html) {
 const canLeave = page => page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
 const saved = page => page.waitForSelector('#sp-save-status.bg-success');
 
+test('native shortcuts reuse authorized GLPI actions without adding missing controls', async t => {
+    const page = await open(t, '<div id="itil-footer"><span data-pin-native="solution validation"></span>' +
+        '<div class="main-actions"><button class="dropdown-toggle-split"></button><ul class="dropdown-menu">' +
+        '<li><a class="dropdown-item answer-action action-solution" data-bs-target="#new-ITILSolution-block">Solve</a></li>' +
+        '<li><a class="dropdown-item answer-action action-task">Task</a></li></ul></div></div>');
+    await page.addScriptTag({path: require.resolve('../public/js/ticket-timeline.js')});
+    await page.waitForSelector('.main-actions > .btn.action-solution');
+    assert.equal(await page.locator('.action-solution').count(), 1);
+    assert.equal(await page.locator('.action-validation').count(), 0);
+    assert.equal(await page.locator('.dropdown-menu .action-task').count(), 1);
+});
+
 test('failed preferences block other entities until the failed row is saved', async t => {
     const page = await open(t, '<form data-autosave data-sp-preferences><table>' + [1,2].map(n =>
         '<tr><td><input type="checkbox" name="prefs['+n+'][notify]"></td></tr>').join('') + '</table></form>');

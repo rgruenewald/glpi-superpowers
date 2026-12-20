@@ -132,11 +132,28 @@ class PluginSuperpowersConfig
             'show_action_task' => __('Show Task button', 'superpowers'),
             'show_action_document' => __('Show Document button', 'superpowers'),
             'show_action_internal_note' => __('Show Internal note button', 'superpowers'),
-            'show_sender_entity_hierarchy' => __('Show full entity hierarchy in sender selection', 'superpowers'),
+            'pin_native_solution' => __('Solution', 'superpowers'),
+            'pin_native_validation' => __('Request approval', 'superpowers'),
+            'show_sender_entity_hierarchy' => __('Parent entities in sender list', 'superpowers'),
             'show_answer_templates' => __('Show answer templates', 'superpowers'),
             'show_solution_templates' => __('Show solution templates', 'superpowers'),
             'show_followup_source' => __('Show followup source', 'superpowers'),
         ];
+    }
+
+    // Only paginate the entities already authorized for this session. Keep their IDs as keys.
+    public static function entityPage(array $entities, string $search, int $page): array
+    {
+        $size = 20;
+        if ($search !== '') {
+            $entities = array_filter($entities, static fn($entity) =>
+                mb_stripos($entity['completename'] ?: $entity['name'], $search) !== false);
+        }
+        $total = count($entities);
+        $pages = max(1, (int) ceil($total / $size));
+        $page = max(1, min($pages, $page));
+        $rows = array_slice($entities, ($page - 1) * $size, $size, true);
+        return compact('rows', 'page', 'pages', 'total');
     }
 
     public static function interfaceSettings(): array
@@ -145,7 +162,7 @@ class PluginSuperpowersConfig
             ? Config::getConfigurationValues('plugin:superpowers', array_keys(self::interfaceOptions())) : [];
         $settings = [];
         foreach (self::interfaceOptions() as $key => $label) {
-            $settings[$key] = !array_key_exists($key, $stored) || (bool) $stored[$key];
+            $settings[$key] = (bool) ($stored[$key] ?? !str_starts_with($key, 'pin_native_'));
         }
         return $settings;
     }

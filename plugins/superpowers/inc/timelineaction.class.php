@@ -99,6 +99,11 @@ class PluginSuperpowersTimelineAction
 
         $preferences = PluginSuperpowersConfig::forEntity((int) $ticket->getField('entities_id'));
         $native = self::nativeActions($ticket);
+        // Pin only controls GLPI itself renders for this ticket and user.
+        $pins = array_filter(['solution', 'validation'], static fn($key) => $preferences['pin_native_' . $key]);
+        if ($pins) {
+            echo '<span hidden data-pin-native="' . implode(' ', $pins) . '"></span>';
+        }
         $buttons = [
             'reply' => [__('Answer', 'superpowers'), 'ti ti-mail', 'email'],
             'internal_note' => [__('Internal note', 'superpowers'), 'ti ti-note', 'internal_note'],

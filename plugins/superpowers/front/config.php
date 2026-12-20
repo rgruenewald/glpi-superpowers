@@ -98,7 +98,7 @@ if ($posted) {
                     $featureLabel
                 )
                 : sprintf(
-                    __('Saving this change will disable the entire %s module. You will need to enable it again after completing setup.', 'superpowers'),
+                    __('Saving this change will disable the entire %s module.', 'superpowers'),
                     $labels[$confirmDisable === 'interface' ? 'navigation' : $confirmDisable]
                 ),
             'branding' => __('Check the shape, color values and palette.', 'superpowers'),

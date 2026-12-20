@@ -70,7 +70,9 @@ async function settings(page, enable) {
   if (!enable) {
     for (const key of ['navigation','workspace','knowledge']) await toggle(page, key, false);
   } else {
-    for (const key of ['navigation','workspace','notifications']) {
+    await expect(root.locator('#sp-workspace .badge')).toHaveText('Inactive');
+    await expect(root.locator('#sp-workspace [role=switch]')).toBeEnabled();
+    for (const key of ['navigation','notifications']) {
       await expect(root.locator('#sp-' + key + ' .badge')).toHaveText('Setup required');
       await expect(root.locator('#sp-' + key + ' [role=switch]')).toBeDisabled();
     }
@@ -123,7 +125,8 @@ async function settings(page, enable) {
   await pick('article_view', '1');
   await expect(form.locator('[data-feature=knowledge]')).toBeVisible();
   await save();
-  if (enable) await toggle(page, 'knowledge', true);
+  await expect(root.locator('#sp-knowledge [role=switch]')).toHaveAttribute('aria-checked', 'true');
+  if (!enable) await toggle(page, 'knowledge', false);
   await open('navigation');
   await expect(form.locator('.sp-header-preview [name=menu_source]')).toHaveCount(2);
   await expect(form.locator('[name=navigation], [name=compact_header], [name="shortcuts[]"]')).toHaveCount(0);
@@ -158,7 +161,32 @@ async function settings(page, enable) {
   }
   await choose('landing');
   await save();
-  if (enable) await toggle(page, 'navigation', true);
+  if (enable) await expect(root.locator('#sp-navigation [role=switch]')).toHaveAttribute('aria-checked', 'true');
+  if (enable) {
+    await open('workspace');
+    const state = form.locator('[data-state]');
+    const mini = form.locator('[name=show_mini][value="1"]');
+    await expect(mini).toBeChecked();
+    await pick('show_mini', 0);
+    await expect(state).toHaveText('Setup required');
+    await pick('show_mini', 1);
+    await expect(state).toHaveText('Active');
+    await pick('show_mini', 0);
+    await page.locator('dialog [value=cancel]').click();
+    await expect(mini).toBeChecked();
+    await page.reload();
+    await expect(mini).toBeChecked();
+    await expect(state).toHaveText('Active');
+    await pick('show_mini', 0);
+    await Promise.all([page.waitForNavigation(), page.locator('dialog [value=disable]').click()]);
+    await expect(state).toHaveText('Setup required');
+    await pick('overview', 1);
+    await expect(form.locator('[data-state]')).toHaveText('Active');
+    await pick('show_mini', 1);
+    await save();
+    await expect(root.locator('#sp-workspace [role=switch]')).toHaveAttribute('aria-checked', 'true');
+    await toggle(page, 'workspace', false);
+  }
   await open('workspace','details');
   await expect(form.locator('#sp-detail-settings')).toHaveAttribute('data-ready', '1');
   await pick('details', Number(enable));
@@ -169,9 +197,10 @@ async function settings(page, enable) {
   await expect.poll(() => detailShot.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
   await expect(form.locator('.sp-view [data-feature=details]')).toHaveCount(1);
   await choose('details');
+  if (enable) await expect(form.locator('[data-state]')).toHaveText('Active');
   await save();
   if (enable) {
-    await toggle(page, 'workspace', true);
+    await expect(root.locator('#sp-workspace [role=switch]')).toHaveAttribute('aria-checked', 'true');
     await expect(root.locator('#sp-navigation .badge')).toHaveText('Active');
     await expect(root.locator('#sp-workspace .badge')).toHaveText('Active');
   }
@@ -180,6 +209,7 @@ async function settings(page, enable) {
   await expect(modes.first()).toContainText('Ticket Workspace');
   await pick('overview', 1);
   await expect(form.locator('.sp-view [data-feature=overview]')).toBeVisible();
+  await expect(form.locator('[data-state]')).toHaveText(enable ? 'Active' : 'Inactive');
   await expect(form.locator('.sp-card:has(#sp-sidebar-settings):has(#sp-sidebar-demo) #sp-groups')).toBeVisible();
   await expect(form.locator('.sp-features .sp-on:visible')).toHaveCount(5);
   await expect(form.locator('button[type=submit]:visible')).toHaveCount(0);
@@ -414,6 +444,33 @@ async function mailSettings(page) {
     await root.locator('#sp-mail-tabs a[href="#' + key + '"]').click();
     const panel = root.locator('[data-mail-panel="' + key + '"]');
     await expect(panel.first()).toBeVisible();
+    if (key === 'actions') {
+      for (const name of ['pin_native_solution', 'pin_native_validation']) {
+        await expect(root.locator('[name=' + name + ']')).not.toBeChecked();
+      }
+    }
+    if (key === 'templates' || key === 'creation') {
+      const filter = panel.locator('[name=entity_search]');
+      const rows = panel.locator('form[data-autosave]');
+      await expect(rows.first()).toBeVisible();
+      await filter.fill('no-such-entity-9999');
+      await expect(rows).toHaveCount(0);
+      await expect(filter).toBeFocused();
+      await filter.fill('');
+      await expect(rows.first()).toBeVisible();
+      if (key === 'templates') {
+        await expect(panel.getByText('Effective template', {exact:true})).toHaveCount(1);
+        const select = rows.first().locator('[name=notificationtemplates_id]');
+        const initial = await select.inputValue();
+        const other = await select.locator('option').evaluateAll((opts, value) =>
+          opts.find(o => o.value !== value && o.value !== '0')?.value, initial);
+        expect(other).toBeTruthy();
+        await select.selectOption(other, {force:true});
+        await expect(rows.first().locator('[data-effective]')).toHaveText(await select.locator('option:checked').textContent());
+        await select.selectOption(initial, {force:true});
+        await saved(page);
+      }
+    }
     await expect(root.locator('button[type=submit]:visible')).toHaveCount(0);
     for (const width of [1440, 390, 320]) {
       await page.setViewportSize({width, height:900});

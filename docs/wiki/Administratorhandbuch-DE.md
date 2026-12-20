@@ -14,7 +14,9 @@ Technische Konfigurationsreferenz für GLPI-Administratoren von **GLPI Superpowe
 
 - Klicken Sie auf eine Kachel, um Einstellungen anzupassen; der Schalter auf der Kachel aktiviert oder deaktiviert das Modul sofort.
 - Beim Ausschalten werden Hooks und UI gestoppt, alle Einstellungen bleiben erhalten. Laden Sie offene Browser-Tabs nach Moduländerungen neu.
-- **Einrichtung erforderlich** bedeutet, dass das Modul ausgeschaltet ist. Ergänzen Sie die fehlenden Einstellungen, Profile oder Vorlagen und aktivieren Sie das Modul anschließend in der Übersicht.
+- **Einrichtung erforderlich** bedeutet, dass das Modul ausgeschaltet ist. Wenn Sie eine Ansicht, eine Navigationsfunktion oder eine eigene Gestaltung einschalten und alle Voraussetzungen erfüllt sind, wird das zugehörige Modul sofort aktiv.
+- Das Mini-Dashboard allein genügt, um Ticket Workspace zu aktivieren. Wenn Sie das Modul in der Übersicht ausschalten, bleibt die globale GLPI-Einstellung für das Mini-Dashboard erhalten.
+- Änderungen an bestehenden Funktionen und reine Profilkorrekturen schalten kein Modul ein. Für Ticketmailer und Agentenbenachrichtigungen verwenden Sie den Schalter in der Modulübersicht.
 - Wenn Sie eine Funktion ohne zugewiesene Profile wählen, öffnet sich die Profilauswahl. Mit dem ersten Profil speichern Sie beide Einstellungen zusammen. Entfernen Sie das letzte Profil, fragt das Plugin nach: Entweder wird die Funktion auf den GLPI-Standard zurückgesetzt oder das Modul wird ausgeschaltet, wenn keine nutzbare Funktion übrig bleibt.
 - Profilauswahlen steuern **ausschließlich die UI-Verfügbarkeit** — sie erteilen niemals GLPI-Ticket-, Einheits- oder Suchrechte.
 
@@ -57,9 +59,11 @@ Ticketmailer ist ein **ticketbezogener E-Mail-Versandclient**, kein Postfach und
 
 ## Einheitsvorlagen, Signaturen & Antwortrichtlinie
 
-Unter **Ticketmailer → Antworten und Verlauf** wählen Sie die Zentral-Profile aus, die Ticketmailer nutzen dürfen (alle übrigen Profile behalten native GLPI-Aktionen).
+Unter **Ticketmailer → Antworten und Ticketverlauf** wählen Sie die Zentral-Profile aus, die Ticketmailer nutzen dürfen (alle übrigen Profile behalten native GLPI-Aktionen).
 
-Unter **Vorlage nach Einheit** konfigurieren Sie Standards je Einheit (oder **Von übergeordneter Einheit erben**):
+Unter **Aktionen & Felder** können Sie **Lösung** und **Genehmigung anfordern** direkt anzeigen lassen. Beide Optionen sind zunächst aus. Die Schaltflächen erscheinen nur, wenn GLPI die Aktion im jeweiligen Ticket erlaubt und sie in den Ticketdetails nicht ausgeblendet ist. **Übergeordnete Einheiten beim Absender** zeigt zusätzlich den Pfad der Einheit an, ohne die verfügbaren Absender zu ändern.
+
+Unter **Vorlage je Einheit** und **Ticketerstellung** filtert die Suche schon beim Tippen über alle zugänglichen Einheiten. Jede Seite zeigt bis zu 20 Treffer. Wenn Sie eine Vorlage ändern, aktualisiert sich die effektive Vorlage auch für die angezeigten Untereinheiten, die sie erben.
 
 | Einstellung | Zweck |
 | --- | --- |

@@ -534,9 +534,6 @@ msgstr ""
 msgid "Task"
 msgstr ""
 
-msgid "Email dialog"
-msgstr ""
-
 msgid "Behavior"
 msgstr ""
 
@@ -545,26 +542,13 @@ msgid ""
 "available in the native menu."
 msgstr ""
 
-msgid "Choose the available email and internal-note controls."
-msgstr ""
-
 msgid "Default ticket status and timeline order."
 msgstr ""
 
 msgid "Followup source"
 msgstr ""
 
-msgid "Preselect waiting status"
-msgstr ""
-
-msgid "Newest timeline entries first"
-msgstr ""
-
 msgid "Sender"
-msgstr ""
-
-#: inc/config.class.php
-msgid "Show full entity hierarchy in sender selection"
 msgstr ""
 
 #: inc/timeline.class.php inc/timelineaction.class.php hook.php
@@ -787,16 +771,6 @@ msgstr ""
 msgid "Replies and timeline"
 msgstr ""
 
-msgid ""
-"The waiting status only takes effect when the reply is sent. Timeline order "
-"applies to all tickets."
-msgstr ""
-
-msgid ""
-"Choose which actions appear as buttons on the ticket. Other actions stay in "
-"the GLPI menu."
-msgstr ""
-
 msgid "Save global settings"
 msgstr ""
 
@@ -831,11 +805,6 @@ msgid "Could not refresh ticket details. Check your selection."
 msgstr ""
 
 msgid "Ticket creation"
-msgstr ""
-
-msgid ""
-"Exclusive mode requires ticket creation, read and update rights. Linked "
-"creation is unavailable."
 msgstr ""
 
 msgid "Entity default"
@@ -1203,9 +1172,6 @@ msgstr ""
 msgid "Refresh after saving all changes to see the effective template."
 msgstr ""
 
-msgid "user@example.org, …"
-msgstr ""
-
 msgid "Clear To"
 msgstr ""
 
@@ -1323,7 +1289,7 @@ msgstr ""
 msgid "System-wide GLPI default. Personal preferences take priority."
 msgstr ""
 
-msgid "Saving this change will disable the entire %s module. You will need to enable it again after completing setup."
+msgid "Saving this change will disable the entire %s module."
 msgstr ""
 
 msgid "Save and disable"
@@ -1458,9 +1424,6 @@ msgid "Open the VPN client and select Connect."
 msgstr ""
 
 msgid "Save %s"
-msgstr ""
-
-msgid "Actions & dialog"
 msgstr ""
 
 msgid "Sidebar with search groups"
@@ -1721,9 +1684,6 @@ msgid "Settings changed elsewhere. Reload the page before editing."
 msgstr ""
 
 msgid "Choose which profiles let users turn on ticket notifications."
-msgstr ""
-
-msgid "Reload the page to see the effective template."
 msgstr ""
 
 msgid "Search filter sidebar"
@@ -2392,4 +2352,67 @@ msgid "Reset %s?"
 msgstr ""
 
 msgid "Reset"
+msgstr ""
+
+msgid "Actions & fields"
+msgstr ""
+
+msgid "Email replies"
+msgstr ""
+
+msgid "Preselect “Waiting” for replies"
+msgstr ""
+
+msgid "Ticket timeline"
+msgstr ""
+
+msgid "Show the newest entries first in all tickets"
+msgstr ""
+
+msgid "Visible email fields"
+msgstr ""
+
+msgid "Parent entities in sender list"
+msgstr ""
+
+msgid "Solution"
+msgstr ""
+
+msgid "Request approval"
+msgstr ""
+
+msgid "Search entities"
+msgstr ""
+
+msgid "Show all"
+msgstr ""
+
+msgid "Entities: %d"
+msgstr ""
+
+msgid "Previous"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "Which form opens for new tickets?"
+msgstr ""
+
+msgid "Set the default for each entity. Select a different form for individual profiles if needed."
+msgstr ""
+
+msgid "Use the usual GLPI ticket form."
+msgstr ""
+
+msgid "Write an email to create a ticket. This replaces the GLPI form and Kanban quick creation. Users need permission to create, read and update tickets."
+msgstr ""
+
+msgid "With Ticketmailer only, you cannot create a ticket directly from an asset, followup or task. Create it separately instead."
+msgstr ""
+
+msgid "user@example.org, …"
+msgstr ""
+
+msgid "Could not refresh the list. Try again."
 msgstr ""

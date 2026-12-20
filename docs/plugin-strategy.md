@@ -1,6 +1,6 @@
 # GLPI Superpowers: one package, independent features
 
-Install, version and release only `plugins/superpowers/`. GLPI remains unmodified. All five modules default to off. Incomplete modules stay off until explicitly enabled after repair. Module changes do not uninstall code, delete history or modify native rules. Administration requires configuration UPDATE. Deactivating the plugin keeps its data. Uninstalling it removes its own operational data; never uninstall to migrate.
+Install, version and release only `plugins/superpowers/`. GLPI remains unmodified. All five modules default to off. Enabling the mini dashboard, a new ticket view, a Navigation and Appearance feature or the Knowledge base article view activates its module if setup is complete. Switching off Workspace leaves GLPI’s global dashboard setting unchanged. Profile repairs and secondary settings do not activate modules. Ticketmailer and Agent notifications require their own switches. Module changes do not uninstall code, delete history or modify native rules. Administration requires configuration UPDATE. Deactivating the plugin keeps its data. Uninstalling it removes its own operational data; never uninstall to migrate.
 
 | Module | Responsibility |
 | --- | --- |

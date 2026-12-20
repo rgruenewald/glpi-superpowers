@@ -238,9 +238,6 @@
                     form.replaceWith(next);
                     next.elements.namedItem(row.querySelector('input[type=checkbox]').name)?.focus({preventScroll:true});
                 }
-                if (data.has('save_template_assignment')) {
-                    document.querySelectorAll('[data-effective]').forEach(node => { node.textContent = node.dataset.effective; });
-                }
                 form.querySelector('[id^="sp-error-"]')?.remove();
                 if (result.state) {
                     const badge = document.querySelector('[data-state]');
@@ -262,6 +259,10 @@
             } finally {
                 if (row || job.panels.length) form.inert = false;
                 if (![...pending.values()].some(entry => entry.form === form)) delete form.dataset.saving;
+                if (form.closest('[data-entity-rows]')) {
+                    form.toggleAttribute('data-save-error', failed.has(key));
+                    form.dispatchEvent(new CustomEvent('sp-entity-save', {bubbles:true}));
+                }
             }
         }
         busy = false;

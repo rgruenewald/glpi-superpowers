@@ -126,5 +126,6 @@ check(Config::$values['plugin:superpowers'] === ['unrelated' => 'keep'], 'Uninst
 check(Config::$values['core'] === ['unrelated' => 'keep'], 'Core settings must remain intact');
 check(plugin_superpowers_uninstall(), 'Repeated uninstall must succeed');
 check(plugin_superpowers_install(), 'Reinstall must succeed');
-check(!in_array(false, PluginSuperpowersConfig::interfaceSettings(), true), 'Reinstall must restore enabled defaults');
+check(array_keys(array_filter(PluginSuperpowersConfig::interfaceSettings(), static fn($on) => !$on))
+    === ['pin_native_solution', 'pin_native_validation'], 'Reinstall enables all original options and leaves native pins off');
 echo "PASS uninstall/reinstall interface lifecycle\n";

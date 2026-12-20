@@ -14,7 +14,9 @@ Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with config
 
 - Click any tile to configure its options; use the tile switch to toggle the module on or off immediately.
 - Turning off a module suspends its hooks and UI while preserving all settings. Reload open browser pages after module changes.
-- **Setup required** means the module is off. Complete its settings, profiles or templates, then enable it on the overview.
+- **Setup required** means the module is off. Turning on a view, a navigation feature or custom branding activates the corresponding module if all requirements are met.
+- Turning on the mini dashboard alone activates Ticket Workspace. Switching off the module on the overview leaves the global GLPI dashboard setting unchanged.
+- Edits to existing features and profile changes alone do not enable a module. Use the overview switches for Ticketmailer and Agent notifications.
 - When you select a feature without assigned profiles, the list opens. Selecting the first profile saves both choices together. Removing the last profile requires confirmation: the feature returns to GLPI standard, or the module turns off if no usable feature remains.
 - Profile selections control **UI availability only** — they never grant GLPI ticket, entity, or search permissions.
 
@@ -59,13 +61,15 @@ Ticketmailer is a **ticket-context outbound email client**, not an inbox or noti
 
 Under **Ticketmailer → Replies and timeline**, assign central profiles that may use Ticketmailer (other profiles keep native GLPI ticket actions).
 
-Under **Template by entity**, configure defaults per entity (or choose **Inherit from parent**):
+Under **Actions & fields**, you can pin **Solution** and **Request approval**. Both are off by default. Only actions allowed by GLPI for the ticket and not hidden in Ticket details can appear. **Parent entities in sender list** shows the entity path without changing the available senders.
+
+In **Template by entity** and **Ticket creation**, results update as you type. Search covers all accessible entities and shows up to 20 results per page. Changing a template automatically updates the effective template for the entity and any visible child entities that inherit it.
 
 | Setting | Purpose |
 | --- | --- |
 | **Notification template** | Supplies initial subject and editable signature (does not enable notification-engine delivery). |
 | **Signature** | Sanitized rich-text signature with supported variables (resolved up the entity tree if empty). |
-| **Preselect waiting status** | Defaults **Status afterwards** to **Waiting** where permitted. |
+| **Preselect “Waiting” for replies** | Defaults **Status afterwards** to **Waiting** where permitted. |
 | **Newest timeline entry first** | Controls displayed timeline sort order. |
 | **Reply policy by profile** | Controls how Ticketmailer appears alongside native **Answer** (`Available`, `Promoted`, or `Hide native`). |
 

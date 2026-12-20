@@ -71,7 +71,7 @@ Links neben der Ticketliste sind Filter übersichtlich in klappbare Gruppen gegl
 
 ### Seitenleiste & Standardfilter
 - Unter **Ticketübersicht → Seitenleiste** konfigurieren Sie kompaktes Layout, Tabs, Live-Zähler, den Schwellenwert für das Suchfeld (Standard: 8 Einträge) und das Merken von Breite/Sichtbarkeit pro Browser.
-- **Mini-Dashboard anzeigen** schaltet die farbige GLPI-Statusleiste über der Ticketliste ein oder aus (ändert den GLPI-Systemstandard; persönliche Benutzereinstellungen haben Vorrang).
+- **Mini-Dashboard anzeigen** schaltet die farbige GLPI-Statusleiste über der Ticketliste ein oder aus (ändert den GLPI-Systemstandard; persönliche Benutzereinstellungen haben Vorrang). Das Einschalten aktiviert Ticket Workspace auch dann, wenn beide Ticketansichten den GLPI-Standard verwenden. Beim Ausschalten der letzten Funktion fragt GLPI nach einer Bestätigung. Der Modulschalter in der Übersicht ändert das Mini-Dashboard nicht.
 - **Suchfilter:** Aktivieren oder deaktivieren Sie einzelne der vier Standardgruppen oder 18 Voreinstellungen (11 sind anfangs aktiv; *Geschlossen* startet aus). Ziehen Sie die Griffe (oder nutzen Sie `Alt + ↑/↓`), um Einträge innerhalb einer Gruppe zu sortieren.
 - **Geteilte GLPI-Suchen:** Ziehen Sie geteilte gespeicherte Ticketsuchen per Drag-and-drop oder **+** in Standard- oder eigene Gruppen. **×** entfernt nur die Gruppenzuordnung.
   - **Warnung:** Unter **Geteilte GLPI-Suchen verwalten** löscht **Dauerhaft löschen** die geteilte Suche samt Alarmen für alle Benutzer (erfordert Löschrecht; Tickets bleiben erhalten).

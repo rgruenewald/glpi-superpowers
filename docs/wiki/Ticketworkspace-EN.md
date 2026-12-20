@@ -73,7 +73,7 @@ Open **Setup → Plugins → GLPI Superpowers**, click the **Ticket Workspace** 
 
 ### Overview sidebar & standard filters
 - Under **Ticket overview → Sidebar**, configure compact layout, tabs, live counts, filter-search threshold (default: 8 entries), and per-browser memory for width/visibility.
-- **Show mini dashboard** toggles GLPI’s colored status bar above the ticket list (this updates GLPI’s system default; personal user preferences still take precedence).
+- **Show mini dashboard** toggles GLPI’s colored status bar above the ticket list (this updates GLPI’s system default; personal user preferences still take precedence). Turning it on activates Ticket Workspace even when both ticket views use GLPI defaults. Turning off the last feature requires confirmation. The module switch on the overview leaves the dashboard unchanged.
 - **Search filters:** Toggle any of the four preset groups or 18 built-in presets on or off (11 are enabled initially; *Closed* starts off). Drag handles (or use `Alt + ↑/↓`) to reorder entries within a group.
 - **Shared GLPI searches:** Drag or use **+** to assign shared GLPI saved ticket searches into preset or custom groups. **×** removes only the group assignment.
   - **Warning:** Under **Manage shared GLPI searches**, **Delete permanently** removes the shared search and its alerts for all users (requires purge permission; tickets remain untouched).

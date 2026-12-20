@@ -70,7 +70,7 @@ For existing standalone installations, follow the [offline migration guide](docs
        php bin/console plugin:install superpowers --username=ADMIN
        php bin/console plugin:activate superpowers
 
-3. Open the plugin configuration (`front/config.php`) with configuration update permission. Configure the required modules, enable them on the overview and reload GLPI.
+3. Open the plugin configuration (`front/config.php`) with configuration update permission. Enabling the mini dashboard, a new view, a navigation feature or custom branding activates its module once the settings are valid. Use the overview switches for Ticketmailer and Agent notifications. Reload open GLPI pages.
 4. For Ticketmailer, test GLPI’s SMTP configuration, open a synthetic ticket and select **Email reply**. Check both the test mailbox and the timeline.
 
 Read the **[installation and administration guide](docs/INSTALLATION.md)** for prerequisites, CLI commands, upgrades, configuration, delivery outcomes, and development checks.

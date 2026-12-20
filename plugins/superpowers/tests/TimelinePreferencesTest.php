@@ -248,6 +248,37 @@ final class TimelinePreferencesTest extends TestCase
     }
 
     #[Test]
+    public function entity_list_filters_before_pagination_and_preserves_assignment_ids(): void
+    {
+        $entities = [0 => ['completename'=>'Root']];
+        for ($i = 1; $i <= 104; $i++) {
+            $entities[$i * 3] = ['completename'=>'Root > Köln ' . $i];
+        }
+        $page = PluginSuperpowersConfig::entityPage($entities, '', 1);
+        self::assertSame(0, array_key_first($page['rows']));
+        self::assertCount(20, $page['rows']);
+        $last = PluginSuperpowersConfig::entityPage($entities, 'KÖLN', 99);
+        self::assertSame(104, $last['total']);
+        self::assertSame(6, $last['page']);
+        self::assertSame([303,306,309,312], array_keys($last['rows']));
+        self::assertSame([], PluginSuperpowersConfig::entityPage($entities, 'Berlin', 1)['rows']);
+    }
+
+    #[Test]
+    public function optional_shortcuts_only_pin_existing_glpi_controls(): void
+    {
+        $defaults = PluginSuperpowersConfig::interfaceSettings();
+        self::assertFalse($defaults['pin_native_solution']);
+        self::assertFalse($defaults['pin_native_validation']);
+        PluginSuperpowersConfig::saveInterfaceSettings(['pin_native_solution'=>1, 'pin_native_validation'=>1]);
+        ob_start();
+        PluginSuperpowersTimelineAction::displayActions(['item' => new TimelineActionTicket()]);
+        $html = ob_get_clean();
+        self::assertStringContainsString('data-pin-native="solution validation"', $html);
+        self::assertStringNotContainsString('<button', $html);
+    }
+
+    #[Test]
     public function action_group_uses_short_native_primary_buttons(): void
     {
         ob_start();

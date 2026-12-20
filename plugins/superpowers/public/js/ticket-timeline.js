@@ -31,7 +31,28 @@
         const style = getComputedStyle(el);
         return el.offsetHeight > 0 && style.display !== 'none' && style.visibility !== 'hidden';
     };
+    function pinNativeActions() {
+        const footer = document.getElementById?.('itil-footer');
+        const pins = footer?.querySelector('[data-pin-native]')?.dataset.pinNative;
+        const menu = pins && footer.querySelector('.main-actions > .dropdown-menu');
+        if (!menu) return;
+        for (const key of ['solution', 'validation']) {
+            if (!pins.split(' ').includes(key)) continue;
+            const control = menu.querySelector('.answer-action.action-' + key);
+            if (!control) continue;
+            const item = control.closest('li');
+            control.classList.remove('dropdown-item');
+            control.classList.add('btn', 'btn-primary');
+            menu.parentElement.append(control);
+            item?.remove();
+        }
+        if (!menu.childElementCount) {
+            menu.parentElement.querySelector('.dropdown-toggle-split')?.remove();
+            menu.remove();
+        }
+    }
     const syncComposeActions = () => {
+        pinNativeActions();
         const composeActive = Array.prototype.some.call(document.querySelectorAll(COMPOSE_SELECTOR), isFormVisible);
         const nativeActive = Array.prototype.some.call(
             document.querySelectorAll(NATIVE_FORM_SELECTOR),

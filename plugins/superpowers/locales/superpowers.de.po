@@ -395,7 +395,7 @@ msgstr ""
 
 #: front/config.form.php
 msgid "Notification template assignments by entity"
-msgstr "Benachrichtigungsvorlagen-Zuordnung nach Entität"
+msgstr "Benachrichtigungsvorlagen-Zuordnung nach Einheit"
 
 #: front/config.form.php
 msgid "The selected template provides the initial subject and signature."
@@ -419,7 +419,7 @@ msgstr "geerbt von %s"
 
 #: front/config.form.php
 msgid "No accessible entities."
-msgstr "Keine zugänglichen Entitäten."
+msgstr "Keine zugänglichen Einheiten."
 
 #: front/config.form.php
 msgid "Outbound email"
@@ -451,7 +451,7 @@ msgstr "Bearbeiter"
 
 #: inc/config.class.php front/config.form.php
 msgid "Entity"
-msgstr "Entität"
+msgstr "Einheit"
 
 #: templates/compose.html.twig
 msgid "Set ticket status to waiting after sending."
@@ -566,9 +566,6 @@ msgstr "Antworten"
 msgid "Task"
 msgstr "Aufgabe"
 
-msgid "Email dialog"
-msgstr "E-Mail-Dialog"
-
 msgid "Behavior"
 msgstr "Verhalten"
 
@@ -579,27 +576,14 @@ msgstr ""
 "Aktivierte Aktionen ersetzen ihre nativen Entsprechungen. Deaktivierte "
 "Aktionen bleiben im nativen Menü verfügbar."
 
-msgid "Choose the available email and internal-note controls."
-msgstr "Verfügbare Felder für E-Mails und interne Notizen auswählen."
-
 msgid "Default ticket status and timeline order."
 msgstr "Vorgaben für Ticketstatus und Reihenfolge des Verlaufs."
 
 msgid "Followup source"
 msgstr "Quelle der Rückmeldung"
 
-msgid "Preselect waiting status"
-msgstr "Wartestatus vorauswählen"
-
-msgid "Newest timeline entries first"
-msgstr "Neueste Verlaufseinträge zuerst"
-
 msgid "Sender"
 msgstr "Absender"
-
-#: inc/config.class.php
-msgid "Show full entity hierarchy in sender selection"
-msgstr "Vollständige Entitätenhierarchie in der Absenderauswahl anzeigen"
 
 #: inc/timeline.class.php inc/timelineaction.class.php hook.php
 #: templates/compose.html.twig
@@ -848,20 +832,6 @@ msgstr ""
 msgid "Replies and timeline"
 msgstr "Antworten und Ticketverlauf"
 
-msgid ""
-"The waiting status only takes effect when the reply is sent. Timeline order "
-"applies to all tickets."
-msgstr ""
-"Der Wartestatus wird erst beim Senden der Antwort gesetzt. Die Reihenfolge "
-"im Verlauf gilt für alle Tickets."
-
-msgid ""
-"Choose which actions appear as buttons on the ticket. Other actions stay in "
-"the GLPI menu."
-msgstr ""
-"Wählen Sie, welche Aktionen als Schaltflächen im Ticket erscheinen. Die "
-"übrigen Aktionen bleiben im GLPI-Menü."
-
 msgid "Save global settings"
 msgstr "Global speichern"
 
@@ -903,15 +873,8 @@ msgstr ""
 msgid "Ticket creation"
 msgstr "Ticketerstellung"
 
-msgid ""
-"Exclusive mode requires ticket creation, read and update rights. Linked "
-"creation is unavailable."
-msgstr ""
-"Der exklusive Modus erfordert Rechte zum Erstellen, Lesen und Aktualisieren "
-"von Tickets. Verknüpfte Ticketerstellung ist nicht verfügbar."
-
 msgid "Entity default"
-msgstr "Standard der Entität"
+msgstr "Standard der Einheit"
 
 msgid "GLPI standard"
 msgstr "GLPI-Standard"
@@ -1302,9 +1265,6 @@ msgstr ""
 "Laden Sie die Seite nach dem Speichern aller Änderungen neu, um die wirksame"
 " Vorlage zu sehen."
 
-msgid "user@example.org, …"
-msgstr "name@beispiel.de, …"
-
 msgid "Clear To"
 msgstr "An leeren"
 
@@ -1436,8 +1396,8 @@ msgstr "Wählen Sie mindestens eine Funktion aus."
 msgid "System-wide GLPI default. Personal preferences take priority."
 msgstr "Systemweiter GLPI-Standard. Persönliche Einstellungen haben Vorrang."
 
-msgid "Saving this change will disable the entire %s module. You will need to enable it again after completing setup."
-msgstr "Wenn Sie diese Änderung speichern, wird das gesamte Modul „%s“ deaktiviert. Nach der Einrichtung müssen Sie es wieder einschalten."
+msgid "Saving this change will disable the entire %s module."
+msgstr "Wenn Sie diese Änderung speichern, wird das gesamte Modul „%s“ deaktiviert."
 
 msgid "Save and disable"
 msgstr "Speichern und deaktivieren"
@@ -1572,7 +1532,7 @@ msgid "Which emails can agents subscribe to?"
 msgstr "Welche E-Mails können Agenten abonnieren?"
 
 msgid "Someone else creates a ticket in your entity."
-msgstr "Jemand anderes erstellt ein Ticket in Ihrer Entität."
+msgstr "Jemand anderes erstellt ein Ticket in Ihrer Einheit."
 
 msgid "Someone outside the support team posts a public reply before the ticket is assigned to a user."
 msgstr "Jemand von außerhalb des Supportteams antwortet öffentlich auf ein Ticket, das noch keinem Benutzer zugewiesen ist."
@@ -1584,7 +1544,7 @@ msgid "Someone else assigns a ticket to you."
 msgstr "Sie erhalten die E-Mail nur, wenn jemand anderes Ihnen ein Ticket zuweist."
 
 msgid "All four options are off by default. Each agent chooses which emails to receive per entity under Preferences → Ticket notifications."
-msgstr "Alle vier Optionen sind standardmäßig ausgeschaltet. Unter Persönliche Einstellungen → Ticketbenachrichtigungen legt jeder Agent selbst fest, welche E-Mails er pro Entität erhalten möchte."
+msgstr "Alle vier Optionen sind standardmäßig ausgeschaltet. Unter Persönliche Einstellungen → Ticketbenachrichtigungen legt jeder Agent selbst fest, welche E-Mails er pro Einheit erhalten möchte."
 
 msgid "Last updated"
 msgstr "Zuletzt aktualisiert"
@@ -1594,9 +1554,6 @@ msgstr "Öffnen Sie den VPN-Client und wählen Sie „Verbinden“."
 
 msgid "Save %s"
 msgstr "%s speichern"
-
-msgid "Actions & dialog"
-msgstr "Aktionen & Dialog"
 
 msgid "Sidebar with search groups"
 msgstr "Seitenleiste mit Suchgruppen"
@@ -1887,9 +1844,6 @@ msgstr ""
 
 msgid "Choose which profiles let users turn on ticket notifications."
 msgstr "Wer darf Ticketbenachrichtigungen aktivieren? Wählen Sie die passenden Profile aus."
-
-msgid "Reload the page to see the effective template."
-msgstr "Laden Sie die Seite neu, um die wirksame Vorlage zu sehen."
 
 msgid "Search filter sidebar"
 msgstr "Suchfilterleiste"
@@ -2566,3 +2520,66 @@ msgstr "%s zurücksetzen?"
 
 msgid "Reset"
 msgstr "Zurücksetzen"
+
+msgid "Actions & fields"
+msgstr "Aktionen & Felder"
+
+msgid "Email replies"
+msgstr "E-Mail-Antworten"
+
+msgid "Preselect “Waiting” for replies"
+msgstr "Ticket nach dem Senden auf „Wartend“ setzen"
+
+msgid "Ticket timeline"
+msgstr "Ticketverlauf"
+
+msgid "Show the newest entries first in all tickets"
+msgstr "Neueste Einträge in allen Tickets zuerst anzeigen"
+
+msgid "Visible email fields"
+msgstr "Sichtbare E-Mail-Felder"
+
+msgid "Parent entities in sender list"
+msgstr "Übergeordnete Einheiten beim Absender"
+
+msgid "Solution"
+msgstr "Lösung"
+
+msgid "Request approval"
+msgstr "Genehmigung anfordern"
+
+msgid "Search entities"
+msgstr "Einheiten suchen"
+
+msgid "Show all"
+msgstr "Alle anzeigen"
+
+msgid "Entities: %d"
+msgstr "Einheiten: %d"
+
+msgid "Previous"
+msgstr "Zurück"
+
+msgid "Next"
+msgstr "Weiter"
+
+msgid "Which form opens for new tickets?"
+msgstr "Welches Formular öffnet sich für neue Tickets?"
+
+msgid "Set the default for each entity. Select a different form for individual profiles if needed."
+msgstr "Legen Sie für jede Einheit ein Standardformular fest. Für einzelne Profile können Sie ein anderes Formular auswählen."
+
+msgid "Use the usual GLPI ticket form."
+msgstr "Sie erstellen Tickets wie gewohnt mit dem GLPI-Formular."
+
+msgid "Write an email to create a ticket. This replaces the GLPI form and Kanban quick creation. Users need permission to create, read and update tickets."
+msgstr "Sie erstellen ein Ticket, indem Sie eine E-Mail schreiben. Das GLPI-Formular und die Schnellerstellung im Kanban stehen dann nicht zur Verfügung. Sie benötigen Rechte zum Erstellen, Lesen und Aktualisieren von Tickets."
+
+msgid "With Ticketmailer only, you cannot create a ticket directly from an asset, followup or task. Create it separately instead."
+msgstr "Mit „Nur Ticketmailer“ können Sie aus einem Gerät, einem Folgeeintrag oder einer Aufgabe nicht direkt ein neues Ticket erstellen. Legen Sie es separat an."
+
+msgid "user@example.org, …"
+msgstr "name@beispiel.de, …"
+
+msgid "Could not refresh the list. Try again."
+msgstr "Die Liste konnte nicht aktualisiert werden. Versuchen Sie es erneut."

@@ -65,10 +65,10 @@ final class WorkspaceSettings
         return ProfileSelection::profiles($feature);
     }
 
-    public static function issue(callable $missing): ?string
+    public static function issue(callable $missing, ?string $dashboard = null): ?string
     {
         $views = array_filter(['overview', 'details'], static fn($view) => self::get($view) === '1');
-        if (!$views) {
+        if (!$views && !self::miniEnabled($dashboard)) {
             return 'views';
         }
         return array_filter($views, $missing) ? 'profiles' : null;
@@ -165,7 +165,13 @@ final class WorkspaceSettings
         return Config::getConfigurationValues('core', [$name])[$name] ?? '';
     }
 
-    public static function saveDefault(string $name, array $input): ?string
+    public static function miniEnabled(?string $dashboard = null): bool
+    {
+        $dashboard ??= self::systemDefault('default_dashboard_mini_ticket');
+        return $dashboard !== '' && $dashboard !== 'disabled';
+    }
+
+    public static function proposedDefault(string $name, array $input): ?string
     {
         if (!isset($input['original_default'])) {
             return null;
@@ -179,7 +185,7 @@ final class WorkspaceSettings
             $next = $input['original_default'];
             if (($input['show_mini'] ?? '') !== '1') {
                 $next = 'disabled';
-            } elseif ($next === 'disabled') {
+            } elseif (!self::miniEnabled($next)) {
                 $next = 'mini_tickets';
             }
         }
@@ -193,11 +199,15 @@ final class WorkspaceSettings
             : ($next !== 'disabled' && !isset(self::dashboards()[$next]))) {
             throw new InvalidArgumentException('default');
         }
+        return $next;
+    }
+
+    public static function saveDefault(string $name, string $next): void
+    {
         Config::setConfigurationValues('core', [$name => $next]);
         if (self::systemDefault($name) !== $next) {
             throw new \RuntimeException('GLPI default not saved');
         }
-        return $next;
     }
 
     private static function mergeGroups(mixed $raw): string

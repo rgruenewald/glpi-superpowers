@@ -125,7 +125,7 @@ final class Modules
         if (isset($keys['interface']) && ($issue = NavigationSettings::issue($config, $missing)) !== null) {
             $issues['interface'] = $issue;
         }
-        if (isset($keys['workspace']) && ($issue = WorkspaceSettings::issue($missing)) !== null) {
+        if (isset($keys['workspace']) && ($issue = WorkspaceSettings::issue($missing, $config['default_dashboard_mini_ticket'] ?? null)) !== null) {
             $issues['workspace'] = $issue;
         }
         if (isset($keys['mailer']) && $missing('mailer')) {
@@ -208,6 +208,28 @@ final class Modules
         return ['revision' => self::revision($config), 'settings' => $settings, 'issues' => $issues, 'branding' => Branding::read($config)];
     }
 
+    // Only a switch from GLPI standard to a module feature signals activation.
+    // Profile repairs, secondary options and delivery settings never do.
+    private static function features(string $section, array $config): array
+    {
+        SettingsSnapshot::load($config);
+        return array_filter(match ($section) {
+            'overview' => [
+                'overview' => WorkspaceSettings::get('overview') === '1',
+                'mini' => WorkspaceSettings::miniEnabled(),
+            ],
+            'details' => ['details' => WorkspaceSettings::get('details') === '1'],
+            'layout' => ['navigation' => WorkspaceSettings::effective('navigation') === '1'],
+            'start' => [
+                'landing' => WorkspaceSettings::effective('landing') === '1',
+                'logo' => WorkspaceSettings::effective('logo') === 'tickets',
+            ],
+            'branding' => ['branding' => Branding::configured($config)],
+            'knowledge' => ['article_view' => WorkspaceSettings::get(KnowledgeSettings::VIEW) !== '0'],
+            default => [],
+        });
+    }
+
     public static function save(string $section, array $input): array
     {
         if (($input['complete'] ?? '') !== '1' || self::conflict()) {
@@ -217,6 +239,7 @@ final class Modules
             $original = null;
             NotificationSettings::loadSnapshot($config);
             $selected = self::disableIncomplete($config);
+            $previous = self::features($section, $config);
             // Validate the proposed snapshot before writing plugin or GLPI defaults.
             $guard = static function (array $changes, ?string $reset = null) use ($config, $selected, $input): void {
                 $issues = self::issues($changes + $config, array_filter($selected));
@@ -239,7 +262,19 @@ final class Modules
             } else {
                 $original = SettingsSections::save($section, $input, $guard);
             }
-            self::disableIncomplete(self::configuration());
+            $updated = self::configuration();
+            self::disableIncomplete($updated);
+            $module = match ($section) {
+                'overview', 'details' => 'workspace',
+                'layout', 'start', 'branding' => 'interface',
+                'knowledge' => 'knowledge',
+                default => null,
+            };
+            if ($module !== null && !$selected[$module]
+                && array_diff_key(self::features($section, $updated), $previous)
+                && !self::issues($updated, [$module => true])) {
+                self::toggle($module, '1');
+            }
             $revision = self::revision();
             return ['revision' => $revision, 'original' => $original];
         }, static function (array $config): void {
