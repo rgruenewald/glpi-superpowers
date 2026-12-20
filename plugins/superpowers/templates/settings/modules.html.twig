@@ -1,0 +1,43 @@
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    <h2 class="sp-page-title mb-0"><i class="ti ti-rocket me-2" aria-hidden="true"></i>GLPI Superpowers</h2>
+    <div class="d-flex gap-3 flex-wrap ms-auto">
+        <a href="https://github.com/rgruenewald/glpi-superpowers" target="_blank" rel="noopener noreferrer"><i class="ti ti-brand-github me-1" aria-hidden="true"></i>{{ __('Project page', 'superpowers') }}</a>
+        <a href="https://github.com/rgruenewald/glpi-superpowers/wiki" target="_blank" rel="noopener noreferrer"><i class="ti ti-book me-1" aria-hidden="true"></i>{{ __('Documentation', 'superpowers') }}</a>
+    </div>
+</div>
+<nav class="d-flex gap-2 flex-wrap mb-3">
+    <a class="btn btn-outline-secondary text-wrap" id="sp-tickets" href="?section=workspace&amp;tab=details">{{ __('Working with tickets', 'superpowers') }}</a>
+    <a class="btn btn-outline-secondary text-wrap" id="sp-search" href="?section=workspace#sp-groups">{{ __('Searching and organizing', 'superpowers') }}</a>
+    <a class="btn btn-outline-secondary text-wrap" id="sp-communication" href="#sp-mailer">{{ __('Communication', 'superpowers') }}</a>
+    <a class="btn btn-outline-secondary text-wrap" id="sp-display" href="?section=navigation&amp;tab=layout">{{ __('Display', 'superpowers') }}</a>
+    <a class="btn btn-outline-secondary text-wrap" id="sp-policies" href="?section=workspace&amp;tab=details#sp-profiles">{{ __('Permissions and policies', 'superpowers') }}</a>
+</nav>
+{% if error %}<p role="alert" class="alert alert-danger">{{ error }}</p>{% endif %}
+<div class="sp-tiles">
+    {% for key, label in labels %}
+        {% set enabled = saved[key] %}
+        {% set href = key == 'mailer' ? 'config.form.php' : '?section=' ~ key %}
+        <article class="card card-body gap-3" id="sp-{{ key }}">
+            <h3 class="m-0"><a class="stretched-link text-reset d-flex align-items-center gap-2" href="{{ href }}">
+                <i class="ti ti-{{ icons[key] }} fs-2" aria-hidden="true"></i>{{ label }}
+                <span class="badge bg-{{ states[key][1] }}-lt"><span class="text-body">{{ states[key][0] }}</span></span>
+                <i aria-hidden="true" class="ti ti-chevron-right ms-auto text-secondary"></i>
+            </a></h3>
+            <p class="mb-auto">{{ descriptions[key] }}</p>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <form method="post" action="?section=toggle">
+                    <input type="hidden" name="revision" value="{{ revision }}">
+                    <input type="hidden" name="_glpi_csrf_token" value="{{ tokens[key] }}">
+                    <input type="hidden" name="module" value="{{ key == 'navigation' ? 'interface' : key }}">
+                    <input type="hidden" name="enabled" value="{{ enabled ? '0' : '1' }}">
+                    <input type="hidden" name="complete" value="1">
+                    <button type="submit" role="switch" aria-checked="{{ enabled ? 'true' : 'false' }}" aria-label="{{ label }}"
+                        {{ issues[key] is defined ? 'disabled' : '' }} class="sp-switch d-flex gap-2 align-items-center border-0 bg-transparent text-reset">
+                        {{ enabled ? __('On', 'superpowers') : __('Off', 'superpowers') }}
+                        <span aria-hidden="true"></span>
+                    </button>
+                </form>
+            </div>
+        </article>
+    {% endfor %}
+</div>

@@ -327,6 +327,7 @@ global.XMLHttpRequest = class {
 
 require("../public/js/compose-attachments.js");
 require("../public/js/compose-recipients.js");
+require("../public/js/ticketmailer/knowledge.js");
 require("../public/js/composer.js");
 const mountQueries = [];
 listeners["superpowers:compose-mounted"]({target: {
@@ -556,7 +557,7 @@ global.window.tinymce = global.tinymce = {
 	},
 	init() {},
 };
-const composerSource = ["../public/js/compose-attachments.js", "../public/js/compose-recipients.js", "../public/js/composer.js"]
+const composerSource = ["../public/js/compose-attachments.js", "../public/js/compose-recipients.js", "../public/js/ticketmailer/knowledge.js", "../public/js/composer.js"]
 	.map(path => require("node:fs").readFileSync(require.resolve(path), "utf8"))
 	.join("\n");
 const composerCss = require("node:fs").readFileSync(

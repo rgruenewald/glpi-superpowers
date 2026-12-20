@@ -14,10 +14,7 @@ $labelsDetails = $deDetails ? [
     'Status', 'Priority', 'Category', 'Type', 'Entity', 'Urgency', 'Impact', 'Request source', 'Creation date', 'Location', 'Duration', 'External ID',
 ];
 $labelsDetails = array_combine(array_keys(TicketDetails::LAYOUT['groups'] + TicketDetails::LAYOUT['fields']), $labelsDetails);
-$assetRoot = $GLOBALS['CFG_GLPI']['root_doc'] . '/plugins/superpowers';
 ?>
-<link rel="stylesheet" href="<?= $escape($assetRoot) ?>/css/detail-settings.css">
-<script defer src="<?= $escape($assetRoot) ?>/js/detail-settings.js"></script>
 <section class="my-3" id="sp-detail-settings"
          data-labels="<?= $escape(json_encode($labelsDetails, JSON_THROW_ON_ERROR)) ?>" data-lang="<?= $deDetails ? 'de' : 'en' ?>">
     <?php

@@ -1,0 +1,34 @@
+{% import '@superpowers/settings/controls.html.twig' as controls %}
+
+<fieldset class="sp-card">
+    <legend class="h3">{{ __('Main menu position', 'superpowers') }}</legend>
+    {{ controls.pictures('page_layout', pageLayout, {
+        'vertical': [__('Left', 'superpowers'), 'layout-left'],
+        'horizontal': [__('Top', 'superpowers'), 'layout-top'],
+    }, imageBase, locale) }}
+    <input type="hidden" name="original_default" value="{{ layout }}">
+</fieldset>
+<fieldset class="sp-card sp-header-preview">
+    <legend class="h3">{{ __('Header & navigation', 'superpowers') }}</legend>
+    {{ controls.pictures('menu_source', source, {
+        'custom': ['Superpowers', mode == 'expanded' ? 'header-standard' : 'header-compact'],
+        'standard': [standard, 'header-glpi'],
+    }, imageBase, locale) }}
+    <div id="sp-menu-editor" data-depends="menu_source">
+        <div class="d-flex align-items-center gap-3 flex-wrap my-3">
+            <h3 class="mb-0" id="sp-menu-title">{{ __('Customize menu bar', 'superpowers') }}</h3>
+            <div class="sp-header-modes" role="radiogroup" aria-labelledby="sp-menu-title">
+                {% for key, title in {compact: __('Compact', 'superpowers'), expanded: __('Expanded', 'superpowers')} %}
+                    <input class="btn-check" type="radio" name="header_mode" id="sp-mode-{{ key }}" value="{{ key }}" {{ mode == key ? 'checked' : '' }}>
+                    <label for="sp-mode-{{ key }}">
+                        <i class="ti ti-{{ key == 'compact' ? 'layout-navbar' : 'layout-rows' }}" aria-hidden="true"></i>
+                        {{ title }}
+                    </label>
+                {% endfor %}
+            </div>
+        </div>
+        <input type="hidden" name="menu_items" disabled value="{{ shortcuts }}">
+        <div data-menu-canvas></div>
+    </div>
+    {{ panels.navigation|raw }}
+</fieldset>

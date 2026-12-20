@@ -1,3 +1,4 @@
+const {loadWorkspace} = require('./workspace-assets.cjs');
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {chromium} = require('playwright');
@@ -26,9 +27,8 @@ test('sidebar follows the landing catalog without copying inaccessible or privat
     for (const restricted of [false, true]) {
         await page.goto(url);
         if (restricted) await page.locator('[data-id="67"], [data-id="18"]').evaluateAll(rows => rows.forEach(row => row.remove()));
-        for (const file of ['overview-sidebar', 'overview']) {
-            await page.addScriptTag({path: require.resolve('../public/js/' + file + '.js')});
-        }
+        await page.addScriptTag({path: require.resolve('../public/js/overview-sidebar.js')});
+        await loadWorkspace(page, 'overview');
         const sections = await page.locator('.sp-search-group').evaluateAll(groups => groups.map(group => ({
             label: group.querySelector('summary').textContent,
             entries: [...group.querySelectorAll('.savedsearches-item')].map(row => [
@@ -59,7 +59,7 @@ test('star saves the applied view privately, never the draft or pagination', asy
     await page.route('**/ajax/savedsearch.php', route => { respond = () => route.fulfill({json:{success:false}}); });
     await page.goto(url);
     await page.addScriptTag({path: require.resolve('../public/js/overview-sidebar.js')});
-    await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
+    await loadWorkspace(page, 'overview');
     const term = page.locator('.sp-query input');
     await term.fill('draft');
     await page.locator('.sp-save-view').click();
@@ -121,7 +121,7 @@ test('saved filters: compact navigation, permissions and dynamic filter threshol
         await page.evaluate(() => { window.bootstrap = {Dropdown: {getInstance() {}}}; });
         await page.addStyleTag({path: require.resolve('../public/css/overview.css')});
         await page.addScriptTag({path: require.resolve('../public/js/overview-sidebar.js')});
-        await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
+        await loadWorkspace(page, 'overview');
         // Bootstrap normally hides the closed dropdown in GLPI.
         await page.addStyleTag({content: '.card-header .dropdown-menu:not(.show) { display:none }'});
         assert.equal(await page.innerText('.card-header .text-truncate'), 'Suchfilter');
@@ -201,7 +201,7 @@ test('compact top bar preserves native links, search and fallback on AJAX replac
         await page.evaluate(() => { window.bootstrap = {Dropdown: {getInstance() {}}}; });
         await page.addStyleTag({path: require.resolve('../public/css/overview.css')});
         await page.addScriptTag({path: require.resolve('../public/js/overview-sidebar.js')});
-        await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
+        await loadWorkspace(page, 'overview');
         if (enabled) {
             await page.addStyleTag({path: require.resolve('../public/css/header.css')});
             await page.addScriptTag({path: require.resolve('../public/js/header.js')});

@@ -1,0 +1,77 @@
+<div id="sp-brand-editor" data-standard="{{ standardLogo }}" data-logo="{{ brand['image'] ?? '' }}">
+    <section class="sp-card">
+        <h3>{{ __('Logo', 'superpowers') }}</h3>
+        <div id="sp-logo-drop" class="d-flex align-items-center flex-wrap gap-2 mb-3">
+            <i class="ti ti-cloud-upload fs-1" aria-hidden="true"></i>
+            <div class="me-2">
+                <strong>{{ de ? 'Logo hier ablegen' : 'Drop logo here' }}</strong>
+                <small class="d-block text-secondary">PNG, JPG, WebP · max. 2 MB</small>
+            </div>
+            <button type="button" class="btn btn-outline-secondary" id="sp-choose"><i class="ti ti-folder me-2" aria-hidden="true"></i>{{ __('Choose logo', 'superpowers') }}</button>
+            <button type="button" class="btn btn-outline-secondary" id="sp-link-toggle" aria-expanded="false" aria-controls="sp-link-panel"><i class="ti ti-link me-2" aria-hidden="true"></i>{{ de ? 'Aus URL' : 'From URL' }}</button>
+            <input hidden type="file" id="sp-upload" accept="image/png,image/jpeg,image/webp">
+            <button type="button" class="btn btn-outline-secondary" id="sp-clear-logo">{{ __('Use GLPI logo', 'superpowers') }}</button>
+            <div id="sp-link-panel" hidden>
+                <input type="url" class="form-control" id="sp-logo-url" placeholder="https://…/logo.png" aria-label="{{ de ? 'Bild-URL' : 'Image URL' }}" autocomplete="off" spellcheck="false">
+                <button type="button" class="btn btn-primary" id="sp-import-logo">{{ de ? 'Logo übernehmen' : 'Import logo' }}</button>
+            </div>
+            <div id="sp-url-error" class="text-danger w-100" role="alert" hidden>{{ de ? 'Bild nicht abrufbar. Direkten HTTPS-Bildlink prüfen oder Datei hier ablegen.' : 'Cannot load image. Check the direct HTTPS image URL or drop the file here.' }}</div>
+            <input type="hidden" name="logo_action" value="keep">
+            <input type="hidden" name="logo_png">
+        </div>
+        <p id="sp-image-error" class="text-danger" role="alert" hidden>{{ __('Choose a valid PNG, JPEG or WebP image up to 2 MB.', 'superpowers') }}</p>
+        <div class="sp-pictures sp-shapes">
+            {% for index, shape in shapes %}
+                <div class="sp-picture"><label>
+                    <input type="radio" name="shape" value="{{ shape }}" {{ (brand['shape'] ?? 'rectangle') == shape ? 'checked' : '' }}>
+                    <span>{{ [__('Rectangular', 'superpowers'), __('Rounded', 'superpowers'), __('Circular', 'superpowers')][index] }}</span>
+                    <b class="sp-brand-mark" data-shape="{{ shape }}"></b>
+                </label></div>
+            {% endfor %}
+        </div>
+    </section>
+    <section class="sp-card">
+        <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+            <h3 class="mb-0" id="sp-color-title">{{ __('Color scheme', 'superpowers') }}</h3>
+            {% set modes = {light: __('Light mode', 'superpowers'), dark: __('Dark mode', 'superpowers')} %}
+            <div class="sp-header-modes sp-brand-switch" role="radiogroup" aria-labelledby="sp-color-title">
+                {% for mode, title in modes %}
+                    <button type="button" class="btn" data-switch="{{ mode }}" aria-controls="sp-palettes-{{ mode }}" aria-pressed="{{ mode == 'light' ? 'true' : 'false' }}">
+                        <i aria-hidden="true" class="ti ti-{{ mode == 'light' ? 'sun' : 'moon' }}"></i>{{ title }}
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+        {% for mode, themes in palettes %}
+            <fieldset class="sp-brand-mode" id="sp-palettes-{{ mode }}" data-mode="{{ mode }}" {{ mode == 'dark' ? 'hidden' : '' }}>
+                <legend class="visually-hidden">{{ modes[mode] }}</legend>
+                <div class="sp-pictures sp-palettes">
+                    {% for key, title in themes %}
+                        <div class="sp-picture sp-palette"><label>
+                            <input type="radio" name="{{ mode }}" value="{{ key }}"
+                                {% if presets[mode][key] is defined %}data-preset="{{ presets[mode][key] }}"{% endif %}
+                                {{ (brand[mode] ?? 'default') == key ? 'checked' : '' }}>
+                            <span>{{ title }}</span>
+                            <b class="sp-swatch" aria-hidden="true"><i>Aa</i><em>+</em></b>
+                        </label></div>
+                    {% endfor %}
+                </div>
+                <div class="sp-paint" hidden>
+                    {% for index, key in colorKeys %}
+                        <div>
+                            <label for="sp-{{ mode }}-{{ key }}">{{ colorNames[index] }}</label>
+                            <div class="input-group">
+                                <input class="form-control form-control-color" type="color" name="{{ mode }}_colors[{{ key }}]" aria-label="{{ colorNames[index] }}" value="{{ colors[mode][key] }}">
+                                <input class="form-control" id="sp-{{ mode }}-{{ key }}" data-color="{{ key }}" required pattern="#[0-9a-fA-F]{6}" maxlength="7" value="{{ colors[mode][key] }}">
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                {% include '@superpowers/settings/branding_demo.html.twig' %}
+                <p class="alert alert-warning mt-2 mb-0" role="alert" hidden>{{ __('Low contrast. Adjust the menu, text or accent color.', 'superpowers') }}</p>
+            </fieldset>
+        {% endfor %}
+    </section>
+    <input type="hidden" name="_glpi_csrf_token" value="{{ csrf }}">
+    <input type="hidden" name="complete" value="1">
+</div>

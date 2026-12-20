@@ -1,8 +1,6 @@
 <?php
-/**
- * front/send.php — v2 send pipeline:
- * parseRaw → mailbox guard → audit intent → SMTP once → timeline followup.
- */
+
+use GlpiPlugin\Superpowers\Ticketmailer\Delivery\SendEmail;
 
 require_once __DIR__ . '/../inc/bootstrap.php';
 
@@ -17,51 +15,40 @@ if (($_POST['delivery_mode'] ?? 'email') !== 'email' || ($_POST['reply_action'] 
     throw $error;
 }
 
-$tickets_id = (int) ($_POST['tickets_id'] ?? 0);
-$ticket = new Ticket();
-$user_id = (int) Session::getLoginUserID();
-$proactive_context = null;
-if (!empty($_POST['compose_token'])) {
-    $proactive_context = PluginSuperpowersProactive::context((string) $_POST['compose_token'], $user_id);
-    if ($proactive_context === null || !PluginSuperpowersProactive::canUse((int) $proactive_context['entities_id'])) {
-        PluginSuperpowersConfig::displayRightError();
-    }
-    $tickets_id = 0;
-} elseif ($tickets_id <= 0 || !$ticket->getFromDB($tickets_id) || !PluginSuperpowersTimelineAction::canUse($ticket)) {
-    PluginSuperpowersConfig::displayRightError();
-}
-$action = $proactive_context ?? PluginSuperpowersActionstate::replyContext(
-    (string) ($_POST['reply_token'] ?? ''), $tickets_id, $user_id,
-);
-if (!$action) {
-    PluginSuperpowersConfig::displayRightError();
-}
-// Keep the lock through validation, audit, SMTP and timeline documentation.
-$lock = PluginSuperpowersActionstate::lock($action);
-$state = PluginSuperpowersActionstate::state($action);
-if ($state['phase'] !== 'open' || $action['expires'] <= time()) {
-    Session::addMessageAfterRedirect(__('This message has already been submitted. Check the ticket before sending again.', 'superpowers'), true, WARNING);
-    Html::redirect($state['tickets_id'] > 0 ? Ticket::getFormURLWithID((int) $state['tickets_id']) : Ticket::getSearchURL());
+// Keep the request's action lock until the response is complete.
+$sendEmail = new SendEmail();
+$result = $sendEmail->execute($_POST);
+if ($result instanceof PluginSuperpowersDeliveryresult) {
+    $result->report();
+    Html::redirect(
+        $result->timelineRecorded
+            ? Ticket::getFormURLWithID($result->ticketId)
+            : PluginSuperpowersConfig::getWebDir() . '/front/log_entry.php?id=' . $result->logId,
+    );
     exit;
 }
-if ($proactive_context !== null) {
-    $entity = filter_var($_POST['sender_entity'] ?? $proactive_context['entities_id'], FILTER_VALIDATE_INT);
-    if ($entity === false || !PluginSuperpowersProactive::canUse($entity)) { PluginSuperpowersConfig::displayRightError(); }
-    $proactive_context = PluginSuperpowersProactive::selectEntity($action, $entity);
-    PluginSuperpowersProactive::enterEntity($proactive_context);
+
+if ($result['reason'] === 'denied') {
+    PluginSuperpowersConfig::displayRightError();
+    exit;
 }
-$web = PluginSuperpowersConfig::getWebDir();
-[
-    'submission' => $submission,
-    'message' => $message,
-    'mailbox' => $mailbox,
-    'uploaded_attachments' => $uploaded_attachments,
-    'uploaded_images' => $uploaded_images,
-    'details' => $details,
-    'errors' => $errors,
-] = PluginSuperpowersComposer::prepareSubmission($_POST, $ticket, $tickets_id, $proactive_context);
-$selected_history_attachments = $message['selected_history_attachments'];
-if ($errors !== [] || $submission === null) {
+if ($result['reason'] === 'duplicate') {
+    Session::addMessageAfterRedirect(__('This message has already been submitted. Check the ticket before sending again.', 'superpowers'), true, WARNING);
+    Html::redirect($result['tickets_id'] > 0 ? Ticket::getFormURLWithID((int) $result['tickets_id']) : Ticket::getSearchURL());
+    exit;
+}
+if ($result['reason'] === 'invalid') {
+    $ticket = $result['ticket'];
+    $proactive_context = $result['proactive_context'];
+    [
+        'submission' => $submission,
+        'message' => $message,
+        'mailbox' => $mailbox,
+        'uploaded_attachments' => $uploaded_attachments,
+        'uploaded_images' => $uploaded_images,
+        'details' => $details,
+        'errors' => $errors,
+    ] = $result['prepared'];
     $body_html = $message['body_html'];
     $values = $mailbox + compact('errors', 'body_html', 'uploaded_attachments', 'uploaded_images');
     $values['subject'] = $message['human_subject'];
@@ -73,14 +60,14 @@ if ($errors !== [] || $submission === null) {
     } else {
         Html::header(__('Email reply', 'superpowers'), $_SERVER['PHP_SELF'], 'helpdesk', 'ticket');
         echo PluginSuperpowersComposeform::reply($ticket, $values + [
-            'reply_token' => $action['token'],
+            'reply_token' => $result['token'],
             'editor_id' => 'body_html',
             'form_id' => 'superpowers-compose',
             'initial_mode' => 'email',
             'requesttypes_id' => $message['requesttypes_id'],
             'new_conversation' => !empty($_POST['new_conversation']),
             'include_history' => $message['include_history'],
-            'selected_history_attachments' => $selected_history_attachments,
+            'selected_history_attachments' => $message['selected_history_attachments'],
             'set_assigned' => $submission?->target === Ticket::ASSIGNED,
             'set_waiting' => $submission?->target === Ticket::WAITING,
             'set_solved' => $submission?->target === Ticket::SOLVED,
@@ -90,57 +77,22 @@ if ($errors !== [] || $submission === null) {
     exit;
 }
 
-if ($proactive_context !== null) {
-    $tickets_id = PluginSuperpowersProactive::createTicket(
-        $ticket, $proactive_context, $message['normalized_human_subject'],
-        $message['recipients_to'], $message['recipients_cc'], $details,
-    );
-    if ($tickets_id <= 0) {
-        Session::addMessageAfterRedirect(__('Could not create the ticket. No email was sent.', 'superpowers'), true, ERROR);
-        Html::redirect($web . '/front/new.php');
-        exit;
-    }
-    if (!$ticket->getFromDB($tickets_id) || !PluginSuperpowersConfig::canSendOnTicket($ticket)
-        || (int) $ticket->getField('entities_id') !== (int) $proactive_context['entities_id']) {
-        Session::addMessageAfterRedirect(__('Ticket created, but its entity or permissions changed. No email was sent.', 'superpowers'), true, ERROR);
-        Html::redirect(Ticket::getSearchURL());
-        exit;
-    }
-    PluginSuperpowersProactive::adoptUploads($proactive_context, $tickets_id);
+if ($result['reason'] === 'creation_failed') {
+    Session::addMessageAfterRedirect(__('Could not create the ticket. No email was sent.', 'superpowers'), true, ERROR);
+    Html::redirect(PluginSuperpowersConfig::getWebDir() . '/front/new.php');
+    exit;
 }
-
-try {
-    $payload = PluginSuperpowersComposer::prepareDelivery(
-        $ticket, $submission, $message, $uploaded_attachments, $uploaded_images,
-    );
-    if ($proactive_context === null && $selected_history_attachments !== []) {
-        $payload['attachments'] = array_merge(
-            $payload['attachments'],
-            PluginSuperpowersHistory::copySelectedAttachments($ticket, $selected_history_attachments),
-        );
-    }
-} catch (InvalidArgumentException $error) {
-    Session::addMessageAfterRedirect($error->getMessage(), false, ERROR);
-    Html::redirect($tickets_id > 0 ? Ticket::getFormURLWithID($tickets_id) : Ticket::getSearchURL());
+if ($result['reason'] === 'ticket_changed') {
+    Session::addMessageAfterRedirect(__('Ticket created, but its entity or permissions changed. No email was sent.', 'superpowers'), true, ERROR);
+    Html::redirect(Ticket::getSearchURL());
     exit;
 }
 
-try {
-    $delivery = PluginSuperpowersSendservice::deliver(
-        $ticket, $submission, $action, $payload, $mailbox['mailbox_override'], $mailbox['mailbox_matches'],
-    );
-} catch (PluginSuperpowersAuditException | InvalidArgumentException $error) {
-    $error_message = $error instanceof PluginSuperpowersAuditException
-        ? PluginSuperpowersLogTab::outcome($error->smtpStatus, 'failed')['message']
-        : $error->getMessage();
-    Session::addMessageAfterRedirect($error_message, false, ERROR);
-    Html::redirect(Ticket::getFormURLWithID($tickets_id));
-    exit;
-}
-$delivery->report();
-Html::redirect(
-    $delivery->timelineRecorded
-        ? Ticket::getFormURLWithID($delivery->ticketId)
-        : $web . '/front/log_entry.php?id=' . $delivery->logId,
-);
+$error = $result['error'];
+$tickets_id = $result['tickets_id'];
+$error_message = $error instanceof PluginSuperpowersAuditException
+    ? PluginSuperpowersLogTab::outcome($error->smtpStatus, 'failed')['message']
+    : $error->getMessage();
+Session::addMessageAfterRedirect($error_message, false, ERROR);
+Html::redirect($tickets_id > 0 ? Ticket::getFormURLWithID($tickets_id) : Ticket::getSearchURL());
 exit;

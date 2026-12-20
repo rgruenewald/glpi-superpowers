@@ -12,6 +12,12 @@ namespace Glpi\Plugin {
 }
 
 namespace {
+    require __DIR__ . '/../src/Core/Settings/SettingsSnapshot.php';
+    require __DIR__ . '/../src/Core/Settings/SettingsSections.php';
+    require __DIR__ . '/../src/Core/Integration/PageAssets.php';
+    require __DIR__ . '/../src/Core/Access/ProfileSelection.php';
+    require __DIR__ . '/../src/Core/Settings/SettingsWriter.php';
+    require __DIR__ . '/../src/Navigation/NavigationSettings.php';
     use GlpiPlugin\Superpowers\KnowledgeSettings;
 
     require __DIR__ . '/../src/WorkspaceSettings.php';
@@ -93,6 +99,13 @@ namespace {
     check(page($article)['config_page']['superpowers'] === 'front/config.php', 'configuration right');
     Session::$admin = false;
     Config::$data['plugin:superpowers']['modules'] = '{"knowledge":true}';
+    $before = Config::$data;
+    try {
+        \GlpiPlugin\Superpowers\WorkspaceSettings::save('knowledge', ['article_view' => 'yes']);
+        throw new RuntimeException('invalid article view accepted');
+    } catch (InvalidArgumentException) {
+        check(Config::$data === $before, 'invalid article view must not change any setting');
+    }
     KnowledgeSettings::save(['knowledge' => '1', 'other' => 'ignore']);
     check(Config::$data['plugin:superpowers']['knowledge'] === '{"knowledge":"1"}', 'only knowledge persisted');
     check(is_file(__DIR__ . '/../public/css/knowledge.css'), 'stylesheet present');

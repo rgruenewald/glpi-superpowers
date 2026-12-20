@@ -227,6 +227,25 @@ test('layout reload waits for failed saves to be retried', async t => {
     await Promise.all([page.waitForNavigation(), page.getByRole('button', {name:'Retry'}).click()]);
 });
 
+test('queued mail edits use the last accepted form revision, never the module revision', async t => {
+    const page = await open(t, '<form data-autosave action="https://example.test/config.form.php" data-own-revision>' +
+        '<input type="hidden" name="revision" value="first"><input type="checkbox" name="waiting"></form>');
+    await page.evaluate(() => {
+        document.querySelector('main').dataset.revision = 'modules';
+        window.fetch = async (_, { body }) => {
+            window.sent.push(body.get('revision'));
+            if (window.sent.length === 1) await new Promise(resolve => { window.complete = resolve; });
+            return new Response(JSON.stringify({saved:true, formRevision:'next'}));
+        };
+    });
+    await page.check('[name=waiting]');
+    await page.uncheck('[name=waiting]');
+    await page.evaluate(() => window.complete());
+    await saved(page);
+    assert.deepEqual(await page.evaluate(() => window.sent), ['first', 'next']);
+    assert.equal(await page.locator('main').getAttribute('data-revision'), 'modules');
+});
+
 test('serializes global and entity edits and coalesces queued changes', async t => {
     const page = await open(t, '<form data-autosave><input name="waiting" type="checkbox"></form>' +
         '<form data-autosave><select name="creation[0]"><option>standard</option><option>exclusive</option></select></form>');

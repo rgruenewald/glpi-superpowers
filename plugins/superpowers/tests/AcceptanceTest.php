@@ -21,7 +21,7 @@ final class AcceptanceTest extends TestCase
 {
     private const REPO_ROOT = __DIR__ . '/..';
     private const MONOREPO_ROOT = __DIR__ . '/../../..';
-    private const COMPOSE_PATHS = ['inc', 'front', 'ajax'];
+    private const COMPOSE_PATHS = ['inc', 'front', 'ajax', 'src/Ticketmailer'];
 
     // ---- A1: setup.php declares plugin metadata and registers hooks ----
 
@@ -525,7 +525,7 @@ final class AcceptanceTest extends TestCase
     #[Test]
     public function v2_send_returns_incomplete_outcomes_to_the_audit_detail(): void
     {
-        $send = (string) file_get_contents(self::REPO_ROOT . '/front/send.php') . (string) file_get_contents(self::REPO_ROOT . '/inc/sendservice.class.php');
+        $send = (string) file_get_contents(self::REPO_ROOT . '/front/send.php');
         $this->assertMatchesRegularExpression(
             '/timelineRecorded.*log_entry\.php/s',
             $send,
@@ -536,6 +536,7 @@ final class AcceptanceTest extends TestCase
     private function sendPipeline(): string
     {
         $controller = (string) file_get_contents(self::REPO_ROOT . '/front/send.php');
+        $useCase = (string) file_get_contents(self::REPO_ROOT . '/src/Ticketmailer/Delivery/SendEmail.php');
         $composer = (string) file_get_contents(self::REPO_ROOT . '/inc/composer.class.php');
         $service = (string) file_get_contents(self::REPO_ROOT . '/inc/sendservice.class.php');
         $this->assertSame(1, preg_match('/function prepareSubmission\(.*?^    }/ms', $composer, $method));
@@ -544,10 +545,15 @@ final class AcceptanceTest extends TestCase
             $method[0],
         );
         $this->assertMatchesRegularExpression(
-            '/Actionstate::lock.*Composer::prepareSubmission.*Proactive::createTicket.*Sendservice::deliver/s',
+            '/Session::checkLoginUser.*Modules::enabled.*delivery_mode.*reply_action.*new SendEmail.*->execute\(\$_POST\)/s',
             $controller,
         );
-        return str_replace('PluginSuperpowersComposer::prepareSubmission', $method[0], $controller) . $service;
+        $this->assertMatchesRegularExpression(
+            '/TimelineAction::canUse.*Actionstate::replyContext.*Actionstate::lock.*Actionstate::state.*expires.*Proactive::enterEntity.*Composer::prepareSubmission.*Proactive::createTicket.*Config::canSendOnTicket.*Proactive::adoptUploads.*Composer::prepareDelivery.*Sendservice::deliver/s',
+            $useCase,
+        );
+        $this->assertSame(1, substr_count($useCase, 'PluginSuperpowersSendservice::deliver('));
+        return $controller . str_replace('PluginSuperpowersComposer::prepareSubmission', $method[0], $useCase) . $service;
     }
 
     #[Test]
@@ -605,7 +611,7 @@ final class AcceptanceTest extends TestCase
         $config = (string) file_get_contents(self::REPO_ROOT . '/inc/config.class.php');
         $reply = (string) file_get_contents(self::REPO_ROOT . '/templates/compose.html.twig');
         $action = (string) file_get_contents(self::REPO_ROOT . '/inc/timelineaction.class.php');
-        $send = (string) file_get_contents(self::REPO_ROOT . '/front/send.php') . (string) file_get_contents(self::REPO_ROOT . '/inc/sendservice.class.php');
+        $send = (string) file_get_contents(self::REPO_ROOT . '/front/send.php');
         $this->assertStringContainsString('glpi_plugin_superpowers_configs', $config);
         $this->assertStringContainsString('notificationtemplates_id', $config);
         $this->assertStringContainsString("\$rendered['subject']", $config);
@@ -635,7 +641,7 @@ final class AcceptanceTest extends TestCase
     public function v2_timeline_actions_and_post_controllers_rely_on_glpi_bootstrap_csrf(): void
     {
         $config = (string) file_get_contents(self::REPO_ROOT . '/front/config.form.php');
-        $send = (string) file_get_contents(self::REPO_ROOT . '/front/send.php') . (string) file_get_contents(self::REPO_ROOT . '/inc/sendservice.class.php');
+        $send = $this->sendPipeline();
         $reply = self::REPO_ROOT . '/inc/timelinereply.class.php';
         $this->assertStringContainsString("Html::hidden('_glpi_csrf_token'", $config);
         $this->assertStringNotContainsString('Session::checkCSRF($_POST)', $config);
@@ -662,7 +668,10 @@ final class AcceptanceTest extends TestCase
     #[Test]
     public function config_form_exposes_an_editable_entity_template_assignment_matrix(): void
     {
-        $config = (string) file_get_contents(self::REPO_ROOT . '/front/config.form.php');
+        $config = (string) file_get_contents(self::REPO_ROOT . '/front/config.form.php')
+            . file_get_contents(self::REPO_ROOT . '/src/Ticketmailer/TicketmailerSettings.php')
+            . file_get_contents(self::REPO_ROOT . '/templates/settings/mail-options.html.twig')
+            . file_get_contents(self::REPO_ROOT . '/templates/settings/creation-policies.html.twig');
 
         $this->assertStringContainsString("'save_template_assignment'", $config);
         $this->assertStringContainsString("Session::getActiveEntities()", $config);

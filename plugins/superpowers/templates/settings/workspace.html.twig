@@ -1,0 +1,84 @@
+{% import '@superpowers/settings/controls.html.twig' as controls %}
+
+{% set overview = tab == 'overview' %}
+{% set features = overview ? [
+    [
+        __('Saved filters', 'superpowers'),
+        __('Open a saved search in the left sidebar to see matching tickets.', 'superpowers'),
+    ],
+    [
+        __('Search or filter', 'superpowers'),
+        __('Enter a term above the results. Search covers all tickets in the active entities. Filter narrows the current results.', 'superpowers'),
+    ],
+    [
+        __('Entity selector above results', 'superpowers'),
+        __('If you have access to several entities, switch above the results instead of opening your profile menu.', 'superpowers'),
+    ],
+    [
+        __('More ticket actions', 'superpowers'),
+        __('Above the results, open More to choose columns, export tickets or open the trash.', 'superpowers'),
+    ],
+    [
+        __('Automatic refresh', 'superpowers'),
+        __('The visible overview refreshes every 15 seconds when idle. Editing filters or selecting tickets pauses updates.', 'superpowers'),
+    ],
+] : [
+    [
+        __('Ticket options menu', 'superpowers'),
+        __('Open Ticket options at the top right to switch tabs without leaving the ticket.', 'superpowers'),
+    ],
+    [
+        __('Ticket fields at a glance', 'superpowers'),
+        __('Type, category and priority stay visible. Open More details to see the other fields.', 'superpowers'),
+    ],
+    [
+        __('Replies in the timeline', 'superpowers'),
+        __('Use Reply below the timeline to respond in the ticket.', 'superpowers'),
+    ],
+    [
+        __('Tasks and documents', 'superpowers'),
+        __('Use Task or Document below the timeline to add a task or attach a document.', 'superpowers'),
+    ],
+] %}
+<fieldset class="sp-view mb-3">
+    <legend class="h3 mb-1">{{ overview ? __('Which ticket overview should GLPI show?', 'superpowers') : __('How should agents work on tickets?', 'superpowers') }}</legend>
+    {{ controls.pictures(tab, enhanced ? '1' : '0', {
+        1: ['Ticket Workspace', overview ? 'workspace-marked' : 'details-workspace'],
+        0: [standard, overview ? 'standard' : 'details-standard'],
+    }, imageBase, locale) }}
+    <div class="mt-3 pt-3 border-top sp-key">
+        <h4 class="mb-2">{{ __('Ticket Workspace features', 'superpowers') }}</h4>
+        <ul class="sp-features list-unstyled m-0 sp-explained">
+            {% for feature in features %}
+                <li>
+                    <b class="sp-number">{{ loop.index }}</b>
+                    <span>{{ feature[0] }}</span>
+                    <span class="d-block text-secondary fw-normal mt-1">{{ feature[1] }}</span>
+                    <i aria-hidden="true" class="ti ti-check text-success sp-on"></i>
+                    <i aria-hidden="true" class="ti ti-minus sp-off"></i>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% if overview %}
+        {{ panels.overview|raw }}
+    {% else %}
+        <fieldset data-depends="details" id="sp-workspace-options">
+            <div id="sp-profiles">{{ panels.details|raw }}</div>
+            <details class="mt-3" id="sp-transfer">
+                <summary class="fw-semibold">{{ __('Ticket transfer', 'superpowers') }}</summary>
+                <p>{{ __('Selected agent profiles can transfer editable tickets to any entity, even without access to the destination. This does not grant read access.', 'superpowers') }}</p>
+                <input type="hidden" name="transfer_present" value="1">
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2">
+                    {% for id, name in profiles %}
+                        <div class="col">{{ controls.check('transfer_profiles[]', name, transfer[id], id) }}</div>
+                    {% endfor %}
+                </div>
+            </details>
+            {{ detailSettings|raw }}
+        </fieldset>
+    {% endif %}
+</fieldset>
+{% if overview %}
+    {% include '@superpowers/settings/overview.html.twig' %}
+{% endif %}

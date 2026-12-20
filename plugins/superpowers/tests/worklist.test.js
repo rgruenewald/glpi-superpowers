@@ -1,3 +1,4 @@
+const {loadWorkspace} = require('./workspace-assets.cjs');
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {chromium} = require('playwright');
@@ -35,7 +36,7 @@ test('100 tickets: compact and full worklists preserve order and lookup; only fu
             window.fetch = async () => ({ok:true,json:async () => ({page,recent:[]})});
         },compact);
         await page.addStyleTag({path:require.resolve('../public/css/details.css')});
-        await page.addScriptTag({path:require.resolve('../public/js/details.js')});
+        await loadWorkspace(page, 'details');
         await page.click('.sp-queue-toggle');
         const ids = page.locator('.sp-list-part a small');
         await page.getByText('Suchergebnis · 100').waitFor();
@@ -63,7 +64,7 @@ test('worklist keeps recent visits separate and clears each selection independen
         })});
     });
     await page.addStyleTag({path:require.resolve('../public/css/details.css')});
-    await page.addScriptTag({path:require.resolve('../public/js/details.js')});
+    await loadWorkspace(page, 'details');
     await page.click('.sp-queue-toggle');
     const parts = page.locator('.sp-list-part');
     await parts.first().locator('summary').click();
@@ -100,7 +101,7 @@ test('worklist sorts numerically before grouping and restores the original GLPI 
         window.fetch = async () => ({ok:true,json:async () => ({page:rows,recent:[]})});
     });
     await page.addStyleTag({path:require.resolve('../public/css/details.css')});
-    await page.addScriptTag({path:require.resolve('../public/js/details.js')});
+    await loadWorkspace(page, 'details');
     await page.click('.sp-queue-toggle');
     const results = page.locator('.sp-list-part').last();
     const ids = results.locator('a small');
@@ -127,7 +128,7 @@ test('worklist distinguishes matches already visible in recent visits from no ma
         const row = {id:1,state:1,status:'Neu',title:'Drucker',free:true};
         window.fetch = async () => ({ok:true,json:async () => ({page:[row],recent:[row]})});
     });
-    await page.addScriptTag({path:require.resolve('../public/js/details.js')});
+    await loadWorkspace(page, 'details');
     await page.click('.sp-queue-toggle');
     const parts = page.locator('.sp-list-part');
     await parts.first().locator('summary').click();

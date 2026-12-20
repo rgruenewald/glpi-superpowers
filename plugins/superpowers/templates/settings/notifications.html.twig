@@ -1,0 +1,47 @@
+{% import '@superpowers/settings/controls.html.twig' as controls %}
+
+<details class="sp-card sp-profiles" data-feature="notifications">
+    <summary><i class="ti ti-chevron-right" aria-hidden="true"></i>
+        <span class="fw-semibold">{{ __('Recipient profiles', 'superpowers') }}</span>
+        <output class="sp-chip" data-profile-count>{{ recipientCount }} / {{ profiles|length }}</output>
+    </summary>
+    <p class="text-secondary">{{ __('Choose which profiles let users turn on ticket notifications.', 'superpowers') }}</p>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2">
+        {% for id, name in profiles %}
+            <div class="col">{{ controls.check('recipients[]', name, selected[id], id) }}</div>
+        {% endfor %}
+    </div>
+</details>
+<section class="sp-card">
+    <h3>{{ __('Which emails can agents subscribe to?', 'superpowers') }}</h3>
+    <p class="text-secondary">{{ __('Use ticket templates with a default translation. Only ##ticket.id## and ##ticket.url## are supported.', 'superpowers') }}</p>
+    <ul class="list-unstyled sp-scope my-3">
+        {% for key, event in events %}
+            {% set selectedId = selections[key] %}
+            {% set available = templates[selectedId] is defined %}
+            <li class="d-flex gap-2">
+                <i class="ti ti-{{ event[0] }}" aria-hidden="true"></i>
+                <div>
+                    <strong>{{ event[1] }}</strong>
+                    <p>{{ event[2] }}</p>
+                    <label class="form-label mt-2" for="sp-{{ key }}">{{ __('Email template', 'superpowers') }}</label>
+                    <select class="form-select" id="sp-{{ key }}" name="templates[{{ key }}]" data-agent-template
+                            aria-label="{{ event[1] ~ ': ' ~ __('Email template', 'superpowers') }}">
+                        {% if not available %}
+                            <option value="">{{ __('Choose a compatible template', 'superpowers') }}</option>
+                        {% endif %}
+                        {% for id, name in templates %}
+                            <option value="{{ id }}" {{ id == selectedId ? 'selected' : '' }}>{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                    <a class="mt-2" data-edit-template="{{ editUrl }}" target="_blank" rel="noopener"
+                       {% if available %}href="{{ editUrl ~ selectedId }}"{% else %}hidden{% endif %}>
+                        {{ __('Edit template', 'superpowers') }}<span class="visually-hidden">: {{ event[1] }}</span>
+                        <i class="ti ti-external-link" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+    <p class="text-secondary mb-0">{{ __('All four options are off by default. Each agent chooses which emails to receive per entity under Preferences → Ticket notifications.', 'superpowers') }}</p>
+</section>

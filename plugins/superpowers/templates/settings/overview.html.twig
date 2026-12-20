@@ -1,0 +1,62 @@
+{% import '@superpowers/settings/controls.html.twig' as controls %}
+
+<section class="sp-card" id="sp-search-settings" data-depends="overview" aria-labelledby="sp-filter-title">
+    <h3 id="sp-filter-title" class="h3">{{ __('Search filter sidebar', 'superpowers') }}</h3>
+    <div class="sp-columns sp-pair">
+        <fieldset data-depends="overview" id="sp-sidebar-settings">
+            <legend class="visually-hidden">{{ __('Sidebar', 'superpowers') }}</legend>
+            {% for key, label in {
+                'sidebar_compact': __('Simplified sidebar', 'superpowers'),
+                'sidebar_tabs': __('Tabs for tickets and other areas', 'superpowers'),
+                'sidebar_counts': __('Show result counts per filter', 'superpowers'),
+                'sidebar_width': __('Remember sidebar width', 'superpowers'),
+                'sidebar_visibility': __('Remember whether the sidebar is open', 'superpowers'),
+            } %}
+                {{ controls.check(key, label, sidebar[key]) }}
+            {% endfor %}
+            <div class="sp-filter-row">
+                <label for="sp-sidebar-filter">{{ __('Show search field', 'superpowers') }}</label>
+                <select class="form-select" name="sidebar_filter" id="sp-sidebar-filter">
+                    {% for key, label in {auto: __('From 8 filters', 'superpowers'), always: __('Always', 'superpowers'), never: __('Never', 'superpowers')} %}
+                        <option value="{{ key }}" {{ filter == key ? 'selected' : '' }}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </fieldset>
+        <section class="sp-pane" id="sp-sidebar-demo">
+            <h3>{{ __('Sidebar preview', 'superpowers') }}</h3>
+            <div class="sp-sidebar-window">
+                <strong class="sp-compact-only">{{ __('Search filters', 'superpowers') }} <i class="ti ti-dots ms-auto"></i><i class="ti ti-layout-sidebar-left-collapse"></i></strong>
+                <strong class="sp-expanded-only"><i class="ti ti-bookmarks"></i> {{ __('Saved searches', 'superpowers') }}<i class="ti ti-settings ms-auto"></i><i class="ti ti-x"></i></strong>
+                <div data-depends="sidebar_tabs">Tickets　·　{{ __('Other areas', 'superpowers') }}</div>
+                <div data-filter-sample><i class="ti ti-search"></i> {{ __('Filter saved searches', 'superpowers') }}</div>
+                <div id="sp-group-preview"></div>
+            </div>
+            <small class="text-secondary" data-memory></small>
+        </section>
+    </div>
+    <fieldset data-depends="overview" id="sp-groups" class="sp-divider">
+        <legend class="visually-hidden">{{ __('Search filters', 'superpowers') }}</legend>
+        <p class="form-hint">{{ __('Group names are visible to all central ticket readers. Only shared ticket searches are listed.', 'superpowers') }}</p>
+        <input type="hidden" name="standards" disabled value="{{ standards }}" data-standard-editor="{{ editor }}">
+        <div id="sp-group-editor" data-searches="{{ searches }}"></div>
+        <details open id="sp-advanced">
+            <summary>{{ __('Search filters (JSON)', 'superpowers') }}</summary>
+            <textarea id="sp-searches" class="form-control font-monospace mt-2" rows="3" name="searches" maxlength="12000" aria-label="{{ __('Search filters (JSON)', 'superpowers') }}" {% if error %}aria-invalid="true" aria-describedby="sp-error-workspace"{% endif %}>{{ groups }}</textarea>
+            <button type="button" class="btn btn-primary mt-2" data-save-json hidden>{{ __('Save', 'superpowers') }}</button>
+        </details>
+    </fieldset>
+    <a href="?section=navigation&amp;tab=start#sp-landing">{{ __('Start view', 'superpowers') }}</a>
+</section>
+<details class="mt-3" id="sp-shared-searches" hidden>
+    <summary class="fw-semibold">{{ __('Manage shared GLPI searches', 'superpowers') }}</summary>
+    <div id="sp-search-management"></div>
+</details>
+<fieldset class="sp-card">
+    <legend class="h3">{{ __('Mini dashboard', 'superpowers') }}</legend>
+    {{ controls.pictures('show_mini', showMini, {
+        1: [__('With mini dashboard', 'superpowers'), 'dashboard-on'],
+        0: [__('Without mini dashboard', 'superpowers'), 'dashboard-off'],
+    }, imageBase, locale) }}
+    <input type="hidden" name="original_default" value="{{ dashboard }}">
+</fieldset>

@@ -1,3 +1,4 @@
+const {loadWorkspace} = require('./workspace-assets.cjs');
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {chromium} = require('playwright');
@@ -53,7 +54,7 @@ test('ticket groups preserve native actions and use totals beyond the current pa
         });
     });
     await page.addStyleTag({path: require.resolve('../public/css/overview.css')});
-    await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
+    await loadWorkspace(page, 'overview');
     const action = page.locator('.sp-group-label .sp-list-button');
     const groups = page.locator('.sp-status-group button');
     const titles = page.locator('.sp-open-ticket:visible td[data-searchopt-content-id="1"] > a');
@@ -163,7 +164,7 @@ test('preview loads on demand, respects reauthentication and discards stale card
         return r.fulfill({json: params.get('kind') === 'ticket' ? {description:'<b>Nur Text</b>'} : {reauth:true}});
     });
     await page.goto('https://glpi.invalid/front/ticket.php');
-    await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
+    await loadWorkspace(page, 'overview');
     assert.deepEqual(requests, []);
     const panel = page.locator('.sp-ticket-peek');
     await page.locator('tbody td').first().hover({position: {x: 340, y: 8}});

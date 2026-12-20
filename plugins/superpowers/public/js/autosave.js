@@ -168,7 +168,10 @@
             const {form, data, row} = job;
             pending.delete(key);
             const settings = document.getElementById('superpowers-settings');
-            if (settings?.dataset.revision && !form.action.includes('config.form.php')) {
+            const ownRevision = form.hasAttribute('data-own-revision') && form.elements.namedItem('revision');
+            if (ownRevision) {
+                data.set('revision', ownRevision.value);
+            } else if (settings?.dataset.revision) {
                 data.set('revision', settings.dataset.revision);
             }
             const original = form.elements.original_default;
@@ -196,7 +199,7 @@
                     data.set('confirm_disable', result.confirmDisable);
                     result = await send();
                 }
-                if (result.saved !== true) {
+                if (result.saved !== true || (ownRevision && !result.formRevision)) {
                     job.error = result.message;
                     throw new Error();
                 }
@@ -218,6 +221,7 @@
                 if (data.has('menu_items') && !pending.has(key)) {
                     form.dispatchEvent(new CustomEvent('sp-menu-saved', {detail: data.get('menu_items')}));
                 }
+                if (ownRevision) ownRevision.value = result.formRevision;
                 if (result.revision) settings.dataset.revision = result.revision;
                 if (original && typeof result.original === 'string') original.value = result.original;
                 if (key === raw) {

@@ -1,0 +1,50 @@
+<div class="sp-brand-demo" role="img" aria-label="{{ __('Ticket overview', 'superpowers') }}">
+    <div class="sp-demo-header">
+        <b class="sp-brand-mark"></b>
+        <strong><i class="ti ti-ticket"></i> Tickets</strong>
+        <span class="sp-demo-wide"><i class="ti ti-book"></i> {{ de ? 'Wissensdatenbank' : 'Knowledge base' }}</span>
+        <span class="sp-demo-wide"><i class="ti ti-layout-dashboard"></i> {{ de ? 'Übersicht' : 'Overview' }}</span>
+        <span class="sp-demo-wide"><i class="ti ti-help"></i> {{ de ? 'Hilfe' : 'Help' }}</span>
+        <i class="ti ti-apps"></i>
+        <span class="sp-demo-global sp-demo-wide">{{ de ? 'GLPI durchsuchen …' : 'Search GLPI …' }} <i class="ti ti-search"></i></span>
+        <span class="sp-demo-action"><i class="ti ti-mail-plus"></i> {{ __('New email', 'superpowers') }} ⌄</span>
+        <span class="sp-demo-wide">Super-Admin</span><span class="sp-demo-avatar sp-demo-wide">AM</span>
+    </div>
+    <div class="sp-demo-workspace">
+        <div class="sp-demo-filters">
+            <div><i class="ti ti-search"></i> {{ de ? 'Filter finden' : 'Find filters' }}<i class="ti ti-layout-sidebar"></i></div>
+            <div><i class="ti ti-caret-down-filled"></i> {{ de ? 'Alle Tickets' : 'All tickets' }}</div>
+            <div class="sp-demo-current">{{ de ? 'Offen' : 'Open' }}<span>24</span></div>
+            <div>{{ demoStatus['active'] }}<span>8</span></div>
+            <div>{{ demoStatus['waiting'] }}<span>3</span></div>
+            <div>{{ de ? 'Abgeschlossen' : 'Closed' }}<span>56</span></div>
+        </div>
+        <div class="sp-demo-list">
+            <div class="sp-demo-search">
+                <span class="sp-demo-wide"><i class="ti ti-layers-intersect"></i> {{ de ? 'Alle Einheiten' : 'All entities' }} ⌄</span>
+                <span><i class="ti ti-filter"></i> Filter</span>
+                <span class="sp-demo-wide"><i class="ti ti-list-details"></i> {{ de ? 'Gruppieren' : 'Group by' }} ⌄</span>
+                <span class="sp-demo-wide"><i class="ti ti-arrow-down"></i> {{ de ? 'Geändert' : 'Updated' }} ⌄</span>
+                <span class="sp-demo-query">{{ de ? 'Ticketnummer oder Suchbegriff …' : 'Ticket number or search term …' }}</span>
+                <span class="sp-demo-action">{{ de ? 'Suchen' : 'Search' }}</span>
+                <i class="ti ti-dots"></i>
+            </div>
+            <div class="sp-demo-row sp-demo-columns">
+                <span>{{ de ? 'Nr.' : 'ID' }}</span><span>{{ de ? 'Anliegen' : 'Title' }}</span>
+                <span>{{ de ? 'Geändert' : 'Updated' }} ▾</span>
+                <span class="sp-demo-wide">{{ de ? 'Priorität' : 'Priority' }}</span>
+                <span class="sp-demo-wide">{{ de ? 'Zuständig' : 'Assigned to' }}</span>
+            </div>
+            {% for ticket in demoTickets %}
+                <div class="sp-demo-row sp-demo-ticket">
+                    <span>{{ ticket[0] }}</span>
+                    <span><i class="sp-demo-dot" data-status="{{ ticket[3] }}" title="{{ demoStatus[ticket[3]] }}"></i>{{ ticket[1] }}<small>{{ ticket[2] }} · Service Desk</small></span>
+                    <span>{{ ticket[4] }}</span>
+                    <span class="sp-demo-wide">{{ de ? 'Mittel' : 'Medium' }}</span>
+                    <span class="sp-demo-wide">{{ ticket[3] == 'new' ? '–' : 'Alex Meyer' }}</span>
+                </div>
+            {% endfor %}
+            <div class="sp-demo-pages">1–5 / 24 <i class="ti ti-chevron-left"></i><span class="sp-demo-action">1</span> 2 3 … 5 <i class="ti ti-chevron-right"></i></div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,42 @@
+{% import '@superpowers/settings/controls.html.twig' as controls %}
+
+<fieldset class="sp-card">
+    <legend class="h3">{{ __('Logo destination', 'superpowers') }}</legend>
+    {{ controls.pictures('logo', logo, {
+        tickets: [__('Ticket overview', 'superpowers'), 'workspace'], default: [standard, 'home']
+    }, imageBase, locale) }}
+    {{ panels.logo|raw }}
+</fieldset>
+<fieldset class="sp-card">
+    <legend class="h3">{{ __('Start page', 'superpowers') }}</legend>
+    {{ controls.pictures('landing', landingEnabled, {
+        1: [__('Ticket overview', 'superpowers'), 'workspace'], 0: [standard, 'home']
+    }, imageBase, locale) }}
+    <fieldset data-depends="landing" class="mt-3">
+        <details id="sp-landing" class="{{ compact ? 'sp-compact' : '' }}">
+            <summary>
+                <i class="ti ti-filter" aria-hidden="true"></i>
+                <span>{{ __('Start view', 'superpowers') }}:</span>
+                <strong>{{ selection }}</strong>
+                <i class="ti ti-chevron-down ms-auto" aria-hidden="true"></i>
+            </summary>
+            <div class="sp-filter-list">
+                {% for group in groups %}
+                    {% if group.label != '' %}
+                        <details open>
+                            <summary>{{ group['label'] }}</summary>
+                    {% endif %}
+                    {% for id, label in group.options %}
+                        <label>
+                            <input class="visually-hidden" type="radio" name="landing_id" value="{{ id }}" {{ (id ~ '') is same as (landing) ? 'checked' : '' }}>
+                            <span>{{ label }}</span>
+                            <i class="ti ti-check ms-auto" aria-hidden="true"></i>
+                        </label>
+                    {% endfor %}
+                    {% if group.label != '' %}</details>{% endif %}
+                {% endfor %}
+            </div>
+        </details>
+    </fieldset>
+    {{ panels.landing|raw }}
+</fieldset>

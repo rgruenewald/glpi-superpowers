@@ -160,6 +160,7 @@ async function settings(page, enable) {
   await save();
   if (enable) await toggle(page, 'navigation', true);
   await open('workspace','details');
+  await expect(form.locator('#sp-detail-settings')).toHaveAttribute('data-ready', '1');
   await pick('details', Number(enable));
   await expect(form.locator('fieldset[data-depends=details]')).toBeVisible({visible:enable});
   await expect(form.locator('.sp-number')).toHaveCount(4);
