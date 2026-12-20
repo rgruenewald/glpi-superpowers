@@ -273,7 +273,12 @@ async function systemDefaults(page, limited) {
     await expect(form.locator('.alert-danger')).toHaveCount(0);
   };
   await expect(page.locator('.sp-manage-groups')).toHaveAttribute('href', /section=workspace#sp-groups$/);
-  await limited.goto('/front/ticket.php');
+  // This is the technician's first ticket list after the denied settings page.
+  // Allow a full navigation without extending action or assertion deadlines.
+  const response = await limited.goto('/front/ticket.php', {timeout: 30000, waitUntil: 'load'});
+  expect(response.status()).toBe(200);
+  await expect(limited).toHaveURL(/\/front\/ticket\.php/);
+  await expect(limited.locator('table.search-results')).toBeVisible();
   await expect(limited.locator('.sp-manage-groups')).toHaveCount(0);
   await page.goto(config + '?section=workspace');
   await expect(form.locator('[name=default_dashboard_mini_ticket], #sp-audience')).toHaveCount(0);
