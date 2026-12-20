@@ -555,7 +555,7 @@ parameters:
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 68
+			count: 69
 			path: plugins/superpowers/front/config.form.php
 
 		-
@@ -1437,7 +1437,7 @@ parameters:
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 15
+			count: 16
 			path: plugins/superpowers/inc/config.class.php
 
 		-
@@ -1947,7 +1947,7 @@ parameters:
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 4
+			count: 5
 			path: plugins/superpowers/inc/submission.class.php
 
 		-
@@ -3815,3 +3815,75 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/TicketDetails.php
+
+		-
+			message: '#^Call to static method checkLoginUser\(\) on an unknown class Session\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/front/public_reply.php
+
+		-
+			message: '#^Instantiated class Glpi\\Exception\\Http\\AccessDeniedHttpException not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/front/public_reply.php
+
+		-
+			message: '#^Call to static method getLoginUserID\(\) on an unknown class Session\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/front/public_reply.php
+
+		-
+			message: '#^Call to static method getFormURLWithID\(\) on an unknown class Ticket\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/front/public_reply.php
+
+		-
+			message: '#^Function __ not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: plugins/superpowers/front/public_reply.php
+
+		-
+			message: '#^Call to static method getNewCSRFToken\(\) on an unknown class Session\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/front/public_reply.php
+
+		-
+			message: '#^Instantiated class Ticket not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/Ticketmailer/Delivery/PublicReply.php
+
+		-
+			message: '#^Function __ not found\.$#'
+			identifier: function.notFound
+			count: 4
+			path: plugins/superpowers/src/Ticketmailer/Delivery/PublicReply.php
+
+		-
+			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: plugins/superpowers/src/Ticketmailer/Delivery/PublicReply.php
+
+		-
+			message: '#^Access to constant SOLVED on an unknown class Ticket\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/Ticketmailer/Delivery/PublicReply.php
+
+		-
+			message: '#^Class Ticket not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/Ticketmailer/Delivery/PublicReply.php
+
+		-
+			message: '#^Instantiated class ITILFollowup not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/Ticketmailer/Delivery/PublicReply.php

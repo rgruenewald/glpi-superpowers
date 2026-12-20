@@ -61,6 +61,8 @@ Ticketmailer ist ein **ticketbezogener E-Mail-Versandclient**, kein Postfach und
 
 Unter **Ticketmailer → Antworten und Ticketverlauf** wählen Sie die Zentral-Profile aus, die Ticketmailer nutzen dürfen (alle übrigen Profile behalten native GLPI-Aktionen).
 
+Aktivieren Sie dort bei Bedarf **Öffentliche Antwort ohne E-Mail**. Die Option ist bei einer Neuinstallation aus. Der [direkte Offline-Import](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md) von Ticketmailer 2.11.0 auf Superpowers 3.0.0 übernimmt dafür die bisherige Einstellung für kombinierte Antworten und Lösungen. Deaktivieren Sie den Vorgänger, deinstallieren Sie ihn nicht. Prüfen Sie vor der Aktivierung die Einstellungen, Rechte, Anhänge und Benachrichtigungen auf einer wiederhergestellten Kopie.
+
 Unter **Aktionen & Felder** können Sie **Lösung** und **Genehmigung anfordern** direkt anzeigen lassen. Beide Optionen sind zunächst aus. Die Schaltflächen erscheinen nur, wenn GLPI die Aktion im jeweiligen Ticket erlaubt und sie in den Ticketdetails nicht ausgeblendet ist. **Übergeordnete Einheiten beim Absender** zeigt zusätzlich den Pfad der Einheit an, ohne die verfügbaren Absender zu ändern.
 
 Unter **Vorlage je Einheit** und **Ticketerstellung** filtert die Suche schon beim Tippen über alle zugänglichen Einheiten. Jede Seite zeigt bis zu 20 Treffer. Wenn Sie eine Vorlage ändern, aktualisiert sich die effektive Vorlage auch für die angezeigten Untereinheiten, die sie erben.

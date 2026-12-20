@@ -20,6 +20,12 @@ Mit **Ticketmailer** antworten Sie Kunden direkt aus einem Ticket per E-Mail, st
 
 ---
 
+## Öffentlich speichern, ohne eine E-Mail zu senden
+
+Wenn die Funktion aktiviert ist, öffnen Sie **Antworten** in einem bestehenden Ticket. Leeren Sie **An**, **CC** und **BCC**. Schalten Sie das Anhängen des Verlaufs und **Ohne Ticket-ID senden** aus. Neue Dateien können Sie mit den nötigen Rechten anhängen. Eingebettete Bilder und Dateien aus dem Verlauf sind nicht möglich. Prüfen Sie den Status und wählen Sie **Öffentlich speichern ohne E-Mail**. Bei **Gelöst** wählen Sie **Öffentliche Lösung ohne E-Mail speichern**. Das legt eine Lösung an, keinen zusätzlichen Beitrag.
+
+Der Text ist **für Ticketleser sichtbar**. Es entsteht weder eine E-Mail noch ein Eintrag im Versandprotokoll. Für vertrauliche Informationen nutzen Sie **Interne Notiz**. **Senden** erfordert weiterhin einen Empfänger. Prüfen Sie nach einer Unterbrechung zuerst das Ticket.
+
 ## 1. Eine E-Mail-Antwort schreiben
 
 Mit einem Klick auf **Antworten** öffnet sich der E-Mail-Editor direkt im Ticket, sodass Sie den bisherigen Verlauf beim Schreiben im Blick behalten.

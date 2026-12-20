@@ -121,6 +121,7 @@ if ($fragment === null) {
     echo '<h2 class="visually-hidden">' . __('Global settings', 'superpowers') . '</h2>';
     $groups = [
         ['replies', __('Email replies', 'superpowers'), [
+            'public_reply' => __('Public reply without email', 'superpowers'),
             'set_waiting' => __('Preselect “Waiting” for replies', 'superpowers'),
         ]],
         ['replies', __('Ticket timeline', 'superpowers'), [

@@ -4,6 +4,7 @@ final readonly class PluginSuperpowersSubmission
 {
     public const REPLY = 'reply';
     public const CREATE = 'create';
+    public const PUBLIC_REPLY = 'public_reply';
 
     private function __construct(
         public string $action,
@@ -20,8 +21,26 @@ final readonly class PluginSuperpowersSubmission
         if (($post['reply_action'] ?? 'send') !== 'send') {
             throw new InvalidArgumentException(__('Not allowed.', 'superpowers'));
         }
+        return self::parse($post, $creating ? self::CREATE : self::REPLY);
+    }
+
+    public static function publicReply(array $post): self
+    {
+        if (($post['delivery_mode'] ?? null) !== self::PUBLIC_REPLY || isset($post['compose_token'])
+            || isset($post['reply_action']) || !empty($post['include_history']) || !empty($post['history_attachments'])
+            || !empty($post['new_conversation']) || !empty($post['inline_images'])
+            || ($post['recipients_to'] ?? null) !== '' || ($post['recipients_cc'] ?? null) !== ''
+            || ($post['recipients_bcc'] ?? null) !== '' || !is_string($post['body_html'] ?? null)
+            || preg_match('/<(?:img|picture|svg|image)\b/i', $post['body_html'])) {
+            throw new InvalidArgumentException(__('Remove all recipients, history and embedded images before posting publicly.', 'superpowers'));
+        }
+        return self::parse($post, self::PUBLIC_REPLY);
+    }
+
+    private static function parse(array $post, string $action): self
+    {
         $source = (int) ($post['requesttypes_id'] ?? 0);
-        if ($creating) {
+        if ($action === self::CREATE) {
             return new self(self::CREATE, null, null, null, $source, false);
         }
         $waiting = !empty($post['set_waiting']);
@@ -35,7 +54,7 @@ final readonly class PluginSuperpowersSubmission
         }
         $expected = filter_var($post['expected_status'] ?? null, FILTER_VALIDATE_INT);
         return new self(
-            self::REPLY,
+            $action,
             $expected === false ? -1 : $expected,
             match (true) {
                 $waiting => Ticket::WAITING,

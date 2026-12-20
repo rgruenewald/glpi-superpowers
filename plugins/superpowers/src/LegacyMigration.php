@@ -81,11 +81,24 @@ final class LegacyMigration
 
     private static function configuration(bool $write): int
     {
+        global $DB;
         $target = Config::getConfigurationValues(self::CONTEXT);
         $combined = self::object($target['settings'] ?? '{}');
         $values = Config::getConfigurationValues('plugin:ticketmailer');
         if (array_intersect(array_keys($values), ['settings', 'modules', ...array_keys(self::SETTINGS)])) {
             throw new RuntimeException('Reserved Ticketmailer configuration key');
+        }
+        // Ticketmailer 2.11 combined Answer and Solution only when opted in.
+        if ($DB->tableExists('glpi_plugin_ticketmailer_configs')) {
+            foreach (['unified_replies', 'show_action_solution', 'show_action_reply'] as $name) {
+                if (isset($values[$name]) && !in_array($values[$name], ['0', '1'], true)) {
+                    throw new RuntimeException("Invalid Ticketmailer option: $name");
+                }
+            }
+            $unified = ($values['unified_replies'] ?? '0') === '1';
+            $values['public_reply'] = $unified ? '1' : '0';
+            $values['pin_native_solution'] = (!$unified || ($values['show_action_reply'] ?? '1') === '0')
+                && ($values['show_action_solution'] ?? '1') === '1' ? '1' : '0';
         }
         // Module enablement is a separate, post-migration decision.
         $values['modules'] = json_encode(array_fill_keys([
@@ -173,6 +186,9 @@ final class LegacyMigration
         $missing = 0;
         foreach (self::rows($source, $key) as $id => $row) {
             if ($source === 'glpi_plugin_ticketmailer_logs') {
+                if ($row['status'] === 'pending') {
+                    throw new RuntimeException("Unresolved delivery in Ticketmailer log $id");
+                }
                 self::attachments($row);
             }
             if ($existing->valid() && $existing->key() <= $id) {
@@ -249,13 +265,15 @@ final class LegacyMigration
                 $choice = array_intersect_key($row, array_flip([
                     'users_id', 'entities_id', 'notify_new', 'notify_assigned', 'notify_assignment',
                 ]));
+                $choice['notify_unassigned'] = $row['notify_unassigned'] ?? 0;
                 ksort($choice);
-                if (count($choice) !== 5 || array_diff(
-                    [$choice['notify_new'], $choice['notify_assigned'], $choice['notify_assignment']],
+                if (count($choice) !== 6 || array_diff(
+                    [$choice['notify_new'], $choice['notify_assigned'], $choice['notify_assignment'], $choice['notify_unassigned']],
                     ['0', '1']
                 )) {
                     throw new RuntimeException("Invalid preferences in $table");
                 }
+                $choice['notify_unassigned'] = (int) $choice['notify_unassigned'];
                 if ($table === $combined) {
                     // 2 is explicit inheritance, not an override with default flags.
                     $choice = match ((string) ($row['imported'] ?? '')) {

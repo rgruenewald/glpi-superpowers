@@ -214,7 +214,7 @@
                 delivery.dispatchEvent(new CustomEvent('superpowers:discard', { bubbles: true }));
             });
         }
-        delivery.superpowersDirty = () => forms.some(changed);
+        delivery.superpowersDirty = (except = null) => forms.some((form, index) => form !== except && changed(form, index));
     }
 
     let submission;

@@ -9,8 +9,10 @@ directory as a substitute for migration or uninstall a predecessor to upgrade.
 
 1. Rehearse on a restored copy with outbound mail isolated. Record plugin
    versions, enabled features, agent profiles, saved searches, personal overrides,
-   mail rules, audit counts and pending operations. Ticketmailer must already have
-   the 3.0.0 schema. Identify the authoritative sources if both standalone and
+   mail rules, audit counts and pending operations. Ticketmailer **2.11.0** can be imported directly into
+   Superpowers **3.0.0** on GLPI 12.0.x. No intermediate Ticketmailer upgrade
+   or table rename is needed. If still on GLPI 11, first rehearse the supported
+   GLPI upgrade separately. Identify the authoritative sources if both standalone and
    earlier combined versions were used.
 2. Stop incoming requests and collectors. Drain queued mail, then stop cron,
    workers and any other writers. Resolve interrupted sends manually. Back up
@@ -47,6 +49,16 @@ The script does not change plugin activation, GLPI rules, queues or deliveries.
   hidden files. It checks SHA-256 digests and rejects symlinks. Historical
   absolute attachment paths under the matching ticket become relative names.
   Missing referenced files block import. Existing sessions are not resumed.
+- Ticketmailer 2.11.0 already uses the three required tables. The importer
+  compares their columns, refuses incomplete sources and stops on a pending
+  delivery. Investigate it against the transport logs before proceeding. Never
+  resend to clear an uncertain state. The original followups, GLPI documents,
+  users, entity memberships and profile rights stay in place. Old attachment
+  links are resolved in the ticket timeline when Ticketmailer is enabled.
+- **Combine replies and solutions** maps to **Public reply without email**.
+  The old separate Solution action maps to the native Solution pin when that
+  action was visible. The old keys remain available for comparison. Check the
+  effective status permissions and Ticketmailer profile scope before enabling.
 - The standalone JSON settings become `workspace`, `notifications` and
   `knowledge`. The old combined `plugin:superpowers` key `settings` is also
   read. Its profile list applies to both workspace and notifications. Navigation
@@ -58,7 +70,8 @@ The script does not change plugin activation, GLPI rules, queues or deliveries.
   `glpi_plugin_superpowers_preferences` are matched by user and entity in
   `glpi_plugin_superpowers_notification_preferences`. Old combined provenance
   0 and 1 are overrides; 2 means inheritance and creates no row. A conflicting
-  override blocks migration rather than reviving an inherited choice.
+  override blocks migration rather than reviving an inherited choice. The
+  unassigned-reply preference is preserved if present and otherwise stays off.
 - The new `modules` object leaves mailer, workspace, notifications, knowledge,
   navigation and appearance **off**, even when a legacy feature was enabled.
   Ticket Board settings outside the combined snapshot require manual review.

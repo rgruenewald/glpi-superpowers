@@ -383,6 +383,16 @@
             <span>{{ proactive ? __('Create ticket and send', 'superpowers') : __('Send email', 'superpowers') }}</span>
             {% if not proactive and can_set_solved|default(false) %}<span data-send-solved hidden>{{ __('Send and solve', 'superpowers') }}</span>{% endif %}
         </button>
+        {% if not proactive and public_reply_url|default('') %}
+            <button type="button" class="btn btn-outline-primary" hidden data-public-reply="{{ public_reply_url }}"
+                    data-discard-note="{{ __('Post publicly and discard the unsaved internal note?', 'superpowers') }}"
+                    data-failure="{{ __('Check the ticket before trying again. No email was sent.', 'superpowers') }}"
+                    data-invalid="{{ __('Remove all recipients, history and embedded images before posting publicly.', 'superpowers') }}">
+                <span>{{ __('Post publicly without email', 'superpowers') }}</span>
+                <span hidden>{{ __('Save public solution without email', 'superpowers') }}</span>
+            </button>
+            <p class="w-100 text-danger" role="alert" data-public-error hidden></p>
+        {% endif %}
         {% if not proactive and can_set_solved|default(false) %}
             <small class="w-100 text-end" role="status" id="{{ form_id }}-solution-help" data-solution-help hidden>{{ __('After sending, GLPI also saves the email text as the ticket solution.', 'superpowers') }}</small>
         {% endif %}

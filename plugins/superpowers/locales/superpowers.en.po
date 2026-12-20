@@ -2570,3 +2570,21 @@ msgstr "Drafts stay in this tab only. Reloading can erase them."
 
 msgid "Handbook links for the quick guide"
 msgstr "Handbook links for the quick guide"
+
+msgid "Public reply without email"
+msgstr "Public reply without email"
+
+msgid "Post publicly without email"
+msgstr "Post publicly without email"
+
+msgid "Save public solution without email"
+msgstr "Save public solution without email"
+
+msgid "Check the ticket before trying again. No email was sent."
+msgstr "Check the ticket before trying again. No email was sent."
+
+msgid "Remove all recipients, history and embedded images before posting publicly."
+msgstr "Remove all recipients, history and embedded images before posting publicly."
+
+msgid "Post publicly and discard the unsaved internal note?"
+msgstr "Post publicly and discard the unsaved internal note?"

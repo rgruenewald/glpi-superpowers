@@ -101,6 +101,59 @@
 			tinymce.init(configs[editorId]);
 		}
 	}
+    function initPublicReply(form) {
+        const button = form.querySelector('[data-public-reply]');
+        if (!button) return;
+        const error = form.querySelector('[data-public-error]');
+        const update = () => {
+            const solved = Boolean(form.elements.set_solved?.checked);
+            button.firstElementChild.hidden = solved;
+            button.lastElementChild.hidden = !solved;
+        };
+        form.addEventListener('change', update);
+        update();
+        button.hidden = false;
+        button.addEventListener('click', async () => {
+            if (form.superpowersUploading || form.superpowersUploadingImages || form.dataset.superpowersSending) return;
+            const fail = message => {
+                error.textContent = message;
+                error.hidden = false;
+            };
+            if ([...form.querySelectorAll('[name^=recipients_], .superpowers-recipient-input')].some(field => field.value.trim())
+                || form.querySelector('[name=include_history]:checked, [name=new_conversation]:checked, [name^=history_attachments]:checked, [name^=inline_images]')) {
+                fail(button.dataset.invalid);
+                return;
+            }
+            const delivery = form.closest('[data-superpowers-delivery]');
+            if (delivery.superpowersDirty?.(form) && !window.confirm(button.dataset.discardNote)) return;
+            window.tinymce?.get(form.dataset.editorId)?.save({set_dirty: false});
+            const data = new FormData(form);
+            data.set('delivery_mode', 'public_reply');
+            form.dataset.superpowersSending = 'true';
+            delivery.inert = true;
+            try {
+                const result = await queueAjax(form, (resolve, reject) => {
+                    const token = getAjaxCsrf(form);
+                    data.set('_glpi_csrf_token', token);
+                    fetch(button.dataset.publicReply, {method: 'POST', body: data, redirect: 'error', headers: {
+                        'X-Requested-With': 'XMLHttpRequest', 'X-Glpi-Csrf-Token': token,
+                    }}).then(response => response.json()).then(resolve, reject);
+                });
+                setAjaxCsrf(form, result.csrf);
+                if (result.saved === true) {
+                    delivery.superpowersDirty = () => false;
+                    location.assign(result.url);
+                    return;
+                }
+                fail(result.error || button.dataset.failure);
+            } catch {
+                fail(button.dataset.failure);
+            }
+            delivery.inert = false;
+            delete form.dataset.superpowersSending;
+            button.focus();
+        });
+    }
 	function initTinyMceSave(form) {
 		form.addEventListener("submit", (event) => {
 			if (form.superpowersUploading || form.dataset.superpowersSending) {
@@ -353,6 +406,7 @@
 		window.superpowersAttachments(form, getAjaxCsrf, setAjaxCsrf, updateMailboxState);
 		knowledge.bindEmailKnowledge(form);
 		ensureTinyMce(form);
+        initPublicReply(form);
 		initTinyMceSave(form);
 	}
 

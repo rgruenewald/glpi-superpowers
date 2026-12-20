@@ -132,6 +132,7 @@ class PluginSuperpowersConfig
             'show_action_task' => __('Show Task button', 'superpowers'),
             'show_action_document' => __('Show Document button', 'superpowers'),
             'show_action_internal_note' => __('Show Internal note button', 'superpowers'),
+            'public_reply' => __('Public reply without email', 'superpowers'),
             'pin_native_solution' => __('Solution', 'superpowers'),
             'pin_native_validation' => __('Request approval', 'superpowers'),
             'show_sender_entity_hierarchy' => __('Parent entities in sender list', 'superpowers'),
@@ -162,7 +163,7 @@ class PluginSuperpowersConfig
             ? Config::getConfigurationValues('plugin:superpowers', array_keys(self::interfaceOptions())) : [];
         $settings = [];
         foreach (self::interfaceOptions() as $key => $label) {
-            $settings[$key] = (bool) ($stored[$key] ?? !str_starts_with($key, 'pin_native_'));
+            $settings[$key] = (bool) ($stored[$key] ?? ($key !== 'public_reply' && !str_starts_with($key, 'pin_native_')));
         }
         return $settings;
     }

@@ -112,12 +112,19 @@ try {
     $context = 'plugin:superpowers';
     Config::$data = [
         $context => ['settings' => '{"navigation":"1","landing":"1","details":"1","agent_profiles":"7"}'],
-        'plugin:ticketmailer' => ['creation_0_0' => 'exclusive'],
+        'plugin:ticketmailer' => ['creation_0_0' => 'exclusive', 'unified_replies' => '1', 'show_action_solution' => '1'],
         'plugin:ticketworkspace' => ['settings' => '{"overview":"1","searches":"{}"}'],
         'plugin:knowledgebase' => ['settings' => '{"knowledge":"1"}'],
         'plugin:agentnotifications' => ['settings' => '{"notifications":"1","agent_profiles":"7"}'],
     ];
     $snapshot = [$DB->tables, Config::$data];
+    Config::$data['plugin:ticketmailer'] = [];
+    LegacyMigration::run(true);
+    check(Config::$data[$context]['pin_native_solution'] === '1' && Config::$data[$context]['public_reply'] === '0', 'Implicit Ticketmailer 2.11 defaults');
+    [$DB->tables, Config::$data] = $snapshot;
+    unlink($root . '/superpowers/8/data');
+    rmdir($root . '/superpowers/8');
+    rmdir($root . '/superpowers');
     check(LegacyMigration::run(false)['logs'] === 105, 'Paged preview');
     check($snapshot === [$DB->tables, Config::$data] && !file_exists($root . '/superpowers'), 'Preview wrote data');
     unset($DB->tables[$standalone]);
@@ -135,12 +142,19 @@ try {
     symlink($file, $root . '/ticketmailer/link');
     blocked('symbolic');
     unlink($root . '/ticketmailer/link');
+    $DB->tables[$tm . 'logs'][0]['status'] = 'pending';
+    blocked('Unresolved delivery');
+    $DB->tables = $snapshot[0];
+    $DB->tables[$standalone][0]['notify_unassigned'] = 1;
+    blocked('Conflicting notification preferences');
+    $DB->tables = $snapshot[0];
     $DB->fail = true;
     blocked('Injected insert failure');
     $DB->fail = false;
     LegacyMigration::run(true);
     check(array_sum(LegacyMigration::run(true)) === 0, 'Non-idempotent copy');
     $dest = Config::$data[$context];
+    check($dest['public_reply'] === '1' && $dest['pin_native_solution'] === '0', 'Ticketmailer reply actions');
     $workspace = json_decode($dest['workspace'], true);
     check($workspace['navigation'] === '1' && $workspace['landing'] === '1' && $workspace['logo'] === 'tickets'
         && $workspace['searches'] === '{}' && $workspace['agent_profiles'] === '7', 'Workspace mapping');

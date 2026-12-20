@@ -113,7 +113,8 @@ class PluginSuperpowersComposer
                 $errors[] = __('Selected follow-up source is unavailable.', 'superpowers');
             }
         }
-        if ($normalized_human_subject === '') {
+        $public = $submission?->action === PluginSuperpowersSubmission::PUBLIC_REPLY;
+        if (!$public && $normalized_human_subject === '') {
             $errors[] = __('Subject is required.', 'superpowers');
         } elseif ($subject_has_unsafe_header_characters) {
             $errors[] = __('Subject contains invalid characters.', 'superpowers');
@@ -123,7 +124,7 @@ class PluginSuperpowersComposer
         }
         if ($creating && $recipients_to === []) {
             $errors[] = __('At least one To recipient is required.', 'superpowers');
-        } elseif (!PluginSuperpowersRecipients::hasAny($recipients_to, $recipients_cc, $recipients_bcc)) {
+        } elseif (!$public && !PluginSuperpowersRecipients::hasAny($recipients_to, $recipients_cc, $recipients_bcc)) {
             $errors[] = __('At least one recipient is required (To, CC, or BCC).', 'superpowers');
         }
         foreach ([

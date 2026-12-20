@@ -8,9 +8,11 @@ async function ticketMail(request, ticket) {
     return (await response.json()).messages.map(mail => mail.ID).sort();
 }
 
-for (const mode of ['empty', 'stale-save', 'solve', 'send', 'invalid', 'waiting', 'image', 'denied']) {
+for (const mode of ['public', 'public-solution', 'public-address', 'public-image', 'public-denied', 'empty', 'stale-save', 'solve', 'send', 'invalid', 'waiting', 'image', 'denied']) {
     test('Unified ticket reply: ' + mode, async ({page, request}) => {
-        const denied = mode === 'denied';
+        const local = mode.startsWith('public');
+        const saved = ['public', 'public-solution'].includes(mode);
+        const denied = mode === 'denied' || mode === 'public-denied';
         const fixture = JSON.parse(compose('exec','-T','--user','www-data','glpi','php','/usr/local/bin/e2e-fixture.php', denied ? 'acl' : 'default'));
         const ticket = denied ? fixture.ownTicket : fixture.ticket;
         const duplicate = mode === 'send' ? JSON.parse(compose('exec','-T','--user','www-data','glpi','php','/usr/local/bin/e2e-fixture.php')).ticket : null;
@@ -23,7 +25,11 @@ for (const mode of ['empty', 'stale-save', 'solve', 'send', 'invalid', 'waiting'
         const original = sql('SELECT name,value FROM glpi_configs ' + flags).split('\n');
         sql("UPDATE glpi_tickets_users SET alternative_email='watcher@example.test',use_notification=1 WHERE type=1 AND tickets_id=" + ticket);
         sql('UPDATE glpi_configs SET value=1 ' + flags);
+        const option = "WHERE context='plugin:superpowers' AND name='public_reply'";
+        const prior = sql('SELECT value FROM glpi_configs ' + option);
         try {
+            const enablePublic = local || mode === 'send';
+            if (enablePublic) sql("INSERT INTO glpi_configs(context,name,value) VALUES ('plugin:superpowers','public_reply','1') ON DUPLICATE KEY UPDATE value='1'");
             await page.goto('/');
             await page.fill('#login_name', denied ? fixture.users.writer.login : 'glpi');
             await page.fill('#login_password', denied ? 'E2E-local-only-123!' : 'glpi');
@@ -49,7 +55,7 @@ for (const mode of ['empty', 'stale-save', 'solve', 'send', 'invalid', 'waiting'
             const editor = form.frameLocator('iframe[id^=superpowers-body-html]').locator('body');
             await editor.fill(marker);
             await editor.press('Space');
-            if (mode === 'empty' || denied) {
+            if (mode === 'empty' || mode === 'public' || denied) {
                 await form.locator('input.superpowers-file').setInputFiles({name:'saved.txt',mimeType:'text/plain',buffer:Buffer.from(marker)});
                 await expect(form.locator('input[name$="[stored]"]')).toHaveCount(1);
             }
@@ -62,13 +68,84 @@ for (const mode of ['empty', 'stale-save', 'solve', 'send', 'invalid', 'waiting'
                     return route.continue({postData:body});
                 });
             }
-            if (mode === 'empty') {
+            const replyToken = await form.locator('[name=reply_token]').inputValue();
+            const replayFields = {
+                tickets_id: String(ticket), reply_token: replyToken, expected_status: '1',
+                body_html: marker, subject: marker, recipients_to: '', recipients_cc: '', recipients_bcc: '',
+            };
+            if (local) {
+                await status.selectOption(mode === 'public-solution' ? 'solved' : '');
+                const button = form.getByRole('button', {name: /public.*without email/i});
+                await expect(button).toBeVisible();
+                if (mode === 'public') {
+                    const dock = page.locator('#superpowers-dock');
+                    const note = dock.locator('[data-superpowers-panel=internal_note]').frameLocator('iframe').first().locator('body');
+                    await dock.locator('[value=internal_note]').check();
+                    await note.fill('Private draft only');
+                    await note.press('Space');
+                    await dock.locator('[data-delivery-mode][value=email]').check();
+                    await expect(button).toHaveAttribute('data-discard-note', /internal note/);
+                    let cancelled = false;
+                    page.once('dialog', async dialog => { cancelled = dialog.message().includes('internal note'); await dialog.dismiss(); });
+                    await button.click();
+                    expect(cancelled).toBe(true);
+                    await dock.locator('[value=internal_note]').check();
+                    await expect(note).toContainText('Private draft only');
+                    await dock.locator('[data-delivery-mode][value=email]').check();
+                    await expect(editor).toContainText(marker);
+                    page.once('dialog', dialog => dialog.accept());
+                }
+                if (mode === 'public-address') {
+                    await to.fill('recipient@example.test');
+                    await button.click();
+                    await expect(form.locator('[data-public-error]')).toBeVisible();
+                } else {
+                    if (mode === 'public-image') await page.route('**/front/public_reply.php', route => {
+                        const body = route.request().postDataBuffer().toString().replace(marker, marker + '<img src="data:image/png;base64,AAAA">');
+                        return route.continue({postData:body});
+                    });
+                    const [response] = await Promise.all([page.waitForResponse(r => r.url().endsWith('/front/public_reply.php')), button.click()]);
+                    if (saved) {
+                        await expect(form).toHaveCount(0);
+                        await page.click('.superpowers-action-reply', {timeout: 7500});
+                        const token = await form.getAttribute('data-ajax-csrf', {timeout: 5000});
+                        const originalRequest = response.request();
+                        const replay = await page.request.post(response.url(), {
+                            headers: {'Content-Type': originalRequest.headers()['content-type'], 'X-Glpi-Csrf-Token': token, 'X-Requested-With':'XMLHttpRequest'},
+                            data: originalRequest.postDataBuffer().toString().replaceAll(originalRequest.headers()['x-glpi-csrf-token'], token), maxRedirects: 0,
+                        });
+                        const duplicate = await replay.json();
+                        expect(duplicate.saved).toBe(false);
+                        expect(duplicate.error).toContain('already been submitted');
+                        const send = await page.request.post('/plugins/superpowers/front/send.php', {
+                            form: {...replayFields, delivery_mode: 'email', recipients_to: 'second@example.test',
+                                _glpi_csrf_token: await form.locator('[name=_glpi_csrf_token]').inputValue()}, maxRedirects: 0,
+                        });
+                        expect(send.status()).toBe(302);
+                        expect(send.headers().location).toContain('/front/ticket.form.php?id=' + ticket);
+                    } else {
+                        expect((await response.json()).saved).toBe(false);
+                        await expect(form.locator('[data-public-error]')).toBeVisible();
+                    }
+                }
+            } else if (mode === 'empty') {
                 await form.locator('button[type=submit]').click();
                 await expect(form.locator('[data-missing-recipient]')).toBeVisible();
                 await expect(editor).toContainText(marker);
                 await expect(form.locator('button[type=submit]')).toBeEnabled();
             } else if (['send', 'invalid'].includes(mode)) {
                 await Promise.all([page.waitForNavigation(), form.locator('button[type=submit]').click()]);
+                if (mode === 'send') {
+                    await page.click('.superpowers-action-reply', {timeout: 7500});
+                    const token = await form.getAttribute('data-ajax-csrf');
+                    const replay = await page.request.post('/plugins/superpowers/front/public_reply.php', {
+                        headers: {'X-Glpi-Csrf-Token': token, 'X-Requested-With':'XMLHttpRequest'},
+                        form: {...replayFields, expected_status: '5', delivery_mode: 'public_reply', _glpi_csrf_token: token},
+                    });
+                    const result = await replay.json();
+                    expect(result.saved).toBe(false);
+                    expect(result.error).toContain('already been submitted');
+                }
             } else {
                 // Submit without the client-side recipient check to exercise server enforcement.
                 const response = page.waitForResponse(r => r.url().endsWith('/front/send.php'));
@@ -82,23 +159,25 @@ for (const mode of ['empty', 'stale-save', 'solve', 'send', 'invalid', 'waiting'
             }
             expect(sql("SELECT COUNT(*) FROM glpi_queuednotifications WHERE itemtype='Ticket' AND items_id=" + ticket)).toBe('0');
             const sent = mode === 'send';
-            expect(sql('SELECT status FROM glpi_tickets WHERE id=' + ticket)).toBe(sent ? '5' : '1');
+            expect(sql('SELECT status FROM glpi_tickets WHERE id=' + ticket)).toBe(sent || mode === 'public-solution' ? '5' : '1');
             if (duplicate) {
                 expect(sql('SELECT status FROM glpi_tickets WHERE id=' + duplicate)).toBe('5');
                 expect(sql("SELECT COUNT(*) FROM glpi_queuednotifications WHERE itemtype='Ticket' AND items_id=" + duplicate)).toBe('0');
             }
-            if (!sent && !['empty', 'stale-save'].includes(mode)) {
+            if (!local && !sent && !['empty', 'stale-save'].includes(mode)) {
                 await expect(page.locator('.superpowers-errors')).toContainText(mode === 'invalid' ? 'bad-address' : 'At least one recipient');
                 await expect(page.locator('textarea[name=body_html]')).toHaveValue(new RegExp(marker));
                 if (mode === 'image') await expect(page.locator('[name=new_conversation]')).toBeChecked();
             }
             for (const table of ['glpi_itilfollowups', 'glpi_itilsolutions']) {
-                expect(sql('SELECT COUNT(*) FROM ' + table + " WHERE itemtype='Ticket' AND items_id=" + ticket + " AND content LIKE '%" + marker + "%'" )).toBe(sent ? '1' : '0');
+                expect(sql('SELECT COUNT(*) FROM ' + table + " WHERE itemtype='Ticket' AND items_id=" + ticket + " AND content LIKE '%" + marker + "%'" )).toBe(sent || (saved && table === (mode === 'public' ? 'glpi_itilfollowups' : 'glpi_itilsolutions')) ? '1' : '0');
             }
-            if (!sent) expect(sql("SELECT COUNT(*) FROM glpi_documents_items WHERE itemtype='Ticket' AND items_id=" + ticket)).toBe('0');
+            if (mode === 'public') expect(sql("SELECT is_private FROM glpi_itilfollowups WHERE itemtype='Ticket' AND items_id=" + ticket + " AND content LIKE '%" + marker + "%'")).toBe('0');
+            if (!sent) expect(sql("SELECT COUNT(*) FROM glpi_documents_items WHERE itemtype='Ticket' AND items_id=" + ticket)).toBe(mode === 'public' ? '1' : '0');
             expect((await ticketMail(request, ticket)).length).toBe(before.length + Number(sent));
             expect(sql('SELECT COUNT(*) FROM glpi_plugin_superpowers_logs WHERE tickets_id=' + ticket)).toBe(sent ? '1' : '0');
         } finally {
+            if (local || mode === 'send') sql(prior === '' ? 'DELETE FROM glpi_configs ' + option : 'UPDATE glpi_configs SET value=' + Number(prior) + ' ' + option);
             for (const row of original) {
                 const [key, value] = row.split('\t');
                 sql('UPDATE glpi_configs SET value=' + Number(value) + " WHERE context='core' AND name='" + key + "'");

@@ -68,6 +68,7 @@ if (!class_exists('Config')) {
 
 require_once __DIR__ . '/../inc/config.class.php';
 require_once __DIR__ . '/../inc/recipients.class.php';
+require_once __DIR__ . '/../inc/submission.class.php';
 require_once __DIR__ . '/../inc/composer.class.php';
 
 final class ComposerTest extends TestCase
@@ -100,7 +101,6 @@ final class ComposerTest extends TestCase
     #[Test]
     public function preparation_preserves_invalid_input_and_checks_the_mailbox_even_after_action_errors(): void
     {
-        require_once __DIR__ . '/../inc/submission.class.php';
         require_once __DIR__ . '/../inc/mailboxguard.class.php';
         if (!defined('GLPI_PLUGIN_DOC_DIR')) {
             define('GLPI_PLUGIN_DOC_DIR', sys_get_temp_dir() . '/superpowers-unit-' . getmypid());

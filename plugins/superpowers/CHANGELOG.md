@@ -11,7 +11,7 @@
 
 * Configure Appearance, Navigation, Ticket Workspace, Knowledge Base, Ticketmailer and Agent Notifications centrally. Choose the logo target independently of the ticket layout. Direct SMTP and GLPI queue events remain separate.
 * Email and native private notes share one ticket dock with separate text. Narrow layouts switch between the timeline and editor. No persistent drafts.
-* Removed the unified replies setting and public save without sending. Email requires a recipient.
+* Import Ticketmailer 2.11.0 directly offline. The combined replies option becomes **Public reply without email**. This explicit action is separate from Send, which still requires a recipient.
 * Choose status separately: keep the current status or select waiting, assigned or solved where permitted. To send a solution, select Solved instead of using a separate plugin button. Task and Document still use native GLPI forms.
 
 ## [2.11.0](https://github.com/rgruenewald/glpi-ticket-email-client/compare/v2.10.0...v2.11.0) (2026-12-15)

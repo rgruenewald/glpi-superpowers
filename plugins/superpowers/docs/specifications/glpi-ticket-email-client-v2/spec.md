@@ -206,8 +206,11 @@ automatically send it. Reload, close and crash recovery are out of scope. On nar
 switch between timeline and editor. Keep the direct compose page as a fallback.
 No configuration switch or second plugin is required for this workflow.
 
-Email always requires a valid recipient (A4). Never accept a public save without
-sending, including a forged save request or a solution with no recipients.
+Email always requires a valid recipient (A4). Reject public actions at the email endpoint.
+Only the explicit, opt-in public endpoint may record a public followup or solution
+without delivery. Require three empty recipient fields, no history or embedded
+images, a current reply token and the same ticket rights. Share its action lock
+with delivery and suppress notifications, SMTP and mail audit for this operation.
 Internal note uses GLPI's native private ITILFollowup form and lifecycle, not
 Ticketmailer recipients, signature, audit, SMTP or outbound formatting.
 

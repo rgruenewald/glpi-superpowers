@@ -2461,3 +2461,21 @@ msgstr ""
 
 msgid "Handbook links for the quick guide"
 msgstr ""
+
+msgid "Public reply without email"
+msgstr ""
+
+msgid "Post publicly without email"
+msgstr ""
+
+msgid "Save public solution without email"
+msgstr ""
+
+msgid "Check the ticket before trying again. No email was sent."
+msgstr ""
+
+msgid "Remove all recipients, history and embedded images before posting publicly."
+msgstr ""
+
+msgid "Post publicly and discard the unsaved internal note?"
+msgstr ""

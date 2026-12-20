@@ -20,6 +20,12 @@ With **Ticketmailer**, you can reply to customers by email, start a new email co
 
 ---
 
+## Post publicly without email
+
+If enabled, open **Answer** on an existing ticket. Clear **To**, **CC** and **BCC**. Turn off history and separate conversation options. You can upload new files if permitted, but cannot include embedded images or files from history. Check the status, then choose **Post publicly without email**. With **Solved**, choose **Save public solution without email** instead. This records a solution, not a second reply.
+
+The text is **visible to ticket readers**. No email or delivery log is created. For private information, use **Internal note**. **Send** still requires a recipient. If interrupted, check the ticket before trying again.
+
 ## 1. Writing an email reply
 
 Clicking **Reply** opens the email editor directly inside the ticket so you can read the conversation while writing.

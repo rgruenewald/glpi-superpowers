@@ -6,7 +6,7 @@ These notes explain the behavior relevant to users and administrators since the 
 
 ## Unreleased: replies in the ticket dock
 
-Email and native private notes use the same dock but keep separate text. The unified replies setting and public save without sending are gone. Choose status separately. To send a solution, choose **Solved** in Email mode instead of looking for a Ticketmailer Solution button.
+Email and native private notes use the same dock but keep separate text. Direct offline import from Ticketmailer 2.11.0 preserves the option to post publicly without email. Use the separate public button, not Send. Choose status separately. To send a solution, choose **Solved** in Email mode instead of looking for a Ticketmailer Solution button.
 
 ## GLPI Superpowers 3.0.0
 

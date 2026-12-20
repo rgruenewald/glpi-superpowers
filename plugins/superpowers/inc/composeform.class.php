@@ -12,6 +12,7 @@ final class PluginSuperpowersComposeform
         $solved = PluginSuperpowersTimeline::canChangeStatus($ticket, Ticket::SOLVED);
         $assigned = PluginSuperpowersTimeline::canChangeStatus($ticket, Ticket::ASSIGNED);
         return self::render([
+            'public_reply_url' => $preferences['public_reply'] ? PluginSuperpowersConfig::getWebDir() . '/front/public_reply.php' : '',
             'ticket' => $ticket,
             'tickets_id' => (int) $ticket->getField('id'),
             'expected_status' => (int) $ticket->getField('status'),

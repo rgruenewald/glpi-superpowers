@@ -115,7 +115,7 @@ Open **Email reply**, then choose a mode. **Email** is selected by default. Each
 
 **Internal note** uses GLPI's native private-followup form, with private visibility enforced. Native permissions, CSRF, editor/uploads, templates, source, pending reasons/status, timeline/history, merged tickets, and notification configuration remain authoritative.
 
-Ticketmailer cannot save a public entry without email delivery. Choose status separately: keep the current status or select waiting, assigned or solved where permitted for that mode. With **Solved** in Email mode, Ticketmailer adds a native solution after recording the sent email.
+Enable **Public reply without email** under **Replies and timeline** to allow **Post publicly without email** on existing tickets. Clear all recipients and omit history and embedded images. With **Solved**, the public action records a solution instead. Choose status separately: keep the current status or select waiting, assigned or solved where permitted for that mode. With **Solved** in Email mode, Ticketmailer adds a native solution after recording the sent email.
 
 ## Sending an email
 

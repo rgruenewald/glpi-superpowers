@@ -71,7 +71,7 @@ Speichern Sie globale Vorgaben mit **Global speichern**. Unter **Vorlage je Einh
 
 **Antworten** und **Interne Notiz** öffnen denselben Editorbereich im Ticket. Bei wenig Platz wechseln Sie zwischen Verlauf und Editor. Die Texte bleiben beim Wechsel getrennt und werden nicht dauerhaft als Entwürfe gespeichert. Aufgabe und Dokument öffnen native GLPI-Formulare. Für native Aktionen gelten die GLPI-Rechte. Es gibt keinen Schalter für einheitliche Antworten mehr.
 
-Ticketmailer speichert keinen öffentlichen Beitrag ohne E-Mail-Versand. Wählen Sie den Status getrennt: aktuellen Status beibehalten oder je nach Modus und Berechtigung auf Wartend, Zugewiesen oder Gelöst wechseln. Für eine Lösung wählen Sie bei der E-Mail **Status danach → Gelöst**. Eine eigene Lösungsschaltfläche hat Ticketmailer nicht.
+Aktivieren Sie bei Bedarf unter **Antworten und Ticketverlauf** die Option **Öffentliche Antwort ohne E-Mail**. Für **Öffentlich speichern ohne E-Mail** entfernen Sie alle Empfänger, den Verlauf und eingebettete Bilder. Mit **Gelöst** speichern Sie stattdessen eine öffentliche Lösung. Wählen Sie den Status getrennt: aktuellen Status beibehalten oder je nach Modus und Berechtigung auf Wartend, Zugewiesen oder Gelöst wechseln. Für eine Lösung wählen Sie bei der E-Mail **Status danach → Gelöst**. Eine eigene Lösungsschaltfläche hat Ticketmailer nicht.
 
 Auch das private Notizformular berücksichtigt die Schalter für Antwortvorlagen und Quelle. Die Schalter liegen im GLPI-Plugin-Konfigurationsbereich; dafür ist keine eigene Schemamigration nötig.
 
