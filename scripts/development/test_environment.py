@@ -253,6 +253,85 @@ class EnvironmentTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "snapshot ID"):
             dev.snapshot("../v1")
 
+    def test_cache_identity_and_corruption(self):
+        snap = self.snaps / "v1"
+        snap.mkdir()
+        manifest = snap / "manifest.json"
+        dev.write(manifest, {"version": "1"})
+        db = {"image": "mariadb@sha256:" + "a" * 64}
+        dev.write(self.model, {"services": {"db": db}})
+        key = dev.cache_key(self.stack, snap)
+        self.assertTrue(key)
+        pending = dev.folder(self.stack) / "pending.tar.gz"
+        pending.write_bytes(b"first")
+        dev.publish_cache(pending, key)
+        with dev.cached_database(key) as f:
+            pending.write_bytes(b"second")
+            dev.publish_cache(pending, key)
+            self.assertEqual(f.read(), b"first")
+        dev.write(manifest, {"version": "2"})
+        self.assertNotEqual(dev.cache_key(self.stack, snap), key)
+        dev.write(manifest, {"version": "1"})
+        db["image"] = "mariadb@sha256:" + "b" * 64
+        dev.write(self.model, {"services": {"db": db}})
+        with dev.cached_database(dev.cache_key(self.stack, snap)) as f:
+            self.assertIsNone(f)
+        (self.state / "database.tar.gz").write_bytes(b"broken")
+        with dev.cached_database(key) as f:
+            self.assertIsNone(f)
+        (self.state / "database.json").write_text("{")
+        with dev.cached_database(key) as f:
+            self.assertIsNone(f)
+
+    def test_failed_cache_restore_retries_sql_on_fresh_volumes(self):
+        second = self.stack | {"id": "gsp-" + "b" * 16}
+        dev.folder(second).mkdir()
+        with (
+            patch.object(dev, "ensure_image"),
+            patch.object(dev, "allocate", side_effect=[self.stack, second]),
+            patch.object(dev, "cache_key", return_value="key"),
+            patch.object(
+                dev, "cached_database",
+                return_value=contextlib.nullcontext(io.BytesIO(b"archive")),
+            ),
+            patch.object(dev, "boot") as boot,
+            patch.object(dev, "validate", side_effect=[RuntimeError("mismatch"), None]),
+            patch.object(dev, "destroy") as destroy,
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            self.assertEqual(dev.create("wt-one", dev.ROOT, self.snaps), second)
+            destroy.assert_called_once_with(self.stack)
+            self.assertEqual(boot.call_count, 2)
+            self.assertIsNone(boot.call_args.kwargs["archive"])
+
+    def test_unclean_shutdown_never_archives_database(self):
+        pending = self.base / "pending.tar.gz"
+        with (
+            patch.object(dev, "compose", return_value="container"),
+            patch.object(dev, "run", return_value="137"),
+            patch.object(dev, "database_tar") as tar,
+            patch.object(dev, "up") as up,
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            dev.capture_database(self.stack, pending)
+            tar.assert_not_called()
+            self.assertFalse(pending.exists())
+            up.assert_called_once_with(self.stack, "db")
+
+    def test_probe_and_template_always_use_sql(self):
+        with (
+            patch.object(dev, "ensure_image"),
+            patch.object(dev, "allocate", return_value=self.stack),
+            patch.object(dev, "cache_key") as cache_key,
+            patch.object(dev, "boot") as boot,
+            patch.object(dev, "validate") as validate,
+        ):
+            for key in ("probe", "golden"):
+                dev.create(key, dev.ROOT, self.snaps)
+                boot.assert_called_with(self.stack, self.snaps, archive=None, pending=None)
+                validate.assert_called_with(self.stack, self.snaps)
+            cache_key.assert_not_called()
+
     def test_failed_probe_does_not_promote_snapshot(self):
         dev.write(self.current, "v1")
         stack = self.stack | {"schema": "same"}

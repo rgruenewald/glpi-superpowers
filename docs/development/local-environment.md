@@ -97,6 +97,26 @@ in catalog.json. No database or uploaded documents are versioned.
   Create another snapshot to publish edits. Existing worktrees do not change.
 - Without a default snapshot, new worktrees and resets generate fresh fixtures.
 
+### Automatic database cache
+
+The first worktree created or reset from a snapshot imports the SQL dump.
+Before GLPI starts, the controller shuts down that new database cleanly and
+archives its data directory. Only a successful restore and validation publish
+the cache. Subsequent worktrees unpack a private copy into a new volume.
+They never share a running database, and changes made in one checkout are
+not part of the cache. Existing stacks, template restores and snapshot
+validation do not use it.
+
+One local cache per repository is kept in the private state directory under
+`instances/database.tar.gz` and `instances/database.json`. It contains database
+contents and MariaDB system accounts; keep it private like the snapshot.
+The cache is optional. When no controller is running, both files can be
+removed without deleting snapshots or worktrees. A changed snapshot manifest,
+pinned database image, database configuration or host architecture causes a
+fresh SQL import. A damaged archive is ignored. If a cached restore fails,
+the controller discards only the new stack and retries once from SQL on
+fresh volumes. Use only trusted local snapshots and cache files.
+
 ## Maintenance
 
 `scripts/dev environments` lists managed projects and resource usage.

@@ -487,7 +487,71 @@ def sync_identity(e):
             )
 
 
-def boot(e, snap=None):
+def cache_key(e, snap):
+    db = read(folder(e) / "compose.json")["services"]["db"]
+    if not re.search(r"@sha256:[a-f0-9]{64}$", db["image"]):
+        return None
+    # The per-project ownership label is deliberately different on every clone.
+    db.pop("labels", None)
+    identity = [1, os.uname().machine, db, digest(snap / "manifest.json")]
+    return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+
+
+@contextmanager
+def cached_database(key):
+    # Hold the lock only while opening a consistent pair. An open descriptor
+    # stays valid if another worktree replaces the archive during extraction.
+    archive = None
+    if key:
+        try:
+            with locked("database.lock", fcntl.LOCK_SH):
+                meta = read(STATE / "database.json")
+                if isinstance(meta, dict) and meta.get("key") == key:
+                    archive = (STATE / "database.tar.gz").open("rb")
+                    if hashlib.file_digest(archive, "sha256").hexdigest() != meta.get("sha256"):
+                        raise ValueError("Bad cache checksum")
+                    archive.seek(0)
+        except (OSError, ValueError):
+            if archive:
+                archive.close()
+            archive = None
+    try:
+        yield archive
+    finally:
+        if archive:
+            archive.close()
+
+
+def publish_cache(pending, key):
+    meta = {"key": key, "sha256": digest(pending)}
+    with locked("database.lock"):
+        pending.replace(STATE / "database.tar.gz")
+        write(STATE / "database.json", meta)
+
+
+def database_tar(e, *args, **kw):
+    compose(
+        e, "run", "--rm", "--no-deps", "-T", "--entrypoint", "tar",
+        "db", "-C", "/var/lib/mysql", *args, **kw,
+    )
+
+
+def capture_database(e, pending):
+    # Only the freshly imported DB exists here, before GLPI makes local changes.
+    try:
+        compose(e, "stop", "db")
+        cid = compose(e, "ps", "-aq", "db")
+        code = run(*DOCKER, "inspect", "--format", "{{.State.ExitCode}}", cid)
+        check(code == "0", "Database did not stop cleanly")
+        with pending.open("xb") as f:
+            database_tar(e, "-czf", "-", ".", dest=f)
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        pending.unlink(missing_ok=True)
+        print("Database cache unavailable; continuing with SQL", file=sys.stderr)
+    up(e, "db")
+
+
+def boot(e, snap=None, *, archive=None, pending=None):
     root = Path(e["root"])
     meta = metadata(root)
     old = read(snap / "manifest.json") if snap else e
@@ -497,19 +561,24 @@ def boot(e, snap=None):
     print("Starting", e["id"], flush=True)
     if e["phase"] == "ready":
         compose(e, "stop", "glpi")
+    if archive is not None:
+        database_tar(e, "-xzf", "-", source=archive)
     up(e, "db")
     if snap:
-        with (snap / "database.sql").open("rb") as f:
-            compose(
-                e,
-                "exec",
-                "-T",
-                "db",
-                "sh",
-                "-c",
-                'exec mariadb -uglpi -p"$MARIADB_PASSWORD" glpi',
-                source=f,
-            )
+        if archive is None:
+            with (snap / "database.sql").open("rb") as f:
+                compose(
+                    e,
+                    "exec",
+                    "-T",
+                    "db",
+                    "sh",
+                    "-c",
+                    'exec mariadb -uglpi -p"$MARIADB_PASSWORD" glpi',
+                    source=f,
+                )
+            if pending:
+                capture_database(e, pending)
         with (snap / "data.tar.gz").open("rb") as f:
             tar(e, "-xzf", "-", "-C", "/var/www/html", source=f)
         e["snapshot"] = snap.name
@@ -587,16 +656,38 @@ def create(key, root, snap=None):
     ensure_image()
     e = allocate(key, root)
     try:
-        boot(e, snap)
+        # Probes and template restores must always exercise the canonical SQL.
+        cache = cache_key(e, snap) if snap and key.startswith("wt-") else None
+        with cached_database(cache) as archive:
+            if archive is not None:
+                try:
+                    boot(e, snap, archive=archive)
+                    validate(e, snap)
+                    return e
+                except (OSError, RuntimeError, subprocess.SubprocessError):
+                    print("Database cache failed; retrying from SQL", file=sys.stderr)
+                    failed, e = e, None
+                    destroy(failed)
+                    e = allocate(key, root)
+                    cache = cache_key(e, snap)
+        pending = folder(e) / "pending.tar.gz" if cache else None
+        boot(e, snap, archive=None, pending=pending)
         if snap:
             validate(e, snap)
+            if pending and pending.is_file():
+                try:
+                    publish_cache(pending, cache)
+                except OSError:
+                    pending.unlink(missing_ok=True)
+                    print("Could not save database cache", file=sys.stderr)
         else:
             with (FIXTURES / "seed.php").open("rb") as f:
                 catalog = php(e, source=f)
             write(folder(e) / "catalog.json", json.loads(catalog))
         return e
     except BaseException:
-        destroy(e)
+        if e is not None:
+            destroy(e)
         raise
 
 
