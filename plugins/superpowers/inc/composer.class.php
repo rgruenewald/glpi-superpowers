@@ -119,7 +119,7 @@ class PluginSuperpowersComposer
         } elseif ($subject_has_unsafe_header_characters) {
             $errors[] = __('Subject contains invalid characters.', 'superpowers');
         }
-        if (trim(strip_tags($body_html)) === '') {
+        if (preg_match('/\S/u', self::htmlToText($body_html)) !== 1) {
             $errors[] = __('Body is required.', 'superpowers');
         }
         if ($creating && $recipients_to === []) {
@@ -320,9 +320,9 @@ class PluginSuperpowersComposer
             '',
             $text,
         ) ?? $text;
-        // Block-level closing tags get a newline.
+        // Preserve explicit line breaks as well as block endings.
         $text = preg_replace(
-            '/<\/(p|div|br|tr|li|h[1-6])>/i',
+            '~<br(?:\s[^>]*)?/?>|</(?:p|div|br|tr|li|h[1-6])>~i',
             "\n",
             $text,
         ) ?? $text;

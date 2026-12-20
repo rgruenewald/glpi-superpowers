@@ -74,6 +74,35 @@ require_once __DIR__ . '/../inc/composer.class.php';
 final class ComposerTest extends TestCase
 {
     #[Test]
+    public function editor_whitespace_is_not_a_message_body(): void
+    {
+        $post = ['subject' => 'Subject', 'recipients_to' => 'user@example.test'];
+        foreach ([0, 42] as $ticketId) {
+            foreach (['<p>&nbsp;<br></p>', "<div>\u{00A0}&#160;&#x2003;</div>"] as $body) {
+                $message = PluginSuperpowersComposer::readMessage($post + ['body_html' => $body], $ticketId, null);
+                self::assertSame(['Body is required.'], $message['errors']);
+                self::assertSame($body, $message['body_html']);
+            }
+            $postWithText = $post + ['body_html' => '<p>&nbsp;&lt;ok&gt;</p>'];
+            self::assertSame([], PluginSuperpowersComposer::readMessage($postWithText, $ticketId, null)['errors']);
+        }
+    }
+
+    #[Test]
+    public function recipient_limit_counts_normalized_entries_across_all_fields(): void
+    {
+        $post = [
+            'subject' => 'Subject', 'body_html' => '<p>Text</p>',
+            'recipients_to' => implode(';', array_map(static fn ($n) => "user$n@example.test", range(1, 48))),
+            'recipients_cc' => 'copy@example.test, COPY@example.test',
+            'recipients_bcc' => 'blind@example.test',
+        ];
+        self::assertSame([], PluginSuperpowersComposer::readMessage($post, 42, null)['errors']);
+        $post['recipients_bcc'] .= "\r\nextra@example.test";
+        self::assertSame([PluginSuperpowersRecipients::limitMessage()], PluginSuperpowersComposer::readMessage($post, 42, null)['errors']);
+    }
+
+    #[Test]
     public function malformed_recipient_tokens_are_not_trimmed_into_valid_or_empty_addresses(): void
     {
         $post = [
@@ -157,6 +186,16 @@ final class ComposerTest extends TestCase
         self::assertFalse(PluginSuperpowersComposer::hasAllInlineImages($html, []));
         self::assertTrue(PluginSuperpowersComposer::hasAllInlineImages($html, [['cid'=>$cid]]));
         self::assertTrue(PluginSuperpowersComposer::hasAllInlineImages('<p>src="cid:' . $cid . '"</p>', []));
+    }
+
+    #[Test]
+    public function plain_text_delivery_preserves_editor_line_breaks(): void
+    {
+        $html = '<p>First<br>Second<BR/>Third<br />Fourth<br class="break">Last &lt;br&gt;</p>';
+        $payload = PluginSuperpowersComposer::build(1, 1, ['recipient@example.test'], [], [], 'Subject', $html);
+
+        self::assertSame($html, $payload['body_html']);
+        self::assertSame("First\nSecond\nThird\nFourth\nLast <br>", $payload['body_text']);
     }
 
     #[Test]
