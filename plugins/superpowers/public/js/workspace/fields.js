@@ -231,10 +231,31 @@
     return () => value;
   }
 
-  function saveDetails(card, data, status, signal) {
+  // The page owns the request even if GLPI replaces its card before the response.
+  let inFlight;
+  async function saveDetails(card, data, status, signal) {
     const form = card.querySelector('.itil-right-side form');
     const update = card.querySelector('#right-actions [name=update]');
     if (!form || !data.revision || !update || !window.jQuery) return;
+    if (inFlight) {
+      const inert = form.inert;
+      form.inert = true;
+      status.textContent = t('Saving …','Wird gespeichert …');
+      const warn = event => { event.preventDefault(); event.returnValue = true; };
+      window.addEventListener('beforeunload', warn, {signal});
+      const error = await inFlight;
+      window.removeEventListener('beforeunload', warn);
+      form.inert = inert;
+      if (signal.aborted || !card.isConnected) return;
+      if (error) {
+        status.classList.add('text-danger');
+        status.textContent = error;
+        return;
+      }
+      status.textContent = t('Saved','Gespeichert');
+      const subject = status.parentElement.querySelector('.sp-subject');
+      if (subject && data.name) subject.title = subject.textContent = data.name;
+    }
     const keys = new Set([...Object.keys(data.layout.fields),'_actors']);
     const title = data.features?.title !== false && titleEditor(status.parentElement,data,() => run(),signal);
     const read = () => {
@@ -252,6 +273,8 @@
       const changes = Object.fromEntries(Object.entries(current).filter(([k,v]) => v !== saved[k]));
       if (!Object.keys(changes).length) return;
       pending = true;
+      let finish;
+      inFlight = new Promise(resolve => { finish = resolve; });
       status.classList.remove('text-danger');
       status.textContent = t('Saving …','Wird gespeichert …');
       if (launch) launch.disabled = true;
@@ -284,6 +307,8 @@
           : t('Save not confirmed. Check fields and permissions.','Speichern nicht bestätigt. Felder und Rechte prüfen.');
       } finally {
         pending = false;
+        inFlight = null;
+        finish(blocked ? status.textContent : null);
         if (!blocked) run();
       }
     };

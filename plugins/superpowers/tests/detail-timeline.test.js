@@ -47,6 +47,26 @@ test('card replacement retains the saved title and revision and detaches old han
     const previous = await rename('Second');
     assert.deepEqual(await page.evaluate(() => window.writes), ['v0','v1']);
     assert.equal(previous, 'First');
+
+    // GLPI may replace the card before the response reaches the original editor.
+    await page.evaluate(() => {
+        const send = window.fetch;
+        window.fetch = (...args) => {
+            window.fetch = send;
+            const response = send(...args);
+            return new Promise(resolve => { window.finishSave = () => resolve(response); });
+        };
+    });
+    await page.locator('.sp-subject').click();
+    await page.locator('.sp-title-field').fill('Third');
+    await page.locator('.sp-title-field').press('Enter');
+    await page.waitForFunction(() => window.finishSave !== undefined);
+    await page.locator('#itil-object-container').evaluate((card, html) => card.outerHTML = html, html);
+    await page.waitForSelector('.sp-work', {state:'attached'});
+    await page.evaluate(() => window.finishSave());
+    await page.waitForSelector('.sp-subject:text("Third")');
+    assert.equal(await rename('Second'), 'Third');
+    assert.deepEqual(await page.evaluate(() => window.writes), ['v0','v1','v2','v3']);
     assert.equal(await page.locator('.sp-title-field').count(), 1);
     assert.equal(await listeners('window', 'beforeunload'), 1);
     assert.equal(await listeners('document.querySelector("#navigationheader")', 'click'), 1);
