@@ -55,6 +55,50 @@ test('100 tickets: compact and full worklists preserve order and lookup; only fu
     }
 });
 
+test('worklist observes a save during its initial load', async t => {
+    const page = await openTicket(t);
+    await page.evaluate(() => {
+        const response = title => ({ok:true,json:async () => ({page:[{id:1,state:1,status:'Neu',title}],recent:[]})});
+        window.fetch = () => new Promise(resolve => {
+            window.finishInitial = () => resolve(response('Earlier'));
+            window.fetch = async () => response('Latest');
+        });
+    });
+    await loadWorkspace(page, 'details');
+    await page.click('.sp-queue-toggle');
+    await page.evaluate(() => {
+        document.querySelector('.sp-work').dispatchEvent(new Event('sp-ticket-saved'));
+        window.finishInitial();
+    });
+    assert.deepEqual(await page.locator('.sp-list-part a span').allTextContents(), ['Latest']);
+    assert.equal(await page.locator('.sp-queue-tools').count(), 1);
+});
+
+test('worklist ignores a late refresh from an earlier ticket save', async t => {
+    const page = await openTicket(t);
+    await page.evaluate(() => {
+        const response = title => ({ok:true,json:async () => ({page:[{id:1,state:1,status:'Neu',title}],recent:[]})});
+        window.fetch = async () => response('Initial');
+        window.refreshAfterSaves = () => {
+            const pending = [];
+            window.fetch = () => new Promise(resolve => pending.push(title => resolve(response(title))));
+            const card = document.querySelector('.sp-work');
+            card.dispatchEvent(new Event('sp-ticket-saved'));
+            card.dispatchEvent(new Event('sp-ticket-saved'));
+            pending[1]('Latest');
+            window.finishEarlier = () => pending[0]('Earlier');
+        };
+    });
+    await loadWorkspace(page, 'details');
+    await page.click('.sp-queue-toggle');
+    const title = page.locator('.sp-list-part a span');
+    assert.equal(await title.textContent(), 'Initial');
+    await page.evaluate(() => window.refreshAfterSaves());
+    await page.getByText('Latest', {exact:true}).waitFor();
+    await page.evaluate(() => window.finishEarlier());
+    assert.equal(await title.textContent(), 'Latest');
+});
+
 test('worklist keeps recent visits separate and clears each selection independently', async t => {
     const page = await openTicket(t);
     await page.evaluate(() => {

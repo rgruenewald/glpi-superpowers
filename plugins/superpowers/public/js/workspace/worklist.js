@@ -33,7 +33,7 @@
     return {groups, descending, count:items.length, hasMatches:matched.length > 0};
   }
 
-  function queueView(nav, list, result, data, storage) {
+  function queueView(list, result, data, storage) {
     let {page: rows, recent} = result;
     let groupHeading = window.SuperpowersView?.heading(data, result);
     const tools = element('div','sp-queue-tools');
@@ -173,16 +173,14 @@
       if (!count) page.append(element('p','p-2',hasMatches ? t('All matches are listed above.','Alle Treffer stehen oben.') : t('No matches','Keine Treffer')));
     }
     search.oninput = render;
-    nav.closest('.sp-work').addEventListener('sp-ticket-saved',async () => {
-      const refreshed = await loadQueue(data).catch(() => null);
-      if (!refreshed) return;
+    render();
+    return refreshed => {
       groupHeading = window.SuperpowersView?.heading(data, refreshed);
       rows = refreshed.page;
       recent = refreshed.recent;
       for (const row of rows) filters['s'+row.state] = row.status;
       render();
-    });
-    render();
+    };
   }
 
   async function loadQueue(data) {
@@ -204,22 +202,30 @@
     toggle.append(t('Worklist','Arbeitsliste'));
     toggle.classList.remove('btn-icon');
     toggle.firstChild.className = 'ti ti-list-details me-1';
-    let loaded = false;
-    async function show(open) {
+    let started = false, refreshId = 0, update;
+    card.addEventListener('sp-ticket-saved', () => { if (started) refresh(); });
+    function show(open) {
       toggle.setAttribute('aria-expanded',open);
       nav.hidden = !open;
       header.classList.toggle('sp-queue-open',open);
-      if (!open || loaded) return;
-      loaded = true;
+      if (!open || started) return;
+      started = true;
       list.textContent = t('Loading…','Laden …');
+      refresh();
+    }
+    async function refresh() {
+      const id = ++refreshId;
       try {
         const rows = await loadQueue(data);
+        if (id !== refreshId) return;
+        if (update) return update(rows);
         list.replaceChildren();
-        queueView(nav,list,rows,data,storage);
+        update = queueView(list,rows,data,storage);
         const active = list.querySelector('.sp-list-part:last-child[open] [aria-current]');
         if (active && active.offsetTop > list.clientHeight - active.offsetHeight) list.scrollTop = active.offsetTop - list.clientHeight / 3;
       } catch {
-        loaded = false;
+        if (id !== refreshId || update) return;
+        started = false;
         list.textContent = t('Open a ticket from the ticket list first.','Öffne zuerst ein Ticket aus der Übersicht.');
       }
     }
