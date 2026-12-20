@@ -17,6 +17,23 @@ function verify211(bool $ok, string $reason): void
         throw new RuntimeException($reason);
     }
 }
+if ($argv[1] === 'defaults') {
+    verify211(PLUGIN_TICKETMAILER_VERSION === '2.11.0', 'Expected active Ticketmailer 2.11.0');
+    $settings = PluginTicketmailerConfig::interfaceSettings();
+    verify211($settings['show_action_solution'] && !PluginTicketmailerConfig::unifiedReplies()
+        && !isset($settings['pin_native_validation']), 'Unexpected Ticketmailer defaults');
+    exit;
+}
+if ($argv[1] === 'verify-defaults' || $argv[1] === 'verify') {
+    $settings = PluginSuperpowersConfig::interfaceSettings();
+    $separate = $argv[1] === 'verify-defaults';
+    verify211($settings['pin_native_solution'] === $separate && $settings['pin_native_validation'] === false
+        && $settings['public_reply'] === !$separate, 'Unexpected imported actions');
+    echo $separate ? "Imported separate Solution only\n" : "Imported unified replies with both pins off\n";
+    if ($separate) {
+        exit;
+    }
+}
 if ($argv[1] === 'seed') {
     verify211(PLUGIN_TICKETMAILER_VERSION === '2.11.0', 'Expected active Ticketmailer 2.11.0');
     $id = (new Ticket())->add(['name' => 'Upgrade specimen', 'content' => 'Original', 'entities_id' => 0,

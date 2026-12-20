@@ -474,9 +474,9 @@ async function mailSettings(page) {
     const panel = root.locator('[data-mail-panel="' + key + '"]');
     await expect(panel.first()).toBeVisible();
     if (key === 'actions') {
-      for (const name of ['pin_native_solution', 'pin_native_validation']) {
-        await expect(root.locator('[name=' + name + ']')).not.toBeChecked();
-      }
+      // legacy.php imports the separate Solution action, not an approval pin.
+      await expect(root.locator('[name=pin_native_solution]')).toBeChecked();
+      await expect(root.locator('[name=pin_native_validation]')).not.toBeChecked();
     }
     if (key === 'templates' || key === 'creation') {
       const filter = panel.locator('[name=entity_search]');
@@ -571,6 +571,16 @@ async function off(page) {
 
 async function check(browser) {
   const page = await login(browser);
+  if (mode === 'fresh') {
+    await page.goto(config);
+    await page.locator('#sp-mailer a').click();
+    const root = page.locator('#superpowers-settings');
+    await root.locator('#sp-mail-tabs a[href="#actions"]').click();
+    for (const name of ['pin_native_solution', 'pin_native_validation']) {
+      await expect(root.locator('[name=' + name + ']')).not.toBeChecked();
+    }
+    return;
+  }
   if (mode === 'off') return off(page);
   if (mode === 'preferences') {
     await page.goto('/front/preference.php');

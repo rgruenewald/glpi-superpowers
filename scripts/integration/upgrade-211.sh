@@ -37,6 +37,18 @@ tar -xzf "$archive" -C "$SP_PACKAGES"
 dc up -d --build --wait --wait-timeout 120 >"$work/start" 2>&1 || { tail -15 "$work/start"; exit 1; }
 plugin install ticketmailer --username=glpi
 plugin activate ticketmailer
+fixture defaults
+if [[ ${2:-} == --defaults ]]; then
+    plugin deactivate ticketmailer
+    mv "$SP_PACKAGES/ticketmailer" "$work/"
+    tar -xzf "$work/dist/superpowers-3.0.0.tar.gz" -C "$SP_PACKAGES"
+    plugin install superpowers --username=glpi
+    migrate check
+    migrate import --offline
+    plugin activate superpowers
+    fixture verify-defaults
+    exit 0
+fi
 id=$(fixture seed)
 [[ $id =~ ^[1-9][0-9]*$ ]] || { echo "$id"; exit 1; }
 before=$(unchanged)

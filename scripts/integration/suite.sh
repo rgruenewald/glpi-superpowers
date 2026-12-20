@@ -47,6 +47,7 @@ extract_package "$RELEASE_ASSET_DIR/superpowers-$(<plugins/superpowers/VERSION).
 dc up -d --build --wait --wait-timeout 120 >"$work/start.log" 2>&1 || { echo 'Disposable stack startup failed' >&2; exit 1; }
 install superpowers
 lifecycle superpowers:active
+SP_FIXTURE='{}' ui fresh
 php -- seed < plugins/superpowers/tests/upgrade.php
 plugin deactivate superpowers
 plugin install superpowers --username=glpi --force
