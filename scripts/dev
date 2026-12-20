@@ -5,7 +5,11 @@ cd "$(dirname "$0")/.."
 files=(-f docker-compose.yml)
 compose() { docker --context rootless compose "${files[@]}" "$@"; }
 case "${1:-help}" in
-  worktree|fixtures|snapshot|doctor|environments|cleanup|stop-all|--help|-h)
+  help|--help|-h)
+    "${SUPERPOWERS_DEV_PYTHON:-python3}" scripts/development/environment.py --help
+    echo "Other commands: prepare test e2e; shared stack: interactive up stop logs status"
+    ;;
+  worktree|fixtures|snapshot|doctor|environments|cleanup|stop-all)
     exec "${SUPERPOWERS_DEV_PYTHON:-python3}" scripts/development/environment.py "$@"
     ;;
   prepare)
@@ -80,5 +84,5 @@ case "${1:-help}" in
   stop) compose stop glpi db mailpit ;;
   logs) compose logs --tail 100 glpi db mailpit ;;
   status) compose ps ;;
-  *) echo 'Usage: scripts/dev {interactive|up|prepare|test|e2e|stop|logs|status}' ;;
+  *) echo "Unknown command: $1. See scripts/dev --help." >&2; exit 2 ;;
 esac

@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -237,16 +238,28 @@ def slug(key, root):
     return re.sub("[^a-z0-9]+", "-", label(key, root).lower())[:45].strip("-") or "dev"
 
 
+def fast_start_supported():
+    def version_pair(*args):
+        value = run(*DOCKER, *args, timeout=15)
+        match = re.match(r"v?(\d+)\.(\d+)", value)
+        return tuple(map(int, match.groups())) if match else (0, 0)
+
+    return version_pair("compose", "version", "--short") >= (2, 25) and version_pair(
+        "version", "--format", "{{.Server.Version}}"
+    ) >= (25, 0)
+
+
 def allocate(key, root):
     title = slug(key, root)
+    fast_start = fast_start_supported()
     with locked("registry.lock"):
-        e = reserve(key, root, title)
+        e = reserve(key, root, title, fast_start)
     compose(e, "config", "-q", timeout=20)
     verify(e)
     return e
 
 
-def reserve(key, root, title):
+def reserve(key, root, title, fast_start):
     name = "gsp-" + secrets.token_hex(8)
     owner = secrets.token_hex(16)
     ports = {p for item in read_records() for p in item["ports"]}
@@ -273,6 +286,10 @@ def reserve(key, root, title):
     model["name"] = name
     services = model["services"]
     del services["test"]
+    if fast_start:
+        # Poll quickly during startup only. Keep the steady-state probes unchanged.
+        services["db"]["healthcheck"].update(start_period="5s", start_interval="1s")
+        services["glpi"]["healthcheck"]["start_interval"] = "1s"
     model["networks"] = {"default": {"labels": {"local.glpi.owner": owner}}}
     for service in services.values():
         service.update(labels={"local.glpi.owner": owner}, restart="no")
@@ -362,6 +379,7 @@ def info(e, as_json=False):
         ",".join(status) or "stopped",
     )
     print("GLPI:", data["glpi"], "Mailpit:", data["mailpit"])
+    return status
 
 
 def version(root):
@@ -688,6 +706,20 @@ def confirm(e):
     check(input("Type delete to confirm: ") == "delete", "Cancelled")
 
 
+def verified_records(action):
+    stacks = records()
+    if action in ("doctor", "overview"):
+        # Only overlap read-only Docker checks. Keep output in registry order.
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for stack, _ in zip(stacks, pool.map(verify, stacks), strict=True):
+                yield stack
+    else:
+        # Verify immediately before each potentially destructive operation.
+        for stack in stacks:
+            verify(stack)
+            yield stack
+
+
 def system(action, root):
     if action == "doctor":
         for tool in ("docker", "git", "setfacl", "find", "python3"):
@@ -704,8 +736,7 @@ def system(action, root):
             read(ACTIVE),
             read(current() / "manifest.json")["counts"],
         )
-    for e in records():
-        verify(e)
+    for e in verified_records(action):
         if action == "cleanup":
             if orphan(e):
                 confirm(e)
@@ -723,10 +754,10 @@ def system(action, root):
                     "(review with scripts/dev cleanup)",
                 )
                 continue
-            info(e)
+            running = info(e)
             if action == "doctor":
                 compose(e, "config", "-q")
-                if compose(e, "ps", "--services", "--status", "running"):
+                if running:
                     health(e)
                     print("HTTP, SMTP destination, Plugin: OK")
             else:
@@ -752,7 +783,11 @@ def system(action, root):
 
 
 def parse(argv):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        prog="scripts/dev",
+        description=__doc__,
+        epilog="Start here: scripts/dev worktree start. See docs/development/local-environment.md.",
+    )
     groups = parser.add_subparsers(dest="section", required=True)
     for section, actions in {
         "worktree": "start restart status stop settle reset finish",

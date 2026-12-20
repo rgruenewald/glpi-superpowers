@@ -73,6 +73,30 @@ class EnvironmentTest(unittest.TestCase):
                 set(pool.map(dev.main, [["worktree", "start"]] * 2)), {"wt-a", "wt-b"}
             )
 
+    def test_overview_checks_overlap_and_preserve_order(self):
+        stacks = [self.stack, self.stack | {"id": "gsp-" + "b" * 16}]
+        barrier = threading.Barrier(2, timeout=2)
+        with (
+            patch.object(dev, "records", return_value=stacks),
+            patch.object(dev, "verify", side_effect=lambda e: barrier.wait()),
+            patch.object(dev, "orphan", return_value=True),
+            patch.object(dev, "run", return_value=""),
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
+            dev.system("overview", dev.ROOT)
+            lines = output.getvalue().splitlines()
+            for line, stack in zip(lines[:2], stacks, strict=True):
+                self.assertIn(stack["id"], line)
+
+    def test_overview_propagates_ownership_errors_before_compose(self):
+        with (
+            patch.object(dev, "verify", side_effect=RuntimeError("foreign")),
+            patch.object(dev, "compose") as compose,
+            self.assertRaisesRegex(RuntimeError, "foreign"),
+        ):
+            dev.system("overview", dev.ROOT)
+        compose.assert_not_called()
+
     def test_settle_does_not_create_or_remove_stacks(self):
         with (
             patch.object(dev, "configure"),
@@ -117,11 +141,27 @@ class EnvironmentTest(unittest.TestCase):
                 "--no-interaction",
             )
 
+    def test_fast_start_only_on_supported_docker(self):
+        for engine, compose, enabled in (
+            ("26.0.0", "2.25.0", True),
+            ("24.0.0", "2.25.0", False),
+            ("26.0.0", "v2.19.0", False),
+            ("26.0.0", "unknown", False),
+        ):
+            with self.subTest(engine=engine, compose=compose), patch.object(
+                dev, "run", side_effect=[compose, engine]
+            ):
+                self.assertEqual(dev.fast_start_supported(), enabled)
+
     def test_isolated_compose_projects(self):
         model = {
             "services": {
-                "glpi": {"build": ".", "volumes": ["./plugin:/plugin:ro"]},
-                "db": {},
+                "glpi": {
+                    "build": ".",
+                    "volumes": ["./plugin:/plugin:ro"],
+                    "healthcheck": {"interval": "10s", "start_period": "60s"},
+                },
+                "db": {"healthcheck": {"interval": "5s"}},
                 "mailpit": {},
                 "test": {},
             },
@@ -132,6 +172,7 @@ class EnvironmentTest(unittest.TestCase):
                 dev, "load_model", side_effect=lambda: json.loads(json.dumps(model))
             ),
             patch.object(dev, "run", return_value=""),
+            patch.object(dev, "fast_start_supported", return_value=True),
         ):
             with patch.object(dev, "git", return_value="Feat/A_b" * 20):
                 a = dev.allocate("one", self.base / "one")
@@ -145,6 +186,15 @@ class EnvironmentTest(unittest.TestCase):
             saved = dev.read(dev.folder(stack) / "compose.json")
             self.assertEqual(set(saved["volumes"]), set(dev.VOLUMES))
             self.assertEqual(saved["name"], stack["id"])
+            for name in ("glpi", "db"):
+                health = saved["services"][name]["healthcheck"]
+                self.assertEqual(health["start_interval"], "1s")
+                self.assertEqual(
+                    health["interval"], model["services"][name]["healthcheck"]["interval"]
+                )
+            self.assertEqual(
+                saved["services"]["glpi"]["healthcheck"]["start_period"], "60s"
+            )
             self.assertEqual(
                 saved["services"]["glpi"]["volumes"],
                 [stack["root"] + "/plugin:/plugin:ro"],

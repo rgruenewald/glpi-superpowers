@@ -9,11 +9,13 @@ CLI installation is required. The first run may build the local GLPI image.
 ## Work on a feature
 
 ~~~sh
-scripts/dev doctor
 scripts/dev worktree start
 scripts/dev worktree status --json
 scripts/dev worktree stop
 ~~~
+
+Run `scripts/dev` for help. Use `scripts/dev doctor` for setup or troubleshooting,
+not before every start: it checks all registered stacks, not just this checkout.
 
 ### T3 workflow
 
@@ -43,6 +45,10 @@ Use the printed GLPI and Mailpit URLs in a browser supporting *.localhost.
 Unique hostnames isolate login cookies; changing ports alone does not.
 Only loopback ports are published. Never forward these services to a public
 interface. Use synthetic data only. The local administrator is glpi / glpi.
+
+With Docker Engine 25+ and Compose 2.25+, newly created stacks check database
+and GLPI readiness every second during startup. Normal health intervals and
+existing stacks stay unchanged. There is no need to reset existing data.
 
 Each worktree has its own Compose project, ports, database, config, files and
 Mailpit. Starting again resumes the existing stack. Stop retains the volumes;
