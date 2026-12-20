@@ -493,6 +493,12 @@ parameters:
 			path: plugins/superpowers/front/config.form.php
 
 		-
+			message: '#^Call to static method getInstance\(\) on an unknown class Glpi\\Application\\View\\TemplateRenderer\.$#'
+			identifier: class.notFound
+			count: 2
+			path: plugins/superpowers/front/config.form.php
+
+		-
 			message: '#^Call to static method getNewCSRFToken\(\) on an unknown class Session\.$#'
 			identifier: class.notFound
 			count: 3
@@ -519,7 +525,7 @@ parameters:
 		-
 			message: '#^Call to static method hidden\(\) on an unknown class Html\.$#'
 			identifier: class.notFound
-			count: 10
+			count: 11
 			path: plugins/superpowers/front/config.form.php
 
 		-
@@ -555,13 +561,19 @@ parameters:
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 50
+			count: 49
 			path: plugins/superpowers/front/config.form.php
 
 		-
 			message: '#^Instantiated class Glpi\\Exception\\Http\\AccessDeniedHttpException not found\.$#'
 			identifier: class.notFound
 			count: 2
+			path: plugins/superpowers/front/config.form.php
+
+		-
+			message: '#^Instantiated class Glpi\\Exception\\Http\\BadRequestHttpException not found\.$#'
+			identifier: class.notFound
+			count: 1
 			path: plugins/superpowers/front/config.form.php
 
 		-
@@ -595,21 +607,21 @@ parameters:
 			path: plugins/superpowers/front/config.php
 
 		-
-			message: '#^Call to static method getNewCSRFToken\(\) on an unknown class Session\.$#'
+			message: '#^Call to static method getInstance\(\) on an unknown class Glpi\\Application\\View\\TemplateRenderer\.$#'
 			identifier: class.notFound
 			count: 1
+			path: plugins/superpowers/front/config.php
+
+		-
+			message: '#^Call to static method getNewCSRFToken\(\) on an unknown class Session\.$#'
+			identifier: class.notFound
+			count: 2
 			path: plugins/superpowers/front/config.php
 
 		-
 			message: '#^Call to static method header\(\) on an unknown class Html\.$#'
 			identifier: class.notFound
 			count: 1
-			path: plugins/superpowers/front/config.php
-
-		-
-			message: '#^Call to static method hidden\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 2
 			path: plugins/superpowers/front/config.php
 
 		-
@@ -633,7 +645,7 @@ parameters:
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 161
+			count: 42
 			path: plugins/superpowers/front/config.php
 
 		-
@@ -981,7 +993,7 @@ parameters:
 		-
 			message: '#^Call to static method addMessageAfterRedirect\(\) on an unknown class Session\.$#'
 			identifier: class.notFound
-			count: 5
+			count: 4
 			path: plugins/superpowers/front/send.php
 
 		-
@@ -999,13 +1011,7 @@ parameters:
 		-
 			message: '#^Call to static method getFormURLWithID\(\) on an unknown class Ticket\.$#'
 			identifier: class.notFound
-			count: 4
-			path: plugins/superpowers/front/send.php
-
-		-
-			message: '#^Call to static method getLoginUserID\(\) on an unknown class Session\.$#'
-			identifier: class.notFound
-			count: 1
+			count: 3
 			path: plugins/superpowers/front/send.php
 
 		-
@@ -1023,13 +1029,13 @@ parameters:
 		-
 			message: '#^Call to static method redirect\(\) on an unknown class Html\.$#'
 			identifier: class.notFound
-			count: 6
+			count: 5
 			path: plugins/superpowers/front/send.php
 
 		-
 			message: '#^Constant ERROR not found\.$#'
 			identifier: constant.notFound
-			count: 4
+			count: 3
 			path: plugins/superpowers/front/send.php
 
 		-
@@ -1052,12 +1058,6 @@ parameters:
 
 		-
 			message: '#^Instantiated class Glpi\\Exception\\Http\\BadRequestHttpException not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/send.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/front/send.php
@@ -2427,7 +2427,7 @@ parameters:
 		-
 			message: '#^Call to static method haveRight\(\) on an unknown class Session\.$#'
 			identifier: class.notFound
-			count: 2
+			count: 1
 			path: plugins/superpowers/setup.php
 
 		-
@@ -2463,7 +2463,7 @@ parameters:
 		-
 			message: '#^Constant UPDATE not found\.$#'
 			identifier: constant.notFound
-			count: 2
+			count: 1
 			path: plugins/superpowers/setup.php
 
 		-
@@ -2511,7 +2511,7 @@ parameters:
 		-
 			message: '#^Access to constant ADD_JAVASCRIPT on an unknown class Glpi\\Plugin\\Hooks\.$#'
 			identifier: class.notFound
-			count: 2
+			count: 3
 			path: plugins/superpowers/src/Board.php
 
 		-
@@ -3553,12 +3553,6 @@ parameters:
 			path: plugins/superpowers/src/WorkspaceSettings.php
 
 		-
-			message: '#^Call to static method generateMenuSession\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/WorkspaceSettings.php
-
-		-
 			message: '#^Call to static method getAll\(\) on an unknown class Glpi\\Dashboard\\Dashboard\.$#'
 			identifier: class.notFound
 			count: 1
@@ -3567,7 +3561,7 @@ parameters:
 		-
 			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
 			identifier: class.notFound
-			count: 3
+			count: 1
 			path: plugins/superpowers/src/WorkspaceSettings.php
 
 		-
@@ -3591,7 +3585,7 @@ parameters:
 		-
 			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
 			identifier: class.notFound
-			count: 2
+			count: 1
 			path: plugins/superpowers/src/WorkspaceSettings.php
 
 		-
@@ -3622,4 +3616,70 @@ parameters:
 			message: '#^Instantiated class Profile not found\.$#'
 			identifier: class.notFound
 			count: 1
-			path: plugins/superpowers/src/WorkspaceSettings.php
+			path: plugins/superpowers/src/Core/Access/ProfileSelection.php
+
+		-
+			message: '#^Call to static method haveRight\(\) on an unknown class Session\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/Core/Integration/PageAssets.php
+
+		-
+			message: '#^Constant UPDATE not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: plugins/superpowers/src/Core/Integration/PageAssets.php
+
+		-
+			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/Core/Settings/SettingsSections.php
+
+		-
+			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
+			identifier: class.notFound
+			count: 2
+			path: plugins/superpowers/src/Core/Settings/SettingsSnapshot.php
+
+		-
+			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/Core/Settings/SettingsSnapshot.php
+
+		-
+			message: '#^Call to static method generateMenuSession\(\) on an unknown class Html\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/Navigation/NavigationSettings.php
+
+		-
+			message: '#^Call to static method getNewCSRFToken\(\) on an unknown class Session\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/SettingsView.php
+
+		-
+			message: '#^Function __ not found\.$#'
+			identifier: function.notFound
+			count: 21
+			path: plugins/superpowers/src/SettingsView.php
+
+		-
+			message: '#^Call to static method getLoginUserID\(\) on an unknown class Session\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/Ticketmailer/Delivery/SendEmail.php
+
+		-
+			message: '#^Instantiated class Ticket not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/Ticketmailer/Delivery/SendEmail.php
+
+		-
+			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/Ticketmailer/TicketmailerSettings.php

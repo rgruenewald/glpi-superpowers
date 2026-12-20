@@ -2,6 +2,9 @@
 /**
  * Global preferences and per-entity notification-template subject/signature.
  */
+use Glpi\Application\View\TemplateRenderer;
+use GlpiPlugin\Superpowers\Ticketmailer\TicketmailerSettings;
+
 require_once __DIR__ . '/../inc/bootstrap.php';
 
 Session::checkLoginUser();
@@ -22,38 +25,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['inline_save']) && ($_POST['complete'] ?? '') !== '1') {
         throw new \Glpi\Exception\Http\AccessDeniedHttpException();
     }
-    $message = null;
     $saved = true;
+    $result = [];
     $redirect = $config_url . '?entities_id=' . $entities_id;
+    $entity = $entities_id;
     if (isset($_POST['creation']) && is_array($_POST['creation'])) {
-        PluginSuperpowersCreation::save($entities_id, $_POST['creation']);
+        $scope = 'creation';
         $message = __('Ticket creation settings saved.', 'superpowers');
-        $redirect .= '#creation-' . $entities_id;
+        $redirect .= '#creation-' . $entity;
     } elseif (isset($_POST['save_template_assignment'])) {
-        $assignment_entities_id = filter_var($_POST['assignment_entities_id'] ?? null, FILTER_VALIDATE_INT);
-        if (!is_int($assignment_entities_id) || $assignment_entities_id < 0 || !Session::haveAccessToEntity($assignment_entities_id)) {
+        $scope = 'template';
+        $entity = filter_var($_POST['assignment_entities_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!is_int($entity) || $entity < 0 || !Session::haveAccessToEntity($entity)) {
             PluginSuperpowersConfig::displayRightError();
         }
-        $template = filter_var($_POST['notificationtemplates_id'] ?? null, FILTER_VALIDATE_INT);
-        if (is_int($template) && PluginSuperpowersConfig::saveNotificationTemplateAssignment($assignment_entities_id, $template)) {
-            $message = __('Template assignment saved.', 'superpowers');
-        } else {
-            $saved = false;
-            $message = __('Could not save this template. Check your selection.', 'superpowers');
-        }
-        $redirect .= '#superpowers-assignment-' . $assignment_entities_id;
+        $message = __('Template assignment saved.', 'superpowers');
+        $redirect .= '#superpowers-assignment-' . $entity;
     } elseif (isset($_POST['save_global_settings'])) {
-        PluginSuperpowersConfig::saveGlobalPreferences($_POST);
+        $scope = 'global';
+        $entity = 0;
         $message = __('Global settings saved.', 'superpowers');
+    } else {
+        throw new \Glpi\Exception\Http\BadRequestHttpException();
+    }
+    try {
+        $result = TicketmailerSettings::save($scope, $entity, $_POST);
+    } catch (InvalidArgumentException $error) {
+        $saved = false;
+        $message = match ($error->getMessage()) {
+            'stale' => __('Settings changed elsewhere. Reload the page before editing.', 'superpowers'),
+            'template' => __('Could not save this template. Check your selection.', 'superpowers'),
+            default => __('Save could not be confirmed. Check the settings before trying again.', 'superpowers'),
+        };
     }
     if (($_POST['inline_save'] ?? '') === '1') {
         header('Content-Type: application/json');
-        echo json_encode(['saved' => $saved && $message !== null, 'message' => $message], JSON_THROW_ON_ERROR);
+        echo json_encode(['saved' => $saved, 'message' => $message] + $result, JSON_THROW_ON_ERROR);
         exit;
     }
-    if ($message !== null) {
-        Session::addMessageAfterRedirect($message, false, $saved ? INFO : ERROR);
-    }
+    Session::addMessageAfterRedirect($message, false, $saved ? INFO : ERROR);
     Html::redirect($redirect);
 }
 
@@ -68,7 +78,8 @@ $revision = $snapshot['revision'];
 };
 $audience = new \GlpiPlugin\Superpowers\Audience();
 $settings = PluginSuperpowersConfig::forEntity(0);
-$footer = static function () use ($escape): void {
+$footer = static function (string $scope, int $entity, array $values) use ($escape): void {
+    echo Html::hidden('revision', ['value' => TicketmailerSettings::revision($scope, $entity, $values)]);
     echo Html::hidden('complete', ['value' => 1]);
     echo '<div data-fallback class="card-footer sticky-bottom bg-body d-flex gap-3 flex-wrap align-items-center">'
         . '<button type="submit" class="btn btn-primary text-wrap text-break ms-auto order-last"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>' . $escape(__('Save', 'superpowers')) . '</button>'
@@ -90,7 +101,7 @@ foreach (['replies' => __('Replies and timeline', 'superpowers'), 'actions' => _
 }
 echo '</nav>';
 echo '<div class="card-body">';
-echo '<div data-mail-panel="replies actions"><form data-autosave method="post" action="' . $escape($config_url) . '">';
+echo '<div data-mail-panel="replies actions"><form data-autosave data-own-revision method="post" action="' . $escape($config_url) . '">';
 echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken()]);
 echo Html::hidden('entities_id', ['value' => $entities_id]);
 echo Html::hidden('save_global_settings', ['value' => 1]);
@@ -113,19 +124,11 @@ $groups = [
         'show_followup_source' => __('Followup source', 'superpowers'),
     ]],
 ];
-foreach ($groups as $index => [$title, $description, $options]) {
-    echo '<div class="sp-card sp-mail-options" data-mail-panel="' . ($index === 0 ? 'replies' : 'actions') . '">';
-    echo '<h3 class="mb-2">' . $escape($title) . '</h3>';
-    echo '<p class="text-secondary mt-2">' . $escape($description) . '</p>';
-    foreach ($options as $key => $label) {
-        echo '<label class="form-check form-switch mb-0" for="superpowers-' . $key . '">'
-            . '<input class="form-check-input" role="switch" type="checkbox" id="superpowers-' . $key
-            . '" name="' . $key . '" value="1"' . ($settings[$key] ? ' checked' : '') . '>'
-            . '<span class="form-check-label">' . $escape($label) . '</span></label>';
-    }
-    echo '</div>';
-}
-$footer();
+echo TemplateRenderer::getInstance()->render('@superpowers/settings/mail-options.html.twig', [
+    'groups' => $groups,
+    'settings' => $settings,
+]);
+$footer('global', 0, TicketmailerSettings::switches($settings));
 echo '<div data-mail-panel="replies">';
 $audience->panel('mailer', 'Ticketmailer');
 echo '</div></div>';
@@ -172,7 +175,7 @@ foreach ($entities as $matrix_entities_id => $entity) {
     }
     $form_id = 'superpowers-assignment-' . $matrix_entities_id;
     $name = (string) ($entity['name'] ?: $entity['completename']);
-    echo '<form data-autosave class="sp-card" id="' . $form_id . '" data-template="' . $assignment['direct']
+    echo '<form data-autosave data-own-revision class="sp-card" id="' . $form_id . '" data-template="' . $assignment['direct']
         . '" method="post" action="' . $escape($config_url) . '">';
     echo Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken()]);
     echo Html::hidden('entities_id', ['value' => $entities_id]);
@@ -193,7 +196,7 @@ foreach ($entities as $matrix_entities_id => $entity) {
     echo '<div class="form-label mt-3">' . __('Effective template', 'superpowers') . '</div>'
         . '<div data-effective="' . $escape(__('Reload the page to see the effective template.', 'superpowers')) . '">'
         . $effective . '</div></div>';
-    $footer();
+    $footer('template', $matrix_entities_id, [$assignment['direct']]);
 }
 if ($entities === []) {
     echo '<div class="sp-card">' . __('No accessible entities.', 'superpowers') . '</div>';
@@ -204,23 +207,17 @@ $policies = Config::getConfigurationValues('plugin:superpowers');
 echo '<section data-mail-panel="creation" id="sp-creation"><h2 class="h3">' . __('Ticket creation', 'superpowers') . '</h2><p>'
     . __('Exclusive mode requires ticket creation, read and update rights. Linked creation is unavailable.', 'superpowers') . '</p>';
 foreach ($entities as $id => $entity) {
-    echo '<form data-autosave class="sp-card" id="creation-' . $id . '" method="post" action="' . $escape($config_url) . '">'
+    echo '<form data-autosave data-own-revision class="sp-card" id="creation-' . $id . '" method="post" action="' . $escape($config_url) . '">'
         . Html::hidden('_glpi_csrf_token', ['value' => Session::getNewCSRFToken()])
         . Html::hidden('entities_id', ['value' => $id])
         . '<h3>' . $escape($entity['completename']) . '</h3><div class="row g-3 mb-3">';
-    foreach ($profiles as $profile => $name) {
-        $mode = $policies[PluginSuperpowersCreation::key($id, $profile)] ?? ($profile ? 'inherit' : 'standard');
-        $choices = $profile ? ['inherit' => __('Entity default', 'superpowers')] : [];
-        $choices['standard'] = __('GLPI standard', 'superpowers');
-        $choices['exclusive'] = __('Ticketmailer only', 'superpowers');
-        echo '<label class="col-12 col-md-6 col-xl-4 form-label">' . $escape($name) . '<select class="form-select mt-1" name="creation[' . $profile . ']">';
-        foreach ($choices as $value => $label) {
-            echo '<option value="' . $value . '"' . ($value === $mode ? ' selected' : '') . '>' . $escape($label) . '</option>';
-        }
-        echo '</select></label>';
-    }
+    $modes = TicketmailerSettings::policies($id, $profiles, $policies);
+    echo TemplateRenderer::getInstance()->render('@superpowers/settings/creation-policies.html.twig', [
+        'profiles' => $profiles,
+        'modes' => $modes,
+    ]);
     echo '</div>';
-    $footer();
+    $footer('creation', $id, $modes);
 }
 echo '</section></div></div></div>';
 Html::footer();

@@ -31,6 +31,12 @@ namespace Glpi\UI {
 }
 
 namespace {
+    require __DIR__ . '/../src/Core/Settings/SettingsSnapshot.php';
+    require __DIR__ . '/../src/Core/Settings/SettingsSections.php';
+    require __DIR__ . '/../src/Core/Integration/PageAssets.php';
+    require __DIR__ . '/../src/Core/Access/ProfileSelection.php';
+    require __DIR__ . '/../src/Core/Settings/SettingsWriter.php';
+    require __DIR__ . '/../src/Navigation/NavigationSettings.php';
     use GlpiPlugin\Superpowers\Branding;
     use GlpiPlugin\Superpowers\Modules;
 

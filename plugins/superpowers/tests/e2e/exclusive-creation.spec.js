@@ -195,6 +195,35 @@ async function verifyCreation(page, request, assignment) {
   expect(sql("SELECT COUNT(*) FROM glpi_tickets WHERE name='" + blockedSubject + "'")).toBe('1');
 }
 
+test('stale mail settings cannot overwrite another tab, subsequent saves use the new revision', async ({ page }) => {
+  await login(page, 'glpi', null, 'glpi');
+  const url = '/plugins/superpowers/front/config.form.php?entities_id=0#replies';
+  const stale = await page.context().newPage();
+  await page.goto(url);
+  await stale.goto(url);
+  const waiting = page.locator('[name=set_waiting]');
+  const initial = await waiting.isChecked();
+  try {
+    await waiting.setChecked(!initial);
+    await expect(page.locator('#sp-save-status.bg-success')).toBeVisible();
+    const order = stale.locator('[name=timeline_newest_first]');
+    const originalOrder = await order.isChecked();
+    await order.setChecked(!originalOrder);
+    await expect(stale.locator('#sp-save-status.bg-danger')).toBeVisible();
+    const probe = await page.context().newPage();
+    await probe.goto(url);
+    await expect(probe.locator('[name=set_waiting]')).toBeChecked({checked: !initial});
+    await expect(probe.locator('[name=timeline_newest_first]')).toBeChecked({checked: originalOrder});
+    await probe.close();
+  } finally {
+    await stale.close();
+    await waiting.setChecked(initial);
+    await expect(page.locator('#sp-save-status.bg-success')).toBeVisible();
+    await page.reload();
+    await expect(waiting).toBeChecked({checked: initial});
+  }
+});
+
 test('configuration form saves entity policy and profile override restores native creation', async ({ page }) => {
   const superProfile = sql("SELECT id FROM glpi_profiles WHERE name='Super-Admin'");
   const configURL = '/plugins/superpowers/front/config.form.php?entities_id=0';

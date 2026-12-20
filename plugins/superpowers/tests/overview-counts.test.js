@@ -1,3 +1,4 @@
+const {loadWorkspace} = require('./workspace-assets.cjs');
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {chromium} = require('playwright');
@@ -34,7 +35,7 @@ test('badges request only exposed presets, once; native counts and hidden groups
     await page.goto('https://glpi.invalid/front/ticket.php');
     await page.evaluate(() => localStorage.setItem('ticketworkspace..7.group.preset.Mine', 'closed'));
     await page.addScriptTag({path: require.resolve('../public/js/overview-sidebar.js')});
-    await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
+    await loadWorkspace(page, 'overview');
     const panel = page.locator('.saved-searches-panel');
     await panel.locator('[data-standard=open]').waitFor({state: 'attached'});
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

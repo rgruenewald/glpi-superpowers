@@ -33,10 +33,10 @@ for file in \
   setup.php hook.php \
   inc/replypolicy.class.php inc/recipients.class.php inc/mailboxguard.class.php \
   inc/audit.class.php inc/timeline.class.php inc/timelineaction.class.php inc/timelinereply.class.php inc/history.class.php inc/mailer.class.php \
-  inc/composeform.class.php inc/composer.class.php inc/proactive.class.php inc/actionstate.class.php inc/submission.class.php inc/ticketupdate.class.php inc/deliveryresult.class.php inc/sendservice.class.php inc/creation.class.php inc/ticketdetails.class.php front/new.php front/compose.php front/config.form.php front/send.php front/download.php front/history_attachment.php front/log_entry.php \
+  inc/composeform.class.php inc/composer.class.php inc/proactive.class.php inc/actionstate.class.php inc/submission.class.php inc/ticketupdate.class.php inc/deliveryresult.class.php inc/sendservice.class.php inc/creation.class.php inc/ticketdetails.class.php front/new.php front/compose.php front/config.form.php src/Ticketmailer/Delivery/SendEmail.php front/send.php front/download.php front/history_attachment.php front/log_entry.php \
   ajax/validate_recipients.php ajax/upload.php ajax/upload_image.php ajax/ticket_details.php \
   templates/compose.html.twig templates/ticket_details.html.twig templates/timeline_action.html.twig templates/log_entry.html.twig \
-  public/js/compose-attachments.js public/js/compose-recipients.js public/js/composer.js sql/install.sql sql/update-1.1.0.sql sql/uninstall.sql \
+  public/js/compose-attachments.js public/js/compose-recipients.js public/js/ticketmailer/knowledge.js public/js/composer.js sql/install.sql sql/update-1.1.0.sql sql/uninstall.sql \
   locales/superpowers.pot locales/superpowers.en.po locales/superpowers.de.po \
   tests/e2e/exclusive-creation.spec.js; do
   require_file "$file"
@@ -63,8 +63,8 @@ require_re "renderReply" inc/timelinereply.class.php "reply timeline wrapper del
 require_re "include_history" templates/compose.html.twig "compose offers public history inclusion"
 require_re "history_attachments" templates/compose.html.twig "compose offers selectable history attachments"
 require_re "is_private" inc/history.class.php "history excludes private followups"
-require_re "copySelectedAttachments" front/send.php "send copies selected history attachments"
-require_re "selected_history_attachments.*!==.*\\[\\]" front/send.php "send copies selected ticket attachments independently of history"
+require_re "copySelectedAttachments" src/Ticketmailer/Delivery/SendEmail.php "send copies selected history attachments"
+require_re "selected_history_attachments.*!==.*\\[\\]" src/Ticketmailer/Delivery/SendEmail.php "send copies selected ticket attachments independently of history"
 require_re "attachment.preview_url" templates/compose.html.twig "compose offers public attachment previews"
 require_re "canViewItem" front/history_attachment.php "attachment preview requires ticket read authorization"
 require_re "resolveAttachment" front/history_attachment.php "attachment preview resolves only offered attachments"
@@ -86,8 +86,8 @@ require_re "MailCollector|glpi_mailcollectors" inc/mailboxguard.class.php "mailb
 require_re "is_active" inc/mailboxguard.class.php "mailbox guard limits lookup to active collectors"
 require_re "login" inc/mailboxguard.class.php "mailbox guard matches collector login"
 require_re "mailbox_override" templates/compose.html.twig "compose renders explicit mailbox override"
-require_re "mailbox_override" front/send.php "send verifies mailbox override"
-require_re "mailbox_matches" front/send.php "send records mailbox matches"
+require_re "mailbox_override" src/Ticketmailer/Delivery/SendEmail.php "send verifies mailbox override"
+require_re "mailbox_matches" src/Ticketmailer/Delivery/SendEmail.php "send records mailbox matches"
 require_re "Ticket::getFormURLWithID" front/send.php "send returns to the ticket"
 require_re "log_entry.php" front/send.php "incomplete sends stay on their audit detail"
 require_re "mailbox" ajax/validate_recipients.php "recipient AJAX reports mailbox warning"
@@ -99,6 +99,15 @@ require_re "X-Glpi-Csrf-Token" public/js/composer.js "template selection sends G
 require_re "tinymce.get" public/js/composer.js "template selection updates the active TinyMCE editor"
 require_re "superpowersSending|spinner-border" public/js/composer.js "send submit disables duplicate requests with a spinner"
 require_re "superpowers-actions.*disabled|cancel\\.classList\\.add\\('disabled'\\)" public/js/composer.js "send submit disables cancellation"
+
+require_re "new SendEmail" front/send.php "send controller retains the request-scoped use case"
+require_re "PluginSuperpowersActionstate::lock" src/Ticketmailer/Delivery/SendEmail.php "send locks the action"
+require_re "PluginSuperpowersSendservice::deliver" src/Ticketmailer/Delivery/SendEmail.php "send delegates delivery to the shared service"
+forbid_re 'Session::checkCSRF|Html::|\$_POST' src/Ticketmailer/Delivery/SendEmail.php "send use case stays independent of HTTP handling"
+forbid_re 'Actionstate::lock|Sendservice::deliver|Proactive::createTicket' front/send.php "controller does not orchestrate delivery"
+for file in front/send.php src/Ticketmailer/Delivery/SendEmail.php; do
+  forbid_re "NotificationEvent::raiseEvent|Notification::raiseEvent|NotificationMailing::send" "$file" "$file does not invoke GLPI notification delivery"
+done
 
 # 5. Timeline integration: standard followup but no notification delivery call.
 require_re "ITILFollowup" inc/timeline.class.php "timeline integration uses ITILFollowup"
@@ -129,7 +138,7 @@ require_re "source_documents_id" inc/history.class.php "selected existing docume
 require_re "smtp_host|Config::getConfigurationValue" inc/config.class.php "plugin reuses GLPI SMTP configuration"
 require_re "GLPIMailer" inc/mailer.class.php "plugin sends through GLPI 12 direct mailer"
 require_re "Session::checkLoginUser" front/send.php "send requires login"
-require_re "PluginSuperpowersTimelineAction::canUse" front/send.php "reply send uses the shared outbound permission check"
+require_re "PluginSuperpowersTimelineAction::canUse" src/Ticketmailer/Delivery/SendEmail.php "reply send uses the shared outbound permission check"
 require_re "PluginSuperpowersConfig::canSendOnTicket" inc/timelineaction.class.php "reply authorization checks the individual ticket"
 require_re "Session::haveRight.*ticket.*UPDATE" inc/config.class.php "sender authorization requires native ticket UPDATE"
 require_re '[$]ticket->can[(][$]tickets_id, UPDATE[)]' inc/config.class.php "outbound authorization requires item-level ticket UPDATE"
@@ -160,7 +169,7 @@ if have php; then
   parse_failed=0
   for file in inc/replypolicy.class.php inc/recipients.class.php inc/mailboxguard.class.php \
               inc/audit.class.php inc/mailer.class.php inc/timeline.class.php inc/timelineaction.class.php inc/timelinereply.class.php inc/history.class.php \
-              inc/composeform.class.php inc/composer.class.php inc/proactive.class.php inc/actionstate.class.php inc/submission.class.php inc/ticketupdate.class.php inc/deliveryresult.class.php inc/sendservice.class.php inc/creation.class.php inc/ticketdetails.class.php front/new.php front/compose.php front/config.form.php front/send.php \
+              inc/composeform.class.php inc/composer.class.php inc/proactive.class.php inc/actionstate.class.php inc/submission.class.php inc/ticketupdate.class.php inc/deliveryresult.class.php inc/sendservice.class.php inc/creation.class.php inc/ticketdetails.class.php front/new.php front/compose.php front/config.form.php src/Ticketmailer/Delivery/SendEmail.php front/send.php \
               front/download.php ajax/validate_recipients.php ajax/ticket_details.php; do
     if [ -f "$file" ] && ! php -l "$file" >/dev/null 2>&1; then
       fail "php syntax: $file"

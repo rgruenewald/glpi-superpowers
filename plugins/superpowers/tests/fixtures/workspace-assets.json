@@ -1,0 +1,11 @@
+{
+    "overview": [
+        "js/workspace/search.js", "js/workspace/menus.js", "js/workspace/entities.js",
+        "js/workspace/filters.js", "js/workspace/groups.js", "js/workspace/previews.js",
+        "js/workspace/toolbar.js", "js/workspace/results.js", "js/overview.js"
+    ],
+    "details": [
+        "js/workspace/fields.js", "js/workspace/worklist.js", "js/workspace/timeline.js",
+        "js/workspace/compose.js", "js/workspace/editor.js", "js/details.js"
+    ]
+}

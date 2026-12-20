@@ -1,0 +1,22 @@
+<div id="superpowers-settings" class="text-break" data-revision="{{ revision }}">
+    {% if conflict %}
+        <p class="alert alert-danger">{{ __('Deactivate the predecessor plugins before using Superpowers.', 'superpowers') }}</p>
+    {% elseif confirmDisable is not null %}
+        <form method="post" class="card card-body" role="alertdialog" aria-labelledby="sp-confirm-disable">
+            <h3>{{ confirmTitle }}</h3>
+            <p id="sp-confirm-disable">{{ error }}</p>
+            {% for field in hiddenFields %}
+                <input type="hidden" name="{{ field.name }}" value="{{ field.value }}">
+            {% endfor %}
+            <input type="hidden" name="_glpi_csrf_token" value="{{ csrf }}">
+            <div class="d-flex gap-2">
+                <a class="btn" href="{{ section == 'mailer' ? 'config.form.php' : action }}">{{ __('Cancel', 'superpowers') }}</a>
+                <button class="btn btn-warning" name="confirm_disable" value="{{ confirmDisable }}">{{ confirmAction }}</button>
+            </div>
+        </form>
+    {% elseif section == '' %}
+        {% include '@superpowers/settings/modules.html.twig' %}
+    {% else %}
+        {% include '@superpowers/settings/detail.html.twig' %}
+    {% endif %}
+</div>

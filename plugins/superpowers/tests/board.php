@@ -229,7 +229,8 @@ namespace {
     $_SESSION['interface'] = 'central';
     $before = Board::viewKey();
     check(registerPage('ticket.form') === [], 'new ticket unchanged');
-    check(registerPage('ticket.form', ['id' => 42])['js']['superpowers'] === ['js/details.js'], 'independent details');
+    $assets = json_decode(file_get_contents(__DIR__ . '/fixtures/workspace-assets.json'), true, flags: JSON_THROW_ON_ERROR);
+    check(registerPage('ticket.form', ['id' => 42])['js']['superpowers'] === $assets['details'], 'independent details');
     WorkspaceSettings::$config['agent_profiles'] = '183';
     check(registerPage('ticket.form', ['id' => 42]) === [], 'exact profile');
     check(!Board::canUseDetails(), 'unselected profile cannot open worklist directly');
@@ -237,11 +238,11 @@ namespace {
     WorkspaceSettings::$config['profiles_overview'] = '';
     WorkspaceSettings::$modules = ['overview', 'details'];
     check(Board::canUseDetails() && registerPage('ticket') === [], 'details grant independent of overview and legacy audience');
-    check(registerPage('ticket.form', ['id' => 42])['js']['superpowers'] === ['js/details.js'], 'no overview context for excluded profile');
+    check(registerPage('ticket.form', ['id' => 42])['js']['superpowers'] === $assets['details'], 'no overview context for excluded profile');
     unset(WorkspaceSettings::$config['profiles_details'], WorkspaceSettings::$config['profiles_overview']);
     WorkspaceSettings::$modules = ['overview'];
     $hooks = registerPage('ticket');
-    check($hooks['js']['superpowers'] === ['js/workspace-view.js', 'js/overview-sidebar.js', 'js/overview.js'], 'independent overview');
+    check($hooks['js']['superpowers'] === ['js/workspace-view.js', 'js/overview-sidebar.js', ...$assets['overview']], 'independent overview');
     $context = json_decode($hooks['header']['superpowers'][0]['properties']['content'], true);
     check(!$context['agent'] && $context['groups'] === $groups && $context['multiple'], 'context');
     check(count($context['standards']) === 11 && str_contains($context['standards']['mine']['query'], 'myself'), 'default filters');

@@ -33,6 +33,14 @@ final class NotificationSettings
             && Modules::enabled('notifications');
     }
 
+    public static function issue(array $profiles): ?string
+    {
+        if (!array_intersect(explode(',', self::get('agent_profiles')), array_keys($profiles))) {
+            return 'recipients';
+        }
+        return AgentTemplates::configured() ? null : 'templates';
+    }
+
     public static function profiles(): array
     {
         return array_column((new Profile())->find(['interface' => 'central'], 'name'), 'name', 'id');

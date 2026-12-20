@@ -6,6 +6,7 @@
  */
 
 use GlpiPlugin\Superpowers\Board;
+use GlpiPlugin\Superpowers\Core\Integration\PageAssets;
 use GlpiPlugin\Superpowers\Branding;
 use GlpiPlugin\Superpowers\WorkspaceSettings;
 use GlpiPlugin\Superpowers\KnowledgeSettings;
@@ -53,57 +54,9 @@ function plugin_init_superpowers(): void
 
     $PLUGIN_HOOKS['csrf_compliant']['superpowers'] = true;
     $path = rawurldecode(explode('?', $_SERVER['REQUEST_URI'] ?? '', 2)[0]);
-    $layoutEditor = false;
-    if (Session::haveRight('config', UPDATE)) {
-        $PLUGIN_HOOKS['config_page']['superpowers'] = 'front/config.php';
-        if (str_ends_with($path, '/front/marketplace.php')) {
-            $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/marketplace.js';
-        }
-        if (str_ends_with($path, '/superpowers/front/config.php')) {
-            $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/search-groups.css';
-            $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/tiles.css';
-            $layoutEditor = ($_GET['section'] ?? '') === 'navigation' && ($_GET['tab'] ?? 'layout') === 'layout';
-            if (($_GET['tab'] ?? '') === 'branding') {
-                $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/brand-editor.css';
-                $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/brand-editor.js';
-            }
-            $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/modules.css';
-            $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/search-groups.js';
-            $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/modules.js';
-            $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/autosave.js';
-        }
-    }
+    $layoutEditor = PageAssets::administration($path);
     Modules::register(static fn(array $active) => plugin_superpowers_register_modules($active, $path));
-    // GLPI's version key stays constant between releases. An older autosave
-    // client treats a request for confirmation as a failed write.
-    foreach ($PLUGIN_HOOKS['add_javascript']['superpowers'] ?? [] as $index => $script) {
-        if (in_array($script, ['js/modules.js', 'js/brand-editor.js', 'js/autosave.js', 'public/js/autosave.js'], true)) {
-            $revision = hash_file('sha256', __DIR__ . '/public/js/' . basename($script));
-            $PLUGIN_HOOKS['add_javascript']['superpowers'][$index] = $script . '?rev=' . $revision;
-        }
-    }
-    // GLPI emits plugin scripts at the end of the body. Start fetching only
-    // the registered visual enhancements with the page's stylesheets.
-    foreach (['', '_anonymous_page'] as $suffix) {
-        foreach ($PLUGIN_HOOKS['add_javascript' . $suffix]['superpowers'] ?? [] as $script) {
-            if (!in_array($script, ['js/navigation.js', 'js/header.js', 'js/overview.js', 'js/details.js', 'js/branding.js'], true)) {
-                continue;
-            }
-            $root = rtrim($GLOBALS['CFG_GLPI']['root_doc'] ?? '', '/');
-            $version = \Glpi\Toolbox\FrontEnd::getVersionCacheKey(PLUGIN_SUPERPOWERS_VERSION);
-            $PLUGIN_HOOKS['add_header_tag' . $suffix]['superpowers'][] = [
-                'tag' => 'link',
-                'properties' => ['rel' => 'preload', 'as' => 'script', 'href' => "$root/plugins/superpowers/$script?v=$version"],
-            ];
-        }
-    }
-    // The editor also needs the native menu when the module or the current profile is disabled.
-    if ($layoutEditor) {
-        if (!in_array('js/navigation.js', $PLUGIN_HOOKS['add_javascript']['superpowers'] ?? [], true)) {
-            $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/navigation.js';
-        }
-        $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/menu-editor.js';
-    }
+    PageAssets::finish($layoutEditor);
 }
 
 function plugin_superpowers_register_modules(array $active, string $path): void
@@ -156,11 +109,8 @@ function plugin_superpowers_register_modules(array $active, string $path): void
     if ($active['workspace']) {
         Board::register();
     }
-    if ($active['knowledge']
-        && in_array(basename(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?? ''),
-            ['knowbaseitem.form.php', 'helpdesk.faq.php'], true)
-        && KnowledgeSettings::enabled('knowledge') && WorkspaceSettings::allows('knowledge')) {
-        $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/knowledge.css';
+    if ($active['knowledge']) {
+        KnowledgeSettings::register($path);
     }
 }
 
@@ -202,7 +152,7 @@ function plugin_superpowers_register_mailer(): void
     } elseif (in_array($page, ['ticket.form.php', 'compose.php', 'new.php', 'send.php', 'log_entry.php'], true)) {
         $PLUGIN_HOOKS['add_css']['superpowers'][] = 'public/css/superpowers.css';
         if ($page !== 'log_entry.php') {
-            $scripts = ['public/js/compose-attachments.js', 'public/js/compose-recipients.js', 'public/js/composer.js', 'public/js/compose-workspace.js'];
+            $scripts = ['public/js/compose-attachments.js', 'public/js/compose-recipients.js', 'public/js/ticketmailer/knowledge.js', 'public/js/composer.js', 'public/js/compose-workspace.js'];
             if (in_array($page, ['new.php', 'send.php'], true)) {
                 array_unshift($scripts, 'public/js/proactive-images.js');
             }

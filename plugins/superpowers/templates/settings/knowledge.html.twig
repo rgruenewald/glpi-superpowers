@@ -1,0 +1,11 @@
+{% import '@superpowers/settings/controls.html.twig' as controls %}
+
+<fieldset class="sp-card">
+    <legend class="h3">{{ __('Article view', 'superpowers') }}</legend>
+    {{ controls.pictures('article_view', articleView, {
+        1: ['Superpowers', 'kb-enhanced'],
+        0: [standard, 'kb-standard'],
+    }, imageBase, locale) }}
+    <p class="mt-2 mb-0">{{ descriptions[section] }}</p>
+    {{ panels.knowledge|raw }}
+</fieldset>

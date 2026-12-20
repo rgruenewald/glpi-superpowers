@@ -84,7 +84,9 @@ final class Board
             if ($list) {
                 $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/tiles.css';
             }
-            self::assets('overview');
+            self::assets('overview', $list ? [
+                'search', 'menus', 'entities', 'filters', 'groups', 'previews', 'toolbar', 'results',
+            ] : []);
         }
         if ($form && self::canUseDetails() && self::positiveId($_GET['id'] ?? null)) {
             $ticket = new Ticket();
@@ -100,15 +102,19 @@ final class Board
                     $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/tiles.css';
                 }
             }
-            self::assets('details');
+            self::assets('details', ['fields', 'worklist', 'timeline', 'compose', 'editor']);
         }
     }
 
-    private static function assets(string $module): void
+    /** @param list<string> $dependencies */
+    private static function assets(string $module, array $dependencies): void
     {
         global $PLUGIN_HOOKS;
 
         $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = "css/$module.css";
+        foreach ($dependencies as $dependency) {
+            $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['superpowers'][] = "js/workspace/$dependency.js";
+        }
         $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['superpowers'][] = "js/$module.js";
     }
 

@@ -1,0 +1,24 @@
+{% macro pictures(name, selected, choices, imageBase, locale) %}
+    <div class="sp-pictures">
+        {% for key, choice in choices %}
+            {% set title = choice[0] %}
+            {% set src = imageBase ~ choice[1] ~ '-' ~ locale ~ '.png' %}
+            <div class="sp-picture">
+                <label>
+                    <input type="radio" name="{{ name }}" value="{{ key }}" {{ (key ~ '') is same as (selected) ? 'checked' : '' }}>
+                    <span>{{ title }}</span>
+                    <img src="{{ src }}" alt="">
+                </label>
+                <a class="sp-zoom" href="{{ src }}" target="_blank" rel="noopener"
+                   aria-label="{{ __('Enlarge preview', 'superpowers') ~ ': ' ~ title }}"><i aria-hidden="true" class="ti ti-zoom-in"></i></a>
+            </div>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% macro check(name, label, checked, value = '1') %}
+    <label class="form-check form-switch mb-1">
+        <input type="checkbox" role="switch" class="form-check-input" name="{{ name }}" value="{{ value }}" {{ checked ? 'checked' : '' }}>
+        <span class="form-check-label">{{ label }}</span>
+    </label>
+{% endmacro %}

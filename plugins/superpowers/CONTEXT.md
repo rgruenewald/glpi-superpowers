@@ -18,11 +18,17 @@ One GLPI plugin for daily ticket work. All five modules are independently select
 - **Ticketmailer** handles direct email and mounts the native private note. Its specific contract follows below.
 - **Agent Notifications** (`src/Notifications.php`, `src/Preferences.php`) queues opted-in ticket events, never composed email. Shared hooks in `setup.php` apply mailer suppression first.
 
+## Runtime and configuration
+
+- Keep one plugin and one GLPI entry point. `setup.php` connects the global hooks. `src/Core/Integration/PageAssets.php` registers administration assets before the modules, then applies cache keys and preloads. `src/Modules.php` checks readiness independently of the current user's access and rechecks under lock before persisting a shutdown. Repairing a dependency never silently reactivates a module.
+- `src/Core/Settings/SettingsWriter.php` protects complete form submissions with a shared lock, a fresh revision check and a transaction. `SettingsSections` dispatches changes to the owners of the historical workspace JSON, including `Navigation/NavigationSettings` and `KnowledgeSettings`. `SettingsSnapshot` reads the same document without changing its storage keys. `Core/Access/ProfileSelection` distinguishes unrestricted access (null) from nobody (an empty list); neither grants native GLPI rights.
+- `src/SettingsView.php` prepares data for `templates/settings/`. Keep Twig autoescaping on; the existing GLPI controls and self-escaping PHP fragments are exceptions, not a way to insert submitted HTML. Ticketmailer uses a separate revision per editable form (global switches, template or creation policy per entity). Its profile selection still belongs to the module revision. Autosave reads the relevant revision when dequeuing, not when the change was made.
+
 ## Workspace search and worklist
 
 `StandardFilters::catalog()` defines section order, preset representatives, manual assignments and hidden shared searches for both the landing picker and the sidebar. `public/js/overview-sidebar.js` attaches available native rows after GLPI loads them. Personal searches stay out of the landing picker. A matching search can represent a preset, but deletion must recheck **all** matching IDs and current permissions under lock (`src/SharedSearchRemoval.php`).
 
-A preset starts a search. Quick filters narrow the current search. The detail worklist filters only the current GLPI results page. `public/js/workspace-view.js` passes a group heading as a display hint, never as authorization. `public/js/details.js` separates list selection and ordering from rendering.
+A preset starts a search. Quick filters narrow the current search. The detail worklist filters only the current GLPI results page. `public/js/workspace-view.js` passes a group heading as a display hint, never as authorization. `public/js/workspace/worklist.js` separates list selection and ordering from rendering. `Board` registers view-specific dependencies before `public/js/overview.js` and `public/js/details.js`. These entry points keep per-page state and remount on GLPI DOM updates.
 
 ## Ticketmailer contract
 
@@ -101,7 +107,7 @@ ROOT=. bash scripts/verify/score.sh
 
 ## Submission boundaries
 
-- `Composeform` builds the same email form on open and after validation errors. `Composer::prepareSubmission()` validates a locked action, message, sender and uploads before any ticket creation. `front/send.php` owns the lock, HTTP responses and orchestration. `public/js/compose-recipients.js` owns recipient controls and collector warnings.
+- `Composeform` builds the same email form on open and after validation errors. `Composer::prepareSubmission()` validates a locked action, message, sender and uploads before any ticket creation. `front/send.php` handles access, rendering and redirects. Keep its `src/Ticketmailer/Delivery/SendEmail.php` instance alive through the response: it owns the action lock and coordinates validation, ticket creation and delivery. `public/js/compose-recipients.js` owns recipient controls and collector warnings. `public/js/ticketmailer/knowledge.js` integrates the native article picker independently of Knowledge Base reading styles.
 - `History` quotes public message bodies without generated recipient headers or file links. An unrecognizable linked outbound entry is omitted, never replaced with an audit copy.
 
 - Email and Internal note share the ticket dock, with separate text and no persistent drafts. Narrow layouts switch between timeline and editor. The direct compose page is a fallback, not a modal entry point.

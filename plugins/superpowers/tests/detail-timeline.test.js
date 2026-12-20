@@ -1,6 +1,56 @@
+const {loadWorkspace} = require('./workspace-assets.cjs');
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {chromium} = require('playwright');
+
+test('card replacement retains the saved title and revision and detaches old handlers', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(2500);
+    const html = '<div id="itil-object-container"><aside class="itil-right-side"><form><div id="itil-data"></div>' +
+        '<div id="right-actions"><button name="update"></button></div></form></aside>' +
+        '<div id="itil-timeline"><div class="itil-timeline"></div></div><div id="itil-footer"></div></div>';
+    await page.setContent(`<meta name="sp-ticket-details" content='{"id":1,"name":"Original","revision":"v0","root":"","user":1,"layout":{"fields":{},"groups":{}}}'>
+        <div id="navigationheader"><h1>Original (1)</h1></div><div class="card-tabs"><nav id="tabspanel">
+        <button class="active" data-bs-toggle="tab" data-bs-target="#tab-Ticket_main-1">Ticket</button>
+        <button data-bs-toggle="tab" data-bs-target="#other">Other</button></nav>
+        <div class="tab-content"><div id="other"></div><div id="tab-Ticket_main-1">${html}</div></div></div>`);
+    await page.evaluate(() => {
+        window.bootstrap = {Dropdown:class {},Tab:class {}};
+        window.jQuery = Object.assign(() => ({on() {}}), {fn:{}});
+        window.writes = [];
+        window.fetch = async (_, {body}) => {
+            window.writes.push(body.get('revision'));
+            return Response.json({revision:'v' + window.writes.length});
+        };
+    });
+    const cdp = await page.context().newCDPSession(page);
+    const listeners = async (expression, type) => {
+        const {result:{objectId}} = await cdp.send('Runtime.evaluate', {expression});
+        const {listeners} = await cdp.send('DOMDebugger.getEventListeners', {objectId});
+        return listeners.filter(item => item.type === type).length;
+    };
+    await loadWorkspace(page, 'details');
+    const rename = async name => {
+        await page.locator('.sp-subject').click();
+        const title = page.locator('.sp-title-field:visible');
+        const previous = await title.inputValue();
+        await title.fill(name);
+        await title.press('Enter');
+        await page.waitForSelector('.sp-save-state:text("Saved")');
+        return previous;
+    };
+    assert.equal(await rename('First'), 'Original');
+    await page.locator('#itil-object-container').evaluate((card, html) => card.outerHTML = html, html);
+    await page.waitForSelector('.sp-work', {state:'attached'});
+    const previous = await rename('Second');
+    assert.deepEqual(await page.evaluate(() => window.writes), ['v0','v1']);
+    assert.equal(previous, 'First');
+    assert.equal(await page.locator('.sp-title-field').count(), 1);
+    assert.equal(await listeners('window', 'beforeunload'), 1);
+    assert.equal(await listeners('document.querySelector("#navigationheader")', 'click'), 1);
+});
 
 test('timeline uses accessible icons, a separate sidebar agenda and native task controls', async t => {
     const browser = await chromium.launch();
@@ -24,6 +74,7 @@ test('timeline uses accessible icons, a separate sidebar agenda and native task 
         <div id="new-itilobject-form"><div class="show"><textarea>Entwurf</textarea></div></div>
         <div id="itil-footer"><div class="timeline-buttons"><input type="checkbox" checked id="timeline-filter-logs"></div></div>
         </div></div></div></div></html>`);
+    const nativeCard = await page.locator('#itil-object-container').evaluate(card => card.outerHTML);
     const alternate = await browser.newPage();
     await alternate.setContent(await page.content());
     await alternate.evaluate(() => {
@@ -32,7 +83,7 @@ test('timeline uses accessible icons, a separate sidebar agenda and native task 
         meta.content = JSON.stringify({...JSON.parse(meta.content),features:{agenda:false,worklist:false,
             short_plan:false,compact_dates:false,logs:true,active_outline:false}});
     });
-    await alternate.addScriptTag({path:require.resolve('../public/js/details.js')});
+    await loadWorkspace(alternate, 'details');
     await alternate.waitForSelector('.sp-kind',{timeout:2000});
     assert.equal(await alternate.locator('.sp-agenda,.sp-queue-toggle,.sp-highlight').count(),0);
     assert.equal(await alternate.isChecked('#timeline-filter-logs'),true);
@@ -41,7 +92,7 @@ test('timeline uses accessible icons, a separate sidebar agenda and native task 
     await alternate.close();
     await page.evaluate(() => { window.bootstrap = {Dropdown:class {},Tab:class {}}; });
     await page.addStyleTag({path:require.resolve('../public/css/details.css')});
-    await page.addScriptTag({path:require.resolve('../public/js/details.js')});
+    await loadWorkspace(page, 'details');
     await page.waitForSelector('#itil-data > .sp-agenda');
     assert.deepEqual(await page.locator('.sp-kind').evaluateAll(nodes => nodes.map(n => n.title)),
         ['Anfrage','Aufgabe','Interne Notiz','Lösung','Dokument','Genehmigung','Erinnerung']);
@@ -77,4 +128,14 @@ test('timeline uses accessible icons, a separate sidebar agenda and native task 
     assert.equal(await page.inputValue('textarea'),'Entwurf');
     await page.locator('.sp-kind-task input').evaluate(box => box.click());
     assert.equal(await page.isVisible('.sp-agenda'),false);
+
+    // GLPI can replace the ticket card while keeping the header and tab handlers alive.
+    await page.locator('#itil-object-container').evaluate((card, html) => card.outerHTML = html, nativeCard);
+    await page.waitForSelector('#itil-data > .sp-agenda');
+    assert.equal(await page.locator('.sp-kind').count(), types.length);
+    for (const selector of ['.sp-queue-toggle', '.sp-focus', '.sp-options', '.sp-save-state', '.sp-agenda']) {
+        assert.equal(await page.locator(selector).count(), 1, selector);
+    }
+    await page.locator('.sp-kind-task input').evaluate(box => box.click());
+    assert.equal(await page.isVisible('.sp-agenda'), false);
 });

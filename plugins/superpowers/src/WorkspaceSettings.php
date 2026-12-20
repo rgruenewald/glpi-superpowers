@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace GlpiPlugin\Superpowers;
 
 use Config;
+use GlpiPlugin\Superpowers\Core\Settings\SettingsSnapshot;
+use GlpiPlugin\Superpowers\Core\Settings\SettingsSections;
 use Glpi\Dashboard\Dashboard;
 use Glpi\Dashboard\Grid;
 use InvalidArgumentException;
 use Session;
-use Profile;
+use GlpiPlugin\Superpowers\Core\Access\ProfileSelection;
+use GlpiPlugin\Superpowers\Navigation\NavigationSettings;
 
 final class WorkspaceSettings
 {
@@ -23,22 +26,14 @@ final class WorkspaceSettings
         'sidebar_visibility' => '1',
         'sidebar_filter' => 'auto',
     ];
-    private static ?array $values = null;
-
-    public const AUDIENCES = ['overview', 'details', 'navigation', 'landing', 'logo', 'knowledge', 'mailer'];
-
     public static function loadSnapshot(array $config): void
     {
-        $values = json_decode($config['workspace'] ?? '{}', true);
-        self::$values = is_array($values) ? $values : [];
+        SettingsSnapshot::load($config);
     }
 
     public static function get(string $key): string
     {
-        if (self::$values === null) {
-            self::loadSnapshot(Config::getConfigurationValues(self::CONTEXT, ['workspace']));
-        }
-        return self::$values[$key] ?? self::SIDEBAR_DEFAULTS[$key] ?? ($key === 'searches' ? '{}' : '');
+        return SettingsSnapshot::values()[$key] ?? self::SIDEBAR_DEFAULTS[$key] ?? ($key === 'searches' ? '{}' : '');
     }
 
     // Before the merge, appearance alone must not activate saved but dormant navigation options.
@@ -55,38 +50,28 @@ final class WorkspaceSettings
             && Modules::enabled($module === 'navigation' ? 'navigation' : 'workspace');
     }
 
-    // Null means unrestricted by this plugin. An explicit empty selection means nobody.
     public static function audience(string $feature): ?array
     {
-        if (!in_array($feature, self::AUDIENCES, true)) {
-            throw new InvalidArgumentException();
-        }
-        $legacy = self::get('agent_profiles');
-        $key = 'profiles_' . $feature;
-        if (!array_key_exists($key, self::$values)) {
-            if (!in_array($feature, ['details', 'navigation', 'landing'], true)) {
-                return null;
-            }
-            $selection = $legacy;
-        } else {
-            $selection = self::get($key);
-        }
-        return array_values(array_filter(array_map('trim', explode(',', $selection)), 'strlen'));
+        return ProfileSelection::audience($feature);
     }
 
     public static function allows(string $feature): bool
     {
-        $selection = self::audience($feature);
-        if ($selection === null) {
-            return true;
-        }
-        $id = $_SESSION['glpiactiveprofile']['id'] ?? null;
-        return (is_int($id) || is_string($id)) && in_array((string) $id, $selection, true);
+        return ProfileSelection::allows($feature);
     }
 
     public static function profiles(string $feature = ''): array
     {
-        return array_column((new Profile())->find($feature === 'knowledge' ? [] : ['interface' => 'central'], 'name'), 'name', 'id');
+        return ProfileSelection::profiles($feature);
+    }
+
+    public static function issue(callable $missing): ?string
+    {
+        $views = array_filter(['overview', 'details'], static fn($view) => self::get($view) === '1');
+        if (!$views) {
+            return 'views';
+        }
+        return array_filter($views, $missing) ? 'profiles' : null;
     }
 
     private static function saveSidebar(array &$values, array $input): void
@@ -105,65 +90,14 @@ final class WorkspaceSettings
         }
     }
 
-    private const SHORTCUTS = ['tickets', 'knowledge', 'overview', 'help'];
-
     public static function headerMode(): string
     {
-        if (self::effective('navigation') !== '1') {
-            return 'standard';
-        }
-        return self::get('compact_header') === '0' ? 'expanded' : 'compact';
+        return NavigationSettings::headerMode();
     }
 
     public static function shortcuts(): array
     {
-        return match ($stored = self::get('shortcuts')) {
-            '' => self::SHORTCUTS,
-            'none' => [],
-            default => explode(',', $stored),
-        };
-    }
-
-    /** Match only menu destinations from the current session, never persist URLs or user-specific labels. */
-    private static function saveMenu(array &$values, array $input): void
-    {
-        $source = $input['menu_source'];
-        $mode = $input['header_mode'] ?? '';
-        if (!in_array($source, ['custom', 'standard'], true) || !in_array($mode, ['compact', 'expanded'], true)) {
-            throw new InvalidArgumentException();
-        }
-        $values['navigation'] = $source === 'custom' ? '1' : '0';
-        if ($source === 'standard') {
-            return;
-        }
-        $values['compact_header'] = $mode === 'compact' ? '1' : '0';
-        if (!array_key_exists('menu_items', $input)) {
-            return;
-        }
-        $raw = $input['menu_items'];
-        if (!is_string($raw) || strlen($raw) > 12000) {
-            throw new InvalidArgumentException();
-        }
-        $items = $raw === '' ? [] : explode(',', $raw);
-        $allowed = self::SHORTCUTS;
-        // Modules::save invalidates glpimenu after each write, even on consecutive inline saves.
-        foreach (\Html::generateMenuSession() as $group) {
-            $pages = [$group['default_dashboard'] ?? '', $group['default'] ?? ''];
-            foreach ($group['content'] ?? [] as $item) {
-                $pages[] = $item['page'] ?? '';
-            }
-            foreach ($pages as $page) {
-                if (is_string($page) && $page !== '' && !in_array($page, ['/front/ticket.php', '/front/knowbaseitem.php'], true)) {
-                    $allowed[] = 'm' . hash('fnv1a64', '/' . ltrim($page, '/'));
-                }
-            }
-        }
-        $unavailable = array_diff(self::shortcuts(), $allowed);
-        if ($items !== array_unique($items) || array_diff($items, $allowed, $unavailable)
-            || array_diff($unavailable, $items)) {
-            throw new InvalidArgumentException();
-        }
-        $values['shortcuts'] = $raw === '' ? 'none' : $raw;
+        return NavigationSettings::shortcuts();
     }
 
     // Compatibility for full-form callers. Explicit feature audiences take precedence over agent_profiles.
@@ -192,72 +126,17 @@ final class WorkspaceSettings
         self::saveStandards($values, $input);
     }
 
+    // Compatibility for callers using the original full-form API.
     public static function save(string|array $section, array $input = [], ?callable $guard = null): ?string
     {
-        // Registration may have cached an older snapshot before the writer acquired the lock.
-        self::$values = null;
-        // Only fields owned by this page may replace stored values.
-        self::get('logo');
-        $values = self::$values;
-        $default = null;
+        return SettingsSections::save($section, $input, $guard);
+    }
+
+    public static function apply(string|array $section, array &$values, array $input): void
+    {
         $checked = static fn(string $key): string => ($input[$key] ?? '') === '1' ? '1' : '0';
         if (is_array($section)) {
             self::saveLegacy($values, $section);
-        } elseif ($section === 'layout') {
-            // Keep the existing keys so older layouts and the saved profile selection survive.
-            if (array_key_exists('menu_source', $input)) {
-                self::saveMenu($values, $input);
-            } elseif (array_key_exists('header_mode', $input)) {
-                [$values['navigation'], $values['compact_header']] = match ($input['header_mode']) {
-                    'compact' => ['1', '1'],
-                    'expanded' => ['1', '0'],
-                    'standard' => ['0', '0'],
-                    default => throw new InvalidArgumentException(),
-                };
-            } else {
-                $values['navigation'] = $checked('navigation');
-                if (isset($input['compact_header'])) {
-                    if (!in_array($input['compact_header'], ['0', '1'], true)) {
-                        throw new InvalidArgumentException();
-                    }
-                    $values['compact_header'] = $input['compact_header'];
-                }
-            }
-            $values['layout_saved'] = '1';
-            if (!isset($input['menu_source']) && ($input['header_mode'] ?? '') !== 'standard' && ($input['edit_shortcuts'] ?? '') === '1') {
-                $links = $input['shortcuts'] ?? [];
-                if (!is_array($links) || !array_is_list($links) || count($links) > count(self::SHORTCUTS)) {
-                    throw new InvalidArgumentException();
-                }
-                foreach ($links as $link) {
-                    if (!in_array($link, self::SHORTCUTS, true)) {
-                        throw new InvalidArgumentException();
-                    }
-                }
-                $values['shortcuts'] = $links ? implode(',', array_unique($links)) : 'none';
-            }
-            $default = 'page_layout';
-        } elseif ($section === 'start') {
-            $values['logo'] = ($input['logo'] ?? '') === 'tickets' ? 'tickets' : 'default';
-            $values['landing'] = $checked('landing');
-            $values['start_saved'] = '1';
-            if ($values['landing'] === '1' && isset($input['landing_id'])) {
-                $choice = $input['landing_id'];
-                if (!is_string($choice) && !is_int($choice)) {
-                    throw new InvalidArgumentException('ids');
-                }
-                $choice = (string) $choice;
-                if ($choice !== '0' && $choice !== Navigation::landingChoice()) {
-                    $groups = Navigation::landingGroups(self::sharedSearches(), '');
-                    if (!array_filter($groups, static fn($group) => isset($group['options'][$choice]))) {
-                        throw new InvalidArgumentException('ids');
-                    }
-                }
-                $values['landing_preset'] = str_starts_with($choice, 'preset:') ? substr($choice, 7) : '';
-                $searches = Navigation::searches();
-                $searches['landing'] = (int) $choice;
-                $values['searches'] = self::searches(json_encode($searches, JSON_THROW_ON_ERROR));
-            }
         } elseif ($section === 'overview') {
             $values['overview'] = $checked('overview');
             self::saveSidebar($values, $input);
@@ -267,73 +146,12 @@ final class WorkspaceSettings
                 }
                 self::saveStandards($values, $input);
             }
-            $default = 'default_dashboard_mini_ticket';
         } elseif ($section === 'details') {
             $values['details'] = $checked('details');
             self::saveDetails($values, $input);
-        } elseif ($section === 'knowledge') {
-            if (!in_array($input['article_view'] ?? null, ['0', '1'], true)) {
-                throw new InvalidArgumentException();
-            }
-            $values['article_view'] = $input['article_view'];
-        } elseif ($section === 'audience') {
-            $feature = $input['feature'] ?? '';
-            $profiles = $input['profiles'] ?? [];
-            self::setAudience($values, $feature, $profiles);
-            // setAudience preserves unavailable IDs, but only validated selections grant access.
-            if ($guard && $profiles === [] && $feature !== 'mailer') {
-                $reset = 'feature:' . $feature;
-                $setting = $feature === 'knowledge' ? 'article_view' : $feature;
-                $values[$setting] = $feature === 'logo' ? 'default' : '0';
-            }
         } else {
             throw new InvalidArgumentException();
         }
-        // A newly selected feature and its first profiles must become valid in one write.
-        if (isset($input['setup_profiles'])) {
-            $features = match ($section) {
-                'start' => ['landing', 'logo'],
-                'layout' => ['navigation'],
-                'overview', 'details', 'knowledge' => [$section],
-                default => [],
-            };
-            if (!is_array($input['setup_profiles'])) {
-                throw new InvalidArgumentException();
-            }
-            foreach ($input['setup_profiles'] as $feature => $profiles) {
-                if (!in_array($feature, $features, true) || !$profiles) {
-                    throw new InvalidArgumentException();
-                }
-                self::setAudience($values, $feature, $profiles);
-            }
-        }
-        $json = json_encode($values, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-        if ($guard) {
-            $guard(['workspace' => $json], $reset ?? null);
-        }
-        $original = $default === null ? null : self::saveDefault($default, $input);
-        Config::setConfigurationValues(self::CONTEXT, ['workspace' => $json]);
-        self::$values = null;
-        if (Config::getConfigurationValues(self::CONTEXT)['workspace'] !== $json) {
-            throw new \RuntimeException('Ticket Workspace settings not saved');
-        }
-        return $original;
-    }
-
-    private static function setAudience(array &$values, mixed $feature, mixed $profiles): void
-    {
-        if (!in_array($feature, self::AUDIENCES, true) || !is_array($profiles)) {
-            throw new InvalidArgumentException();
-        }
-        $allowed = self::profiles($feature);
-        foreach ($profiles as $id) {
-            if (!is_string($id) || !isset($allowed[$id])) {
-                throw new InvalidArgumentException();
-            }
-        }
-        // An edit may only change the profiles present in this administrator's list.
-        $hidden = array_diff(self::audience($feature) ?? [], array_keys($allowed));
-        $values['profiles_' . $feature] = implode(',', array_unique(array_merge($hidden, $profiles)));
     }
 
     public static function dashboards(): array
@@ -347,7 +165,7 @@ final class WorkspaceSettings
         return Config::getConfigurationValues('core', [$name])[$name] ?? '';
     }
 
-    private static function saveDefault(string $name, array $input): ?string
+    public static function saveDefault(string $name, array $input): ?string
     {
         if (!isset($input['original_default'])) {
             return null;
@@ -471,7 +289,7 @@ final class WorkspaceSettings
         return $names;
     }
 
-    private static function searches(mixed $raw): string
+    public static function searches(mixed $raw): string
     {
         $config = is_string($raw) && strlen($raw) <= 12000 ? json_decode($raw, false, 6) : null;
         if (!is_object($config) || array_diff(array_keys((array) $config), ['landing', 'groups'])

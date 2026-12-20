@@ -4,8 +4,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-const source = ['overview-sidebar.js', 'overview.js'].map(file =>
-  readFileSync(new URL('../public/js/' + file, import.meta.url), 'utf8')).join('\n');
+const assets = JSON.parse(readFileSync(new URL('./fixtures/workspace-assets.json', import.meta.url), 'utf8'));
+const scripts = files => files.map(file =>
+  readFileSync(new URL('../public/' + file, import.meta.url), 'utf8')).join('\n');
+
+const source = scripts(['js/overview-sidebar.js', ...assets.overview]);
 
 function render({lang = 'en', saved, storage, view, sidebar, user = 72, action = '/front/ticket.php?criteria[0][link]=AND&criteria[0][field]=12&criteria[0][value]=open&sort[0]=19&start=20'} = {}) {
   const origin = 'https://glpi.invalid';
@@ -222,7 +225,7 @@ test('desktop sidebar remembers visibility and width per user, mobile opens sepa
   assert.ok(sidebar(1080).open);
 });
 
-const details = readFileSync(new URL('../public/js/details.js', import.meta.url), 'utf8');
+const details = scripts(assets.details);
 
 test('missing tab panes or unknown actions leave native navigation and footer alone', () => {
   const main = {dataset: {bsToggle: 'tab', bsTarget: '#main'}, closest() {}, getAttribute: () => 'Ticket'};

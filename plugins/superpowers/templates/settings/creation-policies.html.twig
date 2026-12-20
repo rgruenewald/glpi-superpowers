@@ -1,0 +1,11 @@
+{% for profile, name in profiles %}
+    <label class="col-12 col-md-6 col-xl-4 form-label">{{ name }}
+        <select class="form-select mt-1" name="creation[{{ profile }}]">
+            {% if profile %}
+                <option value="inherit"{% if modes[profile] == 'inherit' %} selected{% endif %}>{{ __('Entity default', 'superpowers') }}</option>
+            {% endif %}
+            <option value="standard"{% if modes[profile] == 'standard' %} selected{% endif %}>{{ __('GLPI standard', 'superpowers') }}</option>
+            <option value="exclusive"{% if modes[profile] == 'exclusive' %} selected{% endif %}>{{ __('Ticketmailer only', 'superpowers') }}</option>
+        </select>
+    </label>
+{% endfor %}

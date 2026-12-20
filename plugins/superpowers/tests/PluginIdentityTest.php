@@ -52,9 +52,9 @@ final class PluginIdentityTest extends TestCase
                 '/front/config.form.php' => [],
                 '/plugins/other/front/new.php' => [],
                 '/glpi/plugins/superpowers/front/config.form.php' => ['settings', 'autosave'],
-                '/marketplace/superpowers/front/new.php' => ['proactive-images', 'compose-attachments', 'compose-recipients', 'composer', 'compose-workspace'],
-                '/plugins/superpowers/front/compose.php' => ['compose-attachments', 'compose-recipients', 'composer', 'compose-workspace'],
-                '/front/ticket.form.php?id=42' => ['compose-attachments', 'compose-recipients', 'composer', 'compose-workspace', 'ticket-timeline', 'compose-entry', 'compose-dock'],
+                '/marketplace/superpowers/front/new.php' => ['proactive-images', 'compose-attachments', 'compose-recipients', 'ticketmailer/knowledge', 'composer', 'compose-workspace'],
+                '/plugins/superpowers/front/compose.php' => ['compose-attachments', 'compose-recipients', 'ticketmailer/knowledge', 'composer', 'compose-workspace'],
+                '/front/ticket.form.php?id=42' => ['compose-attachments', 'compose-recipients', 'ticketmailer/knowledge', 'composer', 'compose-workspace', 'ticket-timeline', 'compose-entry', 'compose-dock'],
             ] as $uri => $scripts) {
                 $_SERVER['REQUEST_URI'] = $uri;
                 $GLOBALS['PLUGIN_HOOKS'] = [];
