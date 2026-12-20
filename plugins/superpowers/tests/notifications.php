@@ -246,6 +246,15 @@ namespace {
     Ticket::$assigned = [['users_id' => 12, 'use_notification' => 1], ['users_id' => 13, 'use_notification' => 0]];
     Notifications::added($reply);
     expectQueue('add_followup', [12]);
+    Ticket::$assigned = [['users_id' => 13, 'use_notification' => 0]];
+    Notifications::added($reply);
+    expectQueue('muted assignee does not turn a reply into an unassigned broadcast', []);
+    Ticket::$assigned = [['users_id' => 12, 'use_notification' => 1]];
+    $CFG_GLPI['notifications_mailing'] = 0;
+    Notifications::added($reply);
+    Notifications::added($ticket);
+    expectQueue('mailing disabled', []);
+    $CFG_GLPI['notifications_mailing'] = 1;
     $DB->rows[14] = $DB->rows[12];
     Ticket::$assigned = [['users_id' => 14, 'use_notification' => 1]];
     Notifications::added($reply);
