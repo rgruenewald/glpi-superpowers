@@ -4,7 +4,7 @@ Read [CONTEXT.md](CONTEXT.md), the affected plugin’s AGENTS.md and CONTEXT.md,
 
 - Ship one plugin, superpowers, with independently selectable modules off by default. Never apply Ticketmailer's direct-delivery restrictions to Agent Notifications queue events.
 - Keep runtime, translations, tests and product documentation under plugins/superpowers/. Keep shared toolchains, scripts, dependency manifests, CI and release automation at the root.
-- For handbooks, edit the product sources or shared navigation, never the generated docs/wiki copy. Follow [the sync procedure](docs/repository-layout.md).
+- Keep public documentation in sync with relevant product changes. Exclude internal information. For handbooks, edit the product sources or shared navigation, never the generated docs/wiki copy. Follow [the sync procedure](docs/repository-layout.md).
 - Local .agent/ state is not a source of project rules. Never commit secrets, _files/, vendor or local .agent/ state.
 
 ## Layout / git
@@ -30,7 +30,7 @@ Read [CONTEXT.md](CONTEXT.md), the affected plugin’s AGENTS.md and CONTEXT.md,
 
 ## After changes
 
-Run relevant plugin checks. For shared tooling changes, check all affected paths. Verify handbook changes with scripts/sync-wiki --dry-run. Do not publish without approval.
+Run relevant plugin checks. For shared tooling changes, check all affected paths. Verify handbook changes with scripts/sync-wiki --dry-run. Automatic GitHub Pages updates from approved changes to `main` are intended and need no separate approval. Keep the existing Pages configuration. This does not authorize integration, separate Wiki publication, releases, tags or production deployment.
 
 ## Global vs project
 
