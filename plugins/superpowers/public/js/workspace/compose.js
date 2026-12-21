@@ -785,9 +785,6 @@
       const files = form.querySelector('.superpowers-attach');
       const hint = files?.querySelector(':scope > .superpowers-help');
       if (hint) files.querySelector('.superpowers-choose-files')?.after(hint);
-      const label = files?.querySelector('[name=include_history]')?.closest('label');
-      const caption = [...label?.childNodes || []].find(n => n.nodeType === 3 && n.textContent.trim());
-      if (caption) caption.textContent = t('Append history below','Verlauf unten anhängen');
       // GLPI and Ticketmailer finish initializing both forms on document first.
       queueMicrotask(() => {
         const note = dock.querySelector('[data-superpowers-panel=internal_note]');

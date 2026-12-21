@@ -183,6 +183,7 @@ test('desktop dock opens beside the timeline with independent scrolling', async 
   expect(geometry.dockOverflow).toBe('auto');
   expect(geometry.historyOverflow).toBe('auto');
 
+  await expect(dock.locator('[name=include_history]')).toHaveAccessibleName('Include history');
   await expect(dock.locator('[name=include_history]')).not.toBeChecked();
   await dock.locator('[name=include_history]').check();
   await dock.locator('[data-history-preview] summary').click();
@@ -345,9 +346,25 @@ function historyPosition(pane) {
 test('reply keeps a visible timeline entry across reverse scrolling and changing widths', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await login(page);
-  await openTicket(page);
+  // GLPI uses column-reverse (negative scrollTop) only for oldest-first tickets.
+  if (process.env.SUPERPOWERS_DOCK_TICKET_ID) {
+    // An existing development stack must already use oldest-first order.
+    await openTicket(page);
+  } else {
+    const configs = 'glpi_plugin_superpowers_configs';
+    const previous = sql('SELECT timeline_newest_first FROM ' + configs + ' WHERE entities_id=0');
+    expect(['', '0', '1']).toContain(previous);
+    sql('INSERT INTO ' + configs + ' (entities_id, timeline_newest_first) VALUES (0, 0) ON DUPLICATE KEY UPDATE timeline_newest_first=0');
+    try {
+      await openTicket(page);
+    } finally {
+      sql(previous === '' ? 'DELETE FROM ' + configs + ' WHERE entities_id=0'
+        : 'UPDATE ' + configs + ' SET timeline_newest_first=' + previous + ' WHERE entities_id=0');
+    }
+  }
   const action = page.locator('.superpowers-action-reply');
   const native = page.locator('#itil-object-container .itil-left-side');
+  await expect(native).toHaveCSS('flex-direction', 'column-reverse');
   const history = native.locator(':scope > .itil-timeline');
   const dock = page.locator('#superpowers-dock');
   await action.focus();
