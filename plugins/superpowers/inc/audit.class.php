@@ -212,9 +212,9 @@ class PluginSuperpowersAudit
 
     private static function encode(mixed $value): string
     {
-        return (string) json_encode(
+        return json_encode(
             $value,
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
         );
     }
 }

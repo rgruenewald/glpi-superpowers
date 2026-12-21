@@ -198,7 +198,12 @@
         ), field => field.type === 'checkbox' ? field.checked : field.value);
         const baseline = forms.map(form => JSON.stringify(values(form)));
         const changed = (form, index) => form.querySelector('.superpowers-errors') !== null
+            // Upload descriptors only exist after the server responds.
+            || form.superpowersUploading || form.superpowersUploadingImages
             || baseline[index] !== JSON.stringify(values(form))
+            // The native fields can be edited before the rich editor is ready.
+            || [...form.querySelectorAll('textarea[name=body_html], textarea[name=content]')]
+                .some(field => field.value !== field.defaultValue && !window.tinymce?.get(field.id)?.initialized)
             || (window.tinymce?.editors || window.tinymce?.get() || [])
                 .some(editor => form.contains(editor.getElement()) && editor.isDirty());
         if (discard && delivery.closest('.superpowers-dock')) {

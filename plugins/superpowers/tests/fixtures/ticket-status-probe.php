@@ -10,7 +10,13 @@ class Session {
     public static function haveRight(string $name, int $right): bool { return Ticket::$update && $GLOBALS['argv'][1] !== 'no-profile-update'; }
     public static function addMessageAfterRedirect(string $message, ...$args): void { self::$messages[] = $message; }
 }
+class CommonITILActor { public const ASSIGN = 2; }
 class Ticket {
+    public function countUsers(int $type): int { return 0; }
+    public function countGroups(int $type): int { return 0; }
+    public function countSuppliers(int $type): int {
+        return $type === CommonITILActor::ASSIGN && str_contains($GLOBALS['argv'][1], 'supplier') ? 1 : 0;
+    }
     public const ASSIGNED = 2, WAITING = 4, SOLVED = 5;
     public array $fields = ['locations_id'=>0];
     public function getITILTemplateFromInput(array $input): ?object {
@@ -42,6 +48,11 @@ $ticket = new Ticket();
 if (str_contains($scenario, 'solved')) Ticket::$status = 5;
 if (str_contains($scenario, 'waiting')) Ticket::$status = 4;
 if ($scenario === 'denied-followup') Ticket::$followup = false;
+if (str_starts_with($scenario, 'waiting-assign-')) {
+    Ticket::$update = $scenario !== 'waiting-assign-supplier-denied';
+    echo json_encode(['assigned'=>PluginSuperpowersTimeline::canChangeStatus($ticket, Ticket::ASSIGNED)], JSON_THROW_ON_ERROR);
+    exit;
+}
 if ($scenario === 'denied-lifecycle') Ticket::$lifecycle = false;
 if ($scenario === 'missing-required') Ticket::$required = false;
 if (in_array($scenario, ['no-update','followup-only'], true)) Ticket::$update = false;

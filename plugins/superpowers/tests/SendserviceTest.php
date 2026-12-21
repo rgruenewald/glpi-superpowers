@@ -100,9 +100,19 @@ final class SendserviceTest extends TestCase
         self::assertSame(1, $this->probe('recipient-limit')['attempts']);
     }
 
+    public function testSenderAndTicketMustStillMatchTheValidatedEntityBeforeDispatch(): void
+    {
+        foreach (['entity-changed-before-send', 'different-sender-entity'] as $scenario) {
+            $result = $this->probe($scenario);
+            self::assertSame(0, $result['attempts'], $scenario);
+            self::assertSame([], $result['audit']);
+            self::assertSame([], $result['phases']);
+        }
+    }
+
     public function testNoSmtpWithoutDurableAudit(): void
     {
-        foreach (['audit-failure', 'audit-throws', 'audit-no-id'] as $scenario) {
+        foreach (['audit-failure', 'audit-throws', 'audit-no-id', 'audit-invalid-utf8'] as $scenario) {
             $result = $this->probe($scenario);
             self::assertSame(0, $result['attempts']);
             self::assertSame([], $result['authors']);

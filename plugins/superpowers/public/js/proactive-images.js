@@ -1,6 +1,8 @@
 // Only the new-ticket composer uploads embedded images through this handler.
 window.superpowersProactiveImages = function (form, queueAjax, setAjaxCsrf, updateMailboxState) {
     var pendingImages = 0;
+    // Restored images are numbered from zero. Other form fields can disappear during uploads.
+    var nextImageIndex = form.querySelectorAll('input[name^="inline_images["][name$="[id]"]').length;
     var updateSendButtons = function () {
         form.superpowersUploadingImages = pendingImages > 0;
         updateMailboxState(form, form.superpowersMailboxMatches || [], false);
@@ -37,7 +39,7 @@ window.superpowersProactiveImages = function (form, queueAjax, setAjaxCsrf, upda
                         return response.json();
                     }).then(function (image) {
                         setAjaxCsrf(form, image.csrf);
-                        var index = form.querySelectorAll('input').length;
+                        var index = nextImageIndex++;
                         var marker = document.createElement("input");
                         marker.type = "hidden";
                         marker.setAttribute("data-superpowers-inline-image", "true");

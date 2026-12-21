@@ -68,7 +68,7 @@ class PluginSuperpowersHistory
             foreach ($DB->request([
                 'SELECT' => ['id', 'filename', 'name', 'filepath', 'mime', 'date_creation'],
                 'FROM' => 'glpi_documents',
-                'WHERE' => ['id' => $ids],
+                'WHERE' => ['id' => $ids, 'is_deleted' => 0],
             ]) as $row) {
                 $rows[(int) $row['id']] = $row;
             }
@@ -137,7 +137,7 @@ class PluginSuperpowersHistory
         try {
             foreach ($selected as $documents_id => $attachment) {
                 $document = new Document();
-                if (!$document->getFromDB($documents_id)) {
+                if (!$document->getFromDB($documents_id) || $document->getField('is_deleted')) {
                     throw new RuntimeException('A selected history attachment is no longer available.');
                 }
                 $source = self::documentPath((string) $document->getField('filepath'));
@@ -192,7 +192,17 @@ class PluginSuperpowersHistory
             }
             $filename = basename(str_replace('\\', '/', (string) $attachment['filename']));
             $prefix = bin2hex(random_bytes(16)) . '_';
-            $temporary = GLPI_TMP_DIR . '/' . $prefix . $filename;
+            // GLPI strips the prefix after opening the file. Fit both in one 255-byte component.
+            $staged = $prefix . $filename;
+            if (strlen($staged) > 255) {
+                $suffix = strrchr($filename, '.') ?: '';
+                $budget = 255 - strlen($prefix) - strlen($suffix);
+                if ($budget < 1) {
+                    throw new RuntimeException('Sent document extension is too long.');
+                }
+                $staged = $prefix . mb_strcut($filename, 0, $budget, 'UTF-8') . $suffix;
+            }
+            $temporary = GLPI_TMP_DIR . '/' . $staged;
             try {
                 if (!copy($source, $temporary)) {
                     throw new RuntimeException('Unable to prepare a sent document.');
@@ -204,7 +214,7 @@ class PluginSuperpowersHistory
                     'name' => $filename,
                     'entities_id' => (int) $ticket->getField('entities_id'),
                     'is_recursive' => 0,
-                    '_filename' => [$prefix . $filename],
+                    '_filename' => [$staged],
                     '_prefix_filename' => [$prefix],
                     '_only_if_upload_succeed' => 1,
                 ];
@@ -240,6 +250,7 @@ class PluginSuperpowersHistory
         if (stripos($html, 'superpowers-followup') === false
             && stripos($html, 'ticketmailer-followup') === false
             && stripos($html, 'ticketemailclient-followup') === false
+            && stripos($html, 'superpowers-attachment-open') === false
             && stripos($html, '<dl') === false
         ) {
             return $outbound ? '' : $html;
@@ -250,6 +261,10 @@ class PluginSuperpowersHistory
         }
         // Work from the innermost message out. Never fall back to a damaged envelope.
         $xpath = new DOMXPath($document);
+        // A partial quote can retain the attachment list without its delivery envelope.
+        foreach ($xpath->query("//a[contains(concat(' ', normalize-space(@class), ' '), ' superpowers-attachment-open ')]") as $link) {
+            $link->parentNode->removeChild($link);
+        }
         $hasMarker = static fn (string $suffix): string =>
             "contains(concat(' ', normalize-space(@class), ' '), ' superpowers-followup{$suffix} ')"
             . " or contains(concat(' ', normalize-space(@class), ' '), ' ticketmailer-followup{$suffix} ')"

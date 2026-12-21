@@ -460,6 +460,20 @@ final class NotificationTemplateSignatureTest extends TestCase
     }
 
     #[Test]
+    public function reply_signature_displays_expanded_text_once_without_turning_it_into_markup(): void
+    {
+        require_once __DIR__ . '/../inc/timelineaction.class.php';
+        $this->database->rows[7] = ['signature_html' => 'Support: ##ticket.title##'];
+        $ticket = new Ticket(['id' => 42, 'entities_id' => 7, 'name' => 'A & B <strong>example</strong>']);
+        $signature = new ReflectionMethod(PluginSuperpowersTimelineAction::class, 'entitySignature');
+
+        self::assertSame(
+            '<div class="superpowers-signature">Support: A &amp; B &lt;strong&gt;example&lt;/strong&gt;</div>',
+            $signature->invoke(null, $ticket),
+        );
+    }
+
+    #[Test]
     public function saving_matrix_assignment_only_changes_the_selected_entity_template(): void
     {
         $this->database->rows[7] = [

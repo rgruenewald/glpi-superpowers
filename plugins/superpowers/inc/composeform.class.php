@@ -35,7 +35,7 @@ final class PluginSuperpowersComposeform
         ] + $values);
     }
 
-    public static function newEmail(array $context, array $details, array $values = []): void
+    public static function newEmail(array $context, array $details, array $values = [], ?array $senderOptions = null): void
     {
         $title = PluginSuperpowersCreation::exclusive() ? __('Create ticket') : __('New email', 'superpowers');
         Html::header($title, $_SERVER['PHP_SELF'], 'helpdesk', 'PluginSuperpowersProactive');
@@ -45,7 +45,7 @@ final class PluginSuperpowersComposeform
             'proactive' => true,
             'new_conversation' => true,
             'compose_token' => $context['token'],
-            'sender_options' => PluginSuperpowersProactive::senderOptions(),
+            'sender_options' => $senderOptions ?? PluginSuperpowersProactive::senderOptions(),
             'sender_entity' => (int) $context['entities_id'],
             'ticket_details' => $details,
             'details_url' => PluginSuperpowersConfig::getWebDir() . '/ajax/ticket_details.php',

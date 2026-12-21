@@ -43,7 +43,7 @@ final class FrequentActionsDatabase
         $rows = $table === 'glpi_documents' ? Document::$records : ($this->tables[$table] ?? []);
         foreach ($rows as $id => $row) {
             if ($table === 'glpi_documents') {
-                $row += ['id' => $id, 'name' => '', 'mime' => '', 'date_creation' => ''];
+                $row += ['id' => $id, 'is_deleted' => 0, 'name' => '', 'mime' => '', 'date_creation' => ''];
             }
             foreach ($where as $key => $expected) {
                 $values = is_array($expected) ? $expected : [$expected];

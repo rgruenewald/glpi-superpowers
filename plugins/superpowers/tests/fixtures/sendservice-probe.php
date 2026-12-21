@@ -8,20 +8,24 @@ define('UPDATE', 2);
 function __(string $text, string $domain = ''): string { return $text; }
 class Ticket {
     public static int $status = 1;
+    private int $entity = 42;
     public static array $updates = [];
     public static bool $allowed = true;
     public const ASSIGNED = 2;
     public const SOLVED = 5;
     public const CLOSED = 6;
     public const WAITING = 4;
-    public function getField(string $name): int { return $name === 'status' ? self::$status : 42; }
+    public function getField(string $name): int { return match ($name) { 'status' => self::$status, 'entities_id' => $this->entity, default => 42 }; }
     public function update(array $input): bool {
         self::$updates[] = $input;
         if (in_array($GLOBALS['argv'][1], ['status-update-failure','status-update-noop'], true)) return $GLOBALS['argv'][1] === 'status-update-noop';
         self::$status = $input['status'];
         return true;
     }
-    public function getFromDB(int $id): bool { return true; }
+    public function getFromDB(int $id): bool {
+        if ($GLOBALS['argv'][1] === 'entity-changed-before-send') { $this->entity = 43; }
+        return true;
+    }
     public function can(int $id, int $right): bool {
         return $id === 42 && ($right === READ || ($right === UPDATE && $GLOBALS['argv'][1] !== 'item-update-denied'));
     }
@@ -40,7 +44,7 @@ class ITILSolution {
     }
 }
 class Session {
-    public static function haveAccessToEntity(int $entity): bool { return $entity === 42; }
+    public static function haveAccessToEntity(int $entity): bool { return $entity === 42 || ($entity === 43 && $GLOBALS['argv'][1] === 'entity-changed-before-send'); }
     public static array $messages = [];
     public static function getLoginUserID(): int { return 7; }
     public static function addMessageAfterRedirect(string $text, ...$args): void { self::$messages[] = $text; }
@@ -121,8 +125,12 @@ try {
     };
     $submission = PluginSuperpowersSubmission::fromPost($post, in_array($argv[1], ['create', 'create-save'], true));
     $result = PluginSuperpowersSendservice::deliver(new Ticket(), $submission, ['token'=>'synthetic'], [
+        'sender_entity' => $argv[1] === 'different-sender-entity' ? 43 : 42,
         'subject'=>'Example', 'to'=>$argv[1] === 'solution-empty' ? [] : ['customer@example.test'], 'cc'=>[], 'bcc'=>$bcc, 'body_html'=>'<p>Example</p>', 'body_text'=>'Example',
-        'attachments'=>[], 'inline_images'=>[],
+        'attachments'=>$argv[1] === 'audit-invalid-utf8' ? [[
+            'id'=>'abc', 'stored'=>'file', 'filename'=>"file-\xFF.txt", 'mime'=>'text/plain',
+        ]] : [],
+        'inline_images'=>[],
     ], false, []);
     $result->report();
 } catch (PluginSuperpowersAuditException $e) {

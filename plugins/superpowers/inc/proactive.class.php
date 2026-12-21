@@ -130,13 +130,18 @@ class PluginSuperpowersProactive
         return $tickets_id;
     }
 
-    public static function adoptUploads(array $context, int $ticket): void
+    public static function adoptUploads(array $context, int $ticket, array $uploads): void
     {
         $target = GLPI_PLUGIN_DOC_DIR . '/superpowers/' . $ticket;
         if (!is_dir($target) && !mkdir($target, 0755, true) && !is_dir($target)) {
             throw new RuntimeException('Could not store ticket attachments.');
         }
+        // Removed files stay in the temporary context for expiry cleanup.
+        $selected = array_fill_keys(array_column($uploads, 'stored'), true);
         foreach (glob(PluginSuperpowersActionstate::directory($context) . '/uploads/*') ?: [] as $source) {
+            if (!isset($selected[basename($source)])) {
+                continue;
+            }
             if (!rename($source, $target . '/' . basename($source))) {
                 throw new RuntimeException('Could not transfer ticket attachment.');
             }

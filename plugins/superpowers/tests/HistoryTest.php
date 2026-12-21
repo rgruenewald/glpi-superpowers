@@ -36,6 +36,21 @@ final class HistoryTest extends TestCase
     }
 
     #[Test]
+    public function removes_generated_download_links_even_when_only_the_attachment_fragment_was_quoted(): void
+    {
+        $fragment = '<blockquote><p>Read <a href="https://example.test/help">help</a></p>'
+            . '<ul><li>file.txt <a class="superpowers-attachment-open" '
+            . 'href="/plugins/superpowers/front/download.php?log_id=7&amp;attachment_id=abc">Open</a></li></ul></blockquote>';
+        $mail = '<div class="superpowers-followup"><div class="superpowers-followup-body">'
+            . $fragment . '</div></div>';
+        foreach ([false => $fragment, true => $mail] as $outbound => $content) {
+            $quote = PluginSuperpowersHistory::quoteContent($content, (bool) $outbound);
+            self::assertStringContainsString('https://example.test/help', $quote);
+            self::assertStringNotContainsString('download.php', $quote);
+        }
+    }
+
+    #[Test]
     public function appends_public_history_after_the_authored_message(): void
     {
         $body = PluginSuperpowersHistory::appendToMessage(

@@ -185,7 +185,11 @@ window.superpowersKnowledge = function (showCopySuccess) {
 		);
 		knowledgeModal.addEventListener(
 			"hidden.bs.modal",
-			() => {
+			(event) => {
+				if (event.target !== knowledgeModal) {
+					return;
+				}
+				knowledgeModal.superpowersKnowledgeRequestId += 1;
 				window.setTimeout(() => {
 					if (knowledgeModal.superpowersParentModal?.matches(".modal.show")) {
 						document.body.classList.add("modal-open");

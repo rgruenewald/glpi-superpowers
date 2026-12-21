@@ -58,6 +58,7 @@ require __DIR__ . '/../../inc/hook.class.php';
 require __DIR__ . '/../../inc/history.class.php';
 require __DIR__ . '/../../inc/timeline.class.php';
 $attachment = ['id'=>'a', 'stored'=>'upload', 'filename'=>'report.txt', 'mime'=>'text/plain'];
+if ($scenario === 'long-name') $attachment['filename'] = str_repeat('ä', 120) . '.txt';
 if ($scenario === 'selected') $attachment['source_documents_id'] = 5;
 if ($scenario === 'invalid-selected') $attachment['source_documents_id'] = 6;
 if ($scenario === 'outside-storage') $attachment['stored'] = '../../../existing.txt';

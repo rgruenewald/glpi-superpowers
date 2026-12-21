@@ -5,6 +5,7 @@ const CREATE = 1;
 const UPDATE = 2;
 function __($text, $domain = null) { return $text; }
 class Session {
+    public static function checkLoginUser(): void {}
     public static function getCurrentInterface() { return 'central'; }
     public static function haveRight($name, $right) { return true; }
     public static function getLoginUserID() { return 7; }
@@ -45,5 +46,29 @@ expectSame([
 ], PluginSuperpowersProactive::senderOptions());
 PluginSuperpowersConfig::saveInterfaceSettings(['show_sender_entity_hierarchy' => 1]);
 expectSame($full, PluginSuperpowersProactive::senderOptions());
+// Opening New email must resolve the ticket fields for the visible sender.
+const GLPI_ROOT = __DIR__;
+$GLOBALS['DB'] = new stdClass();
+class SenderModules { public static function enabled($module) { return true; } }
+class_alias(SenderModules::class, 'GlpiPlugin\Superpowers\Modules');
+class PluginSuperpowersActionstate {
+    public const TTL = 86400;
+    public static function cleanup(): void {}
+}
+class PluginSuperpowersTicketDetails {
+    public static function resolve($id, $input) { return ['entity' => $id]; }
+}
+class PluginSuperpowersComposeform {
+    public static array $opened = [];
+    public static function newEmail($context, $details): void {
+        self::$opened = [$context['entities_id'], $details['entity']];
+    }
+}
+foreach ([4 => 4, 5 => 0] as $active => $expected) {
+    $_SESSION['glpiactive_entity'] = $active;
+    require __DIR__ . '/../front/new.php';
+    expectSame([$expected, $expected], PluginSuperpowersComposeform::$opened);
+    expectSame($active, $_SESSION['glpiactive_entity']);
+}
 echo "PASS sender entity hierarchy labels
 ";

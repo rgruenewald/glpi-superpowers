@@ -239,7 +239,7 @@
 			return;
 		}
 		xhr.onload = () => {
-			if (requestId !== form.superpowersTemplateRequestId) {
+			if (form.isConnected === false || requestId !== form.superpowersTemplateRequestId) {
 				return;
 			}
 			if (xhr.status < 200 || xhr.status >= 300) {
@@ -250,28 +250,32 @@
 			}
 			try {
 				var result = JSON.parse(xhr.responseText);
+				if (typeof result?.content !== "string" || !result.content.trim()) {
+					throw new Error("Missing template content");
+				}
 				var copyOperation;
 				if (form.superpowersTemplateCopyQueue) {
 					copyOperation = form.superpowersTemplateCopyQueue.then(() => {
-						if (requestId !== form.superpowersTemplateRequestId) {
+						if (form.isConnected === false || requestId !== form.superpowersTemplateRequestId) {
 							return false;
 						}
-						return copyKnowledgeArticleContent(result.content || "");
+						return copyKnowledgeArticleContent(result.content);
 					});
 				} else {
-					copyOperation = copyKnowledgeArticleContent(result.content || "");
+					copyOperation = copyKnowledgeArticleContent(result.content);
 				}
 				if (typeof copyOperation.finally === "function") {
 					form.superpowersTemplateCopyQueue = copyOperation.catch(() => {});
 				}
 				copyOperation
 					.then(() => {
-						if (requestId === form.superpowersTemplateRequestId && form.dataset.templateCopySucceeded) {
+						if (form.isConnected !== false && requestId === form.superpowersTemplateRequestId && form.dataset.templateCopySucceeded) {
 							showCopySuccess(form.dataset.templateCopySucceeded);
 						}
 					})
 					.catch(() => {
 						if (
+							form.isConnected !== false &&
 							requestId === form.superpowersTemplateRequestId &&
 							form.dataset.templateCopyFailed
 						) {
@@ -286,6 +290,7 @@
 		};
 		xhr.onerror = xhr.ontimeout = () => {
 			if (
+				form.isConnected !== false &&
 				requestId === form.superpowersTemplateRequestId &&
 				form.dataset.templateCopyFailed
 			) {

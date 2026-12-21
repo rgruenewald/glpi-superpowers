@@ -72,10 +72,32 @@ use GlpiPlugin\Superpowers\Ticketmailer\TicketmailerSettings;
 class Session
 {
     public static string $interface = 'central';
+    public static function haveRight(string $item, int $right): bool { return false; }
     public static function getCurrentInterface(): string { return self::$interface; }
     public static function addMessageAfterRedirect(string $message, bool $check, int $type): void {}
 }
+function getEntitiesRestrictCriteria(): array { return []; }
+class Entity {
+    public static function getUsedConfig(): int { return Ticket::INCIDENT_TYPE; }
+}
 class Ticket {
+    public const INCIDENT_TYPE = 1, ASSIGN = 2, CHANGEPRIORITY = 4;
+    public static function getDefaultValues(): array { return ['urgency' => 3, 'impact' => 3]; }
+    public static function getTypes(): array { return [1 => 'Incident']; }
+    public static function getUrgencyName(int $level): string { return (string) $level; }
+    public static function getImpactName(int $level): string { return (string) $level; }
+    public static function getPriorityName(int $level): string { return (string) $level; }
+    public static function computePriority(): int { return 3; }
+    public static function getTemplateFormFieldName(): string { return '_tickettemplates_id'; }
+    public function getITILTemplateToUse(): object {
+        return new class {
+            public array $mandatory = ['urgency' => true, 'impact' => true];
+            public array $predefined = ['urgency' => 5, 'impact' => 2];
+            public array $readonly = ['impact' => true];
+            public function getID(): int { return 7; }
+            public function getFromDBWithData(): void {}
+        };
+    }
     public array $input = [];
     public array $fields = [];
     public function enforceReadonlyFields(array $input, bool $add): array {
@@ -99,6 +121,7 @@ $_SESSION['glpiactiveprofile']['id'] = 2;
 check(PluginSuperpowersCreation::exclusive(0), 'Explicit profile wins over its entity');
 $_SESSION['glpiactiveprofile']['id'] = 1;
 $DB = new class {
+    public function request(array $query): array { return []; }
     public function getLock(string $name): bool { return true; }
     public function beginTransaction(): void {}
     public function commit(): void {}
@@ -129,6 +152,17 @@ require __DIR__ . '/../inc/ticketdetails.class.php';
 $applied = PluginSuperpowersTicketDetails::apply(new Ticket(), ['name' => 'Phone'], ['values' => ['urgency' => 1]]);
 check($applied === ['name' => 'Phone', 'urgency' => 5], 'Use the native template result');
 echo "PASS GLPI 12 native readonly enforcement (double)\n";
+$initial = PluginSuperpowersTicketDetails::resolve(0, []);
+check(!$initial['errors'] && $initial['values']['urgency'] === 5, 'Display the required default on refresh');
+$posted = ['type' => '1', 'itilcategories_id' => '0', 'requesttypes_id' => '0', 'locations_id' => '0'];
+$missing = PluginSuperpowersTicketDetails::resolve(0, $posted, true);
+check($missing['errors'] === ['Urgency: Required field'] && $missing['open'] && !$missing['blocked'],
+    'Omitting an editable mandatory field must fail even with a template default');
+foreach (['5', '4'] as $urgency) {
+    $submitted = PluginSuperpowersTicketDetails::resolve(0, $posted + ['urgency' => $urgency], true);
+    check(!$submitted['errors'] && $submitted['values']['urgency'] === (int) $urgency && $submitted['values']['impact'] === 2,
+        'Accept explicit default or edit and supply the disabled mandatory field from the template');
+}
 $ticket = new Ticket();
 $input = ['entities_id' => 0, '_auto_import' => 1];
 foreach (['/glpi/front/ticket.form.php?add=1', '/glpi/ajax/kanban.php', '/glpi/index.php/front/ticket.form.php'] as $uri) {

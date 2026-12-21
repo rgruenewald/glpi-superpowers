@@ -107,6 +107,17 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 				lastMailboxMatches: (form.superpowersMailboxMatches || []).join(", "),
 			};
 		var validation = form.superpowersRecipientValidation;
+		// Mailbox evidence is bound to the sender entity, even for unchanged recipients.
+		const sender = form.querySelector('[name="sender_entity"]');
+		if (sender && !validation.senderBound) {
+			validation.senderBound = true;
+			sender.addEventListener("change", () => {
+				const evidence = form.querySelector('input[name="mailbox_evidence"]');
+				if (evidence) evidence.value = "";
+				updateMailboxState(form, form.superpowersMailboxMatches, true);
+				validateRecipients(true);
+			});
+		}
 		var suggestionList = document.createElement("ul");
         suggestionList.id = input.id + "-suggestions";
         input.setAttribute("role", "combobox");
@@ -229,7 +240,19 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 			updateMailboxState(form, form.superpowersMailboxMatches || [], false);
 		}
 
+		input.addEventListener("input", () => {
+            if (clear) clear.hidden = !recipients.length && !input.value;
+			hideSuggestions();
+			requestTimer = window.setTimeout(requestSuggestions, 150);
+		});
+
 		function hideSuggestions() {
+			// Dismiss both pending searches and results already in flight.
+			if (requestTimer) {
+				window.clearTimeout(requestTimer);
+				requestTimer = null;
+			}
+			++requestId;
 			suggestions = [];
 			activeSuggestion = -1;
 			suggestionList.replaceChildren();
@@ -295,7 +318,6 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 			var url = form.dataset.userAutocompleteUrl || "";
 			var query = input.value.trim();
 			if (!url || query.length < 2) {
-				++requestId;
 				hideSuggestions();
 				return;
 			}
@@ -369,15 +391,6 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 		control.addEventListener("click", () => {
 			input.focus();
 		});
-		input.addEventListener("input", () => {
-            if (clear) clear.hidden = !recipients.length && !input.value;
-			hideSuggestions();
-			++requestId;
-			if (requestTimer) {
-				window.clearTimeout(requestTimer);
-			}
-			requestTimer = window.setTimeout(requestSuggestions, 150);
-		});
 		input.addEventListener("keydown", (event) => {
 			if (event.key === "ArrowDown" && suggestions.length) {
 				event.preventDefault();
@@ -385,7 +398,7 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 			} else if (event.key === "ArrowUp" && suggestions.length) {
 				event.preventDefault();
 				setActiveSuggestion(
-					(activeSuggestion + suggestions.length - 1) % suggestions.length,
+					activeSuggestion <= 0 ? suggestions.length - 1 : activeSuggestion - 1,
 				);
 			} else if (event.key === "Escape") {
 				hideSuggestions();
@@ -404,7 +417,16 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 		input.addEventListener("blur", () => {
 			window.setTimeout(commit, 150);
 		});
-		input.addEventListener("paste", () => {
+		input.addEventListener("paste", (event) => {
+			// Single-line inputs flatten line breaks before the input event.
+			const text = event.clipboardData?.getData("text/plain");
+			if (text && /[\r\n]/.test(text)) {
+				event.preventDefault();
+				input.setRangeText(text.replace(/[\r\n]+/g, ", "));
+				input.dispatchEvent(new Event("input", { bubbles: true }));
+				commit();
+				return;
+			}
 			window.setTimeout(commit, 0);
 		});
 		form.addEventListener("submit", () => {

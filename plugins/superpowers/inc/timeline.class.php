@@ -30,7 +30,9 @@ class PluginSuperpowersTimeline
             return false;
         }
         if ($target === Ticket::ASSIGNED) {
-            return $ticket->countUsers(CommonITILActor::ASSIGN) > 0 || $ticket->countGroups(CommonITILActor::ASSIGN) > 0;
+            return $ticket->countUsers(CommonITILActor::ASSIGN) > 0
+                || $ticket->countGroups(CommonITILActor::ASSIGN) > 0
+                || $ticket->countSuppliers(CommonITILActor::ASSIGN) > 0;
         }
         if ($target === Ticket::SOLVED) {
             if (!$ticket->canSolve() || !$ticket->checkRequiredFieldsFilled()) {

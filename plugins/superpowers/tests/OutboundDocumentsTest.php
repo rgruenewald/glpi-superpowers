@@ -57,6 +57,19 @@ final class OutboundDocumentsTest extends TestCase
         self::assertSame([], $r['documents']);
     }
 
+    public function testLongUploadNameFitsTemporaryStorageWithoutLosingTitleOrExtension(): void
+    {
+        $r = $this->probe('long-name');
+        self::assertTrue($r['result']['ok']);
+        $document = $r['documents'][0];
+        $name = str_repeat('ä', 120) . '.txt';
+        self::assertSame($name, $document['name']);
+        self::assertStringContainsString($name, $r['followups'][0]['content']);
+        self::assertLessThanOrEqual(255, strlen($document['_filename'][0]));
+        self::assertStringEndsWith('.txt', $document['_filename'][0]);
+        self::assertSame([], $r['temporary']);
+    }
+
     public function testSameNamedUploadsUseSeparateTemporaryFiles(): void
     {
         $r = $this->probe('same-name');

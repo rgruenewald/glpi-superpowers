@@ -70,6 +70,7 @@ require_once __DIR__ . '/../inc/config.class.php';
 require_once __DIR__ . '/../inc/recipients.class.php';
 require_once __DIR__ . '/../inc/submission.class.php';
 require_once __DIR__ . '/../inc/composer.class.php';
+require_once __DIR__ . '/../inc/history.class.php';
 
 final class ComposerTest extends TestCase
 {
@@ -100,6 +101,20 @@ final class ComposerTest extends TestCase
         self::assertSame([], PluginSuperpowersComposer::readMessage($post, 42, null)['errors']);
         $post['recipients_bcc'] .= "\r\nextra@example.test";
         self::assertSame([PluginSuperpowersRecipients::limitMessage()], PluginSuperpowersComposer::readMessage($post, 42, null)['errors']);
+    }
+
+    #[Test]
+    public function rich_text_whitespace_does_not_satisfy_the_required_body(): void
+    {
+        $post = ['subject' => 'Subject', 'recipients_to' => 'valid@example.test'];
+        foreach (['<p>&nbsp;</p>', '<div>&#160;<br></div>', "<p>\u{00A0}</p>"] as $html) {
+            $post['body_html'] = $html;
+            $message = PluginSuperpowersComposer::readMessage($post, 42, null);
+            self::assertSame(['Body is required.'], $message['errors']);
+            self::assertSame($html, $message['body_html']);
+        }
+        $post['body_html'] = '<p>&nbsp;&lt;0&gt;</p>';
+        self::assertSame([], PluginSuperpowersComposer::readMessage($post, 42, null)['errors']);
     }
 
     #[Test]
@@ -178,6 +193,35 @@ final class ComposerTest extends TestCase
     }
 
     #[Test]
+    public function resubmission_does_not_send_images_removed_from_the_editor(): void
+    {
+        require_once __DIR__ . '/../inc/hook.class.php';
+        $root = sys_get_temp_dir() . '/superpowers-images-' . bin2hex(random_bytes(8));
+        mkdir($root);
+        $files = [];
+        try {
+            foreach (['a', 'b'] as $letter) {
+                $stored = str_repeat($letter, 32) . '.img';
+                file_put_contents($root . '/' . $stored, base64_decode('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='));
+                $files[] = ['stored' => $stored];
+            }
+            $first = 'img-' . str_repeat('a', 32) . '@superpowers';
+            $second = 'img-' . str_repeat('b', 32) . '@superpowers';
+            $html = '<p>Text</p><img src="cid:' . str_replace('@', '&#64;', $second) . '">';
+            [, $restored, $errors] = PluginSuperpowersComposer::readUploads(
+                ['inline_images' => $files], $root, $html . '<img src="cid:' . $first . '">',
+            );
+            self::assertSame([], $errors);
+            self::assertCount(2, $restored);
+            $post = ['inline_images' => $restored];
+            self::assertSame([[], [$restored[1]], []], PluginSuperpowersComposer::readUploads($post, $root, $html));
+            self::assertSame([[], [], []], PluginSuperpowersComposer::readUploads($post, $root, '<p>Text</p>'));
+        } finally {
+            PluginSuperpowersHook::rmdirRecursive($root);
+        }
+    }
+
+    #[Test]
     public function inline_validation_uses_decoded_image_sources_only(): void
     {
         $cid = 'img-' . str_repeat('0', 32) . '@superpowers';
@@ -196,6 +240,34 @@ final class ComposerTest extends TestCase
 
         self::assertSame($html, $payload['body_html']);
         self::assertSame("First\nSecond\nThird\nFourth\nLast <br>", $payload['body_text']);
+    }
+
+    #[Test]
+    public function preserves_signature_line_breaks_in_the_plain_text_part(): void
+    {
+        $html = '<p>Support<br>Example Team<br />Phone: 123<BR class="contact">Office 4</p>';
+        $payload = PluginSuperpowersComposer::build(
+            1, 1, ['recipient@example.test'], [], [], 'Subject', $html,
+        );
+
+        self::assertSame($html, $payload['body_html']);
+        self::assertSame("Support
+Example Team
+Phone: 123
+Office 4", $payload['body_text']);
+    }
+
+    #[Test]
+    public function preserves_public_history_paths_and_separates_quotes_in_plain_text(): void
+    {
+        $history = '<p>Ticket</p><blockquote>C:\new\reports</blockquote><p>Next author</p>'
+            . '<blockquote><ul><li>A</li><li>B</li></ul>D<br class="break">E</blockquote>';
+        $payload = PluginSuperpowersComposer::build(
+            1, 1, ['recipient@example.test'], [], [], 'Subject', 'Reply', history_html: $history,
+        );
+
+        self::assertSame('Reply<hr>' . $history, $payload['body_html']);
+        self::assertSame("Reply\nTicket\nC:\\new\\reports\nNext author\nA\nB\nD\nE", $payload['body_text']);
     }
 
     #[Test]
@@ -237,6 +309,7 @@ final class ComposerTest extends TestCase
         );
 
         $this->assertSame(27, Config::$requestedEntity);
+        $this->assertSame(27, $payload['sender_entity']);
         $this->assertSame('entity-sender@example.test', $payload['from']);
         $this->assertSame('Ticket Entity', $payload['from_name']);
         $this->assertNotSame('sender@example.test', $payload['from']);

@@ -394,6 +394,8 @@ class PluginSuperpowersTimelineAction
     {
         $content ??= PluginSuperpowersConfig::contentForTicket($ticket);
         $sig = trim($content['signature']);
+        // Template fragments already contain escaped values, even without HTML tags.
+        $fromTemplate = $sig !== '';
         if ($content['native_template_selected'] && $sig === '') {
             return '';
         }
@@ -407,7 +409,7 @@ class PluginSuperpowersTimelineAction
         }
         $html = preg_match('/<[a-z][\s\S]*>/i', $sig)
             ? PluginSuperpowersTimeline::sanitizeHtml($sig)
-            : nl2br(htmlspecialchars($sig, ENT_QUOTES, 'UTF-8'));
+            : nl2br(htmlspecialchars($sig, ENT_QUOTES | ENT_HTML5, 'UTF-8', double_encode: !$fromTemplate));
 
         return '<div class="superpowers-signature">' . $html . '</div>';
     }

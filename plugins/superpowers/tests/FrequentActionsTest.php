@@ -150,6 +150,26 @@ final class FrequentActionsTest extends TestCase
     }
 
     #[Test]
+    public function trashed_documents_are_not_offered_previewed_or_accepted_from_an_open_form(): void
+    {
+        $GLOBALS['DB'] = new FrequentActionsDatabase([
+            'glpi_documents_items' => [
+                ['itemtype' => 'Ticket', 'items_id' => 7, 'documents_id' => 1],
+            ],
+        ]);
+        Document::$records[1] = ['filename' => 'report.txt', 'filepath' => 'fixture.txt'];
+        $ticket = new Ticket(['id' => 7]);
+        self::assertSame([1], array_column(PluginSuperpowersHistory::availableAttachments($ticket), 'id'));
+
+        // The link and file still exist after moving the document to the trash.
+        Document::$records[1]['is_deleted'] = 1;
+        self::assertSame([], PluginSuperpowersHistory::availableAttachments($ticket));
+        self::assertNull(PluginSuperpowersHistory::resolveAttachment($ticket, 1));
+        $this->expectException(InvalidArgumentException::class);
+        PluginSuperpowersHistory::validateSelectedAttachments($ticket, [1]);
+    }
+
+    #[Test]
     public function document_metadata_is_loaded_in_bounded_batches_without_individual_loads(): void
     {
         $links = [];

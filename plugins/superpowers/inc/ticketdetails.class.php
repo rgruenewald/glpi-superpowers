@@ -144,7 +144,9 @@ final class PluginSuperpowersTicketDetails
                 $errors[] = $label . ': ' . __('Invalid ticket details.', 'superpowers');
             }
             $required = isset($mandatory[$key]) && $key !== 'priority';
-            if ($required && !$value) {
+            // Only editable selects are submitted; a default is not proof of submission.
+            $omitted = $submit && !$isLocked && !isset($posted[$key]);
+            if ($required && (!$value || $omitted)) {
                 $open = true;
                 if ($isLocked) {
                     $blocked = true;

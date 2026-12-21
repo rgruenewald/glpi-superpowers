@@ -33,8 +33,7 @@ $userSearch = $DB->request([
     'FROM' => 'glpi_users',
     'INNER JOIN' => [
         'glpi_profiles_users' => ['FKEY' => ['glpi_users' => 'id', 'glpi_profiles_users' => 'users_id']],
-    ],
-    'LEFT JOIN' => [
+        // Users without a default address must not consume suggestion slots.
         'glpi_useremails' => [
             'FKEY' => ['glpi_users' => 'id', 'glpi_useremails' => 'users_id'],
             'AND' => ['glpi_useremails.is_default' => 1],

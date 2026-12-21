@@ -12,12 +12,15 @@ const editor = {
     options: { set(name, value) { handler = value; } },
     getBody() { return { querySelector() { return null; } }; },
 };
+// A regular attachment contributes five hidden fields until it is removed.
+const attachmentFields = ['id', 'stored', 'path', 'filename', 'mime'].map(key => ({ name: 'attachments[0][' + key + ']' }));
+const imageFields = [];
 const form = {
     dataset: { proactive: "true", editorId: "body" },
-    querySelectorAll() { return [button]; },
+    querySelectorAll() { return [...attachmentFields, ...imageFields]; },
     querySelector() { return { value: "context" }; },
     addEventListener(name, callback) { if (name === "submit") submit = callback; },
-    appendChild() {},
+    appendChild(field) { imageFields.push(field); },
 };
 const sandbox = {
     window: { tinymce: { get() { return editor; } } },
@@ -33,7 +36,7 @@ const sandbox = {
     fetch() {
         requests++;
         return new Promise(resolve => {
-            const release = () => resolve({ ok: true, json: async () => ({ cid: "image", id: "id", stored: "file", mime: "image/png" }) });
+            const release = () => resolve({ ok: true, json: async () => ({ cid: "image" + requests, id: "id" + requests, stored: "file" + requests, mime: "image/png" }) });
             if (requests === 1) releaseFirst = release;
             else releaseSecond = release;
         });
@@ -58,10 +61,14 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     let stopped = false;
     submit({ preventDefault() { prevented = true; }, stopImmediatePropagation() { stopped = true; } });
     assert.equal(prevented && stopped, true, "programmatic submit must also be blocked");
+    attachmentFields.length = 0;
     releaseSecond();
     await second;
     await tick();
     assert.equal(button.disabled, false);
+    const ids = imageFields.filter(field => field.name.endsWith('[id]'));
+    assert.equal(ids.length, 2);
+    assert.notEqual(ids[0].name, ids[1].name, 'removing an attachment must not overwrite the first image');
     prevented = false;
     submit({ preventDefault() { prevented = true; }, stopImmediatePropagation() {} });
     assert.equal(prevented, false);

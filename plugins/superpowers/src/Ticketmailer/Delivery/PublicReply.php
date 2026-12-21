@@ -43,7 +43,7 @@ final class PublicReply
         if ($message['errors'] || $errors) {
             throw new InvalidArgumentException($message['errors'][0] ?? $errors[0]);
         }
-        if (trim(Composer::htmlToText($body)) === '') {
+        if (!Composer::hasBodyText($body)) {
             throw new InvalidArgumentException(__('Body is required.', 'superpowers'));
         }
         // A crash or uncertain commit must block both resubmission and dispatch.

@@ -72,6 +72,32 @@ final class ProactiveTest extends TestCase
         self::assertDirectoryDoesNotExist($dir);
     }
 
+    public function testRemovedUploadsStayTemporaryUntilCleanup(): void
+    {
+        $context = PluginSuperpowersProactive::createContext(0, 1);
+        $dir = PluginSuperpowersActionstate::directory($context);
+        mkdir($dir . '/uploads', 0700);
+        $attachment = str_repeat('a', 32) . '.txt';
+        $image = str_repeat('b', 32) . '.img';
+        $removed = str_repeat('c', 32) . '.txt';
+        foreach ([$attachment, $image, $removed] as $name) {
+            file_put_contents($dir . '/uploads/' . $name, $name);
+        }
+
+        PluginSuperpowersProactive::adoptUploads($context, 718, [
+            ['stored' => $attachment], ['stored' => $image],
+        ]);
+        $target = GLPI_PLUGIN_DOC_DIR . '/superpowers/718/';
+        self::assertFileDoesNotExist($target . $removed);
+        self::assertFileExists($dir . '/uploads/' . $removed);
+        touch($dir, time() - PluginSuperpowersActionstate::TTL - 60);
+        clearstatcache();
+        PluginSuperpowersActionstate::cleanup();
+        self::assertDirectoryDoesNotExist($dir);
+        self::assertSame($attachment, file_get_contents($target . $attachment));
+        self::assertSame($image, file_get_contents($target . $image));
+    }
+
     public function testCleanupSkipsLockedContexts(): void
     {
         $context = PluginSuperpowersProactive::createContext(0, 1);

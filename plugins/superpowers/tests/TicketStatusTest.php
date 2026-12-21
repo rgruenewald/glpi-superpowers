@@ -16,6 +16,12 @@ final class TicketStatusTest extends TestCase
             self::assertNotNull($this->probe($case)['error'], $case);
         }
     }
+    public function testWaitingTicketWithOnlyASupplierCanReturnToInProgress(): void
+    {
+        self::assertFalse($this->probe('waiting-assign-none')['assigned']);
+        self::assertFalse($this->probe('waiting-assign-supplier-denied')['assigned']);
+        self::assertTrue($this->probe('waiting-assign-supplier')['assigned']);
+    }
     public function testPreserveDoesNotRequireTicketUpdatePermission(): void
     {
         self::assertNull($this->probe('success')['error']);

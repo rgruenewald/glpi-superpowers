@@ -8,13 +8,20 @@ class PluginSuperpowersSendservice
         if (!PluginSuperpowersRecipients::hasAny($payload['to'], $payload['cc'], $payload['bcc'])) {
             throw new InvalidArgumentException(__('At least one recipient is required (To, CC, or BCC).', 'superpowers'));
         }
-        if (!$ticket->getFromDB((int) $ticket->getField('id')) || !PluginSuperpowersConfig::canSendOnTicket($ticket)) {
+        // The sender is resolved on a separate ticket read during message preparation.
+        $expected_entity = (int) $ticket->getField('entities_id');
+        if ($payload['sender_entity'] !== $expected_entity
+            || !$ticket->getFromDB((int) $ticket->getField('id'))
+            || !PluginSuperpowersConfig::canSendOnTicket($ticket)) {
             throw new InvalidArgumentException(__('Not allowed.', 'superpowers'));
         }
         if (PluginSuperpowersRecipients::exceedsLimit($payload['to'], $payload['cc'], $payload['bcc'])) {
             throw new InvalidArgumentException(PluginSuperpowersRecipients::limitMessage());
         }
         $submission->validate($ticket);
+        if ((int) $ticket->getField('entities_id') !== $expected_entity) {
+            throw new InvalidArgumentException(__('Not allowed.', 'superpowers'));
+        }
         // Audit descriptors omit absolute paths.
         $audit_attachments = [];
         foreach ($payload['attachments'] as $a) {

@@ -119,7 +119,7 @@ class PluginSuperpowersComposer
         } elseif ($subject_has_unsafe_header_characters) {
             $errors[] = __('Subject contains invalid characters.', 'superpowers');
         }
-        if (preg_match('/\S/u', self::htmlToText($body_html)) !== 1) {
+        if (!self::hasBodyText($body_html)) {
             $errors[] = __('Body is required.', 'superpowers');
         }
         if ($creating && $recipients_to === []) {
@@ -192,33 +192,43 @@ class PluginSuperpowersComposer
         }
 
         // A rejected upload may leave an image reference in the restored editor.
-        if (!self::hasAllInlineImages($body_html, $uploaded_images)
-            && !in_array($missing_upload, $errors, true)
-        ) {
+        $referenced = self::referencedInlineImages($body_html, $uploaded_images);
+        if ($referenced !== null) {
+            // Removing an editor image does not remove its hidden upload fields.
+            $uploaded_images = $referenced;
+        } elseif (!in_array($missing_upload, $errors, true)) {
             $errors[] = $missing_upload;
         }
         return [$uploaded_attachments, $uploaded_images, $errors];
     }
 
-    /** HTML parsing decodes character references in src without matching quoted text. */
     public static function hasAllInlineImages(string $html, array $images): bool
     {
+        return self::referencedInlineImages($html, $images) !== null;
+    }
+
+    /** Match decoded image sources only. Null means the references cannot be resolved. */
+    private static function referencedInlineImages(string $html, array $images): ?array
+    {
         if (stripos($html, '<img') === false) {
-            return true;
+            return [];
         }
         $doc = new DOMDocument();
         if (!$doc->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
-            return false;
+            return null;
         }
-        $available = array_column($images, 'cid');
+        $available = array_column($images, null, 'cid');
+        $used = [];
         foreach ($doc->getElementsByTagName('img') as $image) {
             $src = trim($image->getAttribute('src'));
-            if (preg_match('/^cid:(img-[a-f0-9]{32}@superpowers)$/iD', $src, $match)
-                && !in_array($match[1], $available, true)) {
-                return false;
+            if (preg_match('/^cid:(img-[a-f0-9]{32}@superpowers)$/iD', $src, $match)) {
+                if (!isset($available[$match[1]])) {
+                    return null;
+                }
+                $used[$match[1]] = true;
             }
         }
-        return true;
+        return array_values(array_intersect_key($available, $used));
     }
 
     /** Finalize paths only after proactive uploads have moved to the new ticket. */
@@ -231,13 +241,14 @@ class PluginSuperpowersComposer
     ): array {
         $id = (int) $ticket->getField('id');
         $body = $message['body_html'];
+        $history_html = '';
         if ($submission->action === PluginSuperpowersSubmission::CREATE) {
             $signature = PluginSuperpowersConfig::contentForTicket($ticket)['signature'];
             if ($signature !== '') {
                 $body .= '<div class="superpowers-signature">' . $signature . '</div>';
             }
         } elseif ($message['include_history']) {
-            $body = PluginSuperpowersHistory::appendToMessage($body, PluginSuperpowersHistory::render($ticket));
+            $history_html = PluginSuperpowersHistory::render($ticket);
         }
         $resolve = static function (array $file) use ($id): array {
             $file['path'] = GLPI_PLUGIN_DOC_DIR . '/superpowers/' . $id . '/' . $file['stored'];
@@ -251,6 +262,7 @@ class PluginSuperpowersComposer
             $body,
             array_map($resolve, $attachments),
             array_map($resolve, $images),
+            $history_html,
         );
     }
 
@@ -270,11 +282,16 @@ class PluginSuperpowersComposer
         string $body_html,
         array $attachments = [],
         array $inline_images = [],
+        string $history_html = '',
     ): array {
         $body_html = strtr(
             $body_html,
             ['\\r\\n' => "\n", '\\n' => "\n", '\\r' => "\n", "\u{00C2}\u{00A0}" => "\u{00A0}"],
         );
+        // Stored public messages are not editor input: preserve literal backslashes.
+        if ($history_html !== '') {
+            $body_html = PluginSuperpowersHistory::appendToMessage($body_html, $history_html);
+        }
         $ticket = new Ticket();
         if (!$ticket->getFromDB($tickets_id)) {
             throw new InvalidArgumentException(__('Ticket could not be loaded.', 'superpowers'));
@@ -288,6 +305,7 @@ class PluginSuperpowersComposer
         }
 
         return [
+            'sender_entity' => $entities_id,
             'from'        => $from_email,
             'from_name'   => $from_name,
             'to'          => $recipients_to,
@@ -300,6 +318,11 @@ class PluginSuperpowersComposer
             'attachments' => $attachments,
             'inline_images' => $inline_images,
         ];
+    }
+
+    public static function hasBodyText(string $html): bool
+    {
+        return preg_match('/\S/u', self::htmlToText($html)) === 1;
     }
 
     /**
@@ -320,9 +343,9 @@ class PluginSuperpowersComposer
             '',
             $text,
         ) ?? $text;
-        // Preserve explicit line breaks as well as block endings.
+        // Line breaks and horizontal rules are void elements, unlike the block tags below.
         $text = preg_replace(
-            '~<br(?:\s[^>]*)?/?>|</(?:p|div|br|tr|li|h[1-6])>~i',
+            '~<(?:br|hr)(?=[\s/>])[^>]*>|</(p|div|br|tr|li|blockquote|h[1-6])>~i',
             "\n",
             $text,
         ) ?? $text;

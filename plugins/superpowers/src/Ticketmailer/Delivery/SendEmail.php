@@ -98,7 +98,9 @@ final class SendEmail
                 || (int) $ticket->getField('entities_id') !== (int) $proactive_context['entities_id']) {
                 return ['reason' => 'ticket_changed'];
             }
-            PluginSuperpowersProactive::adoptUploads($proactive_context, $tickets_id);
+            PluginSuperpowersProactive::adoptUploads(
+                $proactive_context, $tickets_id, array_merge($uploaded_attachments, $uploaded_images),
+            );
         }
 
         try {

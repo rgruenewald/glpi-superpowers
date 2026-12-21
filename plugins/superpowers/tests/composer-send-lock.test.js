@@ -435,7 +435,7 @@ recipientValue.value =
 const recipientControl = recipientDomNode("div");
 const recipientForm = recipientDomNode("form");
 recipientForm.addEventListener = function (type, handler) {
-	this.handlers[type] = handler;
+	this.handlers[type] ??= handler;
 };
 recipientForm.dataset = {
 	mailboxMatches: "[]",
@@ -493,6 +493,23 @@ assert.equal(
 	recipientLabels().some((label) => ["1", "2", "3"].includes(label)),
 	false,
 );
+// Preserve line delimiters before a single-line input can turn them into spaces.
+recipientInput.value = "replace";
+recipientInput.setRangeText = (text) => { recipientInput.value = text; };
+recipientInput.dispatchEvent = () => {};
+const previousTimer = window.setTimeout;
+window.setTimeout = () => {};
+let preventedPaste = false;
+recipientInput.handlers.paste({
+	clipboardData: { getData: () => "seven@example.test\r\neight@example.test\ninvalid" },
+	preventDefault() { preventedPaste = true; },
+});
+window.setTimeout = previousTimer;
+assert.equal(preventedPaste, true);
+assert.deepEqual(recipientLabels(), [...allRecipientEmails, "seven@example.test", "eight@example.test"]);
+assert.equal(recipientInput.value, "invalid");
+recipientForm.handlers.submit();
+assert.equal(recipientValue.value, [...recipientLabels(), "invalid"].join(", "));
 document.createElement = originalCreateElement;
 if (originalCreateTextNode) {
 	document.createTextNode = originalCreateTextNode;
@@ -1230,6 +1247,38 @@ setImmediate(() => {
 				}
 			};
 			const successfulTemplateXhr = global.XMLHttpRequest;
+			let delayedTemplate;
+			global.XMLHttpRequest = class {
+				open() {}
+				setRequestHeader() {}
+				send() { delayedTemplate = this; }
+			};
+			global.window.alert = message => { templateAlert = message; };
+			const clipboardBefore = copiedKnowledgeItems;
+			const templateOutcomes = [];
+			for (const [connected, payload] of [
+				[false, { content: "<p>Old ticket</p>" }],
+				[true, {}],
+				[true, { content: "  " }],
+				[true, { content: {} }],
+			]) {
+				const form = { ...templateForm, isConnected: true };
+				templateAlert = null;
+				copiedKnowledgeItems = clipboardBefore;
+				templateChangeHandler.call({ ...templateSelect, form });
+				form.isConnected = connected;
+				delayedTemplate.status = 200;
+				delayedTemplate.responseText = JSON.stringify(payload);
+				delayedTemplate.onload();
+				await new Promise(setImmediate);
+				templateOutcomes.push([copiedKnowledgeItems === clipboardBefore, templateAlert]);
+			}
+			assert.deepEqual(templateOutcomes, [
+				[true, null],
+				[true, "Copy failed"],
+				[true, "Copy failed"],
+				[true, "Copy failed"],
+			], "removed forms stay silent and invalid template responses never replace the clipboard");
 			templateAlert = null;
 			global.window.alert = (message) => {
 				templateAlert = message;
@@ -1420,6 +1469,19 @@ setImmediate(() => {
 				null,
 				"Direct selections do not show UI feedback outside the click handler",
 			);
+			const dismissed = selectKnowledgeArticle(knowledgeModal, "11");
+			knowledgeModal.handlers["hidden.bs.modal"][0]({ target: knowledgeModal });
+			responses[2]({
+				ok: true,
+				text: () => Promise.resolve("<p>Dismissed article</p>"),
+			});
+			const dismissedResult = await dismissed;
+			assert.equal(
+				await copiedKnowledgeItems[0].items["text/html"].text(),
+				"<p>Newest article</p>",
+				"Closing the picker invalidates pending copies before they overwrite the clipboard",
+			);
+			assert.equal(dismissedResult, false);
 			let rejectStaleRequest;
 			global.window.fetch = () =>
 				new Promise((resolve, reject) => {
