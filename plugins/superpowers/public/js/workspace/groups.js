@@ -29,13 +29,14 @@
     choice(panel, 'list', t('Show all groups', 'Alle Gruppen anzeigen'), () => {
       window.bootstrap.Dropdown.getInstance(trigger)?.hide();
       const url = listUrl(native);
-      foldedGroups.clear();
       if (Number(new URL(native.action).searchParams.get('start') || new URL(location.href).searchParams.get('start'))) {
         location.assign(url);
       } else {
         for (const toggle of trigger.closest('.search-card').querySelectorAll('.sp-status-group button[aria-expanded=false]')) toggle.click();
         trigger.focus();
       }
+      // The toggle handlers need the folded state to expand the current rows.
+      foldedGroups.clear();
     });
     show();
     trigger.addEventListener('show.bs.dropdown', show);
@@ -119,6 +120,7 @@
     const hideStatus = field === '12' && !!table.querySelector('thead [data-searchopt-id="12"]');
     table.classList.toggle('sp-grouped', hideStatus);
     const body = table.tBodies[0];
+    const focused = body.querySelector(':focus');
     const fragment = document.createDocumentFragment();
     for (const [key, items] of members) {
       const group = groups.get(key);
@@ -144,6 +146,8 @@
       fragment.append(heading, ...items);
     }
     body.replaceChildren(fragment);
+    // Moving native rows through the fragment detaches their focused control.
+    if (focused?.isConnected) focused.focus();
     if (/^#sp-group-[0-9]+$/.test(location.hash)) {
       const target = table.querySelector(location.hash);
       if (target) {

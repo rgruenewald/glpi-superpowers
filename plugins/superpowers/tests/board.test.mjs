@@ -10,14 +10,14 @@ const scripts = files => files.map(file =>
 
 const source = scripts(['js/overview-sidebar.js', ...assets.overview]);
 
-function render({lang = 'en', saved, storage, view, sidebar, user = 72, action = '/front/ticket.php?criteria[0][link]=AND&criteria[0][field]=12&criteria[0][value]=open&sort[0]=19&start=20'} = {}) {
+function render({lang = 'en', deleted = '0', saved, storage, view, sidebar, user = 72, action = '/front/ticket.php?criteria[0][link]=AND&criteria[0][field]=12&criteria[0][value]=open&sort[0]=19&start=20'} = {}) {
   const origin = 'https://glpi.invalid';
   const location = {origin, pathname: '/front/ticket.php', assign(url) { this.target = new URL(url, origin); }};
   const native = {
     action: new URL(action, origin).href,
     querySelector(selector) {
       if (selector.includes('savedsearches_id')) return {value: saved};
-      if (selector.includes('is_deleted')) return {value: '0'};
+      if (selector.includes('is_deleted')) return {value: deleted};
     },
   };
   let now = 0;
@@ -96,6 +96,32 @@ test('filter preserves criteria and sort; reset works without storage', () => {
   assert.equal(result.input.value, 'A & B');
   result.reset.click();
   assert.equal(result.location.target.searchParams.get('criteria[0][value]'), 'open');
+});
+
+test('clearing a filter without storage preserves the hidden trash flag', () => {
+  const params = render({deleted: '1'}).submit('printer', true);
+  assert.equal(params.get('is_deleted'), '1');
+  params.delete('is_deleted'); // GLPI exposes the flag separately from the form action.
+  const page = render({deleted: '1', action: '/front/ticket.php?' + params});
+  assert.equal(page.input.value, 'printer');
+  page.reset.click();
+  assert.equal(page.location.target.searchParams.get('is_deleted'), '1');
+  assert.equal(page.location.target.searchParams.get('criteria[0][value]'), 'open');
+});
+
+test('clearing a draft never drops additional native search criteria', () => {
+  for (const grouped of [false, true]) {
+    const params = render().submit('printer', grouped);
+    const extra = grouped ? 'criteria[1][criteria][2]' : 'criteria[3]';
+    for (const [key, value] of Object.entries({link:'AND', field:'3', searchtype:'equals', value:'4'})) {
+      params.set(extra + '[' + key + ']', value);
+    }
+    const page = render({action: '/front/ticket.php?' + params});
+    page.input.value = 'draft';
+    page.input.input();
+    page.reset.click();
+    assert.equal(page.location.target, undefined, 'grouped=' + grouped);
+  }
 });
 
 test('inline clear removes a draft without navigating', () => {

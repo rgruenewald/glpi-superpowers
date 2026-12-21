@@ -31,6 +31,17 @@ window.SuperpowersSidebar = function (output, options) {
     for (const row of rows) observer.observe(row);
   }
 
+  // GLPI replaces results via AJAX without necessarily changing the page URL.
+  // Only update generated rows; native saved searches own their active state.
+  const presetKeys = new Map();
+  function syncPresets() {
+    if (!presetKeys.size) return;
+    const form = output.querySelector('.search-controls form.search-form-container[action]');
+    const params = form ? new URL(form.action).searchParams : new URLSearchParams(location.search);
+    const active = criteriaKey(params);
+    for (const [row, key] of presetKeys) row.classList.toggle('active', !!active && active === key);
+  }
+
   function presetRow(key, shared, badges) {
     const {label: name, saved, query} = context.standards[key];
     let entry = shared.get(saved);
@@ -43,9 +54,7 @@ window.SuperpowersSidebar = function (output, options) {
       const label = element('a', 'd-block saved-searches-link text-truncate', name);
       label.href = root + '/front/ticket.php?reset=reset&' + query;
       row.append(label);
-      if (criteriaKey(new URLSearchParams(location.search)) === criteriaKey(new URLSearchParams(query))) {
-        row.classList.add('active');
-      }
+      presetKeys.set(row, criteriaKey(new URLSearchParams(query)));
       if (sidebar.counts !== false && context.showCounts && !saved) badges.push(row);
       entry = {row, label, name};
     }
@@ -124,6 +133,7 @@ window.SuperpowersSidebar = function (output, options) {
     const filter = panel.querySelector('.filter_savedsearch input');
     const content = document.createDocumentFragment();
     searchGroups.clear();
+    presetKeys.clear();
     for (const {label: heading, entries, key: index} of catalogRows(shared, personal)) {
       if (!entries.length) continue;
       const section = element('details', 'sp-search-group');
@@ -169,6 +179,7 @@ window.SuperpowersSidebar = function (output, options) {
       content.append(section);
     }
     list.replaceWith(content);
+    syncPresets();
   }
 
   const sidebar = context.sidebar || {};
@@ -306,6 +317,7 @@ window.SuperpowersSidebar = function (output, options) {
     let open;
     const rail = sidebarRail(panel, trigger, key, read, remember);
     const sync = () => {
+      syncPresets();
       const toggle = trigger();
       if (!toggle) return;
       const label = savedFilters;

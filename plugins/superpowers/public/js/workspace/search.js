@@ -59,6 +59,22 @@
       && params.get(second + '[field]') === '21' && params.get(second + '[link]') === 'OR'
       && params.get(second + '[value]') === term;
     if (!term || (!id && !text)) return;
+    // Only unwrap the exact quick search. Native rules must survive clearing a draft.
+    if (filtered && ![...params.keys()].some(key => key.startsWith('criteria[0][criteria]['))) return;
+    if (!filtered && (params.get('criteria[0][searchtype]') ?? 'equals') !== 'equals') return;
+    if (text && params.get(second + '[searchtype]') !== 'contains') return;
+    const allowed = new Set(['criteria[0][link]']);
+    const rules = filtered ? [first] : ['criteria[0]', first];
+    if (filtered) allowed.add('criteria[1][link]');
+    if (text) rules.push(second);
+    for (const rule of rules) {
+      for (const key of ['link', 'field', 'searchtype', 'value']) allowed.add(rule + '[' + key + ']');
+    }
+    for (const key of params.keys()) {
+      if (!key.startsWith('criteria[') || (filtered && key.startsWith('criteria[0][criteria]['))) continue;
+      if (!allowed.delete(key)) return;
+      if (key.endsWith('[link]') && key !== second + '[link]' && params.get(key) !== 'AND') return;
+    }
     const base = new URLSearchParams({reset: 'reset'});
     for (const [key, value] of params) {
       if (filtered && key.startsWith('criteria[0][criteria][')) {
@@ -114,6 +130,7 @@
         const last = JSON.parse(sessionStorage.getItem(storageKey));
         if (key && last?.key === key && last.view && typeof last.term === 'string') state = last;
       } catch { /* Browser ohne Sitzungsspeicher */ }
+      copyFlags(native, params);
       const applied = appliedSearch(params);
       if (!state && applied) state = {...applied, key};
       if (state) {

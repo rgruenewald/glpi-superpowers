@@ -150,3 +150,12 @@ $DB->doQuery('DELETE FROM glpi_tickets_users WHERE tickets_id=10 AND type=2');
 TicketDetails::save(10, $context['revision'], ['_claim'=>true]);
 checkActivity($ticket->getFromDB(10) && $ticket->isUser(2,2), 'native assignment');
 checkActivity(!$DB->request(['FROM'=>'glpi_plugin_superpowers_readmarks'])->count(), 'user cleanup');
+
+$DB->doQuery("UPDATE glpi_tickets SET date='2025-01-03 14:25:39' WHERE id=10");
+checkActivity($ticket->getFromDB(10), 'dated ticket');
+$context = TicketDetails::context($ticket, '');
+$result = TicketDetails::save(10, $context['revision'], ['date'=>'2025-01-03 14:25:00', 'name'=>'Updated title']);
+checkActivity($ticket->getFromDB(10) && $ticket->fields['date'] === '2025-01-03 14:25:39'
+    && $ticket->fields['name'] === 'Updated title', 'GLPI keeps seconds without losing concurrent field edits');
+TicketDetails::save(10, $result['revision'], ['date'=>'2025-01-03 14:26:00']);
+checkActivity($ticket->getFromDB(10) && $ticket->fields['date'] === '2025-01-03 14:26:00', 'changed opening minute saved');

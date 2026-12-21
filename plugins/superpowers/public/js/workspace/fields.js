@@ -115,6 +115,12 @@
         try {
           const result = await post(data,'transfer',{action:'move',target:row.id,note:reason.value,revision});
           if (result.moved !== data.id) throw Error();
+          // A draft's beforeunload prompt can keep the agent on this page.
+          modal.close();
+          const status = element('span', '', t('Ticket #%d transferred.', 'Ticket #%d transferiert.').replace('%d', data.id));
+          status.setAttribute('role','status');
+          launch.replaceWith(status);
+          data.transfer = null;
           location.replace(overview(data));
         } catch (e) {
           cancel.disabled = false;
@@ -213,7 +219,7 @@
       field.select();
     };
     field.onkeydown = event => {
-      if (!['Enter','Escape'].includes(event.key)) return;
+      if (event.isComposing || !['Enter','Escape'].includes(event.key)) return;
       event.preventDefault();
       event.stopPropagation();
       if (event.key === 'Escape') field.value = value;
@@ -223,6 +229,7 @@
     field.onblur = () => {
       field.hidden = true;
       subject.hidden = false;
+      if (field.value === value) return;
       const next = field.value.trim();
       if (!next || next === value) return;
       value = next;
@@ -316,7 +323,7 @@
           }
         }
 
-        if (launch) {
+        if (launch && data.transfer) {
           data.transfer.revision = result.transferRevision;
           launch.disabled = !result.transferRevision;
         }

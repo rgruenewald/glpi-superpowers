@@ -29,6 +29,8 @@
   let mounted;
   // Only the first card belongs to the navigation. Subsequent cards are GLPI refreshes.
   let activityMounted = false;
+  // Replacing a background card must not consume the opening before first focus.
+  let markAttempted = false;
   let marking = false;
   const displayedEvent = ticket.activity?.event;
   const small = (label, glyph) => {
@@ -200,6 +202,8 @@
         } catch { /* Do not keep a stale reminder after a task or permission change. */ }
       };
       if (initial) hint(data.activity.answered); else refreshHint();
+      // Ticket status and actor changes can alter the reminder without touching a task.
+      card.addEventListener('sp-ticket-saved', refreshHint, {signal});
       // GLPI toggles .done after a successful task update, not on the checkbox click.
       const tasks = new MutationObserver(records => {
         if (records.some(({target}) => target.matches('.ITILTask .read-only-content, .ITILTask .task-state-checkbox'))) refreshHint();
@@ -225,6 +229,7 @@
       mounted.updateMark();
       const save = async automatic => {
         if (marking || signal.aborted) return;
+        markAttempted = true;
         marking = true;
         mark.disabled = true;
         try {
@@ -245,7 +250,7 @@
       };
       mark.onclick = () => save(false);
       // Reloading after assignment (or restoring history) is not a new ticket opening.
-      if (initial && data.activity.unread && window.top === window.self
+      if (!markAttempted && data.activity.unread && window.top === window.self
           && performance.getEntriesByType('navigation')[0]?.type === 'navigate'
           && location.pathname === data.root + '/front/ticket.form.php'
           && new URLSearchParams(location.search).get('id') === String(data.id)) {
@@ -269,6 +274,7 @@
             watch.disconnect();
             if (!document.hidden && document.hasFocus() && !document.prerendering) watch.observe(message);
           };
+          // Edge contact already counts as intersecting. Observe the first positive area too.
           const watch = new IntersectionObserver(entries => {
             const entry = entries.at(-1);
             if (stopped || !entry.isIntersecting || !entry.intersectionRect.height || !entry.intersectionRect.width
@@ -282,7 +288,7 @@
             }
             stop();
             save(true);
-          });
+          }, {threshold:[0, Number.EPSILON]});
           mark.addEventListener('click',stop,{once:true});
           signal.addEventListener('abort',stop);
           window.addEventListener('focus',observe);

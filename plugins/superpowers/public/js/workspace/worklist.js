@@ -114,12 +114,15 @@
           list.querySelector('summary').focus({preventScroll:true});
         }
       };
-      block.append(element('summary','',label+' · '+size));
+      const heading = element('summary','',label+' · '+size);
+      heading.dataset.queueKey = key;
+      block.append(heading);
       list.append(block);
       return block;
     }
     function addRow(parent,row) {
       const link = element('a','');
+      link.dataset.queueKey = 'ticket:'+row.id;
       link.href = data.root + '/front/ticket.form.php?id=' + row.id;
       const mark = icon(({5:'circle',6:'circle-check-filled',10:'help-circle'})[row.state] || 'circle-filled');
       mark.dataset.state = row.state; mark.title = row.status;
@@ -141,15 +144,19 @@
         const active = control.value !== control.fallback;
         control.trigger.classList.toggle('active',active);
         const wrap = control.trigger.parentElement;
-        wrap.querySelector('.sp-clear-choice')?.remove();
+        const clear = wrap.querySelector('.sp-clear-choice');
         const caption = active ? control.options[control.value] : control.label;
         control.trigger.lastChild.textContent = caption;
         control.trigger.title = active ? control.label+': '+caption : caption;
         control.trigger.setAttribute('aria-label',control.trigger.title);
-        if (!active) continue;
+        if (!active) {
+          clear?.remove();
+          continue;
+        }
         const label = control.label+': '+control.options[control.value];
-        const chip = button('','sp-clear-choice');
+        const chip = clear || button('','sp-clear-choice');
         chip.setAttribute('aria-label',t('Clear ','Zurücksetzen: ')+label);
+        if (clear) continue;
         chip.append(icon('x'));
         chip.onclick = () => control.set(control.fallback);
         wrap.append(chip);
@@ -166,7 +173,9 @@
         if (name) {
           parent = element('details',''); parent.open = true;
           const caption = /^\d{4}-/.test(name) ? new Date(name+'T12:00:00').toLocaleDateString(document.documentElement.lang.replace('_','-')) : name;
-          parent.append(element('summary','',caption+' · '+entries.length)); page.append(parent);
+          const heading = element('summary','',caption+' · '+entries.length);
+          heading.dataset.queueKey = 'group:'+name;
+          parent.append(heading); page.append(parent);
         }
         entries.forEach(row => addRow(parent,row));
       }
@@ -175,11 +184,18 @@
     search.oninput = render;
     render();
     return refreshed => {
+      // The same ticket can also exist in a collapsed recent section.
+      const focused = list.querySelector(':focus');
+      const sectionKey = focused?.closest('.sp-list-part')?.firstElementChild.dataset.queueKey;
       groupHeading = window.SuperpowersView?.heading(data, refreshed);
       rows = refreshed.page;
       recent = refreshed.recent;
       for (const row of rows) filters['s'+row.state] = row.status;
       render();
+      if (!sectionKey) return;
+      const heading = list.querySelector('[data-queue-key="'+sectionKey+'"]');
+      const selector = '[data-queue-key="'+CSS.escape(focused.dataset.queueKey)+'"]';
+      (heading.parentElement.querySelector(selector) || heading).focus();
     };
   }
 

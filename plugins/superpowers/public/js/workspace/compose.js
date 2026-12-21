@@ -213,7 +213,7 @@
           template.innerHTML = await res.text();
           if (controller.signal.aborted || !row.isConnected) return;
           template.content.querySelectorAll('script,style').forEach(node => node.remove());
-          template.content.querySelectorAll('br,p,li,div,h1,h2,h3,tr').forEach(node => node.after(String.fromCharCode(10)));
+          template.content.querySelectorAll('br,p,li,div,h1,h2,h3,h4,h5,h6,tr').forEach(node => node.after(String.fromCharCode(10)));
           text.textContent = template.content.textContent.trim() || t('Open the full preview for media.','Medien in der Vollansicht öffnen.');
         } catch {
           if (!controller.signal.aborted) text.textContent = t('Preview unavailable','Vorschau nicht verfügbar');

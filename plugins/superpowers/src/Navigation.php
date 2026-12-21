@@ -137,10 +137,13 @@ final class Navigation
         $target = '/front/ticket.php';
         // GLPI returns the saved parameters without checking current access.
         $personal = SavedSearch_User::getDefault(Session::getLoginUserID(), Ticket::class);
-        $ids = [self::positiveId($personal['savedsearches_id'] ?? null), self::positiveId(self::searches()['landing'] ?? null)];
+        $personalId = self::positiveId($personal['savedsearches_id'] ?? null);
+        $ids = [$personalId, self::positiveId(self::searches()['landing'] ?? null)];
         foreach (array_unique(array_filter($ids)) as $id) {
             $search = new SavedSearch();
-            if ($search->can($id, READ) && $search->fields['itemtype'] === Ticket::class) {
+            // A shared module default may have become private since configuration.
+            if ($search->can($id, READ) && $search->fields['itemtype'] === Ticket::class
+                && ($id === $personalId || (int) ($search->fields['is_private'] ?? 1) === 0)) {
                 $target = '/front/savedsearch.php?action=load&id=' . $id;
                 break;
             }

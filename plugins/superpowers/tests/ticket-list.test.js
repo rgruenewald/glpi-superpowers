@@ -36,10 +36,11 @@ test('ticket groups preserve native actions and use totals beyond the current pa
     await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType: 'text/html', body:
         `<html lang="de"><meta name="ticketworkspace-overview" content='{"user":7,"shortcuts":{"mine":["5","7"],"new":["12","1"],"free":["5","0"]}}'><div class="search_page">`
         + '<div data-glpi-search-container><div class="search-display-data">' + card(true, false) + '</div></div></div></html>'}));
-    await page.route('**/ajax/ticket_groups.php?*', route => route.fulfill({json: {
+    const grouping = Promise.withResolvers();
+    await page.route('**/ajax/ticket_groups.php?*', route => grouping.promise.then(() => route.fulfill({json: {
         total: 34, groups: [{key:'1', label:'Neu', count:1, start:0}, {key:'4', label:'Wartend', count:33, start:1}],
         membership: {0:'4', 1:'1', 2:'4'},
-    }}));
+    }})));
     await page.goto('https://glpi.invalid/front/ticket.php');
     await page.evaluate(() => localStorage.setItem('ticketworkspace..7.groupBy', '12'));
     await page.evaluate(() => {
@@ -72,7 +73,10 @@ test('ticket groups preserve native actions and use totals beyond the current pa
     }
     await page.locator('.sp-ticket-meta a').first().click();
     assert.ok(page.url().endsWith('#profile'));
+    await titles.nth(1).focus();
+    grouping.resolve();
     await groups.first().waitFor();
+    assert.deepEqual(await page.locator('a:focus').allTextContents(), ['Ticket 1']);
     assert.equal(await action.textContent(), 'Status');
     assert.equal(await page.getByRole('button', {name: 'Gruppierung zurücksetzen'}).count(), 1);
     assert.equal(await page.getByText('Letzten Filter entfernen').count(), 0);
@@ -96,6 +100,11 @@ test('ticket groups preserve native actions and use totals beyond the current pa
     await groups.first().waitFor();
     assert.equal(await titles.count(), 2);
     assert.ok(await page.locator('th[data-searchopt-id="4"]').isVisible());
+    await jump.getByRole('button', {name: 'Alle Gruppen anzeigen'}).click();
+    assert.equal(await titles.count(), 3);
+    assert.equal(await groups.last().getAttribute('aria-expanded'), 'true');
+    await groups.last().press('Enter');
+    assert.equal(await titles.count(), 2);
     await groups.last().press('Enter');
     await page.locator('.massive_action_checkbox').first().check();
     await groups.first().click();

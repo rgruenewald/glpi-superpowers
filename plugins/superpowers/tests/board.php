@@ -105,10 +105,11 @@ namespace {
         public static string $rightname = 'bookmark_public';
         public array $fields;
         public static string $type = 'Ticket';
+        public static array $privateIds = [];
         public static bool $visible = true;
         public function can(int $id, int $right): bool
         {
-            $this->fields = ['itemtype' => self::$type];
+            $this->fields = ['itemtype' => self::$type, 'is_private' => (int) in_array($id, self::$privateIds, true)];
             return $right === READ && self::$visible && $id !== 99;
         }
     }
@@ -169,6 +170,14 @@ namespace {
         check(GlpiPlugin\Superpowers\Navigation::landingUrl() === '/test/front/savedsearch.php?action=load&id=' . $expected, 'personal default before shared fallback');
     }
     SavedSearch_User::$favorite = 0;
+    SavedSearch::$privateIds = [67];
+    unset($_SESSION['ticketworkspace_landed']);
+    check(Navigation::landingUrl() === '/test/front/ticket.php', 'a formerly shared search cannot serve as module default once private');
+    SavedSearch_User::$favorite = 67;
+    unset($_SESSION['ticketworkspace_landed']);
+    check(Navigation::landingUrl() === '/test/front/savedsearch.php?action=load&id=67', 'the same private search remains a valid personal default');
+    SavedSearch_User::$favorite = 0;
+    SavedSearch::$privateIds = [];
     foreach ([[false, 'Ticket'], [true, 'User']] as [$allowed, $type]) {
         SavedSearch::$visible = $allowed;
         SavedSearch::$type = $type;

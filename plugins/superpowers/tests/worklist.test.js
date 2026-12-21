@@ -166,6 +166,86 @@ test('worklist sorts numerically before grouping and restores the original GLPI 
     assert.deepEqual(await ids.allTextContents(),['#2','#10','#1','#3']);
 });
 
+test('a save retains worklist keyboard focus by ticket, not position', async t => {
+    const page = await openTicket(t);
+    await page.evaluate(() => {
+        const rows = [2,3].map(id => ({id, title:'Fall '+id, state:1, status:'Neu'}));
+        window.fetch = async () => ({ok:true,json:async () => ({page:rows.reverse(),recent:[]})});
+    });
+    await loadWorkspace(page, 'details');
+    await page.click('.sp-queue-toggle');
+    const results = page.locator('.sp-list-part').last();
+    const refresh = () => page.locator('.sp-work').dispatchEvent('sp-ticket-saved');
+    await results.locator('summary').focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await results.locator('a:focus small').textContent(),'#3');
+    await refresh();
+    assert.deepEqual(await results.locator('a small').allTextContents(),['#2','#3']);
+    const focused = {ticket:await results.locator('a:focus small').allTextContents()};
+    await results.locator('summary').focus();
+    await refresh();
+    focused.section = await results.locator('summary:focus').count();
+    await page.getByRole('button',{name:'Gruppieren',exact:true}).click();
+    await page.locator('.sp-work-menu:popover-open').getByText('Status',{exact:true}).click();
+    await results.locator('details summary').focus();
+    await refresh();
+    focused.group = await results.locator('details summary:focus').count();
+    await page.locator('.sp-clear-choice').focus();
+    await refresh();
+    focused.clear = await page.locator('.sp-clear-choice:focus').count();
+    await page.getByRole('searchbox').focus();
+    await refresh();
+    focused.search = await page.locator('input:focus').count();
+    assert.deepEqual(focused,{ticket:['#3'],section:1,group:1,clear:1,search:1});
+});
+
+test('a save during the initial worklist load also refreshes the page', async t => {
+    const page = await openTicket(t);
+    await page.evaluate(() => {
+        let title = 'Alt';
+        window.fetch = async () => {
+            const row = {id:1,title};
+            if (title === 'Alt') {
+                title = 'Neu';
+                await new Promise(resolve => { window.finishFirst = resolve; });
+            }
+            return {ok:true,json:async () => ({page:[row],recent:[]})};
+        };
+    });
+    await loadWorkspace(page, 'details');
+    await page.click('.sp-queue-toggle');
+    await page.evaluate(() => {
+        document.querySelector('.sp-work').dispatchEvent(new Event('sp-ticket-saved'));
+        finishFirst();
+    });
+    assert.equal(await page.locator('.sp-list-part a span').textContent(),'Neu');
+});
+
+test('worklist keeps the newest page and sort order when save responses arrive late', async t => {
+    const page = await openTicket(t);
+    await page.evaluate(() => {
+        window.requests = [];
+        window.fetch = () => new Promise(resolve => requests.push(title => resolve({
+            ok:true, json:async () => ({page:[{id:1,title},{id:2,title:'B'}],recent:[]}),
+        })));
+    });
+    await loadWorkspace(page, 'details');
+    await page.click('.sp-queue-toggle');
+    await page.evaluate(() => requests[0]('A'));
+    await page.getByRole('button',{name:'Sortieren',exact:true}).click();
+    await page.locator('.sp-work-menu:popover-open').getByText('Anliegen',{exact:true}).click();
+    await page.evaluate(() => {
+        const card = document.querySelector('.sp-work');
+        card.dispatchEvent(new Event('sp-ticket-saved'));
+        card.dispatchEvent(new Event('sp-ticket-saved'));
+        requests[2]('Z');
+    });
+    const results = page.locator('.sp-list-part').last();
+    await results.getByText('Z',{exact:true}).waitFor();
+    await page.evaluate(() => requests[1]('AA'));
+    assert.deepEqual(await results.locator('a span').allTextContents(),['B','Z']);
+});
+
 test('worklist distinguishes matches already visible in recent visits from no matches', async t => {
     const page = await openTicket(t);
     await page.evaluate(() => {

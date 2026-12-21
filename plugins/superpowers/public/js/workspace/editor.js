@@ -118,7 +118,22 @@
     return buttons;
   }
 
-  function scheduleShortcuts(form) {
+  // Flatpickr submits wall time without an offset. Use GLPI's calendar day and hour.
+  function sessionClock(timeZone) {
+    if (!timeZone) return () => new Date();
+    let formatter;
+    try {
+      formatter = new Intl.DateTimeFormat('en-US', {
+        timeZone, year:'numeric', month:'numeric', day:'numeric', hour:'numeric', hourCycle:'h23',
+      });
+    } catch { return () => new Date(); }
+    return () => {
+      const parts = Object.fromEntries(formatter.formatToParts(new Date()).map(({type,value}) => [type,value]));
+      return new Date(+parts.year,parts.month-1,+parts.day,+parts.hour);
+    };
+  }
+
+  function scheduleShortcuts(form,now) {
     for (const field of form.querySelectorAll('.sp-plan input[name="plan[begin]"]:not(:disabled)')) {
       const picker = field.closest('.flatpickr');
       if (!picker || picker.previousElementSibling?.matches('.sp-date-shortcuts')) continue;
@@ -130,7 +145,7 @@
         ['3',t('In 3 days','In 3 Tagen')], ['7',t('In 1 week','In 1 Woche')],
         ['14',t('In 2 weeks','In 2 Wochen')], ['month',t('In 1 month','In 1 Monat')],
       ]) select.add(new Option(label,value));
-      const refresh = () => { select.options[1].disabled = new Date().getHours() >= 15; };
+      const refresh = () => { select.options[1].disabled = now().getHours() >= 15; };
       refresh();
       select.onfocus = refresh;
       select.onchange = () => {
@@ -138,20 +153,21 @@
         select.value = '';
         const calendar = picker._flatpickr;
         if (!calendar || field.disabled || !value) return;
-        const date = new Date();
+        const date = now();
         date.setHours(value === '0' ? 15 : 9,0,0,0);
         if (value === 'month') {
           const day = date.getDate();
           date.setMonth(date.getMonth()+2,0);
           date.setDate(Math.min(day,date.getDate()));
         } else date.setDate(date.getDate()+Number(value));
-        if (date > new Date()) calendar.setDate(date,true);
+        if (date > now()) calendar.setDate(date,true);
       };
       picker.before(select);
     }
   }
 
-  function simplifyForms(forms,history,features) {
+  function simplifyForms(forms,history,features,timeZone) {
+    const now = sessionClock(timeZone);
     function mount() {
       const fresh = forms.querySelectorAll(':is(#new-TicketTask-block,#new-Document_Item-block) form:not(.sp-entry)');
       const edits = history.querySelectorAll('.ITILTask .edit-content form:not(.sp-entry)');
@@ -242,8 +258,8 @@
         const submit = form.querySelector('[name=add] span');
         if (submit) submit.textContent = task ? t('Add task','Aufgabe hinzufügen') : t('Add document','Dokument hinzufügen');
       }
-      forms.querySelectorAll('.sp-task-form').forEach(scheduleShortcuts);
-      history.querySelectorAll('.sp-task-form').forEach(scheduleShortcuts);
+      forms.querySelectorAll('.sp-task-form').forEach(form => scheduleShortcuts(form,now));
+      history.querySelectorAll('.sp-task-form').forEach(form => scheduleShortcuts(form,now));
     }
     mount();
     const observer = new MutationObserver(mount);
@@ -298,7 +314,7 @@
     if (!forms || !actions || !history) return;
     singleEditor(left,history,forms);
     const features = data.features || {};
-    simplifyForms(forms,history,features);
+    simplifyForms(forms,history,features,data.timeZone);
     inlineMail(left);
     const grip = resize(card,'editor',false,Math.min(720, Math.round(innerHeight * .67)),240,1200,storage);
     left.append(grip, forms);

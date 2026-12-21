@@ -42,6 +42,37 @@ test('sidebar follows the landing catalog without copying inaccessible or privat
     }
 });
 
+test('preset highlight follows the applied ticket results after AJAX, not the initial URL', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    const query = value => 'criteria[0][field]=12&criteria[0][searchtype]=equals&criteria[0][value]=' + value;
+    const context = {user: 7, standardGroups: [{label: 'Team', presets: ['open', 'new'], ids: []}], standards: {
+        open: {label: 'Open', query: query('notold')}, new: {label: 'New', query: query('1')},
+    }};
+    await page.route('https://glpi.invalid/front/ticket.php*', route => route.fulfill({contentType: 'text/html', body:
+        `<meta name="ticketworkspace-overview" content='${JSON.stringify(context)}'>
+        <div class="search_page"><div class="saved-searches-panel ticket">
+          <div id="itemtype-filtered"><div class="sortable-savedsearches"></div></div></div>
+          <div data-glpi-search-container><div class="search-display-data"><div class="search-controls">
+            <button class="show-saved-searches" data-itemtype="Ticket"></button>
+            <form class="search-form-container" action="?${query('notold')}"></form>
+          </div></div></div></div>`}));
+    await page.goto('https://glpi.invalid/front/ticket.php?' + query('notold'));
+    await page.addScriptTag({path: require.resolve('../public/js/overview-sidebar.js')});
+    await loadWorkspace(page, 'overview');
+    const active = page.locator('#itemtype-filtered .active');
+    assert.deepEqual(await active.allTextContents(), ['Open']);
+    for (const [status, expected] of [['1', ['New']], ['6', []], ['notold', ['Open']]]) {
+        await page.locator('.search-display-data').evaluate((output, params) => {
+            const card = output.firstElementChild.cloneNode(true);
+            card.querySelector('form.search-form-container').action = '?' + params + '&start=20';
+            output.replaceChildren(card);
+        }, query(status));
+        assert.deepEqual(await active.allTextContents(), expected);
+    }
+});
+
 // GLPI loads the tab only if its link still has a layout box (jQuery :visible).
 test('star saves the applied view privately, never the draft or pagination', async t => {
     const browser = await chromium.launch();

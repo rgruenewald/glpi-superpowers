@@ -3,6 +3,46 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {chromium} = require('playwright');
 
+test('inline title keeps existing whitespace on cancel and waits for IME composition', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(2500);
+    await page.setContent('<header><span class="sp-subject"></span><span role="status"></span></header>' +
+        '<main><aside class="itil-right-side"><form><div id="right-actions"><button name="update"></button></div></form></aside></main>');
+    await page.addScriptTag({path: require.resolve('../public/js/workspace/fields.js')});
+    const original = '  A & B <C>  ';
+    await page.evaluate(async name => {
+        window.jQuery = () => ({on() {}});
+        window.writes = [];
+        const {saveDetails} = window.SuperpowersDetails.fields({
+            element: (tag, className) => Object.assign(document.createElement(tag), {className}),
+            t: label => label,
+            post: async (_, action, body) => {
+                window.writes.push(JSON.parse(body.fields));
+                return {revision:'next'};
+            },
+        });
+        await saveDetails(document.querySelector('main'), {name, revision:'first', layout:{fields:{}}},
+            document.querySelector('[role=status]'), new AbortController().signal);
+    }, original);
+    const subject = page.locator('.sp-subject');
+    const field = page.getByLabel('Edit title');
+    await subject.click();
+    await field.fill('Discard');
+    await field.press('Escape');
+    assert.deepEqual(await page.evaluate(() => window.writes), []);
+    assert.equal(await subject.textContent(), original);
+    await subject.click();
+    await field.fill('東京');
+    await field.dispatchEvent('keydown', {key:'Enter', isComposing:true});
+    assert.equal(await field.isVisible(), true);
+    assert.deepEqual(await page.evaluate(() => window.writes), []);
+    await field.fill('東京 & <A>');
+    await field.press('Enter');
+    assert.deepEqual(await page.evaluate(() => window.writes), [{name:'東京 & <A>'}]);
+});
+
 test('card replacement retains the saved title and revision and detaches old handlers', async t => {
     const browser = await chromium.launch();
     t.after(() => browser.close());
@@ -217,12 +257,79 @@ test('only an opened, visible ticket acknowledges the rendered event once; task 
     await page.locator('.sp-readmark').click();
     await page.waitForSelector('.sp-readmark:enabled[title="Mark as read"]');
     assert.deepEqual((await writes()).map(row => row[0]), ['auto','status','0']);
+
+    // Touching the viewport edge is not visible yet. Scrolling in must still trigger a read.
+    await page.goto('https://fixture.invalid/front/ticket.form.php?id=1&edge=1');
+    await setup();
+    await content.evaluate(item => item.style.cssText = 'position:absolute;top:100vh;left:0');
+    await loadWorkspace(page, 'details');
+    await page.waitForSelector('.sp-readmark');
+    await rendered();
+    assert.equal((await content.boundingBox()).y, page.viewportSize().height);
+    assert.deepEqual(await writes(), []);
+    await page.evaluate(() => window.scrollBy(0, 50));
+    await rendered();
+    assert.ok((await content.boundingBox()).y < page.viewportSize().height);
+    assert.deepEqual(await writes(), [['auto','7','4','6']]);
+
+    // A background tab can receive a new card before the message first gets focus.
+    await page.goto('https://fixture.invalid/front/ticket.form.php?id=1&background=1');
+    await setup();
+    await page.evaluate(() => { document.hasFocus = () => false; });
+    await loadWorkspace(page, 'details');
+    await page.waitForSelector('.sp-readmark');
+    await page.locator('#itil-object-container').evaluate((card, html) => card.outerHTML = html, html);
+    await page.waitForFunction(() => window.writes.length === 1);
+    assert.deepEqual(await writes(), [['status','7','4','6']]);
+    await page.evaluate(() => {
+        document.hasFocus = () => true;
+        window.dispatchEvent(new Event('focus'));
+    });
+    await rendered();
+    assert.deepEqual(await writes(), [['status','7','4','6'],['auto','7','4','6']]);
+});
+
+test('saving ticket status refreshes the task reminder without changing the read mark', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(3000);
+    await page.setContent(`<meta name="sp-ticket-details" content='{"id":1,"revision":"v0","root":"","user":4,"layout":{"fields":{"status":"show"},"groups":{}},"activity":{"event":7,"cursor":7,"unread":false,"answered":true}}'>
+        <div id="navigationheader"></div><div class="card-tabs"><nav id="tabspanel">
+        <button class="active" data-bs-toggle="tab" data-bs-target="#tab-Ticket_main-1">Ticket</button></nav>
+        <div class="tab-content"><div id="tab-Ticket_main-1"><div id="itil-object-container">
+        <aside class="itil-right-side"><form><div id="itil-data"><div id="item-main">
+        <select name="status"><option value="2">Assigned</option><option value="5">Solved</option></select>
+        </div></div><div id="right-actions"><button name="update"></button></div></form></aside>
+        <div id="itil-timeline"><div class="itil-timeline"></div></div><div id="itil-footer"></div></div></div></div></div>`);
+    await page.addScriptTag({path:require.resolve('jquery')});
+    await page.evaluate(() => {
+        window.bootstrap = {Dropdown:class {},Tab:class {}};
+        window.reads = [];
+        let status = '2';
+        window.fetch = async (url, {body}) => {
+            if (url.endsWith('/detail_update.php')) {
+                status = JSON.parse(body.get('fields')).status;
+                return Response.json({revision:'v' + status, status});
+            }
+            window.reads.push(body.get('read'));
+            return Response.json({answered:status === '2'});
+        };
+    });
+    await loadWorkspace(page, 'details');
+    await page.waitForSelector('.sp-task-reply');
+    await page.selectOption('[name=status]', '5');
+    await page.waitForSelector('.sp-save-state:text("Saved")');
+    assert.equal(await page.locator('.sp-task-reply').count(), 0);
+    await page.selectOption('[name=status]', '2');
+    await page.waitForSelector('.sp-task-reply');
+    assert.deepEqual(await page.evaluate(() => window.reads), ['status','status']);
 });
 
 test('timeline uses accessible icons, a separate sidebar agenda and native task controls', async t => {
     const browser = await chromium.launch();
     t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await browser.newPage({timezoneId:'America/Los_Angeles'});
     page.setDefaultTimeout(2000);
     const types = ['ITILContent','ITILTask','ITILFollowup','ITILSolution','Document_Item','ITILValidation','ITILReminder'];
     const entries = types.map(type => `<div class="timeline-item ${type}">
@@ -231,7 +338,7 @@ test('timeline uses accessible icons, a separate sidebar agenda and native task 
       </div><div class="read-only-content">
         ${type === 'ITILTask' ? '<div class="todo-list-state"><input type="checkbox" class="task-state-checkbox"></div><div class="timeline-badges"><span class="badge"><i class="ti-user"></i>Casey</span><span class="badge actiontime">30 Minuten</span><span class="badge planification">18.12.2026 23:45 ⇒ 19.12.2026 00:15</span></div>' : ''}
       </div></div></div>`).join('');
-    await page.setContent(`<html lang="de"><meta name="sp-ticket-details" content='{"id":1,"user":1,"root":"","layout":{"fields":{},"groups":{}}}'>
+    await page.setContent(`<html lang="de"><meta name="sp-ticket-details" content='{"id":1,"user":1,"root":"","timeZone":"Asia/Tokyo","layout":{"fields":{},"groups":{}}}'>
         <div id="navigationheader"></div><div class="card-tabs"><nav id="tabspanel">
         <button class="active" data-bs-toggle="tab" data-bs-target="#tab-Ticket_main-1">Ticket</button>
         <button data-bs-toggle="tab" data-bs-target="#other">Other</button></nav>
@@ -306,7 +413,8 @@ test('timeline uses accessible icons, a separate sidebar agenda and native task 
     await page.locator('.sp-kind-task input').evaluate(box => box.click());
     assert.equal(await page.isVisible('.sp-agenda'), false);
 
-    await page.clock.setFixedTime(new Date(2028,0,31,11));
+    // Jan 31, 11:00 in GLPI, but still Jan 30, 18:00 in the browser.
+    await page.clock.setFixedTime(new Date('2028-01-31T02:00:00Z'));
     await page.locator('#new-itilobject-form').evaluate(forms => {
         forms.insertAdjacentHTML('beforeend', '<form class="sp-task-form"><div class="sp-plan"><div class="flatpickr">' +
             '<input name="plan[begin]"></div></div></form>');
@@ -317,8 +425,12 @@ test('timeline uses accessible icons, a separate sidebar agenda and native task 
     const preset = page.getByLabel('Aufgabe planen');
     const startDate = page.locator('[name="plan[begin]"]');
     assert.equal(await startDate.inputValue(), '');
+    assert.equal(await preset.locator('option[value="0"]').isDisabled(),false);
     for (const [value, expected] of [['0','1/31/15'],['1','2/1/9'],['3','2/3/9'],['7','2/7/9'],['14','2/14/9'],['month','2/29/9']]) {
         await preset.selectOption(value);
         assert.equal(await startDate.inputValue(),expected);
     }
+    await page.clock.setFixedTime(new Date('2028-01-31T06:00:00Z'));
+    await preset.dispatchEvent('focus');
+    assert.equal(await preset.locator('option[value="0"]').isDisabled(),true);
 });

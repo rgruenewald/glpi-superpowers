@@ -220,6 +220,11 @@ final class TicketDetails
                 || ($key === 'priority' && !Session::haveRight(Ticket::$rightname, Ticket::CHANGEPRIORITY))) {
                 throw new DomainException('field');
             }
+            // GLPI's CommonITILObject::pre_updateInDB preserves seconds within the same minute.
+            if ($key === 'date' && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:[0-5]\d$/D', $value)
+                && substr($value, 0, 16) === substr((string) $ticket->fields['date'], 0, 16)) {
+                $value = $ticket->fields['date'];
+            }
             $input[$key] = $value;
         }
         if (isset($input['itilcategories_id']) && !Ticket::isCategoryValid($input + $ticket->fields)) {
@@ -260,8 +265,8 @@ final class TicketDetails
                     throw new DomainException('conflict');
                 }
             }
-            foreach ($claim ? [] : $fields as $key => $value) {
-                if ($key === '_actors' ? self::team($ticket) !== $input['_actors'] : (string) $ticket->fields[$key] !== $value) {
+            foreach ($claim ? [] : array_keys($fields) as $key) {
+                if ($key === '_actors' ? self::team($ticket) !== $input['_actors'] : (string) $ticket->fields[$key] !== $input[$key]) {
                     throw new DomainException('update');
                 }
             }
