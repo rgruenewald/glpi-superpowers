@@ -77,7 +77,8 @@ function plugin_superpowers_register_modules(array $active, string $path): void
 {
     global $PLUGIN_HOOKS;
 
-    if (!empty($active['mailer']) && !ProfileSelection::allows('mailer')) {
+    $excludedProfile = !empty($active['mailer']) && !ProfileSelection::allows('mailer');
+    if ($excludedProfile) {
         // Profile selection controls composition, not audit retention or template privacy.
         $active['mailer'] = false;
         $PLUGIN_HOOKS['post_init']['superpowers'] = 'plugin_superpowers_register_log_tab';
@@ -85,8 +86,8 @@ function plugin_superpowers_register_modules(array $active, string $path): void
         $PLUGIN_HOOKS['item_get_datas']['superpowers'] = [
             NotificationTargetTicket::class => 'plugin_superpowers_filter_notification_template_data',
         ];
-        $PLUGIN_HOOKS['pre_item_add']['superpowers'] = [ITILFollowup::class => 'plugin_superpowers_reject_stale_note'];
-    } elseif (empty($active['mailer']) && ($_POST['_superpowers_internal_note'] ?? null) === '1') {
+    }
+    if (empty($active['mailer']) && ($excludedProfile || ($_POST['_superpowers_internal_note'] ?? null) === '1')) {
         // A form opened before shutdown still posts to GLPI's native controller.
         $PLUGIN_HOOKS['pre_item_add']['superpowers'][ITILFollowup::class] = 'plugin_superpowers_reject_stale_note';
     }

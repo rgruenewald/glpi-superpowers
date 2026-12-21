@@ -2157,7 +2157,7 @@ parameters:
 		-
 			message: '#^Access to constant ASSIGN on an unknown class CommonITILActor\.$#'
 			identifier: class.notFound
-			count: 2
+			count: 1
 			path: plugins/superpowers/inc/timeline.class.php
 
 		-
