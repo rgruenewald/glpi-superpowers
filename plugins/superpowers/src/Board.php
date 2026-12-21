@@ -38,6 +38,10 @@ final class Board
         $agent = WorkspaceSettings::allows('details');
         $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
         $front = rtrim($CFG_GLPI['root_doc'], '/') . '/front/';
+        if ($path === $front . 'knowbaseitem.form.php' && ($_GET['sp_edit'] ?? null) === '1'
+            && WorkspaceSettings::enabled('details') && Modules::enabled('mailer')) {
+            $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['superpowers'][] = 'js/article-edit.js';
+        }
         $list = $path === $front . 'ticket.php';
         $form = $path === $front . 'ticket.form.php';
         if (($list || ($form && WorkspaceSettings::enabled('details'))) && WorkspaceSettings::enabled('overview')) {

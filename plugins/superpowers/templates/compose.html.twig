@@ -60,7 +60,6 @@
         </label>
         {% endif %}
     </fieldset>
-    <p class="small text-secondary mb-1" data-draft-scope hidden>{{ __('Drafts stay in this tab only. Reloading can erase them.', 'superpowers') }}</p>
     {% else %}
         <p class="text-secondary">{{ __('GLPI creates a ticket first, then sends the email.', 'superpowers') }}</p>
     {% endif %}
@@ -250,6 +249,7 @@
                 {% if not proactive and history_attachments is not empty %}
                 <details data-history-attachments {% if selected_history_attachments %}open{% endif %}>
                     <summary>{{ __('Ticket files', 'superpowers') }} (<span data-file-count>0</span>/{{ history_attachments|length }})</summary>
+                    <div class="superpowers-file-picker">
                     {% if history_attachments|length > 5 %}
                         <input type="search" class="form-control" aria-label="{{ __('Filter files', 'superpowers') }}" placeholder="{{ __('Filter files', 'superpowers') }}">
                     {% endif %}
@@ -258,7 +258,7 @@
                                 <li>
                                     <label>
                                         <input type="checkbox" name="history_attachments[]"
-                                               value="{{ attachment.id }}"
+                                               data-mime="{{ attachment.mime }}" value="{{ attachment.id }}"
                                                {% if attachment.id in selected_history_attachments %}checked{% endif %}>
                                         {{ attachment.filename }}
                                         <small class="text-secondary">{{ attachment.origin }} · {{ attachment.date }} · {{ attachment.size }} · {{ attachment.mime }}</small>
@@ -272,6 +272,7 @@
                                 </li>
                             {% endfor %}
                         </ul>
+                    </div>
                 </details>
                 {% endif %}
                 {% if not proactive %}

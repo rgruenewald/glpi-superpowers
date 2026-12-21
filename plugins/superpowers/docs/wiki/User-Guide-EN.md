@@ -59,7 +59,17 @@ Only turn on **Sending options → Send without the ticket ID** if you intention
 
 ### Using templates and knowledge base articles
 
-Click **Templates** or **Knowledge base** to look up standard answers, solution templates, or help articles. Selecting an entry copies its text to your clipboard so you can paste it exactly where your cursor is — it will not overwrite what you already wrote or change the ticket status.
+Place the cursor in your reply or private note and open **Templates & knowledge**. **All** searches answer templates, solution templates and knowledge base articles together. Without a search term, GLPI suggests articles based on the ticket title. With only one available source, no filter is needed. A plus sign after a result count means you can load more results.
+
+Filtering keeps your search term. Click a result or use the arrow keys to preview it. **Esc** closes the picker without changes. Only **Insert** adds text at the cursor. It does not change the ticket status. Check that the content is suitable for the recipient before sending.
+
+Results are grouped by source. The preview shows the entity when GLPI supplies it. Templates with identical names also show it in the list.
+
+**Creating content:** **+ New** lists only permitted actions. A single action opens its form directly. For templates, select the entity and enter a title and text. The ticket entity is preselected when possible. **Save** just creates the template. **Save and insert** also inserts it at the cursor. Neither action changes status or sends a message.
+
+Choose **From current reply** or **From current private note** to start with your draft. This option is hidden for empty drafts. If you highlighted a passage before opening the picker, choose a template or article type under **Selection**, **Entire reply** or **Entire private note**. Private notes require confirmation. Review the plain text and remove confidential and personal details. **Save** creates the template without inserting the text again. **Back to search** returns to the previous results.
+
+**Knowledge articles** are saved without an audience and not as FAQs. Use **Open article** to manage visibility in GLPI. Depending on permissions, the preview lets you edit the article in a new tab or **Report an error** by saving an article comment. Readers with comment access can see it. This does not open a ticket or guarantee a notification.
 
 ---
 
@@ -73,7 +83,9 @@ Click **Templates** or **Knowledge base** to look up standard answers, solution 
 
 ### Reusing files already on the ticket
 
-Click **Ticket files** to attach files that were already uploaded to this ticket or its public replies. Files from private internal notes are **never** shown here and cannot be sent to customers by mistake.
+Hover over a plain text file or supported image in **Ticket files** or focus it with the keyboard to preview it. Select the files and press **Esc** to close the picker.
+
+Use **Ticket files** to attach files that were already uploaded to this ticket or its public replies. Files from private internal notes are **never** shown here and cannot be sent to customers by mistake.
 
 ### Including the previous conversation
 

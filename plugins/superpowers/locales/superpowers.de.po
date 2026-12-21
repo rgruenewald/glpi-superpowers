@@ -2646,3 +2646,132 @@ msgstr "Entfernen Sie vor dem öffentlichen Speichern alle Empfänger, den Verla
 
 msgid "Post publicly and discard the unsaved internal note?"
 msgstr "Öffentlich speichern und die ungespeicherte interne Notiz verwerfen?"
+
+msgid "Preview unavailable"
+msgstr "Vorschau nicht verfügbar"
+
+msgid "Answer template"
+msgstr "Antwortvorlage"
+
+msgid "Solution template"
+msgstr "Lösungsvorlage"
+
+msgid "Knowledge article"
+msgstr "Wissensartikel"
+
+msgid "Report an error"
+msgstr "Fehler melden"
+
+msgid "New"
+msgstr "Neu"
+
+msgid "Discard your changes?"
+msgstr "Eingaben verwerfen?"
+
+msgid "New: "
+msgstr "Neu: "
+
+msgid "Saved as an article comment, visible to readers with comment access."
+msgstr "Wird als Artikelkommentar gespeichert, sichtbar für Leser mit Kommentarrecht."
+
+msgid "Unpublished, without a target audience. Not an FAQ."
+msgstr "Unveröffentlicht, ohne Zielgruppe. Kein FAQ-Eintrag."
+
+msgid "Text"
+msgstr "Text"
+
+msgid "Back to search"
+msgstr "Zurück zur Suche"
+
+msgid "Save comment"
+msgstr "Kommentar speichern"
+
+msgid "Save unpublished"
+msgstr "Unveröffentlicht speichern"
+
+msgid "Save and insert"
+msgstr "Speichern und einfügen"
+
+msgid "Use private text? Check for confidential information before saving."
+msgstr "Privaten Text übernehmen? Vor dem Speichern auf vertrauliche Angaben prüfen."
+
+msgid "Editor unavailable"
+msgstr "Editor nicht verfügbar"
+
+msgid "Complete all fields."
+msgstr "Bitte alle Felder ausfüllen."
+
+msgid "Save not confirmed. Check GLPI before trying again."
+msgstr "Speichern nicht bestätigt. Bitte zuerst in GLPI prüfen."
+
+msgid "Not saved. Check title and text."
+msgstr "Nicht gespeichert. Titel und Text prüfen."
+
+msgid "Saved but not inserted. Check your reply."
+msgstr "Gespeichert, aber nicht eingefügt. Antwort prüfen."
+
+msgid "Comment saved."
+msgstr "Kommentar gespeichert."
+
+msgid "Template saved."
+msgstr "Vorlage gespeichert."
+
+msgid "Saved unpublished."
+msgstr "Unveröffentlicht gespeichert."
+
+msgid "Open article"
+msgstr "Artikel öffnen"
+
+msgid "Edit article ↗"
+msgstr "Artikel bearbeiten ↗"
+
+msgid "Templates & knowledge"
+msgstr "Vorlagen & Wissen"
+
+msgid "Editor not ready."
+msgstr "Editor noch nicht bereit."
+
+msgid "Search templates and articles"
+msgstr "Vorlagen und Artikel suchen"
+
+msgid "Insert"
+msgstr "Einfügen"
+
+msgid "Loading…"
+msgstr "Laden…"
+
+msgid "No results"
+msgstr "Keine Treffer"
+
+msgid "Article preview disabled"
+msgstr "Artikelvorschau deaktiviert"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Unavailable: "
+msgstr "Nicht verfügbar: "
+
+msgid "Retry"
+msgstr "Erneut versuchen"
+
+msgid "Show more"
+msgstr "Mehr anzeigen"
+
+msgid "Could not insert. Reopen the picker."
+msgstr "Einfügen nicht möglich. Auswahl erneut öffnen."
+
+msgid "From current private note"
+msgstr "Aus aktueller interner Notiz"
+
+msgid "From current reply"
+msgstr "Aus aktueller Antwort"
+
+msgid "Selection"
+msgstr "Markierung"
+
+msgid "Entire private note"
+msgstr "Ganze interne Notiz"
+
+msgid "Entire reply"
+msgstr "Ganze Antwort"

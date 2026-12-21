@@ -24,6 +24,47 @@ window.superpowersKnowledge = function (showCopySuccess) {
 		return container.innerHTML;
 	}
 
+	// Keep the target local to the picker. Never use TinyMCE's global activeEditor:
+	// a different ticket or a private note may have focus when the request returns.
+	function insertionTarget(panel) {
+		const editor = window.tinymce?.get?.()?.find?.(item => item.initialized && panel?.contains?.(item.getElement()));
+		if (!editor) return null;
+		const bookmark = editor.selection.getBookmark(2, true);
+		const initial = editor.getContent();
+		const insert = async content => {
+			if (!panel.isConnected || panel.closest('[hidden], [inert]') || !panel.getClientRects().length
+				|| editor.removed || !panel.contains(editor.getElement()) || editor.getContent() !== initial) return false;
+			const template = document.createElement('template');
+			template.innerHTML = content;
+			template.content.querySelectorAll('script,style,iframe,object,embed,form,img,video,audio,svg').forEach(node => node.remove());
+			// Preserve basic formatting, not active markup, styles or remote resources.
+			for (const node of template.content.querySelectorAll('*')) {
+				if (!/^(A|B|BLOCKQUOTE|BR|CODE|DIV|EM|H[1-6]|I|LI|OL|P|PRE|STRONG|TABLE|TBODY|TD|TH|THEAD|TR|U|UL)$/.test(node.tagName)) {
+					node.replaceWith(...node.childNodes);
+					continue;
+				}
+				for (const name of node.getAttributeNames()) {
+					if (node.tagName === 'A' && name === 'href' && /^(https?:|mailto:)/i.test(node.getAttribute(name))) continue;
+					node.removeAttribute(name);
+				}
+			}
+			if (!template.content.textContent.trim()) throw new Error('Empty text');
+			editor.undoManager.transact(() => {
+				editor.focus();
+				editor.selection.moveToBookmark(bookmark);
+				editor.selection.collapse(false);
+				editor.insertContent(template.innerHTML);
+			});
+			editor.setDirty(true);
+			return true;
+		};
+		// Copy only text from the initiating editor and only on explicit request.
+		insert.selection = editor.selection.getContent({format:'text'}).trim();
+		insert.draft = editor.getContent({format:'text'}).trim();
+		insert.appearance = Object.fromEntries(['skin_url','content_css','language','license_key'].map(key => [key,editor.options.get(key)]));
+		return insert;
+	}
+
 	function copyKnowledgeArticleContent(content) {
 		try {
 			if (typeof ClipboardItem !== "function" || !navigator.clipboard?.write) {
@@ -53,7 +94,7 @@ window.superpowersKnowledge = function (showCopySuccess) {
 		knowledgeModal
 			.querySelectorAll(".use-knowbaseitem .ti-check")
 			.forEach((icon) => {
-				icon.classList.replace("ti-check", "ti-copy");
+				if (!knowledgeModal.superpowersInsert) icon.classList.replace("ti-check", "ti-copy");
 			});
 	}
 
@@ -75,6 +116,7 @@ window.superpowersKnowledge = function (showCopySuccess) {
 	}
 
 	function selectKnowledgeArticle(knowledgeModal, itemId) {
+		const apply = knowledgeModal.superpowersInsert || copyKnowledgeArticleContent;
 		var requestId = (knowledgeModal.superpowersKnowledgeRequestId || 0) + 1;
 		knowledgeModal.superpowersKnowledgeRequestId = requestId;
 		return window
@@ -97,10 +139,10 @@ window.superpowersKnowledge = function (showCopySuccess) {
 						if (knowledgeModal.superpowersKnowledgeRequestId !== requestId) {
 							return false;
 						}
-						return copyKnowledgeArticleContent(content);
+						return apply(content);
 					});
 				} else {
-					copyOperation = copyKnowledgeArticleContent(content);
+					copyOperation = apply(content);
 				}
 				if (typeof copyOperation.finally === "function") {
 					knowledgeModal.superpowersKnowledgeCopyQueue = copyOperation.catch(() => {});
@@ -170,7 +212,7 @@ window.superpowersKnowledge = function (showCopySuccess) {
 				if (itemId) {
 					selectKnowledgeArticle(knowledgeModal, itemId)
 						.then((copied) => {
-							if (copied && knowledgeModal.superpowersCopySucceededMessage) {
+							if (copied && !knowledgeModal.superpowersInsert && knowledgeModal.superpowersCopySucceededMessage) {
 								showCopySuccess(knowledgeModal.superpowersCopySucceededMessage);
 							}
 						})
@@ -210,6 +252,7 @@ window.superpowersKnowledge = function (showCopySuccess) {
 				return;
 			}
 			button.dataset.superpowersOpening = "true";
+			const insert = insertionTarget(form);
 			var parentModal = form.closest(".modal");
 			var restoreDialogClosing = parentModal
 				? preserveModalWhileOpeningKnowledge(parentModal)
@@ -235,6 +278,7 @@ window.superpowersKnowledge = function (showCopySuccess) {
 				delete button.dataset.superpowersOpening;
 				restoreDialogClosing();
 				if (knowledgeModal) {
+					knowledgeModal.superpowersInsert = insert;
 					var delivery = form.closest("[data-superpowers-delivery]");
 					bindKnowledgeModal(
 						knowledgeModal,
@@ -274,6 +318,7 @@ window.superpowersKnowledge = function (showCopySuccess) {
 							return;
 						}
 						knowledge.dataset.superpowersOpening = "true";
+						const insert = insertionTarget(notePanel);
 						var parentModal = delivery.closest(".modal");
 						if (!parentModal && !delivery.closest(".superpowers-dock")) {
 							delete knowledge.dataset.superpowersOpening;
@@ -300,6 +345,7 @@ window.superpowersKnowledge = function (showCopySuccess) {
 							}
 							delete knowledge.dataset.superpowersOpening;
 							restoreDialogClosing();
+							knowledgeModal.superpowersInsert = insert;
 							bindKnowledgeModal(
 								knowledgeModal,
 								parentModal,
@@ -315,6 +361,6 @@ window.superpowersKnowledge = function (showCopySuccess) {
 		}
 	}
 
-	return {bindEmailKnowledge, bindNoteKnowledge, bindKnowledgeModal, bindKnowledgeActionIcons,
+	return {insertionTarget, bindEmailKnowledge, bindNoteKnowledge, bindKnowledgeModal, bindKnowledgeActionIcons,
 		copyKnowledgeArticleContent, preserveModalWhileOpeningKnowledge, selectKnowledgeArticle};
 };

@@ -65,7 +65,7 @@ Seit 2.6.2 werden neue Uploads nach dem Versand als auswählbare Ticketdokumente
 - Entitätsvorgaben und persönliche Einstellungen für Vorlage, Signatur und Wartend prüfen.
 - Ist **Wartend** vorausgewählt, wählen Sie für den bisherigen Status **Unverändert**.
 - Ohne gewählten Wechsel erhalten Version 2.6.1 und neuer den Status bei Antworten und Notizen. Älterer Code kann anders reagieren.
-- Eine Lösungsvorlage kopiert Text in die Zwischenablage. Fügen Sie ihn im Editor ein. Nur **Status danach → Gelöst** fordert den Statuswechsel an.
+- Eine Lösungsvorlage fügt Text an der Cursorposition ein. Nur **Status danach → Gelöst** fordert den Statuswechsel an.
 - E-Mail-Folgeeinträge unterdrücken native Benachrichtigungen. Interne Notizen können weiterhin native Benachrichtigungen für private Folgeeinträge auslösen.
 - Vollständige BCC-Sichtbarkeit in Timeline und Audit ist beabsichtigt. Siehe [Datenschutz](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE#datenschutz-aufbewahrung-und-deinstallation).
 

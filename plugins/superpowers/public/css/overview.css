@@ -693,3 +693,6 @@ summary.sp-heading {
   @keyframes sp-filter-space { from { width: 240px; background: var(--tblr-bg-surface); } }
   @keyframes sp-list-start { from { visibility: hidden; } }
 }
+
+/* Keep errors and user searches. Only suppress GLPI's empty personal list. */
+.saved-searches-panel.sp-sidebar .saved-searches-panel-lists:not(:has(.sortable-savedsearches)) > .alert.alert-info:first-child { display:none; }

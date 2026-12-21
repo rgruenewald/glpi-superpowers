@@ -443,7 +443,7 @@
     function escape(event) {
         if (!dock || event.key !== 'Escape' || event.defaultPrevented
             || document.querySelector('.modal.show, .tox-dialog, .tox-menu:not([style*="display: none"]), .select2-container--open .select2-dropdown')
-            || dock.panel.querySelector('[data-superpowers-sending]')) return;
+            || dock.panel.querySelector('[data-superpowers-sending], .tox-fullscreen, [data-history-attachments][open]')) return;
         event.preventDefault();
         close(true, true);
     }

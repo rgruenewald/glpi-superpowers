@@ -62,7 +62,7 @@ test('private text stays separate and discard requires confirmation even after h
   const mail = dock.locator('[data-superpowers-panel=email]').frameLocator('iframe').first().locator('body');
   const note = dock.locator('[data-superpowers-panel=internal_note]').frameLocator('iframe').first().locator('body');
   const discard = dock.locator('[data-discard]:visible');
-  await expect(dock.locator('[data-draft-scope]')).toBeVisible();
+  await expect(dock.locator('[data-draft-scope]')).toHaveCount(0);
   await dock.locator('[value=internal_note]').check();
   await note.fill('Private draft only');
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('Private draft only');
@@ -837,7 +837,7 @@ test('mobile history and draft toggle keeps text, caret, recipients, attachment,
   await expect(reply).not.toHaveClass(/superpowers-dock-return-focus/);
 });
 
-test('knowledge base copies an article without replacing the private note', async ({ context, page }) => {
+test('knowledge base inserts at the private note cursor without replacing text or clipboard', async ({ context, page }) => {
   const name = 'TicketmailerDockKnowledge' + ticket;
   const article = 'Synthetic article to copy';
   const itemId = Number(sql(
@@ -857,6 +857,8 @@ test('knowledge base copies an article without replacing the private note', asyn
     const body = note.frameLocator('iframe.tox-edit-area__iframe').locator('body');
     const draft = 'Existing private note must remain';
     await body.fill(draft);
+    await body.press('Home');
+    await body.press('Control+ArrowRight');
     await page.evaluate(() => navigator.clipboard.writeText('Clipboard before selection'));
     await note.locator('button.superpowers-knowledge-search').click();
     const dialog = page.locator('#modal_search_knowbaseitem');
@@ -866,8 +868,8 @@ test('knowledge base copies an article without replacing the private note', asyn
     const entry = dialog.locator('.list-group-item[data-knowbaseitem-id="' + itemId + '"]');
     await entry.locator('button.use-knowbaseitem').click();
     await expect(dialog).toBeHidden();
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(article);
-    await expect(body).toHaveText(draft);
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('Clipboard before selection');
+    await expect(body).toHaveText(/Existing\s*Synthetic article to copy\s*private note must remain/);
     await expect(page.locator('body')).not.toHaveClass(/modal-open/);
     await expect(dock).toBeVisible();
   } finally {

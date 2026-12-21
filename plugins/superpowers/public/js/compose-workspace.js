@@ -61,6 +61,75 @@
             };
             files.addEventListener('change', count);
             count();
+            const picker = files.querySelector('.superpowers-file-picker');
+            if (picker?.showPopover) {
+                const trigger = files.querySelector('summary');
+                picker.popover = 'auto';
+                const show = () => {
+                    if (!files.open) return picker.hidePopover();
+                    const rect = trigger.getBoundingClientRect();
+                    picker.style.left = Math.max(12, Math.min(rect.left, innerWidth - 492)) + 'px';
+                    const above = rect.top > innerHeight / 2;
+                    picker.style.top = above ? 'auto' : rect.bottom + 5 + 'px';
+                    picker.style.bottom = above ? innerHeight - rect.top + 5 + 'px' : 'auto';
+                    picker.showPopover();
+                    picker.querySelector('input')?.focus({preventScroll:true});
+                };
+                files.addEventListener('toggle',show);
+                files.addEventListener('keydown',event => {
+                    if (event.key !== 'Escape' || !files.open) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    picker.hidePopover();
+                    trigger.focus({preventScroll:true});
+                });
+                picker.addEventListener('toggle',event => {
+                    if (event.newState === 'closed') files.open = false;
+                });
+                if (files.open && files.isConnected) show();
+                const preview = document.createElement('img');
+                preview.alt = '';
+                preview.hidden = true;
+                const excerpt = document.createElement('pre');
+                excerpt.hidden = true;
+                picker.append(preview,excerpt);
+                let selected, pending;
+                picker.addEventListener('beforetoggle',event => {
+                    if (event.newState === 'closed') {
+                        pending?.abort();
+                        selected = null;
+                        excerpt.hidden = preview.hidden = true;
+                    }
+                });
+                const inspect = event => {
+                    const row = event.target.closest('li');
+                    if (!row || row === selected) return;
+                    selected = row;
+                    pending?.abort();
+                    excerpt.hidden = true;
+                    const link = row.querySelector('a');
+                    if (link?.origin === location.origin && row.querySelector('input').dataset.mime === 'text/plain') {
+                        pending = new AbortController();
+                        const {signal} = pending;
+                        fetch(link.href,{signal,cache:'no-store',redirect:'error'}).then(async response => {
+                            if (!response.ok || !response.headers.get('Content-Type')?.startsWith('text/plain')) return;
+                            const reader = response.body.getReader();
+                            const {value} = await reader.read();
+                            await reader.cancel();
+                            if (signal.aborted || !value) return;
+                            excerpt.textContent = new TextDecoder().decode(value.subarray(0,2048));
+                            excerpt.hidden = false;
+                        }).catch(() => { /* The authorized download link remains available. */ });
+                    }
+                    if (link?.origin === location.origin && /^image\/(png|jpeg|gif|webp)$/i.test(row.querySelector('input').dataset.mime)) {
+                        if (preview.src !== link.href) preview.src = link.href;
+                    } else preview.removeAttribute('src');
+                    preview.hidden = !preview.hasAttribute('src');
+                };
+                preview.onerror = () => { preview.hidden = true; };
+                picker.addEventListener('mouseover',inspect);
+                picker.addEventListener('focusin',inspect);
+            }
             const filter = files.querySelector('input[type=search]');
             filter?.addEventListener('keydown', event => {
                 // Enter in this search field must not trigger the form's Send button.
@@ -208,7 +277,6 @@
                 .some(editor => form.contains(editor.getElement()) && editor.isDirty());
         if (discard && delivery.closest('.superpowers-dock')) {
             discard.hidden = false;
-            delivery.querySelector('[data-draft-scope]')?.removeAttribute('hidden');
             const note = delivery.querySelector('.superpowers-note-actions');
             if (note) note.prepend(discard.cloneNode(true));
             delivery.addEventListener('click', event => {

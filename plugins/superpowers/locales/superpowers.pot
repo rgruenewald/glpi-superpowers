@@ -2479,3 +2479,132 @@ msgstr ""
 
 msgid "Post publicly and discard the unsaved internal note?"
 msgstr ""
+
+msgid "Preview unavailable"
+msgstr ""
+
+msgid "Answer template"
+msgstr ""
+
+msgid "Solution template"
+msgstr ""
+
+msgid "Knowledge article"
+msgstr ""
+
+msgid "Report an error"
+msgstr ""
+
+msgid "New"
+msgstr ""
+
+msgid "Discard your changes?"
+msgstr ""
+
+msgid "New: "
+msgstr ""
+
+msgid "Saved as an article comment, visible to readers with comment access."
+msgstr ""
+
+msgid "Unpublished, without a target audience. Not an FAQ."
+msgstr ""
+
+msgid "Text"
+msgstr ""
+
+msgid "Back to search"
+msgstr ""
+
+msgid "Save comment"
+msgstr ""
+
+msgid "Save unpublished"
+msgstr ""
+
+msgid "Save and insert"
+msgstr ""
+
+msgid "Use private text? Check for confidential information before saving."
+msgstr ""
+
+msgid "Editor unavailable"
+msgstr ""
+
+msgid "Complete all fields."
+msgstr ""
+
+msgid "Save not confirmed. Check GLPI before trying again."
+msgstr ""
+
+msgid "Not saved. Check title and text."
+msgstr ""
+
+msgid "Saved but not inserted. Check your reply."
+msgstr ""
+
+msgid "Comment saved."
+msgstr ""
+
+msgid "Template saved."
+msgstr ""
+
+msgid "Saved unpublished."
+msgstr ""
+
+msgid "Open article"
+msgstr ""
+
+msgid "Edit article ↗"
+msgstr ""
+
+msgid "Templates & knowledge"
+msgstr ""
+
+msgid "Editor not ready."
+msgstr ""
+
+msgid "Search templates and articles"
+msgstr ""
+
+msgid "Insert"
+msgstr ""
+
+msgid "Loading…"
+msgstr ""
+
+msgid "No results"
+msgstr ""
+
+msgid "Article preview disabled"
+msgstr ""
+
+msgid "All"
+msgstr ""
+
+msgid "Unavailable: "
+msgstr ""
+
+msgid "Retry"
+msgstr ""
+
+msgid "Show more"
+msgstr ""
+
+msgid "Could not insert. Reopen the picker."
+msgstr ""
+
+msgid "From current private note"
+msgstr ""
+
+msgid "From current reply"
+msgstr ""
+
+msgid "Selection"
+msgstr ""
+
+msgid "Entire private note"
+msgstr ""
+
+msgid "Entire reply"
+msgstr ""
