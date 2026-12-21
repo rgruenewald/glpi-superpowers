@@ -25,6 +25,20 @@ class DevSchemaTest(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(schema.ROOT / name, target)
 
+    def test_recorded_migrations_are_immutable(self):
+        ledger = schema.ROOT / 'tests/static/migrations.sha256'
+        expected = {}
+        for line in ledger.read_text().splitlines():
+            digest, name = line.split()
+            self.assertNotIn(name, expected)
+            expected[name] = digest
+        current = schema.migrations()
+        for name in sorted(current.keys() | expected.keys()):
+            with self.subTest(migration=name):
+                self.assertIn(name, expected, 'Append a checksum for the new migration')
+                self.assertIn(name, current, 'Historical migration removed')
+                self.assertEqual(expected[name], current[name], 'Do not edit recorded migrations')
+
     def test_fingerprint_detects_changed_added_and_removed_migrations(self):
         before = schema.fingerprint(self.root)
         migration = self.root / 'sql/update-test.sql'

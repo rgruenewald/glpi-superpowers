@@ -8,8 +8,7 @@ ALTER TABLE glpi_plugin_superpowers_logs
     ADD COLUMN timeline_status  ENUM('pending','recorded','failed') NOT NULL DEFAULT 'pending' AFTER followups_id,
     ADD COLUMN timeline_error   TEXT NULL AFTER timeline_status,
     ADD COLUMN mailbox_override TINYINT NOT NULL DEFAULT 0 AFTER timeline_error,
-    ADD COLUMN mailbox_matches  MEDIUMTEXT NULL AFTER mailbox_override,
-    ADD INDEX idx_followup (followups_id);
+    ADD COLUMN mailbox_matches  MEDIUMTEXT NULL AFTER mailbox_override;
 
 -- Historical rows had no timeline integration.
 UPDATE glpi_plugin_superpowers_logs

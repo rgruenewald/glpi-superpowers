@@ -135,7 +135,17 @@ snapshots with database contents and encryption keys. Restore only trusted
 local snapshots. Checksums detect corruption, not malicious replacements.
 Do not edit Compose metadata or change the daemon behind a managed stack.
 Schema changes trigger a private backup before plugin reinstallation; plugin
-downgrades and edited recorded migrations are rejected. After Docker image
+downgrades and edited recorded migrations are rejected.
+
+Keep historical `sql/update-*.sql` files byte-for-byte unchanged. These are
+historical records, not a sequence to replay: both 1.3.0 and 1.3.1 mention
+`open_reply_on_ticket`. GLPI's guarded `migrateSchema()` adds missing fields
+and indexes, including `idx_followup`. For schema changes keep that method and
+`sql/install.sql` in sync, add a new versioned SQL file and append its SHA-256
+and basename to `plugins/superpowers/tests/static/migrations.sha256`. Never
+replace existing entries or edit snapshot manifests to make a check pass.
+
+After Docker image
 source changes rebuild the local tag with the version in docker/glpi/Dockerfile:
 
 ~~~sh

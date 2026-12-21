@@ -26,7 +26,12 @@ final class Migration
         self::$changes[] = $table . '.' . $field;
         return true;
     }
-    public function addKey(string $table, string $field, string $key): void {}
+    public function addKey(string $table, string $field, string $key): void
+    {
+        if (!self::$current) {
+            self::$changes[] = $table . '.' . $key . '(' . $field . ')';
+        }
+    }
     public function executeMigration(): void {}
 }
 
@@ -101,6 +106,8 @@ final class SchemaMigrationTest extends TestCase
                 self::assertSame([], $DB->updates);
             } else {
                 self::assertContains('glpi_plugin_superpowers_logs.status', Migration::$changes);
+                self::assertContains('glpi_plugin_superpowers_logs.idx_followup(followups_id)', Migration::$changes);
+                self::assertSame(1, array_count_values(Migration::$changes)['glpi_plugin_superpowers_configs.open_reply_on_ticket']);
                 self::assertContains('glpi_plugin_superpowers_logs.timeline_status', Migration::$changes);
                 self::assertContains('glpi_plugin_superpowers_configs.hide_native_answer', Migration::$changes);
                 self::assertSame([['glpi_plugin_superpowers_logs', ['timeline_status' => 'recorded'], ['status' => ['sent', 'failed']]]], $DB->updates);
