@@ -29,7 +29,7 @@ for (const mode of ['public', 'public-solution', 'public-address', 'public-image
         const prior = sql('SELECT value FROM glpi_configs ' + option);
         try {
             const enablePublic = local || mode === 'send';
-            if (!enablePublic) sql('DELETE FROM glpi_configs ' + option);
+            if (!enablePublic) sql('UPDATE glpi_configs SET value=0 ' + option);
             if (enablePublic) sql("INSERT INTO glpi_configs(context,name,value) VALUES ('plugin:superpowers','public_reply','1') ON DUPLICATE KEY UPDATE value='1'");
             await page.goto('/');
             await page.fill('#login_name', denied ? fixture.users.writer.login : 'glpi');
