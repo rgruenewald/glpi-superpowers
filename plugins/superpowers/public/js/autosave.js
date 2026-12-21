@@ -87,11 +87,25 @@
     // Keep the last accepted switches, including inputs owned by hidden profile forms.
     const accepted = new WeakMap();
     const switches = form => [...form.elements].filter(el => ['radio', 'checkbox'].includes(el.type));
-    const snapshot = form => switches(form).map(el => [el, el.checked]);
+    const snapshot = form => [
+        ...switches(form).map(el => [el, el.checked]),
+        ...[...form.querySelectorAll('select[data-agent-template]')].map(el => [el, el.value]),
+    ];
+    function updateTemplateLink(input) {
+        const link = input.parentElement.querySelector('[data-edit-template]');
+        link.hidden = !input.value;
+        link.href = link.dataset.editTemplate + encodeURIComponent(input.value);
+    }
     function restore(form) {
-        for (const [el, checked] of accepted.get(form) || []) {
-            if (el.checked === checked) continue;
-            el.checked = checked;
+        for (const [el, value] of accepted.get(form) || []) {
+            if (el.hasAttribute('data-agent-template')) {
+                el.value = value;
+                updateTemplateLink(el);
+                window.jQuery?.(el).trigger('change.select2');
+                continue;
+            }
+            if (el.checked === value) continue;
+            el.checked = value;
             count(el.closest('.sp-profiles'));
         }
         form.dispatchEvent(new Event('sp-restored'));
@@ -153,9 +167,11 @@
         data.set('inline_save', '1');
         const needsReload = reloadLayout || panels.some(panel => panel.dataset.feature === 'navigation')
             || pending.get(key)?.reload || failed.get(key)?.reload;
+        // Inert clears keyboard focus while the first profile selection is saved.
+        const focus = panels.length && form.contains(document.activeElement) ? document.activeElement : null;
         if (panels.length) form.inert = true;
         failed.delete(key);
-        pending.set(key, {form, data, row, preference, panels, controls: snapshot(form), reload: needsReload});
+        pending.set(key, {form, data, row, preference, panels, focus, controls: snapshot(form), reload: needsReload});
         form.dataset.saving = 'true';
         updateStatus();
         if (!busy) void flush();
@@ -179,6 +195,12 @@
             if (original) data.set('original_default', original.value);
             try {
                 const send = async () => {
+                    // PHP may truncate POST fields. Keep the sentinel after setup profiles and confirmations.
+                    const complete = data.get('complete');
+                    if (complete !== null) {
+                        data.delete('complete');
+                        data.append('complete', complete);
+                    }
                     const response = await fetch(form.action, {method: 'POST', body: data, redirect: 'error'});
                     if (!response.ok) throw new Error();
                     return response.json();
@@ -214,7 +236,7 @@
                 reload ||= job.reload || result.confirmedShutdown || data.get('confirm_disable')?.startsWith('feature:');
                 if (result.branding) {
                     // A queued edit can still be cancelled. Keep its rollback image current.
-                    form.dispatchEvent(new CustomEvent('sp-brand-accepted', {detail: result.branding}));
+                    form.dispatchEvent(new CustomEvent('sp-brand-accepted', {detail: result.branding, bubbles: true}));
                     if (!pending.has(key)) {
                         form.dispatchEvent(new CustomEvent('sp-brand-saved', {detail: result.branding, bubbles: true}));
                     }
@@ -237,7 +259,9 @@
                     preparePreferences(next);
                     next.querySelectorAll('tr[inert]').forEach(other => { other.inert = false; });
                     form.replaceWith(next);
-                    next.elements.namedItem(job.preference.name)?.focus({preventScroll:true});
+                    if (document.activeElement === document.body) {
+                        next.elements.namedItem(job.preference.name)?.focus({preventScroll:true});
+                    }
                 }
                 form.querySelector('[id^="sp-error-"]')?.remove();
                 if (result.state) {
@@ -264,6 +288,7 @@
                 if (!pending.has(key)) failed.set(key, job);
             } finally {
                 if (row || job.panels.length) form.inert = false;
+                if (document.activeElement === document.body) job.focus?.focus({preventScroll:true});
                 if (![...pending.values()].some(entry => entry.form === form)) delete form.dataset.saving;
                 if (form.closest('[data-entity-rows]')) {
                     form.toggleAttribute('data-save-error', failed.has(key));
@@ -316,11 +341,7 @@
         const form = input.form;
         if (!form?.matches('[data-autosave]') || !input.name || input === raw) return;
         const reloadLayout = input.hasAttribute('data-current-profile') || ['page_layout', 'header_mode', 'menu_source'].includes(input.name);
-        if (input.hasAttribute('data-agent-template')) {
-            const link = input.parentElement.querySelector('[data-edit-template]');
-            link.hidden = !input.value;
-            link.href = link.dataset.editTemplate + encodeURIComponent(input.value);
-        }
+        if (input.hasAttribute('data-agent-template')) updateTemplateLink(input);
         const panel = input.closest('.sp-profiles');
         count(panel);
         if (setup.has(panel)) {

@@ -10,6 +10,8 @@
     const native = output.querySelector('form.search-form-container[action]');
     if (!native) return;
     const applied = new URL(native.action).searchParams;
+    const deleted = native.querySelector('input[type="hidden"][name="is_deleted"]');
+    if (deleted) applied.set('is_deleted', deleted.value);
     const saved = Number(native.querySelector('input[name=savedsearches_id]')?.value || applied.get('savedsearches_id'));
     const ids = [...output.querySelectorAll('.sp-open-ticket [data-searchopt-content-id="1"] a[href*="/front/ticket.form.php?"]')]
       .map(link => Number(new URL(link.href).searchParams.get('id'))).filter(id => Number.isSafeInteger(id) && id > 0);

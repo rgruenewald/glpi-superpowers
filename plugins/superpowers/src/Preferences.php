@@ -63,13 +63,17 @@ final class Preferences
     public static function purgeUser(User $item): void
     {
         global $DB;
-        $DB->delete(self::TABLE, ['users_id' => (int) $item->getID()]);
+        if ($DB->tableExists(self::TABLE)) {
+            $DB->delete(self::TABLE, ['users_id' => (int) $item->getID()]);
+        }
     }
 
     public static function purgeEntity(Entity $item): void
     {
         global $DB;
-        $DB->delete(self::TABLE, ['entities_id' => (int) $item->getID()]);
+        if ($DB->tableExists(self::TABLE)) {
+            $DB->delete(self::TABLE, ['entities_id' => (int) $item->getID()]);
+        }
     }
 
     public static function profiles(): array

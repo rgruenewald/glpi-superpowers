@@ -22,7 +22,7 @@ Mit **Ticketmailer** antworten Sie Kunden direkt aus einem Ticket per E-Mail, st
 
 ## Öffentlich speichern, ohne eine E-Mail zu senden
 
-Wenn die Funktion aktiviert ist, öffnen Sie **Antworten** in einem bestehenden Ticket. Leeren Sie **An**, **CC** und **BCC**. Schalten Sie das Anhängen des Verlaufs und **Ohne Ticket-ID senden** aus. Neue Dateien können Sie mit den nötigen Rechten anhängen. Eingebettete Bilder und Dateien aus dem Verlauf sind nicht möglich. Prüfen Sie den Status und wählen Sie **Öffentlich speichern ohne E-Mail**. Bei **Gelöst** wählen Sie **Öffentliche Lösung ohne E-Mail speichern**. Das legt eine Lösung an, keinen zusätzlichen Beitrag.
+Wenn die Funktion aktiviert ist, öffnen Sie **Antworten** in einem bestehenden Ticket. Leeren Sie **An**, **CC** und **BCC**. Schalten Sie **Verlauf einfügen** und **Ohne Ticketnummer senden** aus. Heben Sie unter **Ticketdateien** die Auswahl auf. Neue Dateien können Sie mit den nötigen Rechten anhängen. Eingebettete Bilder und Dateien aus dem Verlauf sind nicht möglich. Prüfen Sie den Status und wählen Sie **Öffentlich speichern ohne E-Mail**. Bei **Gelöst** wählen Sie **Öffentliche Lösung ohne E-Mail speichern**. Das legt eine Lösung an, keinen zusätzlichen Beitrag.
 
 Der Text ist **für Ticketleser sichtbar**. Es entsteht weder eine E-Mail noch ein Eintrag im Versandprotokoll. Für vertrauliche Informationen nutzen Sie **Interne Notiz**. **Senden** erfordert weiterhin einen Empfänger. Prüfen Sie nach einer Unterbrechung zuerst das Ticket.
 
@@ -55,7 +55,7 @@ Enthält eine Adresse einen Tippfehler, weist GLPI vor dem Versand darauf hin �
 
 Neben dem Betreff sehen Sie eine feste Kennung wie **`[GLPI #123]`**. Lassen Sie diese unverändert, damit Antworten des Kunden automatisch wieder im richtigen Ticket landen.
 
-Aktivieren Sie **Versandoptionen → Ohne Ticket-ID senden** nur, wenn Sie bewusst eine neue E-Mail-Unterhaltung beginnen möchten. **Antworten auf eine solche Mail können ein neues Ticket erzeugen.**
+Aktivieren Sie **Versandoptionen → Ohne Ticketnummer senden** nur, wenn Sie bewusst eine neue E-Mail-Unterhaltung beginnen möchten. **Antworten auf eine solche Mail können ein neues Ticket erzeugen.**
 
 ### Vorlagen und Wissensdatenbank nutzen
 
@@ -73,11 +73,11 @@ Aktivieren Sie **Versandoptionen → Ohne Ticket-ID senden** nur, wenn Sie bewus
 
 ### Vorhandene Ticket-Dateien mitversenden
 
-Klicken Sie auf **Ticket-Dateien**, um Anhänge auszuwählen, die bereits am Ticket oder an öffentlichen Antworten hängen. Dateien aus privaten internen Notizen erscheinen hier **nie** und können nicht versehentlich an Kunden geschickt werden.
+Klicken Sie auf **Ticketdateien**, um Anhänge auszuwählen, die bereits am Ticket oder an öffentlichen Antworten hängen. Dateien aus privaten internen Notizen erscheinen hier **nie** und können nicht versehentlich an Kunden geschickt werden.
 
 ### Bisherigen Verlauf anhängen
 
-Aktivieren Sie **Verlauf anhängen** (bzw. **Öffentlichen Verlauf einfügen**), wenn der bisherige öffentliche Gesprächsverlauf unterhalb Ihrer Nachricht zitiert werden soll.
+Aktivieren Sie **Verlauf einfügen**, wenn der bisherige öffentliche Gesprächsverlauf unterhalb Ihrer Nachricht zitiert werden soll.
 
 - Private interne Notizen und deren Anhänge werden **nie** mitgesendet.
 - Prüfen Sie den öffentlichen Verlauf trotzdem kurz, bevor Sie ihn an neue Empfänger mitschicken.

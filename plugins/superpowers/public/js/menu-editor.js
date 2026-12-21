@@ -73,6 +73,7 @@
       all.setAttribute('aria-expanded', String(trigger === all));
       if (!trigger) return previous.focus();
       full = trigger === all;
+      search.setAttribute('aria-label', full ? search.placeholder : title);
       search.value = '';
       choices();
       search.focus();

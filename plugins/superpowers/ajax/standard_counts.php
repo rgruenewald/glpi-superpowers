@@ -47,7 +47,8 @@ if (isset($_GET['activity'])) {
     exit;
 }
 foreach (StandardFilters::available() as $key => $preset) {
-    if ($preset['saved'] || ($keys !== null && !isset($requested[$key]))) {
+    // An explicit key can represent a generated fallback when GLPI omitted the native row.
+    if ($requested === null ? $preset['saved'] : !isset($requested[$key])) {
         continue;
     }
     if (microtime(true) - $start > 1.0) {

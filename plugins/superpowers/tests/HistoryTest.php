@@ -53,6 +53,55 @@ final class HistoryTest extends TestCase
     }
 
     #[Test]
+    public function removes_download_links_when_a_partial_quote_lost_its_css_classes(): void
+    {
+        $fragment = '<blockquote><a href="/help/download.php?log_id=7&amp;attachment_id=abc">Help</a>'
+            . '<a href="/glpi/plugins/superpowers/front/download.php?log_id=7&amp;attachment_id=abc">Open</a>'
+            . '<a href="https://example.test/marketplace/ticketmailer/front/download.php?log_id=8&amp;attachment_id=def">File</a></blockquote>';
+        $mail = '<div class="superpowers-followup"><div class="superpowers-followup-body">'
+            . $fragment . '</div></div>';
+        foreach ([false => $fragment, true => $mail] as $outbound => $content) {
+            $quote = PluginSuperpowersHistory::quoteContent($content, (bool) $outbound);
+            self::assertStringContainsString('/help/download.php', $quote);
+            self::assertStringNotContainsString('/front/download.php', $quote);
+        }
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    #[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
+    public function attributes_ticket_and_followup_to_their_respective_writers(): void
+    {
+        global $DB;
+        function __(string $message, string $domain): string { return $message; }
+        $ticket = new class {
+            public function getField(string $field): mixed
+            {
+                return ['id' => 1, 'name' => 'Example', 'users_id_recipient' => 7,
+                    'date_creation' => '2026-01-01', 'content' => 'Question'][$field] ?? null;
+            }
+        };
+        class_alias($ticket::class, 'Ticket');
+        $user = new class {
+            private int $id;
+            public function getFromDB(int $id): bool { $this->id = $id; return true; }
+            public function getFriendlyName(): string { return 'Writer ' . $this->id; }
+        };
+        class_alias($user::class, 'User');
+        $DB = new class {
+            public function request(array $query): array
+            {
+                return $query['FROM'] === 'glpi_itilfollowups'
+                    ? [['id' => 2, 'date' => '2026-01-02', 'users_id' => 8, 'content' => 'Answer']]
+                    : [];
+            }
+        };
+        $history = PluginSuperpowersHistory::render($ticket);
+        self::assertStringContainsString('Writer 7 wrote:</small></p><blockquote>Question', $history);
+        self::assertStringContainsString('Writer 8 wrote:</small></p><blockquote>Answer', $history);
+    }
+
+    #[Test]
     public function appends_public_history_after_the_authored_message(): void
     {
         $body = PluginSuperpowersHistory::appendToMessage(

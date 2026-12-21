@@ -34,6 +34,10 @@ test('native search page to worklist: bind the group to the ordered result, user
   view.remember(output, data, groups, '');
   assert.equal(view.heading(data, result), undefined, 'matching window does not identify a larger page');
   ids.length = 100;
+  form.querySelector = selector => selector.includes('is_deleted') ? {value:'1'} : null;
+  view.remember(output, data, groups, '');
+  assert.equal(view.heading(data, result), undefined, 'hidden trash flag excludes normal presets');
+  form.querySelector = () => null;
   form.action += '&is_deleted=1';
   view.remember(output, data, groups, '');
   assert.equal(view.heading(data, result), undefined);

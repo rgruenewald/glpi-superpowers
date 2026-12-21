@@ -32,7 +32,7 @@ final readonly class PluginSuperpowersSubmission
             || ($post['recipients_to'] ?? null) !== '' || ($post['recipients_cc'] ?? null) !== ''
             || ($post['recipients_bcc'] ?? null) !== '' || !is_string($post['body_html'] ?? null)
             || preg_match('/<(?:img|picture|svg|image)\b/i', $post['body_html'])) {
-            throw new InvalidArgumentException(__('Remove all recipients, history and embedded images before posting publicly.', 'superpowers'));
+            throw new InvalidArgumentException(__('Before posting publicly, remove all recipients and embedded images, deselect all files under “Ticket files” and turn off “Include history” and “Send without the ticket ID”.', 'superpowers'));
         }
         return self::parse($post, self::PUBLIC_REPLY);
     }
@@ -62,7 +62,7 @@ final readonly class PluginSuperpowersSubmission
                 $assigned => Ticket::ASSIGNED,
                 default => null,
             },
-            $solved ? (string) ($post['body_html'] ?? '') : null,
+            $solved && is_string($post['body_html'] ?? null) ? $post['body_html'] : null,
             $source,
             !empty($post['new_conversation']),
         );

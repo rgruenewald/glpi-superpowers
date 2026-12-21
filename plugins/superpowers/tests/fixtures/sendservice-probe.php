@@ -57,8 +57,14 @@ require __DIR__ . '/../../inc/audit.class.php';
 $DB = new class {
     public array $calls = [];
     public array $timelineIds = [];
+    public ?string $sender = null;
+    public array $sizes = [];
     private int $affected = 1;
     public function insert(string $table, array $row): bool {
+        $this->sender = $row['sender_email'] ?? null;
+        foreach (['attachments', 'inline_images'] as $field) {
+            $this->sizes[] = json_decode($row[$field], true)[0]['size'] ?? null;
+        }
         $this->calls[] = ['intent', $row['users_id']];
         if ($GLOBALS['argv'][1] === 'audit-throws') { throw new RuntimeException('audit unavailable'); }
         return $GLOBALS['argv'][1] !== 'audit-failure';
@@ -125,18 +131,22 @@ try {
     };
     $submission = PluginSuperpowersSubmission::fromPost($post, in_array($argv[1], ['create', 'create-save'], true));
     $result = PluginSuperpowersSendservice::deliver(new Ticket(), $submission, ['token'=>'synthetic'], [
+        'from' => 'helpdesk@example.test',
         'sender_entity' => $argv[1] === 'different-sender-entity' ? 43 : 42,
         'subject'=>'Example', 'to'=>$argv[1] === 'solution-empty' ? [] : ['customer@example.test'], 'cc'=>[], 'bcc'=>$bcc, 'body_html'=>'<p>Example</p>', 'body_text'=>'Example',
-        'attachments'=>$argv[1] === 'audit-invalid-utf8' ? [[
-            'id'=>'abc', 'stored'=>'file', 'filename'=>"file-\xFF.txt", 'mime'=>'text/plain',
+        'attachments'=>in_array($argv[1], ['audit-invalid-utf8', 'file-sizes'], true) ? [[
+            'id'=>'abc', 'stored'=>'file', 'path'=>__FILE__, 'size'=>1, 'mime'=>'text/plain',
+            'filename'=>$argv[1] === 'audit-invalid-utf8' ? "file-\xFF.txt" : 'file.txt',
         ]] : [],
-        'inline_images'=>[],
+        'inline_images'=>$argv[1] === 'file-sizes' ? [[
+            'id'=>'def', 'stored'=>'image.img', 'path'=>__FILE__, 'size'=>2, 'mime'=>'image/png', 'cid'=>'image@example.test',
+        ]] : [],
     ], false, []);
     $result->report();
 } catch (PluginSuperpowersAuditException $e) {
     $result = ['audit_error'=>true, 'status'=>$e->smtpStatus];
 } catch (RuntimeException | LogicException $e) { $result = ['error'=>$e->getMessage()]; }
 echo json_encode(['result'=>$result, 'attempts'=>PluginSuperpowersMailer::$attempts,
-    'audit'=>$DB->calls, 'timeline_ids'=>$DB->timelineIds, 'authors'=>PluginSuperpowersTimeline::$authors,
+    'sizes'=>$DB->sizes, 'sender'=>$DB->sender, 'audit'=>$DB->calls, 'timeline_ids'=>$DB->timelineIds, 'authors'=>PluginSuperpowersTimeline::$authors,
     'phases'=>PluginSuperpowersActionstate::$phases, 'updates'=>Ticket::$updates,
     'solutions'=>ITILSolution::$added, 'ticket_status'=>Ticket::$status, 'messages'=>Session::$messages], JSON_THROW_ON_ERROR);

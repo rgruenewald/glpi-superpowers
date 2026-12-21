@@ -2,6 +2,30 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {chromium} = require('playwright');
 
+test('visual editor preserves unavailable search IDs and their group labels on every redraw', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(1800);
+    await page.setContent(`<form><fieldset id="sp-groups">
+      <input type="hidden" data-standard-editor='{"groups":{},"defaults":{},"matches":{}}'>
+      <div id="sp-group-editor" data-searches='{"7":"Shared"}'></div><div id="sp-group-preview"></div>
+      <details id="sp-advanced"><textarea id="sp-searches">{"groups":[{"label":"Team","ids":[99,7]}]}</textarea></details>
+      </fieldset></form>`);
+    await page.addScriptTag({path: require.resolve('../public/js/search-groups.js')});
+    assert.match(await page.innerText('#sp-group-preview'), /Team.*Shared/s);
+    assert.doesNotMatch(await page.innerText('#sp-group-preview'), /#99/);
+    await page.locator('#sp-search-7 button').click();
+    assert.doesNotMatch(await page.innerText('#sp-group-preview'), /Team/);
+    assert.deepEqual(JSON.parse(await page.locator('#sp-searches').inputValue()).groups, [{label:'Team', ids:[99]}]);
+    assert.equal(await page.locator('#sp-search-99 button:enabled').count(), 0);
+    assert.equal(await page.locator('#sp-label-0').isEditable(), false);
+    assert.equal(await page.getByRole('button', {name:'Remove: Group 1'}).isDisabled(), true);
+    await page.locator('#sp-plus-0').click();
+    await page.locator('#sp-picker-0').selectOption('7');
+    assert.deepEqual(JSON.parse(await page.locator('#sp-searches').inputValue()).groups, [{label:'Team', ids:[99,7]}]);
+});
+
 test('one tree: protected groups and presets, independent switches and shared searches', async t => {
     const browser = await chromium.launch();
     t.after(() => browser.close());
@@ -17,6 +41,18 @@ test('one tree: protected groups and presets, independent switches and shared se
       <div id="sp-search-management"></div><span data-unsaved hidden></span>
       <details id="sp-advanced"><textarea id="sp-searches">{}</textarea></details></form></html>`);
     await page.addScriptTag({path: require.resolve('../public/js/search-groups.js')});
+    const raw = page.locator('#sp-searches');
+    await raw.evaluate(node => {
+        node.value = JSON.stringify({groups:[{label:'Support', ids:[5]}]});
+        node.dispatchEvent(new Event('input'));
+    });
+    assert.match(await page.innerText('#sp-group-preview'), /Alt/);
+    assert.doesNotMatch(await page.innerText('#sp-group-preview'), /Offen/);
+    await raw.evaluate(node => {
+        node.value = '{}';
+        node.dispatchEvent(new Event('input'));
+    });
+    assert.match(await page.innerText('#sp-group-preview'), /Offen/);
     const settings = async () => JSON.parse(await page.locator('[name=standards]').inputValue());
     const group = page.locator('[data-standard-group=team]');
     assert.equal(await group.getByText('×').count(), 0);

@@ -37,9 +37,15 @@ final class PluginSuperpowersActionstate
     /** Hold this lock until the request completes; session locks alone are insufficient. */
     public static function lock(array $context)
     {
-        $handle = fopen(self::directory($context) . '/lock', 'c');
+        $path = self::directory($context) . '/lock';
+        $handle = fopen($path, 'c');
         if ($handle === false || !flock($handle, LOCK_EX)) {
             throw new RuntimeException('Could not lock outbound context.');
+        }
+        // Keep the original creation time across late uploads and state changes.
+        if (isset($context['entities_id'], $context['expires']) && !touch($path, $context['expires'] - self::TTL)) {
+            fclose($handle);
+            throw new RuntimeException('Could not timestamp outbound context.');
         }
         return $handle;
     }
@@ -71,7 +77,11 @@ final class PluginSuperpowersActionstate
     {
         $root = GLPI_PLUGIN_DOC_DIR . '/superpowers/.outbound';
         foreach (glob($root . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
-            if (!preg_match('/^[a-f0-9]{48}$/D', basename($dir)) || filemtime($dir) >= time() - self::TTL) {
+            if (!preg_match('/^[a-f0-9]{48}$/D', basename($dir))) {
+                continue;
+            }
+            $cutoff = time() - self::TTL;
+            if (filemtime($dir) > $cutoff && (!is_file($dir . '/lock') || filemtime($dir . '/lock') > $cutoff)) {
                 continue;
             }
             $handle = fopen($dir . '/lock', 'c');
@@ -95,7 +105,7 @@ final class PluginSuperpowersActionstate
             if ($context['expires'] <= time()) { unset($_SESSION['superpowers_replies'][$token]); }
         }
         foreach ($_SESSION['superpowers_proactive'] ?? [] as $token=>$context) {
-            if ($context['expires'] < time()) { unset($_SESSION['superpowers_proactive'][$token]); }
+            if ($context['expires'] <= time()) { unset($_SESSION['superpowers_proactive'][$token]); }
         }
     }
 }

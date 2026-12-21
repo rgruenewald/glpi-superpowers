@@ -11,7 +11,9 @@ directory as a substitute for migration or uninstall a predecessor to upgrade.
    versions, enabled features, agent profiles, saved searches, personal overrides,
    mail rules, audit counts and pending operations. Ticketmailer **2.11.0** can be imported directly into
    Superpowers **3.0.0** on GLPI 12.0.x. No intermediate Ticketmailer upgrade
-   or table rename is needed. If still on GLPI 11, first rehearse the supported
+   or table rename is needed. Imported audit entries retain the user ID but have no
+   historical From address. New entries also record the sending email address.
+   If still on GLPI 11, first rehearse the supported
    GLPI upgrade separately. Identify the authoritative sources if both standalone and
    earlier combined versions were used.
 2. Stop incoming requests and collectors. Drain queued mail, then stop cron,

@@ -58,6 +58,20 @@ test('keyboard focus follows the edited notification switch across preference re
     }
 });
 
+test('a delayed preference refresh does not steal focus from outside the form', async t => {
+    const page = await open(t, '<form data-autosave data-sp-preferences><table><tr><td>' +
+        '<input type="checkbox" name="prefs[4][notify]"></td></tr></table></form><button id="outside">Outside</button>');
+    await page.evaluate(() => {
+        const preferences = document.querySelector('form').outerHTML;
+        window.fetch = () => new Promise(resolve => { window.finish = () => resolve(Response.json({saved:true, preferences})); });
+    });
+    await page.locator('input').press('Space');
+    await page.focus('#outside');
+    await page.evaluate(() => window.finish());
+    await saved(page);
+    assert.equal(await page.locator('#outside:focus').count(), 1);
+});
+
 test('failed preferences block other entities until the failed row is saved', async t => {
     const page = await open(t, '<form data-autosave data-sp-preferences><table>' + [1,2].map(n =>
         '<tr><td><input type="checkbox" name="prefs['+n+'][notify]"></td></tr>').join('') + '</table></form>');
@@ -121,6 +135,38 @@ test('new landing page waits for a profile without disabling navigation', async 
     assert.deepEqual(await page.evaluate(() => sent[1]), {feature:'landing',inline_save:'1'});
 });
 
+test('first knowledge profile keeps keyboard focus after a delayed save unless focus moved', async t => {
+    for (const move of [false, true]) {
+        const page = await open(t, '<form data-autosave class="sp-detail"><input name="article_view" type="radio" value="0" checked>' +
+            '<input name="article_view" type="radio" value="1"><details class="sp-profiles" data-feature="knowledge" data-depends="article_view">' +
+            '<summary><output data-profile-count></output></summary><input type="checkbox" form="profiles" name="profiles[]" value="4"></details></form>' +
+            '<form id="profiles" data-autosave hidden></form><button id="outside">Outside</button>');
+        await page.evaluate(() => {
+            window.fetch = () => new Promise(resolve => { window.finish = () => resolve(Response.json({saved:true})); });
+        });
+        await page.check('[value="1"]');
+        await page.locator('[value="4"]').press('Space');
+        await page.waitForSelector('form[inert]');
+        if (move) await page.focus('#outside');
+        await page.evaluate(() => window.finish());
+        await saved(page);
+        assert.equal(await page.locator(move ? '#outside:focus' : '[value="4"]:focus').count(), 1);
+    }
+});
+
+test('truncating the initial profile selection also removes the complete marker', async t => {
+    const page = await open(t, '<form data-autosave class="sp-detail"><input name="landing" type="radio" value="0" checked>' +
+        '<input name="landing" type="radio" value="1"><details class="sp-profiles" data-feature="landing" data-depends="landing">' +
+        '<summary><output data-profile-count></output></summary><input type="checkbox" form="profiles" name="profiles[]" value="4"></details>' +
+        '<input type="hidden" name="complete" value="1"></form><form id="profiles" data-autosave hidden></form>');
+    await page.check('[value="1"]');
+    await page.check('[value="4"]');
+    await saved(page);
+    const fields = await page.evaluate(() => Object.keys(sent[0]));
+    assert.ok(fields.includes('setup_profiles[landing][]'));
+    assert.equal(fields.at(-1), 'complete', fields.join(', '));
+});
+
 test('reset dialog uses translated labels, not keywords in the message', async t => {
     const page = await open(t, '<form data-autosave><input type="checkbox" name="profiles[]" checked></form>');
     await page.evaluate(() => {
@@ -133,6 +179,24 @@ test('reset dialog uses translated labels, not keywords in the message', async t
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog', {state:'detached'});
     assert.equal(await page.isChecked('input'), true);
+});
+
+test('cancelling a queued branding reset leaves the last saved shape on the live page', async t => {
+    const page = await open(t, '<meta name="sp-branding" content=\'{"shape":"rounded"}\'>' +
+        '<form data-autosave><input type="radio" name="shape" value="rounded" checked>' +
+        '<input type="radio" name="shape" value="circle"><input type="radio" name="shape" value="rectangle"></form>');
+    await page.addScriptTag({path:require.resolve('../public/js/branding.js')});
+    await page.evaluate(() => {
+        window.fetch = async (_, {body}) => Response.json(body.get('shape') === 'circle'
+            ? {saved:true, branding:{shape:'circle'}}
+            : {saved:false, confirmDisable:'interface', message:'Disable Navigation?'});
+        document.querySelector('[value=circle]').click();
+        document.querySelector('[value=rectangle]').click();
+    });
+    await page.getByRole('button', {name:'Cancel'}).click();
+    await page.waitForSelector('dialog', {state:'detached'});
+    assert.equal(await page.isChecked('[value=circle]'), true);
+    assert.equal(await page.getAttribute('html', 'data-sp-shape'), 'circle');
 });
 
 test('cancelling logo removal restores the saved preview and keeps the logo on the next save', async t => {
@@ -189,6 +253,32 @@ test('implicit shutdown can be cancelled or confirmed without losing other edits
     await page.getByRole('button', {name:'Save and disable'}).click();
     await saved(page);
     assert.deepEqual(await page.evaluate(() => sent.map(x => x.confirm_disable || '-')), ['-', '-', 'interface']);
+});
+
+test('cancelling a queued notification shutdown restores the accepted template and edit link', async t => {
+    const page = await open(t, '<form data-autosave><div>' +
+        '<select data-agent-template name="templates[notify_new]"><option>1</option><option>2</option><option>3</option></select>' +
+        '<a data-edit-template="edit?id=" href="edit?id=1">Edit</a></div>' +
+        '<input type="checkbox" name="recipients[]" value="4" checked></form>');
+    await page.evaluate(() => {
+        window.fetch = async (_, {body}) => {
+            window.sent.push(Object.fromEntries(body));
+            if (!body.has('recipients[]')) return Response.json({saved:false, confirmDisable:'notifications'});
+            await new Promise(resolve => { window.finishSave = resolve; });
+            return Response.json({saved:true});
+        };
+    });
+    await page.selectOption('select', '2');
+    await page.selectOption('select', '3');
+    await page.uncheck('input');
+    await page.evaluate(() => finishSave());
+    await page.getByRole('button', {name:'Cancel'}).click();
+    await page.waitForSelector('dialog', {state:'detached'});
+    assert.deepEqual(await page.evaluate(() => sent.map(data => data['templates[notify_new]'])), ['2', '3']);
+    assert.equal(await page.isChecked('input'), true);
+    assert.equal(await page.inputValue('select'), '2');
+    assert.equal(await page.getAttribute('a', 'href'), 'edit?id=2');
+    assert.equal(await canLeave(page), true);
 });
 
 test('a confirmed profile reset updates the form even when a draft prevents reload', async t => {

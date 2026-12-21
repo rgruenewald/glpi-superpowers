@@ -2,6 +2,49 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { chromium } = require('playwright');
 
+test('knowledge picker never copies a login page after a redirect or an article during dismissal', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    const server = require('node:http').createServer((req, res) => {
+        if (req.url === '/Knowbase/KnowbaseItem/2/Content') {
+            res.writeHead(302, { Location: '/login' });
+            return res.end();
+        }
+        res.setHeader('Content-Type', 'text/html');
+        res.end(req.url === '/login' ? 'Login' : 'Article');
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    t.after(() => server.close());
+    await page.goto('http://127.0.0.1:' + server.address().port);
+    await page.addScriptTag({ path: 'plugins/superpowers/public/js/ticketmailer/knowledge.js' });
+    const result = await page.evaluate(async () => {
+        window.CFG_GLPI = { root_doc: '' };
+        const copies = [];
+        let hidden = 0;
+        window.bootstrap = { Modal: { getOrCreateInstance: () => ({ hide() { hidden++; } }) } };
+        navigator.clipboard.write = async ([item]) => copies.push(await (await item.getType('text/plain')).text());
+        const picker = window.superpowersKnowledge();
+        const modal = document.createElement('div');
+        await picker.selectKnowledgeArticle(modal, '1');
+        const redirected = await picker.selectKnowledgeArticle(modal, '2').catch(() => false);
+        picker.bindKnowledgeModal(modal);
+        const selectWhileClosing = async cancel => {
+            let respond;
+            window.fetch = () => new Promise(resolve => { respond = resolve; });
+            const selection = picker.selectKnowledgeArticle(modal, '3');
+            if (cancel) modal.addEventListener('hide.bs.modal', event => event.preventDefault(), { once: true });
+            modal.dispatchEvent(new Event('hide.bs.modal', { cancelable: true }));
+            respond(new Response(cancel ? 'Still open' : 'Dismissed'));
+            return selection;
+        };
+        const retained = await selectWhileClosing(true);
+        const dismissed = await selectWhileClosing(false);
+        return { copies, hidden, redirected, retained, dismissed };
+    });
+    assert.deepEqual(result, { copies: ['Article', 'Still open'], hidden: 2, redirected: false, retained: true, dismissed: false });
+});
+
 test('knowledge preview separates all heading levels when switching between identically titled articles', async (t) => {
     const browser = await chromium.launch();
     t.after(() => browser.close());

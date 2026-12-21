@@ -214,6 +214,24 @@ final class TimelinePreferencesTest extends TestCase
     }
 
     #[Test]
+    public function front_controller_uses_the_requested_ticket_path_for_timeline_order(): void
+    {
+        $server = $_SERVER;
+        try {
+            $_SERVER['SCRIPT_NAME'] = '/index.php';
+            $_SERVER['REQUEST_URI'] = '/glpi/front/problem.form.php?id=42&next=/front/ticket.form.php';
+            PluginSuperpowersConfig::applyTimelineOrderForCurrentTicket();
+            self::assertSame([], $_SESSION);
+
+            $_SERVER['REQUEST_URI'] = '/glpi/front/ticket.form.php?id=42';
+            PluginSuperpowersConfig::applyTimelineOrderForCurrentTicket();
+            self::assertSame(CommonITILObject::TIMELINE_ORDER_REVERSE, $_SESSION['glpitimeline_order'] ?? null);
+        } finally {
+            $_SERVER = $server;
+        }
+    }
+
+    #[Test]
     public function defaults_show_newest_entries(): void
     {
         self::assertSame([

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Glpi\Exception\Http\AccessDeniedHttpException;
+use Glpi\Exception\Http\BadRequestHttpException;
 use GlpiPlugin\Superpowers\Preferences;
 use GlpiPlugin\Superpowers\PreferenceTab;
 use GlpiPlugin\Superpowers\NotificationSettings;
@@ -26,14 +27,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['preset'])) {
     } else {
         Session::addMessageAfterRedirect(__('Ticket notification preferences saved.', 'superpowers'), false, INFO);
     }
-} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && is_array($_POST['prefs'] ?? null)) {
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $inline = ($_POST['inline_save'] ?? '') === '1';
-    if ($inline) {
-        $id = array_key_first($_POST['prefs']);
-        if (count($_POST['prefs']) !== 1 || !isset(Preferences::entities($user)[$id])
-            || ($_POST['prefs'][$id]['complete'] ?? '') !== '1') {
-            throw new AccessDeniedHttpException();
+    if ((!$inline && ($_POST['complete'] ?? '') !== '1')
+        || !is_array($_POST['prefs'] ?? null) || !$_POST['prefs']) {
+        throw new BadRequestHttpException();
+    }
+    // Validate the entire form before an invalid checkbox can be interpreted as off.
+    foreach ($_POST['prefs'] as $row) {
+        if (!is_array($row) || ($row['complete'] ?? '') !== '1') {
+            throw new BadRequestHttpException();
         }
+        foreach (array_intersect_key($row, Preferences::DEFAULTS + ['inherit' => 0]) as $value) {
+            if (!in_array($value, ['0', '1'], true)) {
+                throw new BadRequestHttpException();
+            }
+        }
+    }
+    if (($inline && count($_POST['prefs']) !== 1)
+        || array_diff_key($_POST['prefs'], Preferences::entities($user))) {
+        throw new AccessDeniedHttpException();
     }
     Preferences::save($user, $_POST['prefs']);
     if ($inline) {

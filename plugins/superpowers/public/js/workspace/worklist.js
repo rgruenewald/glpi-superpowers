@@ -66,6 +66,7 @@
       const model = {label, options, value: Object.hasOwn(options,stored) ? stored : fallback, trigger, fallback};
       model.set = value => {
         model.value = value;
+        if (key === 'filter') updateStatuses(value);
         storage.put('work.' + key,value);
         if (key === 'sort' && value === fallback) {
           reverse = false;
@@ -93,7 +94,14 @@
       return model;
     }
     const filters = {all:t('All tickets','Alle Tickets'),mine:t('Assigned to me','Mir zugewiesen'),free:t('Unassigned','Nicht zugeteilt'),high:t('High priority or higher','Hohe Priorität oder höher')};
-    for (const row of rows) filters['s'+row.state] = row.status;
+    function updateStatuses(selected) {
+      // Keep an active filter clearable even when its last ticket changes status.
+      for (const key of Object.keys(filters)) {
+        if (key.startsWith('s') && key !== selected) delete filters[key];
+      }
+      for (const row of rows) filters['s'+row.state] = row.status;
+    }
+    updateStatuses();
     const filter = choice('filter',t('Filter','Filter'),'filter',filters);
     const group = choice('group',t('Group','Gruppieren'),'layout-list',{none:t('No grouping','Ohne Gruppierung'),...fields});
     const sort = choice('sort',t('Sort','Sortieren'),'arrows-sort',{none:t('Overview order','Wie Übersicht'),...fields,title:t('Subject','Anliegen'),id:t('Ticket number','Ticketnummer')});
@@ -190,7 +198,7 @@
       groupHeading = window.SuperpowersView?.heading(data, refreshed);
       rows = refreshed.page;
       recent = refreshed.recent;
-      for (const row of rows) filters['s'+row.state] = row.status;
+      updateStatuses(filter.value);
       render();
       if (!sectionKey) return;
       const heading = list.querySelector('[data-queue-key="'+sectionKey+'"]');

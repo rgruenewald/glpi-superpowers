@@ -2641,8 +2641,8 @@ msgstr "Öffentliche Lösung ohne E-Mail speichern"
 msgid "Check the ticket before trying again. No email was sent."
 msgstr "Prüfen Sie das Ticket, bevor Sie es erneut versuchen. Es wurde keine E-Mail gesendet."
 
-msgid "Remove all recipients, history and embedded images before posting publicly."
-msgstr "Entfernen Sie vor dem öffentlichen Speichern alle Empfänger, den Verlauf und eingebettete Bilder. Schalten Sie „Ohne Ticket-ID senden“ aus."
+msgid "Before posting publicly, remove all recipients and embedded images, deselect all files under “Ticket files” and turn off “Include history” and “Send without the ticket ID”."
+msgstr "Entfernen Sie vor dem öffentlichen Speichern alle Empfänger und eingebetteten Bilder. Heben Sie die Auswahl unter „Ticketdateien“ auf und schalten Sie „Verlauf einfügen“ und „Ohne Ticketnummer senden“ aus."
 
 msgid "Post publicly and discard the unsaved internal note?"
 msgstr "Öffentlich speichern und die ungespeicherte interne Notiz verwerfen?"

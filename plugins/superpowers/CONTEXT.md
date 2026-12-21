@@ -83,7 +83,7 @@ tests/                   PHPUnit acceptance
 
 - `glpi_plugin_superpowers_logs` — audit + SMTP + followup link + mailbox override and explicit new-conversation evidence
 - `glpi_plugin_superpowers_reply_policies` — `entities_id`, nullable `profiles_id`, `mode`
-- Fresh install: `sql/install.sql` · Latest upgrade: `sql/update-2.3.0.sql` · Drop: `sql/uninstall.sql`
+- Fresh install: `sql/install.sql` · Latest upgrade: `sql/update-3.0.0.sql` · Drop: `sql/uninstall.sql`
 
 ## Non-goals
 

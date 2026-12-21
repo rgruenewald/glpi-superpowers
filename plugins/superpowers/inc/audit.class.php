@@ -29,6 +29,7 @@ class PluginSuperpowersAudit
         bool $mailbox_override,
         array $mailbox_matches,
         bool $new_conversation = false,
+        ?string $sender_email = null,
     ): int {
         global $DB;
         try {
@@ -37,6 +38,7 @@ class PluginSuperpowersAudit
                 [
                     'tickets_id'       => $tickets_id,
                     'users_id'         => $users_id,
+                    'sender_email'     => $sender_email,
                     'sent_at'          => date('Y-m-d H:i:s'),
                     'subject'          => $subject,
                     'body_html'        => $body_html === null ? null : PluginSuperpowersTimeline::sanitizeHtml($body_html),

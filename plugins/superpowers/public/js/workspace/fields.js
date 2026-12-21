@@ -152,7 +152,9 @@
     const fields = Object.keys(data.layout.fields);
     for (const field of body.querySelectorAll('.form-field')) {
       const control = field.querySelector('[name]');
-      const name = control?.name || (field.querySelector('.glpi-badge') ? 'entity' : '');
+      // GLPI keeps the field identifier even when it renders only a read-only value.
+      const name = control?.name || field.dataset.testid?.match(/^form-field-(.+)$/)?.[1]
+        || (field.querySelector('.glpi-badge') ? 'entity' : '');
       if (!fields.includes(name)) continue;
       let wrapper = field;
       while (wrapper.parentElement !== body) wrapper = wrapper.parentElement;

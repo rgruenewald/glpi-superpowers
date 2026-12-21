@@ -86,7 +86,7 @@ class PluginSuperpowersProactive
             return null;
         }
         $context = $_SESSION['superpowers_proactive'][$token] ?? null;
-        if (!is_array($context) || $context['users_id'] !== $user || $context['expires'] < time()) {
+        if (!is_array($context) || $context['users_id'] !== $user || $context['expires'] <= time()) {
             return null;
         }
         return $context;

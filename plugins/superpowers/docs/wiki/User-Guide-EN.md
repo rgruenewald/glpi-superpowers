@@ -22,7 +22,7 @@ With **Ticketmailer**, you can reply to customers by email, start a new email co
 
 ## Post publicly without email
 
-If enabled, open **Answer** on an existing ticket. Clear **To**, **CC** and **BCC**. Turn off history and separate conversation options. You can upload new files if permitted, but cannot include embedded images or files from history. Check the status, then choose **Post publicly without email**. With **Solved**, choose **Save public solution without email** instead. This records a solution, not a second reply.
+If enabled, open **Answer** on an existing ticket. Clear **To**, **CC** and **BCC**. Turn off **Include history** and **Send without the ticket ID**. Deselect all files under **Ticket files**. You can upload new files if permitted, but cannot include embedded images or files from history. Check the status, then choose **Post publicly without email**. With **Solved**, choose **Save public solution without email** instead. This records a solution, not a second reply.
 
 The text is **visible to ticket readers**. No email or delivery log is created. For private information, use **Internal note**. **Send** still requires a recipient. If interrupted, check the ticket before trying again.
 
@@ -77,7 +77,7 @@ Click **Ticket files** to attach files that were already uploaded to this ticket
 
 ### Including the previous conversation
 
-Turn on **Append history below** (or **Include public history**) if you want the earlier public conversation quoted below your message.
+Turn on **Include history** if you want the earlier public conversation quoted below your message.
 
 - Private internal notes and their attachments are **never** included.
 - Still review the conversation quickly before turning this on, in case an earlier public reply contains details you do not want to share with new recipients.

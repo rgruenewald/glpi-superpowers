@@ -175,12 +175,17 @@ function plugin_superpowers_register_log_tab(): void
     );
 }
 
+function plugin_superpowers_user_purge(User $user): void
+{
+    GlpiPlugin\Superpowers\TicketActivity::purge($user);
+    GlpiPlugin\Superpowers\Preferences::purgeUser($user);
+}
+
 function plugin_superpowers_item_purge(Ticket $ticket): void
 {
     global $DB;
-    $tickets_id = (int) $ticket->getField('id');
-    $DB->delete(
-        'glpi_plugin_superpowers_logs',
-        ['tickets_id' => $tickets_id],
-    );
+    GlpiPlugin\Superpowers\TicketActivity::purge($ticket);
+    if ($DB->tableExists('glpi_plugin_superpowers_logs')) {
+        $DB->delete('glpi_plugin_superpowers_logs', ['tickets_id' => (int) $ticket->getID()]);
+    }
 }

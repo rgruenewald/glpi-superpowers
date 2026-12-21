@@ -192,6 +192,10 @@ final class LegacyMigration
         global $DB;
         $fields = $DB->listFields($source);
         $expected = $DB->listFields($target);
+        // Ticketmailer 2.11 did not retain the message's From address.
+        $defaults = $source === 'glpi_plugin_ticketmailer_logs' && !array_key_exists('sender_email', $fields)
+            ? ['sender_email' => null] : [];
+        $fields += $defaults;
         if (array_diff_key($fields, $expected) || array_diff_key($expected, $fields)) {
             throw new RuntimeException("Upgrade $source to the matching schema first");
         }
@@ -202,6 +206,7 @@ final class LegacyMigration
                 if ($row['status'] === 'pending') {
                     throw new RuntimeException("Unresolved delivery in Ticketmailer log $id");
                 }
+                $row += $defaults;
                 self::attachments($row);
             }
             if ($existing->valid() && $existing->key() <= $id) {

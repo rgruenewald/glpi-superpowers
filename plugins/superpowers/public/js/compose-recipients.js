@@ -109,6 +109,8 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 		var validation = form.superpowersRecipientValidation;
 		// Mailbox evidence is bound to the sender entity, even for unchanged recipients.
 		const sender = form.querySelector('[name="sender_entity"]');
+		// Directory results belong to the selected entity, separately for To, CC and BCC.
+		sender?.addEventListener("change", hideSuggestions);
 		if (sender && !validation.senderBound) {
 			validation.senderBound = true;
 			sender.addEventListener("change", () => {
@@ -401,6 +403,7 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 					activeSuggestion <= 0 ? suggestions.length - 1 : activeSuggestion - 1,
 				);
 			} else if (event.key === "Escape") {
+				if (suggestions.length) event.preventDefault();
 				hideSuggestions();
 			} else if (event.key === "Enter" && activeSuggestion >= 0) {
 				event.preventDefault();
@@ -414,8 +417,10 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 				commit();
 			}
 		});
+		let blurTimer;
+		input.addEventListener("focus", () => window.clearTimeout(blurTimer));
 		input.addEventListener("blur", () => {
-			window.setTimeout(commit, 150);
+			blurTimer = window.setTimeout(commit, 150);
 		});
 		input.addEventListener("paste", (event) => {
 			// Single-line inputs flatten line breaks before the input event.

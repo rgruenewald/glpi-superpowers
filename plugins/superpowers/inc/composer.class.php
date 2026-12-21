@@ -76,11 +76,11 @@ class PluginSuperpowersComposer
     public static function readMessage(array $post, int $tickets_id, ?PluginSuperpowersSubmission $submission): array
     {
         $creating = $tickets_id === 0;
-        $human_subject = trim((string) ($post['subject'] ?? ''));
+        $human_subject = is_string($post['subject'] ?? null) ? trim($post['subject']) : '';
         $errors = [];
         $subject_has_unsafe_header_characters = preg_match('/[\x00\r\n]/', $human_subject) === 1;
         $normalized_human_subject = PluginSuperpowersConfig::assembleSubject($human_subject, $tickets_id, true);
-        $body_html = (string) ($post['body_html'] ?? '');
+        $body_html = is_string($post['body_html'] ?? null) ? $post['body_html'] : '';
         $include_history = !$creating && !empty($post['include_history']);
         $selected_history_attachments = array_values(array_filter(
             (array) ($post['history_attachments'] ?? []),
@@ -114,12 +114,12 @@ class PluginSuperpowersComposer
             }
         }
         $public = $submission?->action === PluginSuperpowersSubmission::PUBLIC_REPLY;
-        if (!$public && $normalized_human_subject === '') {
+        if (!$public && !self::hasText($normalized_human_subject)) {
             $errors[] = __('Subject is required.', 'superpowers');
         } elseif ($subject_has_unsafe_header_characters) {
             $errors[] = __('Subject contains invalid characters.', 'superpowers');
         }
-        if (!self::hasBodyText($body_html)) {
+        if (!self::hasBodyText($public ? $body_html : self::normalizeEditorBody($body_html))) {
             $errors[] = __('Body is required.', 'superpowers');
         }
         if ($creating && $recipients_to === []) {
@@ -284,10 +284,7 @@ class PluginSuperpowersComposer
         array $inline_images = [],
         string $history_html = '',
     ): array {
-        $body_html = strtr(
-            $body_html,
-            ['\\r\\n' => "\n", '\\n' => "\n", '\\r' => "\n", "\u{00C2}\u{00A0}" => "\u{00A0}"],
-        );
+        $body_html = self::normalizeEditorBody($body_html);
         // Stored public messages are not editor input: preserve literal backslashes.
         if ($history_html !== '') {
             $body_html = PluginSuperpowersHistory::appendToMessage($body_html, $history_html);
@@ -320,9 +317,22 @@ class PluginSuperpowersComposer
         ];
     }
 
+    private static function normalizeEditorBody(string $body_html): string
+    {
+        // Decode escaped editor separators between tags without rewriting paths in text.
+        $body_html = preg_replace('/(?<=>)\\\\(?:r\\\\n|r|n)(?=<)/', "\n", $body_html) ?? $body_html;
+        return str_replace("\u{00C2}\u{00A0}", "\u{00A0}", $body_html);
+    }
+
     public static function hasBodyText(string $html): bool
     {
-        return preg_match('/\S/u', self::htmlToText($html)) === 1;
+        return self::hasText(self::htmlToText($html));
+    }
+
+    private static function hasText(string $text): bool
+    {
+        // Unicode format controls (including zero-width spaces) alone are not text.
+        return preg_match('/[^\s\p{Cf}]/u', $text) === 1;
     }
 
     /**

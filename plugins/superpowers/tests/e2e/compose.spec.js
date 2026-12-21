@@ -126,6 +126,8 @@ test('browser compose delivers once and creates audit and timeline; anonymous ac
   const detail = await (await request.get((process.env.SUPERPOWERS_MAIL_URL || 'http://127.0.0.1:8025') + '/api/v1/message/' + messages.messages[0].ID)).json();
   expect(detail.HTML).toContain('Ticketmailer browser E2E content');
   expect(detail.To[0].Address).toBe('recipient@example.test');
+  await page.goto('/plugins/superpowers/front/log_entry.php?id=' + audit[0]);
+  await expect(page.locator('.superpowers-log-entry .superpowers-recipients')).toContainText(detail.From.Address);
   expect(detail.Cc[0].Address).toBe('copy@example.test');
   expect(detail.Attachments).toHaveLength(1);
   expect(detail.Attachments[0].FileName).toBe('e2e.txt');

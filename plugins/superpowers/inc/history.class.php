@@ -252,6 +252,7 @@ class PluginSuperpowersHistory
             && stripos($html, 'ticketemailclient-followup') === false
             && stripos($html, 'superpowers-attachment-open') === false
             && stripos($html, 'ticketmailer-attachment-open') === false
+            && stripos($html, '/front/download.php?') === false
             && stripos($html, '<dl') === false
         ) {
             return $outbound ? '' : $html;
@@ -267,6 +268,13 @@ class PluginSuperpowersHistory
             . " or contains(concat(' ', normalize-space(@class), ' '), ' ticketmailer-attachment-open ')]";
         foreach ($xpath->query($links) as $link) {
             $link->parentNode->removeChild($link);
+        }
+        // Rich-text copies can retain the generated URL but discard its CSS class.
+        foreach ($xpath->query("//a[contains(@href, '/front/download.php?')]") as $link) {
+            $href = $link->getAttribute('href');
+            if (preg_match('~^[^?#]*/(?:plugins|marketplace)/(?:superpowers|ticketmailer)/front/download\.php\?log_id=[0-9]+&attachment_id=~', $href)) {
+                $link->parentNode->removeChild($link);
+            }
         }
         $hasMarker = static fn (string $suffix): string =>
             "contains(concat(' ', normalize-space(@class), ' '), ' superpowers-followup{$suffix} ')"
@@ -336,7 +344,7 @@ class PluginSuperpowersHistory
         };
         $entries = [[
             'date' => (string) $ticket->getField('date_creation'),
-            'author' => $author((int) $ticket->getField('users_id')),
+            'author' => $author((int) $ticket->getField('users_id_recipient')),
             'content' => (string) $ticket->getField('content'),
         ]];
         foreach ($DB->request([

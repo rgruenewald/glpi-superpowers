@@ -2,6 +2,31 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const {chromium} = require('playwright');
+
+test('late compose mount only focuses the empty To field if focus stayed on the dock opener control', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    await page.addScriptTag({path: 'plugins/superpowers/public/js/compose-workspace.js'});
+    for (const moveFocus of [false, true]) {
+        await page.evaluate(() => {
+            document.body.innerHTML = '<section class="superpowers-dock"><button class="btn-close">Close</button>' +
+                '<div id="mount"></div></section><input id="ticket">';
+            document.querySelector('.btn-close').focus();
+        });
+        if (moveFocus) await page.keyboard.press('Tab');
+        await page.evaluate(() => {
+            const mount = document.querySelector('#mount');
+            mount.innerHTML = '<div data-superpowers-delivery><div data-superpowers-panel="email">' +
+                '<form class="superpowers-compose"><input id="to" class="superpowers-recipient-input">' +
+                '<input type="hidden" name="recipients_to"><input type="hidden" name="recipients_cc">' +
+                '<input type="hidden" name="recipients_bcc"></form></div></div>';
+            mount.dispatchEvent(new Event('superpowers:compose-mounted', {bubbles: true}));
+        });
+        assert.equal(await page.evaluate(() => document.activeElement.id), moveFocus ? 'ticket' : 'to');
+    }
+});
 
 test('releasing before the next frame saves only a visible split change', () => {
     const source = fs.readFileSync(__dirname + '/../public/js/compose-dock.js', 'utf8');

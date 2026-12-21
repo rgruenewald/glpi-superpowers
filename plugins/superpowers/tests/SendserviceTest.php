@@ -17,11 +17,20 @@ final class SendserviceTest extends TestCase
         return json_decode($output, true, 512, JSON_THROW_ON_ERROR);
     }
 
+    public function testAuditRecordsActualAttachmentAndImageSizes(): void
+    {
+        $result = $this->probe('file-sizes');
+        $bytes = filesize(__DIR__ . '/fixtures/sendservice-probe.php');
+        self::assertSame([$bytes, $bytes], $result['sizes']);
+        self::assertSame(1, $result['attempts']);
+    }
+
     public function testDeliveryPreservesTheAuthenticatedAuthorAndOrder(): void
     {
         $result = $this->probe('success');
         self::assertSame(1, $result['attempts']);
         self::assertSame([7], $result['authors']);
+        self::assertSame('helpdesk@example.test', $result['sender']);
         self::assertSame([['intent',7], ['smtp','sent'], ['timeline','recorded']], $result['audit']);
         self::assertSame(['sending','sent'], $result['phases']);
         self::assertTrue($result['result']['timelineRecorded']);

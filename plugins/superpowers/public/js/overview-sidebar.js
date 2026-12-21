@@ -34,11 +34,16 @@ window.SuperpowersSidebar = function (output, options) {
   // GLPI replaces results via AJAX without necessarily changing the page URL.
   // Only update generated rows; native saved searches own their active state.
   const presetKeys = new Map();
+  function presetKey(params) {
+    if (params.get('criteria[0][link]') === 'AND') params.delete('criteria[0][link]');
+    return criteriaKey(params);
+  }
   function syncPresets() {
     if (!presetKeys.size) return;
     const form = output.querySelector('.search-controls form.search-form-container[action]');
     const params = form ? new URL(form.action).searchParams : new URLSearchParams(location.search);
-    const active = criteriaKey(params);
+    const deleted = form?.querySelector('input[type="hidden"][name="is_deleted"]')?.value ?? params.get('is_deleted');
+    const active = deleted === '1' ? '' : presetKey(params);
     for (const [row, key] of presetKeys) row.classList.toggle('active', !!active && active === key);
   }
 
@@ -54,8 +59,8 @@ window.SuperpowersSidebar = function (output, options) {
       const label = element('a', 'd-block saved-searches-link text-truncate', name);
       label.href = root + '/front/ticket.php?reset=reset&' + query;
       row.append(label);
-      presetKeys.set(row, criteriaKey(new URLSearchParams(query)));
-      if (sidebar.counts !== false && context.showCounts && !saved) badges.push(row);
+      presetKeys.set(row, presetKey(new URLSearchParams(query)));
+      if (sidebar.counts !== false && context.showCounts) badges.push(row);
       entry = {row, label, name};
     }
     entry.row.dataset.standard = key;
@@ -290,13 +295,20 @@ window.SuperpowersSidebar = function (output, options) {
       if (!event.detail || panel.classList.contains('d-none')) trigger()?.click();
     });
     rail.addEventListener('dblclick', () => commitWidth(240));
+    let openingToResize = false;
     rail.addEventListener('keydown', event => {
       if (!['ArrowLeft', 'ArrowRight', 'Home'].includes(event.key)) return;
       event.preventDefault();
-      if (panel.classList.contains('d-none')) trigger()?.click();
+      if (panel.classList.contains('d-none')) {
+        trigger()?.click();
+        openingToResize = !panel.classList.contains('d-none');
+      }
       commitWidth(event.key === 'Home' ? 240 : panel.offsetWidth + (event.key === 'ArrowLeft' ? -16 : 16));
     });
-    return rail;
+    return {rail, focusPanel() {
+      if (!openingToResize) panel.querySelector('.close-saved-searches-panel')?.focus();
+      openingToResize = false;
+    }};
   }
 
   function savedSearchPanel(output) {
@@ -315,7 +327,7 @@ window.SuperpowersSidebar = function (output, options) {
     };
     let preferred = sidebar.visibility === false ? null : read(key);
     let open;
-    const rail = sidebarRail(panel, trigger, key, read, remember);
+    const {rail, focusPanel} = sidebarRail(panel, trigger, key, read, remember);
     const sync = () => {
       syncPresets();
       const toggle = trigger();
@@ -367,7 +379,7 @@ window.SuperpowersSidebar = function (output, options) {
       open = visible;
       sync();
       if (!open) (desktop.matches ? rail : trigger())?.focus();
-      else panel.querySelector('.close-saved-searches-panel')?.focus();
+      else focusPanel();
       if (!desktop.matches) return;
       preferred = open ? 'open' : 'closed';
       if (sidebar.visibility !== false) remember(key, preferred);

@@ -67,6 +67,10 @@ if ($old) {
     verify211(PLUGIN_SUPERPOWERS_VERSION === '3.0.0', 'Expected active Superpowers 3.0.0');
     foreach (['logs', 'configs', 'reply_policies'] as $suffix) {
         $rows = iterator_to_array($DB->request(['FROM' => $legacy . $suffix]));
+        if ($suffix === 'logs') {
+            // Ticketmailer 2.11 did not record the sender address.
+            $rows = array_map(static fn(array $row): array => $row + ['sender_email' => null], $rows);
+        }
         verify211(count($rows) === 1 && $rows === iterator_to_array($DB->request(['FROM' => $target . $suffix])), "Changed $suffix");
     }
     $prefs = $DB->request(['FROM' => $target . 'notification_preferences'])->current();

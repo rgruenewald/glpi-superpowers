@@ -174,7 +174,15 @@
         }
         else if (!document.querySelector('.superpowers-dock-switch [data-panel=draft]:focus') && delivery.dataset.initialMode !== 'internal_note' && !form.closest('[hidden]') && !matchMedia('(pointer: coarse)').matches) {
             const hasRecipients = ['to', 'cc', 'bcc'].some(name => form.elements['recipients_' + name].value);
-            if (!hasRecipients) form.querySelector('.superpowers-recipient-input').focus({ preventScroll: true });
+            if (!hasRecipients) {
+                // The user may have tabbed away while the dock was loading. The
+                // ticket workspace leaves focus on the trigger instead of Close.
+                const active = document.activeElement;
+                if (!dock || active === dock.querySelector('.btn-close')
+                    || (dock.closest('.sp-work') && (active === document.body || active?.closest('[data-superpowers-compose-target]')))) {
+                    form.querySelector('.superpowers-recipient-input').focus({ preventScroll: true });
+                }
+            }
             else {
                 const editor = window.tinymce?.get(form.dataset.editorId);
                 const focus = () => {

@@ -33,7 +33,8 @@ final class WorkspaceSettings
 
     public static function get(string $key): string
     {
-        return SettingsSnapshot::values()[$key] ?? self::SIDEBAR_DEFAULTS[$key] ?? ($key === 'searches' ? '{}' : '');
+        $value = SettingsSnapshot::values()[$key] ?? null;
+        return is_string($value) ? $value : (self::SIDEBAR_DEFAULTS[$key] ?? ($key === 'searches' ? '{}' : ''));
     }
 
     // Before the merge, appearance alone must not activate saved but dormant navigation options.

@@ -33,7 +33,13 @@ test('menu edits use available native entries, retain missing keys and keep the 
     assert.equal(await fallback.innerText(), '');
     assert.equal(await fallback.getAttribute('aria-label'), 'GLPI menu');
     assert.equal(await page.locator('.sp-pins .sp-pin:last-of-type + .sp-add-pin').count(), 1);
+    await page.locator('.sp-all-links').press('Enter');
+    const search = page.locator('.sp-menu-picker input:focus');
+    assert.equal(await search.getAttribute('aria-label'), 'Search menu …');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.sp-all-links:focus').count(), 1);
     await page.click('.sp-add-pin');
+    assert.equal(await search.getAttribute('aria-label'), 'Add menu item');
     assert.equal(await page.locator('.sp-menu-choice[data-key=tickets]').count(), 0);
     assert.equal(await page.locator('.sp-navigation a').count(), 1);
     await page.fill('input[type=search]', 'Computers');

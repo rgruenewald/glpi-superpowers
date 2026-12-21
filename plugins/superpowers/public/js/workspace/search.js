@@ -116,9 +116,9 @@
       const native = nativeForm();
       filter.disabled = !canFilter(native);
       if (!native) {
-        state = null;
-        delete form.dataset.active;
-        clear.hidden = !input.value;
+        // A two-step AJAX replacement can briefly leave the result container empty.
+        // Compare the next card with the last applied search, not with a draft.
+        clear.hidden = !state && !input.value;
         return;
       }
       const params = new URL(native.action).searchParams;

@@ -80,6 +80,7 @@ window.superpowersKnowledge = function (showCopySuccess) {
 		return window
 			.fetch(CFG_GLPI.root_doc + "/Knowbase/KnowbaseItem/" + itemId + "/Content", {
 				headers: { "X-Requested-With": "XMLHttpRequest" },
+				redirect: "error",
 			})
 			.then((response) => {
 				if (!response.ok) {
@@ -183,6 +184,16 @@ window.superpowersKnowledge = function (showCopySuccess) {
 			},
 			true,
 		);
+		knowledgeModal.addEventListener("hide.bs.modal", (event) => {
+			if (event.target !== knowledgeModal) return;
+			// Bootstrap finishes the fade later. Wait only for possible hide vetoes.
+			var requestId = knowledgeModal.superpowersKnowledgeRequestId;
+			queueMicrotask(() => {
+				if (!event.defaultPrevented && knowledgeModal.superpowersKnowledgeRequestId === requestId) {
+					knowledgeModal.superpowersKnowledgeRequestId += 1;
+				}
+			});
+		});
 		knowledgeModal.addEventListener(
 			"hidden.bs.modal",
 			(event) => {

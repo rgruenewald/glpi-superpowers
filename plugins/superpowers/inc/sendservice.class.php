@@ -2,6 +2,15 @@
 /** Shared irreversible delivery boundary for replies and new outbound tickets. */
 class PluginSuperpowersSendservice
 {
+    private static function fileSize(string $path): int
+    {
+        $size = @filesize($path);
+        if ($size === false) {
+            throw new InvalidArgumentException(__('An uploaded file is unavailable. Please attach it again.', 'superpowers'));
+        }
+        return $size;
+    }
+
     public static function deliver(Ticket $ticket, PluginSuperpowersSubmission $submission, array $action,
         array $payload, bool $mailbox_override, array $mailbox_matches): PluginSuperpowersDeliveryresult
     {
@@ -31,6 +40,7 @@ class PluginSuperpowersSendservice
                 'stored'   => $a['stored'],
                 'filename' => $a['filename'],
                 'mime'     => $a['mime'],
+                'size'     => self::fileSize($a['path']),
                 'source_documents_id' => $a['source_documents_id'] ?? null,
             ];
         }
@@ -41,6 +51,7 @@ class PluginSuperpowersSendservice
                 'stored' => $i['stored'],
                 'cid'    => $i['cid'],
                 'mime'   => $i['mime'],
+                'size'   => self::fileSize($i['path']),
             ];
         }
         $tickets_id = (int) $ticket->getField('id');
@@ -63,6 +74,7 @@ class PluginSuperpowersSendservice
             $mailbox_override && $mailbox_matches !== [],
             $mailbox_matches,
             $submission->newConversation,
+            $payload['from'] ?? null,
         );
 
         if (!$log_id) { throw new RuntimeException('Could not persist audit intent; no email was sent.'); }

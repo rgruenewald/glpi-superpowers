@@ -6,7 +6,6 @@ namespace GlpiPlugin\Superpowers;
 
 use CommonITILActor;
 use Config;
-use Entity;
 use Glpi\Plugin\Hooks;
 use ITILFollowup;
 use NotificationEventMailing;
@@ -34,8 +33,6 @@ final class Notifications
     {
         global $PLUGIN_HOOKS;
         Plugin::registerClass(PreferenceTab::class, ['addtabon' => [Preference::class]]);
-        $PLUGIN_HOOKS[Hooks::ITEM_PURGE]['superpowers'][User::class] = [Preferences::class, 'purgeUser'];
-        $PLUGIN_HOOKS[Hooks::ITEM_PURGE]['superpowers'][Entity::class] = [Preferences::class, 'purgeEntity'];
         $PLUGIN_HOOKS[Hooks::PRE_ITEM_UPDATE]['superpowers'][Ticket::class] = [self::class, 'beforeUpdate'];
         $PLUGIN_HOOKS[Hooks::POST_PREPAREUPDATE]['superpowers'][Ticket::class] = [self::class, 'prepare'];
         $PLUGIN_HOOKS[Hooks::PRE_ITEM_ADD]['superpowers'][Ticket_User::class] = [self::class, 'beforeActor'];

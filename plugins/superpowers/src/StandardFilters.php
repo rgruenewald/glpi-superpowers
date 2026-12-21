@@ -103,7 +103,8 @@ final class StandardFilters
                 $seen[$id] = true;
             }
         }
-        return $groups;
+        // The editor fixes section order; only the entries within a section are sortable.
+        return array_replace($defaults, $groups);
     }
 
     public static function hidden(string $raw): array
@@ -124,9 +125,10 @@ final class StandardFilters
 
     public static function validate(mixed $raw, string $previous = ''): string
     {
-        $rows = is_string($raw) && strlen($raw) <= 24000 ? json_decode($raw, true) : null;
-        if (!is_array($rows) || array_diff_key(self::PRESETS, $rows)
-            || (array_key_exists('_groups', $rows) && $rows['_groups'] === null)) {
+        // Preserve JSON types here: associative decoding turns an empty object into an empty ID list.
+        $rows = is_string($raw) && strlen($raw) <= 24000 ? json_decode($raw) : null;
+        if (!is_object($rows) || array_diff_key(self::PRESETS, (array) $rows)
+            || (property_exists($rows, '_groups') && !is_object($rows->_groups))) {
             throw new InvalidArgumentException('standards');
         }
         $settings = self::settings($raw);
@@ -139,10 +141,18 @@ final class StandardFilters
                 }
             }
         }
-        if (isset($rows['_hidden'])) {
+        if (property_exists($rows, '_hidden')) {
+            if (!is_array($rows->_hidden)) {
+                throw new InvalidArgumentException('ids');
+            }
             $settings['_hidden'] = self::hidden($raw);
         }
-        if (isset($rows['_groups'])) {
+        if (isset($rows->_groups)) {
+            foreach ($rows->_groups as $group) {
+                if (!is_array($group->ids ?? null)) {
+                    throw new InvalidArgumentException('ids');
+                }
+            }
             $settings['_groups'] = self::groups($raw);
         }
         return json_encode($settings, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
@@ -250,7 +260,9 @@ final class StandardFilters
             $rules = array_filter($rules, static fn($rule) => $rule !== ['12', 'equals', 'notclosed']);
         }
         sort($rules);
-        return json_encode($rules, JSON_THROW_ON_ERROR);
+        // URL decoding may yield invalid UTF-8. Only this search is ineligible for matching.
+        $signature = json_encode($rules);
+        return $signature === false ? null : $signature;
     }
 
     /** Only the sidebar selects a single representative per filter. */

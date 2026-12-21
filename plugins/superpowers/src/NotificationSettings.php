@@ -24,7 +24,7 @@ final class NotificationSettings
         if (self::$values === null) {
             self::loadSnapshot(Config::getConfigurationValues(self::CONTEXT, ['notifications']));
         }
-        return self::$values[$key] ?? '';
+        return is_string(self::$values[$key] ?? null) ? self::$values[$key] : '';
     }
 
     public static function enabled(string $module): bool

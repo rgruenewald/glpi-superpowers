@@ -513,14 +513,16 @@
           block.append(leaf);
         });
         root.append(block);
-        const visible = keys.filter(id => presets[id].enabled).concat(branch.ids.filter(id => ids.has(id)));
+        // As in StandardFilters::catalog, explicit assignments replace the matching preset.
+        const visible = keys.filter(id => presets[id].enabled && !owners.has(config.matches[id]))
+          .concat(branch.ids.filter(id => ids.has(id)));
         if (branch.enabled && visible.length) sample(title, visible);
       }
 
       groups.forEach((group, i) => {
         const block = element('fieldset', 'sp-branch');
         const groupName = t('Group ', 'Gruppe ') + (i + 1);
-        const heading = sample(group.label || groupName, group.ids);
+        const heading = sample(group.label || groupName, group.ids.filter(id => ids.has(id)));
         const header = element('div', 'sp-tree-heading');
         const handle = grip({kind:'group', value:i}, groupName, groups, i, n => 'sp-handle-' + n);
         handle.id = 'sp-handle-' + i;
@@ -541,6 +543,8 @@
         label.placeholder = t('Group name', 'Gruppenname');
         label.setAttribute('aria-label', label.placeholder);
         label.value = group.label;
+        // WorkspaceSettings::mergeGroups binds unavailable IDs to their stored label.
+        label.readOnly = group.ids.some(id => unavailable.has(id));
         const plus = action('+', t('Add filter', 'Filter hinzufügen') + ': ' + groupName, () => {
           footer.hidden = !footer.hidden;
           plus.setAttribute('aria-expanded', String(!footer.hidden));
@@ -553,6 +557,7 @@
           groups.splice(i, 1);
           sync(groups.length ? 'sp-label-' + Math.min(i, groups.length - 1) : 'sp-add-group');
         });
+        drop.disabled = label.readOnly;
         header.append(handle, element('i','ti ti-folder'), label, plus, drop);
         const hint = element('div', 'text-danger');
         function checkName() {
@@ -582,7 +587,8 @@
             handle.style.pointerEvents = 'none';
           }
           target(row, 'search', source => assign(source, group, j));
-          row.append(handle, title, action('×', remove + name(id), () => {
+          row.append(handle, title);
+          if (!unavailable.has(id)) row.append(action('×', remove + name(id), () => {
             group.ids.splice(j, 1);
             sync('sp-plus-' + i);
           }));

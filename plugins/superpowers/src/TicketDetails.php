@@ -227,7 +227,8 @@ final class TicketDetails
             }
             $input[$key] = $value;
         }
-        if (isset($input['itilcategories_id']) && !Ticket::isCategoryValid($input + $ticket->fields)) {
+        if ((isset($input['type']) || isset($input['itilcategories_id']))
+            && !Ticket::isCategoryValid($input + $ticket->fields)) {
             throw new DomainException('field');
         }
         return $input;

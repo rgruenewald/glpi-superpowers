@@ -23,7 +23,8 @@ final class AgentTemplates
     private static function defaults(): array
     {
         $config = Config::getConfigurationValues(NotificationSettings::CONTEXT, [self::CONFIG]);
-        return json_decode($config[self::CONFIG] ?? '[]', true) ?: [];
+        $defaults = json_decode($config[self::CONFIG] ?? '[]', true);
+        return is_array($defaults) ? $defaults : [];
     }
 
     public static function install(): void

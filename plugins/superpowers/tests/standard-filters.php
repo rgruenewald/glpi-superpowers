@@ -39,6 +39,18 @@ check(count($groups) === 4 && $groups['team']['enabled'], 'legacy group defaults
 $groups['team'] = ['enabled'=>false, 'ids'=>[12]];
 $tree = StandardFilters::validate(json_encode($changed + ['_groups'=>$groups, '_hidden'=>[12]]), $json);
 check(StandardFilters::hidden($tree) === [12], 'hidden shared search');
+$reordered = StandardFilters::validate(json_encode($changed + ['_groups'=>array_reverse($groups, true)]), $json);
+check(StandardFilters::groups($reordered) === $groups, 'fixed section order matches the editor regardless of JSON key order');
+foreach (['_hidden'=>null, 'hiddenObject'=>(object) [], 'groupObject'=>(object) []] as $case => $invalid) {
+    $submitted = json_decode($tree, true);
+    if ($case === 'groupObject') {
+        $submitted['_groups']['team']['ids'] = $invalid;
+    } else {
+        $submitted['_hidden'] = $invalid;
+    }
+    try { StandardFilters::validate(json_encode($submitted), $tree); throw new RuntimeException('accepted invalid list: ' . $case); }
+    catch (InvalidArgumentException $e) { check(in_array($e->getMessage(), ['ids','standards'], true), 'reject malformed lists'); }
+}
 check(StandardFilters::groups($tree) === $groups && StandardFilters::settings($tree) === $changed, 'preserve child switches');
 StandardFilters::checkAssignments($json, $tree, [], [12=>'Visible']);
 StandardFilters::checkAssignments($tree, $tree, [], []);

@@ -30,6 +30,15 @@ final class ProactiveTest extends TestCase
         self::assertNull(PluginSuperpowersProactive::context($context['token'], 7));
     }
 
+    public function testProactiveContextExpiresAtTheSendCutoff(): void
+    {
+        $token = PluginSuperpowersProactive::createContext(4, 7)['token'];
+        $_SESSION['superpowers_proactive'][$token]['expires'] = time();
+        self::assertNull(PluginSuperpowersProactive::context($token, 7));
+        PluginSuperpowersActionstate::cleanup();
+        self::assertArrayNotHasKey($token, $_SESSION['superpowers_proactive']);
+    }
+
     public function testReplyTokenIsBoundToTicketAndUserAndCannotCreateTickets(): void
     {
         $token = PluginSuperpowersActionstate::replyToken(42, 7);
@@ -69,6 +78,22 @@ final class ProactiveTest extends TestCase
         touch($dir, time() - PluginSuperpowersActionstate::TTL - 60);
         unset($_SESSION['superpowers_proactive']);
         PluginSuperpowersActionstate::cleanup();
+        self::assertDirectoryDoesNotExist($dir);
+    }
+
+    public function testLateUploadsDoNotExtendTheContextLifetime(): void
+    {
+        $context = PluginSuperpowersProactive::createContext(0, 1);
+        // Simulate the first upload shortly before the original context expired.
+        $context['expires'] = time() - 1;
+        $lock = PluginSuperpowersActionstate::lock($context);
+        $dir = PluginSuperpowersActionstate::directory($context);
+        mkdir($dir . '/uploads', 0700);
+        file_put_contents($dir . '/uploads/proof.img', 'private');
+        fclose($lock);
+        unset($_SESSION['superpowers_proactive']);
+
+        PluginSuperpowersProactive::createContext(0, 2);
         self::assertDirectoryDoesNotExist($dir);
     }
 

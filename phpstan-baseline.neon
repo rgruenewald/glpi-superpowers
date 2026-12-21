@@ -865,6 +865,12 @@ parameters:
 			path: plugins/superpowers/front/preferences.php
 
 		-
+			message: '#^Instantiated class Glpi\\Exception\\Http\\BadRequestHttpException not found\.$#'
+			identifier: class.notFound
+			count: 3
+			path: plugins/superpowers/front/preferences.php
+
+		-
 			message: '#^Instantiated class Preference not found\.$#'
 			identifier: class.notFound
 			count: 1
@@ -1195,6 +1201,12 @@ parameters:
 			path: plugins/superpowers/hook.php
 
 		-
+			message: '#^Parameter \$user of function plugin_superpowers_user_purge\(\) has invalid type User\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/hook.php
+
+		-
 			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
 			identifier: constant.notFound
 			count: 2
@@ -1383,7 +1395,7 @@ parameters:
 		-
 			message: '#^Call to static method getTable\(\) on an unknown class Entity\.$#'
 			identifier: class.notFound
-			count: 2
+			count: 1
 			path: plugins/superpowers/inc/config.class.php
 
 		-
@@ -1443,7 +1455,7 @@ parameters:
 		-
 			message: '#^Function getAncestorsOf not found\.$#'
 			identifier: function.notFound
-			count: 2
+			count: 1
 			path: plugins/superpowers/inc/config.class.php
 
 		-
@@ -1917,7 +1929,7 @@ parameters:
 		-
 			message: '#^Function __ not found\.$#'
 			identifier: function.notFound
-			count: 2
+			count: 3
 			path: plugins/superpowers/inc/sendservice.class.php
 
 		-
@@ -2443,9 +2455,15 @@ parameters:
 			path: plugins/superpowers/setup.php
 
 		-
+			message: '#^Class Entity not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/setup.php
+
+		-
 			message: '#^Class Ticket not found\.$#'
 			identifier: class.notFound
-			count: 6
+			count: 5
 			path: plugins/superpowers/setup.php
 
 		-
@@ -2779,12 +2797,6 @@ parameters:
 			path: plugins/superpowers/src/Notifications.php
 
 		-
-			message: '#^Access to constant ITEM_PURGE on an unknown class Glpi\\Plugin\\Hooks\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/Notifications.php
-
-		-
 			message: '#^Access to constant MODE_MAIL on an unknown class Notification_NotificationTemplate\.$#'
 			identifier: class.notFound
 			count: 1
@@ -2821,12 +2833,6 @@ parameters:
 			path: plugins/superpowers/src/Notifications.php
 
 		-
-			message: '#^Class Entity not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Notifications.php
-
-		-
 			message: '#^Class ITILFollowup not found\.$#'
 			identifier: class.notFound
 			count: 1
@@ -2854,12 +2860,6 @@ parameters:
 			message: '#^Class Ticket_User not found\.$#'
 			identifier: class.notFound
 			count: 3
-			path: plugins/superpowers/src/Notifications.php
-
-		-
-			message: '#^Class User not found\.$#'
-			identifier: class.notFound
-			count: 1
 			path: plugins/superpowers/src/Notifications.php
 
 		-

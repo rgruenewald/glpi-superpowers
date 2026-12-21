@@ -71,6 +71,77 @@ test('preset highlight follows the applied ticket results after AJAX, not the in
         }, query(status));
         assert.deepEqual(await active.allTextContents(), expected);
     }
+    for (const [suffix, hidden, expected] of [
+        ['&is_deleted=1', '', []], ['', '1', []], ['&criteria[0][link]=AND', '0', ['Open']],
+        ['&criteria[0][link]=AND%20NOT', '0', []],
+    ]) {
+        await page.locator('.search-display-data').evaluate((output, [params, deleted]) => {
+            const card = output.firstElementChild.cloneNode(true);
+            const form = card.querySelector('form.search-form-container');
+            form.action = '?' + params;
+            form.innerHTML = deleted ? '<input type="hidden" name="is_deleted" value="' + deleted + '">' : '';
+            output.replaceChildren(card);
+        }, [query('notold') + suffix, hidden]);
+        assert.deepEqual(await active.allTextContents(), expected);
+    }
+});
+
+test('opening saved searches with an arrow keeps the separator focused for repeated resizing', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({viewport: {width: 1100, height: 800}});
+    page.setDefaultTimeout(2000);
+    await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType: 'text/html', body:
+        `<meta name="ticketworkspace-overview" content='{"user":1}'>
+        <div class="search_page"><div class="saved-searches-panel ticket" id="filters">
+          <button class="close-saved-searches-panel"></button><div id="itemtype-filtered"></div></div>
+          <div data-glpi-search-container><div class="search-display-data">
+          <button class="show-saved-searches" data-itemtype="Ticket"></button></div></div></div>`}));
+    await page.goto('https://glpi.invalid/front/ticket.php');
+    await page.evaluate(() => {
+        for (const button of document.querySelectorAll('button')) {
+            button.onclick = () => document.querySelector('#filters').classList.toggle('d-none');
+        }
+    });
+    await page.addStyleTag({path: require.resolve('../public/css/overview.css')});
+    await page.addScriptTag({path: require.resolve('../public/js/overview-sidebar.js')});
+    await loadWorkspace(page, 'overview');
+    const rail = page.locator('.sp-sidebar-rail');
+    assert.equal(await rail.getAttribute('aria-expanded'), 'false');
+    await rail.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await rail.getAttribute('aria-valuenow'), '272');
+    assert.equal(await page.locator('[role=separator]:focus').count(), 1);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('.close-saved-searches-panel:focus').count(), 1);
+});
+
+test('a temporary empty result container does not turn the previous search into a draft', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(2500);
+    const url = 'https://glpi.invalid/front/ticket.php';
+    const card = query => '<div class="search-controls"><form class="search-form-container" action="?'
+        + query + '"></form><div class="middle-controls"></div></div>';
+    const search = card('criteria[0][field]=12&criteria[0][value]=all&criteria[1][field]=2&criteria[1][searchtype]=equals&criteria[1][value]=42');
+    await page.route(url, route => route.fulfill({contentType:'text/html', body:
+        `<meta name="ticketworkspace-overview" content='{"user":7}'><div class="search_page"><div data-glpi-search-container><div class="search-display-data">${search}</div></div></div>`}));
+    await page.goto(url);
+    await loadWorkspace(page, 'overview');
+    const term = page.locator('.sp-query input');
+    const replace = html => page.locator('.search-display-data').evaluate((node, value) => { node.innerHTML = value; }, html);
+    assert.equal(await term.inputValue(), '42');
+    await replace('');
+    await replace(card('criteria[0][field]=12&criteria[0][value]=notold'));
+    assert.equal(await term.inputValue(), '');
+    assert.equal(await page.locator('.sp-query-clear').isHidden(), true);
+    await replace(search);
+    await term.fill('draft');
+    await replace('');
+    await replace(search);
+    assert.equal(await term.inputValue(), 'draft');
 });
 
 // GLPI loads the tab only if its link still has a layout box (jQuery :visible).

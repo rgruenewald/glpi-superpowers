@@ -75,17 +75,61 @@ require_once __DIR__ . '/../inc/history.class.php';
 final class ComposerTest extends TestCase
 {
     #[Test]
+    public function uploadsUseGlpiDocumentLimitInMebibytes(): void
+    {
+        global $CFG_GLPI;
+        $previous = $CFG_GLPI;
+        try {
+            foreach ([1, 12] as $limit) {
+                $CFG_GLPI = ['document_max_size' => (string) $limit];
+                self::assertSame($limit * 1024 * 1024, PluginSuperpowersConfig::uploadMaxSize());
+                self::assertSame($limit . ' MB', PluginSuperpowersConfig::uploadMaxSizeLabel());
+            }
+        } finally {
+            $CFG_GLPI = $previous;
+        }
+    }
+
+    #[Test]
+    public function array_fields_cannot_supply_required_subject_or_body(): void
+    {
+        $post = ['recipients_to' => 'user@example.test', 'subject' => [''], 'body_html' => ['']];
+        foreach ([0, 42] as $ticketId) {
+            $message = PluginSuperpowersComposer::readMessage($post, $ticketId, null);
+            self::assertSame(['Subject is required.', 'Body is required.'], $message['errors']);
+            self::assertSame('', $message['human_subject']);
+            self::assertSame('', $message['body_html']);
+        }
+    }
+
+    #[Test]
     public function editor_whitespace_is_not_a_message_body(): void
     {
         $post = ['subject' => 'Subject', 'recipients_to' => 'user@example.test'];
         foreach ([0, 42] as $ticketId) {
-            foreach (['<p>&nbsp;<br></p>', "<div>\u{00A0}&#160;&#x2003;</div>"] as $body) {
+            foreach (['<p>\n</p>', '<div>\r\n</div>', '<p>\r</p>', '<p>&nbsp;<br></p>', "<div>\u{00A0}&#160;&#x2003;</div>"] as $body) {
                 $message = PluginSuperpowersComposer::readMessage($post + ['body_html' => $body], $ticketId, null);
                 self::assertSame(['Body is required.'], $message['errors']);
                 self::assertSame($body, $message['body_html']);
             }
             $postWithText = $post + ['body_html' => '<p>&nbsp;&lt;ok&gt;</p>'];
             self::assertSame([], PluginSuperpowersComposer::readMessage($postWithText, $ticketId, null)['errors']);
+        }
+    }
+
+    #[Test]
+    public function invisible_spacing_alone_cannot_supply_subject_or_body(): void
+    {
+        $post = ['recipients_to' => 'user@example.test'];
+        foreach ([0, 42] as $ticketId) {
+            $blank = $post + ['subject' => "  ", 'body_html' => '<p>&#8203;&#xfeff;<br></p>'];
+            $message = PluginSuperpowersComposer::readMessage($blank, $ticketId, null);
+            self::assertSame(['Subject is required.', 'Body is required.'], $message['errors']);
+            self::assertSame($blank['subject'], $message['human_subject']);
+            self::assertSame($blank['body_html'], $message['body_html']);
+
+            $valid = $post + ['subject' => '<0>', 'body_html' => '<p>&#8203;0</p>'];
+            self::assertSame([], PluginSuperpowersComposer::readMessage($valid, $ticketId, null)['errors']);
         }
     }
 
@@ -268,6 +312,17 @@ Office 4", $payload['body_text']);
 
         self::assertSame('Reply<hr>' . $history, $payload['body_html']);
         self::assertSame("Reply\nTicket\nC:\\new\\reports\nNext author\nA\nB\nD\nE", $payload['body_text']);
+    }
+
+    #[Test]
+    public function preserves_literal_backslashes_in_editor_text(): void
+    {
+        $path = 'C:\new\reports\notes.txt';
+        $html = '<p>Open ' . $path . '</p>';
+        $payload = PluginSuperpowersComposer::build(1, 1, ['recipient@example.test'], [], [], 'Subject', $html);
+
+        self::assertSame($html, $payload['body_html']);
+        self::assertSame('Open ' . $path, $payload['body_text']);
     }
 
     #[Test]

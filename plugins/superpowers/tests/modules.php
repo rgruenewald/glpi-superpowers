@@ -55,7 +55,7 @@ namespace {
     function getEntitiesRestrictCriteria(...$args): array { return []; }
     require __DIR__ . '/../setup.php';
     require __DIR__ . '/../hook.php';
-    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'TicketActivity', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'NotificationSettings', 'AgentTemplates', 'KnowledgeSettings'] as $class) {
+    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'TicketActivity', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'Preferences', 'NotificationSettings', 'AgentTemplates', 'KnowledgeSettings'] as $class) {
         require __DIR__ . '/../src/' . $class . '.php';
     }
     class PluginSuperpowersProactive {
@@ -91,14 +91,25 @@ namespace {
             return $user === 1 && $profile === 5 && $recursive ? [1, '2'] : [];
         }
     }
-    class Entity { public static function getTable(): string { return 'glpi_entities'; } }
+    class User { public function getID(): int { return 12; } }
+    class Entity {
+        public static function getTable(): string { return 'glpi_entities'; }
+        public function getID(): int { return 34; }
+    }
     class ITILFollowup { public array|false $input = []; public static string $rightname = 'followup'; public const SEEPRIVATE = 1, SEEPUBLIC = 2; }
     class CommonITILActor { public const ASSIGN = 2; }
     class Ticket_User { public function find($where, $order): array { return []; } }
     class Group_Ticket extends Ticket_User {}
+    class CommonITILObject { public const TIMELINE_ORDER_REVERSE = 'reverse', TIMELINE_ORDER_NATURAL = 'natural'; }
     class Ticket {
+        public function getFromDB(int $id): bool { return $id === 42; }
+        public function getField(string $field): int { return $field === 'id' ? $this->getID() : ($field === 'entities_id' ? 1 : 0); }
         public static string $rightname = 'ticket';
         public const READALL = 1024;
+        public static function isCategoryValid(array $input): bool {
+            // Category 9 accepts incidents only.
+            return (int) $input['itilcategories_id'] !== 9 || (int) $input['type'] === 1;
+        }
         public array $fields = [];
         public function getID(): int { return 7; }
         public function getEntityID(): int { return 1; }
@@ -131,6 +142,9 @@ namespace {
         public static function getConfigurationValues($context, $keys = []): array { return self::$values; }
     }
     $DB = new class {
+        public function tableExists(string $table): bool { return $table !== 'glpi_plugin_superpowers_configs'; }
+        public array $deletes = [];
+        public function delete(string $table, array $where): void { $this->deletes[] = [$table, $where]; }
         public bool $transaction = false;
         public bool $locked = false;
         public function getLock(string $name): bool { return !$this->locked && ($this->locked = true); }
@@ -171,8 +185,13 @@ namespace {
     plugin_init_superpowers();
     $base = $PLUGIN_HOOKS;
     check(array_keys($base) === ['csrf_compliant', 'config_page', 'item_purge']
-        && array_keys($base['item_purge']['superpowers']) === [Ticket::class, User::class],
-        'only administration and read mark cleanup on a clean install');
+        && array_keys($base['item_purge']['superpowers']) === [Ticket::class, User::class, Entity::class],
+        'only administration and purge hooks on a clean install');
+    $base['item_purge']['superpowers'][Ticket::class](new Ticket());
+    check($DB->deletes === [
+        ['glpi_plugin_superpowers_readmarks', ['tickets_id' => 7]],
+        ['glpi_plugin_superpowers_logs', ['tickets_id' => 7]],
+    ], 'Ticket purge must clean up both read marks and audit rows with mailer disabled');
     $_SERVER['REQUEST_URI'] = '/plugins/superpowers/front/config.php?section=navigation';
     $PLUGIN_HOOKS = [];
     plugin_init_superpowers();
@@ -200,6 +219,19 @@ namespace {
         Plugin::$checks = 0;
         plugin_init_superpowers();
         check(Plugin::$checks <= 1, 'at most one activation check without predecessors');
+        $purge = $PLUGIN_HOOKS['item_purge']['superpowers'];
+        $DB->deletes = [];
+        $purge[User::class](new User());
+        check($DB->deletes === [
+            ['glpi_plugin_superpowers_readmarks', ['users_id' => 12]],
+            ['glpi_plugin_superpowers_notification_preferences', ['users_id' => 12]],
+        ], "User purge must remove read marks and preferences (mask $mask)");
+        $DB->deletes = [];
+        $purge[Entity::class](new Entity());
+        check($DB->deletes === [
+            ['glpi_plugin_superpowers_notification_preferences', ['entities_id' => 34]],
+        ], "Entity purge must remove preferences (mask $mask)");
+        check((($_SESSION['glpitimeline_order'] ?? null) === 'reverse') === $active['mailer'], 'ticket timeline follows mailer activation');
         $scripts = $PLUGIN_HOOKS['add_javascript']['superpowers'] ?? [];
         $css = $PLUGIN_HOOKS['add_css']['superpowers'] ?? [];
         check(in_array('js/logo.js', $scripts, true) === $active['navigation'], 'independent logo');
@@ -375,6 +407,22 @@ namespace {
     Config::$values = $baseline;
     Config::$values['notifications'] = '{"notifications":"1","agent_profiles":"5","template_notify_new":"99"}';
     check(!Modules::active('notifications'), 'invalid template blocks queue');
+    Config::$values = $baseline;
+    Config::$values['notifications'] = '{"notifications":"1","agent_profiles":[5]}';
+    check(!Modules::active('notifications') && Modules::active('workspace'), 'invalid recipient list blocks only notifications');
+    Config::$values = $baseline;
+    Config::$values['workspace'] = '{"details":true,"profiles_details":"5"}';
+    check(!Modules::active('workspace') && Modules::active('mailer'), 'non-string switch does not enable a view');
+    Config::$values = $baseline;
+    Config::$values['workspace'] = '{"overview":"1","profiles_mailer":[5],"agent_profiles":"5"}';
+    check(!Modules::active('mailer') && Modules::active('workspace'), 'malformed explicit audience is not unrestricted');
+    check(!Modules::selected()['mailer'], 'invalid audience shutdown persisted');
+    Config::$values = $baseline;
+    Config::$values['workspace'] = '{"details":"1","agent_profiles":5}';
+    check(!Modules::active('workspace'), 'invalid legacy audience blocks details');
+    Config::$values = $baseline;
+    Config::$values['agent_template_defaults'] = '42';
+    check(!Modules::active('notifications') && Modules::active('workspace'), 'scalar template defaults block only notifications');
     Config::$values = $baseline;
     Config::$values['workspace'] = '{"logo":"tickets","overview":"1","profiles_overview":"5,999","details":"1","profiles_details":"5"}';
     $confirm('audience', ['feature'=>'overview', 'profiles'=>[]], 'feature:overview');
@@ -573,6 +621,17 @@ namespace {
     GlpiPlugin\Superpowers\WorkspaceSettings::save(['transfer_present' => '1']);
     check(GlpiPlugin\Superpowers\WorkspaceSettings::get('transfer_profiles') === '', 'revoke transfer');
     $details = GlpiPlugin\Superpowers\TicketDetails::class;
+    $changes = new ReflectionMethod($details, 'changes');
+    $incident = new Ticket();
+    $incident->fields = ['type' => 1, 'itilcategories_id' => 9, 'entities_id' => 0];
+    try {
+        $changes->invoke(null, $incident, ['type' => '2']);
+        throw new RuntimeException('Type-only autosave accepted an incident-only category for a request');
+    } catch (DomainException $e) {
+        check($e->getMessage() === 'field', 'reject category incompatible with new type');
+    }
+    $change = ['type' => '2', 'itilcategories_id' => '0'];
+    check($changes->invoke(null, $incident, $change) === ['id' => 7] + $change, 'allow clearing category with type change');
     check($details::features() === $details::FEATURES, 'default features for existing installations');
     GlpiPlugin\Superpowers\WorkspaceSettings::save(['detail_features' => ['title' => '0', 'logs' => '1']]);
     GlpiPlugin\Superpowers\WorkspaceSettings::save(['detail_features' => ['agenda' => '0']]);

@@ -220,6 +220,58 @@ namespace {
     $form = preferenceForm();
     check(substr_count($form, ' checked') === 1 && !str_contains($form, 'Root') && !str_contains($form, 'prefs[0]'), 'hide inaccessible source');
     $DB->entities[0] = $root;
+    class InvalidPreferencesRequest extends RuntimeException {}
+    class_alias(InvalidPreferencesRequest::class, Glpi\Exception\Http\BadRequestHttpException::class);
+    function submitInvalidPreferences(array $post): void {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_POST = $post;
+        try {
+            require __DIR__ . '/../front/preferences.php';
+            throw new RuntimeException('malformed preferences accepted');
+        } catch (InvalidPreferencesRequest) {
+            // Expected HTTP 400.
+        } finally {
+            $_POST = [];
+            unset($_SERVER['REQUEST_METHOD']);
+        }
+    }
+    // PHP can truncate the fallback POST exactly after a complete row.
+    submitInvalidPreferences(['prefs' => [0 => ['complete' => '1']]]);
+    check($DB->rows === $before, 'truncated fallback must not save the first row');
+    check(strrpos($form, 'name="complete"') > strrpos($form, '[complete]'), 'form marker follows all rows');
+    submitInvalidPreferences([]);
+    submitInvalidPreferences(['prefs' => '']);
+    foreach ([
+        ['notify_new' => ['1'], 'complete' => '1'],
+        ['notify_new' => '', 'complete' => '1'],
+        ['notify_new' => '1'],
+        ['complete' => '1', 'inherit' => ['1']],
+    ] as $invalid) {
+        submitInvalidPreferences(['complete' => '1', 'prefs' => [0 => ['complete' => '1'], 4 => $invalid]]);
+        submitInvalidPreferences(['inline_save' => '1', 'prefs' => [0 => $invalid]]);
+        check($DB->rows === $before, 'invalid preference must not switch off notifications or partially save');
+    }
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    class DeniedPreferencesRequest extends RuntimeException {}
+    class_alias(DeniedPreferencesRequest::class, Glpi\Exception\Http\AccessDeniedHttpException::class);
+    // The fallback form still contains Team after the agent has lost access to it.
+    $team = $DB->entities[1];
+    unset($DB->entities[1]);
+    $_POST = ['complete' => '1', 'prefs' => [0 => ['complete' => '1'], 4 => $optIn]];
+    try {
+        require __DIR__ . '/../front/preferences.php';
+        throw new RuntimeException('stale form reported success; root notify_new=' . Preferences::all(11)[0]['notify_new']);
+    } catch (DeniedPreferencesRequest) {
+        check($DB->rows === $before, 'stale form must not partially update the root');
+    } finally {
+        $DB->entities[1] = $team;
+    }
+    $_POST = ['complete' => '1', 'prefs' => [0 => ['complete' => '1']]];
+    require __DIR__ . '/../front/preferences.php';
+    check(Session::$message === INFO && array_sum(Preferences::all(11)[0]) === 0, 'unchecked switches still disable notifications');
+    $DB->rows = $before;
+    $_POST = [];
+    unset($_SERVER['REQUEST_METHOD']);
     function submitAllOff(string $form): int {
         preg_match('/name="entity_scope" value="([^"]+)"/', $form, $scope);
         $_SERVER['REQUEST_METHOD'] = 'POST';

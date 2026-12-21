@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS glpi_plugin_superpowers_logs (
     mailbox_override  TINYINT      NOT NULL DEFAULT 0,
     mailbox_matches   MEDIUMTEXT   NULL,
     new_conversation  TINYINT      NOT NULL DEFAULT 0,
+    sender_email      VARCHAR(255) NULL,
     PRIMARY KEY (id),
     INDEX idx_ticket_sent (tickets_id, sent_at),
     INDEX idx_user        (users_id),

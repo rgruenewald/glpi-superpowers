@@ -20,7 +20,8 @@ test('badges request only exposed presets, once; native counts and hidden groups
         open: {label: 'Open', group: 'Team', query: ''},
         all: {label: 'All', group: 'Team', query: ''},
         saved: {label: 'Native', group: 'Team', query: '', saved: 1},
-        waiting: {label: 'Waiting', group: 'Mine', query: ''},
+        // GLPI omitted the matching native row: the generated fallback needs its own count.
+        waiting: {label: 'Waiting', group: 'Mine', query: '', saved: 2},
     }};
     await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType: 'text/html', body:
         `<meta name="ticketworkspace-overview" content='${JSON.stringify(context)}'>
@@ -46,5 +47,6 @@ test('badges request only exposed presets, once; native counts and hidden groups
     assert.equal(await panel.locator('[data-standard=saved] .badge').textContent(), '8');
     await panel.getByText('Mine', {exact: true}).click();
     await panel.locator('[data-standard=waiting] .badge').waitFor();
+    assert.equal(await panel.locator('[data-standard=waiting] .badge').textContent(), '2');
     assert.deepEqual(calls, ['open,all', 'waiting']);
 });

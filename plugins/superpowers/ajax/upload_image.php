@@ -20,7 +20,7 @@ if (!empty($_POST['compose_token'])) {
         exit;
     }
     $context_lock = PluginSuperpowersActionstate::lock($context);
-    if (PluginSuperpowersActionstate::state($context)['phase'] !== 'open') {
+    if ($context['expires'] <= time() || PluginSuperpowersActionstate::state($context)['phase'] !== 'open') {
         http_response_code(409);
         echo json_encode(['error' => __('This message has already been submitted.', 'superpowers')]);
         exit;

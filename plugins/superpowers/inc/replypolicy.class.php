@@ -50,6 +50,8 @@ class PluginSuperpowersReplyPolicy
                 'entities_id' => $entities_id,
                 'profiles_id' => null,
             ],
+            // UNIQUE permits multiple NULL profiles. Keep the first default stable.
+            'ORDER' => ['id ASC'],
             'LIMIT' => 1,
         ]);
         foreach ($it as $row) {

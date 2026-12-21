@@ -89,7 +89,8 @@ final class PreferenceTab extends CommonGLPI
             }
             echo '</tr>';
         }
-        echo '</tbody></table></div><div data-fallback class="card-footer sticky-bottom bg-body d-flex align-items-center gap-3 flex-wrap">'
+        echo '</tbody></table></div><input type="hidden" name="complete" value="1">'
+            . '<div data-fallback class="card-footer sticky-bottom bg-body d-flex align-items-center gap-3 flex-wrap">'
             . '<button type="submit" class="btn btn-primary ms-auto order-last"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>'
             . htmlescape(__('Save', 'superpowers')) . '</button>'
             . '<span role="status" data-unsaved hidden>' . htmlescape(__('Unsaved changes', 'superpowers')) . '</span></div></form>';

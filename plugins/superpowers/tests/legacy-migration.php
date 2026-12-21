@@ -44,7 +44,8 @@ final class MigrationDatabase
 
     public function listFields(string $table): array
     {
-        return $this->tables[str_replace('superpowers', 'ticketmailer', $table)][0];
+        $fields = $this->tables[str_replace('superpowers', 'ticketmailer', $table)][0];
+        return $table === 'glpi_plugin_superpowers_logs' ? $fields + ['sender_email' => null] : $fields;
     }
 
     public function request(array $query): array
@@ -164,6 +165,7 @@ try {
     blocked('Injected insert failure');
     $DB->fail = false;
     LegacyMigration::run(true);
+    check(array_column($DB->tables[$sp . 'logs'], 'sender_email') === array_fill(0, 105, null), 'Unknown legacy senders');
     check(array_sum(LegacyMigration::run(true)) === 0, 'Non-idempotent copy');
     $dest = Config::$data[$context];
     check($dest['public_reply'] === '1' && $dest['pin_native_solution'] === '0', 'Ticketmailer reply actions');

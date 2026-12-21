@@ -74,13 +74,12 @@ class PluginSuperpowersConfig
 
     /**
      * Maximum upload size for attachments (in bytes).
-     * Mirrors GLPI's $CFG_GLPI['upload_max_size'] per
-     * spec § Invariants.
+     * GLPI UploadHandler reads document_max_size in MiB.
      */
     public static function uploadMaxSize(): int
     {
         global $CFG_GLPI;
-        return (int) ($CFG_GLPI['upload_max_size'] ?? (5 * 1024 * 1024));
+        return (int) ($CFG_GLPI['document_max_size'] ?? 5) * 1024 * 1024;
     }
 
     /**
@@ -246,7 +245,9 @@ class PluginSuperpowersConfig
      */
     public static function applyTimelineOrderForCurrentTicket(): void
     {
-        if (basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) !== 'ticket.form.php') {
+        // GLPI's front controller can leave SCRIPT_NAME pointing to index.php during plugin init.
+        $path = rawurldecode(explode('?', $_SERVER['REQUEST_URI'] ?? $_SERVER['SCRIPT_NAME'] ?? '', 2)[0]);
+        if (!str_ends_with($path, '/front/ticket.form.php')) {
             return;
         }
         $tickets_id = (int) ($_GET['id'] ?? 0);
@@ -332,6 +333,20 @@ class PluginSuperpowersConfig
         return self::contentForTicket($ticket)['signature'];
     }
 
+    /** @return list<int> */
+    private static function entityLookupOrder(int $entity): array
+    {
+        if ($entity === 0) {
+            return [0];
+        }
+        $ancestors = array_map('intval', array_values(getAncestorsOf(Entity::getTable(), $entity)));
+        // GLPI builds the cached entity path from root to parent, unlike the uncached walk.
+        if (($ancestors[0] ?? null) === 0) {
+            $ancestors = array_reverse($ancestors);
+        }
+        return array_values(array_unique([$entity, ...$ancestors, 0]));
+    }
+
     /**
      * @return array{direct:int, effective:int, source_entities_id:int}
      */
@@ -342,14 +357,7 @@ class PluginSuperpowersConfig
         if (!$DB->tableExists('glpi_plugin_superpowers_configs')) {
             return ['direct' => 0, 'effective' => 0, 'source_entities_id' => $entities_id];
         }
-        $entities = [$entities_id];
-        if ($entities_id !== 0) {
-            $entities = array_merge($entities, array_values(getAncestorsOf(Entity::getTable(), $entities_id)));
-            if (!in_array(0, $entities, true)) {
-                $entities[] = 0;
-            }
-        }
-        foreach (array_unique(array_map('intval', $entities)) as $entityId) {
+        foreach (self::entityLookupOrder($entities_id) as $entityId) {
             $row = $DB->request([
                 'FROM'  => 'glpi_plugin_superpowers_configs',
                 'WHERE' => ['entities_id' => $entityId],
@@ -508,14 +516,7 @@ class PluginSuperpowersConfig
         if (!$DB->tableExists('glpi_plugin_superpowers_configs')) {
             return '';
         }
-        $entities = [$entities_id];
-        if ($entities_id !== 0) {
-            $entities = array_merge($entities, array_values(getAncestorsOf(Entity::getTable(), $entities_id)));
-            if (!in_array(0, $entities, true)) {
-                $entities[] = 0;
-            }
-        }
-        foreach (array_unique(array_map('intval', $entities)) as $entityId) {
+        foreach (self::entityLookupOrder($entities_id) as $entityId) {
             $row = $DB->request([
                 'FROM'  => 'glpi_plugin_superpowers_configs',
                 'WHERE' => ['entities_id' => $entityId],

@@ -28,6 +28,9 @@ final class ProfileSelection
         } else {
             $selection = $values[$key] ?? '';
         }
+        if (!is_string($selection)) {
+            return [];
+        }
         return array_values(array_filter(array_map('trim', explode(',', $selection)), 'strlen'));
     }
 

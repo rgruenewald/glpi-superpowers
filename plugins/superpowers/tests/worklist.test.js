@@ -55,6 +55,35 @@ test('100 tickets: compact and full worklists preserve order and lookup; only fu
     }
 });
 
+test('worklist offers only current page statuses after a save', async t => {
+    const page = await openTicket(t);
+    await page.evaluate(() => {
+        let saved = false;
+        window.fetch = async () => ({ok:true,json:async () => ({
+            page:[{id:1,title:'A',...(saved ? {state:4,status:'Wartend'} : {state:1,status:'Neu'})}],recent:[],
+        })});
+        window.saveTicket = () => { saved = true; document.querySelector('.sp-work').dispatchEvent(new Event('sp-ticket-saved')); };
+    });
+    await loadWorkspace(page, 'details');
+    await page.click('.sp-queue-toggle');
+    await page.locator('.sp-list-part a[title="Neu · A"]').waitFor();
+    await page.evaluate(() => window.saveTicket());
+    await page.locator('.sp-list-part a[title="Wartend · A"]').waitFor();
+    await page.getByRole('button',{name:'Filter',exact:true}).click();
+    const menu = page.locator('.sp-work-menu:popover-open');
+    assert.equal(await menu.getByText('Wartend',{exact:true}).count(),1);
+    assert.equal(await menu.getByText('Neu',{exact:true}).count(),0);
+    await menu.getByText('Wartend',{exact:true}).click();
+    await page.evaluate(() => {
+        window.fetch = async () => ({ok:true,json:async () => ({page:[],recent:[]})});
+        window.saveTicket();
+    });
+    await page.getByText('Keine Treffer').waitFor();
+    await page.getByRole('button',{name:'Zurücksetzen: Filter: Wartend'}).click();
+    await page.getByRole('button',{name:'Filter',exact:true}).click();
+    assert.equal(await menu.getByText('Wartend',{exact:true}).count(),0);
+});
+
 test('worklist observes a save during its initial load', async t => {
     const page = await openTicket(t);
     await page.evaluate(() => {

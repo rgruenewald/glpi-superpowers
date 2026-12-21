@@ -83,7 +83,9 @@ namespace {
         {
             if ($request['WHERE'] === ['itemtype' => 'Ticket', 'is_private' => 0]) {
                 $open = http_build_query(['criteria' => StandardFilters::criteria('open', 0)]);
-                return [['id'=>67, 'query'=>$open], ['id'=>68, 'query'=>$open],
+                // A URL-encoded non-UTF-8 value must not break matching for other shared searches.
+                return [['id'=>66, 'query'=>str_replace('notold', '%FF', $open)],
+                    ['id'=>67, 'query'=>$open], ['id'=>68, 'query'=>$open],
                     ['id'=>70, 'query'=>http_build_query(['criteria'=>StandardFilters::criteria('new', 0)])]];
             }
             check($request['WHERE'] === ['itemtype' => 'Ticket', 'is_private' => 1, 'users_id' => Session::getLoginUserID()], 'private only');

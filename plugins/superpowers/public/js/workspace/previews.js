@@ -3,9 +3,13 @@
   const {shortField, button, element, german, root, t, ticketDate} = dependencies;
 
   // A single, short-lived panel; never retain contact data across requests or result changes.
-  let closePreview;
-  function showPreview(anchor, info, pointerX) {
+  let closePreview, pendingHover;
+  function closeAll() {
+    clearTimeout(pendingHover);
     closePreview?.();
+  }
+  function showPreview(anchor, info, pointerX) {
+    closeAll();
     const controller = new AbortController();
     const options = {signal: controller.signal};
     const panel = element('aside', 'sp-ticket-peek card');
@@ -58,7 +62,11 @@
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         if (panel.contains(document.activeElement)) anchor.focus();
-        close();
+        closeAll();
+      } else if (e.key === 'Tab' && panel.contains(document.activeElement)) {
+        // The single preview link sits at the end of body, outside the row's tab order.
+        anchor.focus();
+        if (e.shiftKey) e.preventDefault();
       } else if (e.key === 'Tab' && !e.shiftKey && document.activeElement === anchor && panel.querySelector('a')) {
         e.preventDefault();
         panel.querySelector('a').focus();
@@ -159,13 +167,13 @@
         if (specific(e.target)) return cancel();
         if (!info.row.contains(e.relatedTarget) || specific(e.relatedTarget)) {
           cancel();
-          timer = setTimeout(() => show(e.clientX), 350);
+          timer = pendingHover = setTimeout(() => show(e.clientX), 350);
         }
       });
       info.row.addEventListener('pointerleave', cancel);
     } else {
       anchor.addEventListener('pointerenter', e => {
-        if (e.pointerType === 'mouse') timer = setTimeout(show, 350);
+        if (e.pointerType === 'mouse') timer = pendingHover = setTimeout(show, 350);
       });
       anchor.addEventListener('pointerleave', cancel);
     }
@@ -234,5 +242,5 @@
     return link;
   }
 
-  return {rowPreviews, close: () => closePreview?.()};
+  return {rowPreviews, close: closeAll};
 };

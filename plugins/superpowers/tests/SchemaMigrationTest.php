@@ -55,6 +55,38 @@ final class SchemaMigrationTest extends TestCase
         $this->verifyMigration(true);
     }
 
+    #[Test]
+    public function uninstall_removes_directory_links_without_deleting_their_targets(): void
+    {
+        $base = sys_get_temp_dir() . '/superpowers-uninstall-' . bin2hex(random_bytes(12));
+        $root = $base . '/superpowers';
+        $external = $base . '/other';
+        mkdir($external, 0700, true);
+        try {
+            file_put_contents($external . '/keep', 'other data');
+            symlink($external, $root);
+            PluginSuperpowersHook::rmdirRecursive($root);
+            self::assertFileExists($external . '/keep');
+            self::assertFalse(is_link($root));
+
+            mkdir($root, 0700);
+            symlink($external, $root . '/nested');
+            PluginSuperpowersHook::rmdirRecursive($root);
+            self::assertFileExists($external . '/keep');
+            self::assertDirectoryDoesNotExist($root);
+        } finally {
+            if (is_link($root)) {
+                unlink($root);
+            } elseif (is_dir($root)) {
+                @unlink($root . '/nested');
+                rmdir($root);
+            }
+            @unlink($external . '/keep');
+            rmdir($external);
+            rmdir($base);
+        }
+    }
+
     private function verifyMigration(bool $current): void
     {
         global $DB;

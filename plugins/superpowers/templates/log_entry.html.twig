@@ -55,6 +55,10 @@
     <dl class="superpowers-recipients row">
         <dt class="col-sm-3">{{ __('Sender', 'superpowers') }}</dt>
         <dd class="col-sm-9">{{ sender }} (#{{ entry.users_id }})</dd>
+        {% if entry.sender_email is not empty %}
+            <dt class="col-sm-3">{{ __('From', 'superpowers') }}</dt>
+            <dd class="col-sm-9">{{ entry.sender_email }}</dd>
+        {% endif %}
         <dt class="col-sm-3">{{ __('To', 'superpowers') }}</dt>
         <dd class="col-sm-9">{{ recipients_to|join(', ')|default('–') }}</dd>
         <dt class="col-sm-3">{{ __('CC', 'superpowers') }}</dt>

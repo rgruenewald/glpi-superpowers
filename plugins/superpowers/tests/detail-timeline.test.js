@@ -3,6 +3,26 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {chromium} = require('playwright');
 
+test('sidebar layout also applies to the GLPI read-only status without a named control', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    await page.setContent(`<main class="sp-work"><aside class="itil-right-side"><section id="item-main">
+        <div class="accordion-body"><div class="form-field" data-testid="form-field-status">
+            <label>Status</label><div class="field-container">Closed</div>
+        </div></div></section></aside></main>`);
+    await page.addStyleTag({path: require.resolve('../public/css/details.css')});
+    await page.addScriptTag({path: require.resolve('../public/js/workspace/fields.js')});
+    await page.evaluate(() => {
+        const {arrange} = window.SuperpowersDetails.fields({button: () => document.createElement('button'), t: label => label});
+        arrange(document.querySelector('main'), {layout:{fields:{status:'hide'}, groups:{}}});
+    });
+    const status = page.getByTestId('form-field-status');
+    assert.equal(await status.isVisible(), false);
+    await status.locator('label').evaluate(label => label.classList.add('required'));
+    assert.equal(await status.isVisible(), true);
+});
+
 test('inline title keeps existing whitespace on cancel and waits for IME composition', async t => {
     const browser = await chromium.launch();
     t.after(() => browser.close());

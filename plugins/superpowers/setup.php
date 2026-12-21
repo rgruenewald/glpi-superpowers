@@ -57,19 +57,11 @@ function plugin_init_superpowers(): void
     $layoutEditor = PageAssets::administration($path);
     Modules::register(static fn(array $active) => plugin_superpowers_register_modules($active, $path));
     // Retention is independent of the currently enabled modules and profiles.
-    foreach ([Ticket::class, User::class] as $type) {
-        $previous = $PLUGIN_HOOKS['item_purge']['superpowers'][$type] ?? null;
-        if ($previous === null) {
-            $PLUGIN_HOOKS['item_purge']['superpowers'][$type] = [GlpiPlugin\Superpowers\TicketActivity::class, 'purge'];
-            continue;
-        }
-        $PLUGIN_HOOKS['item_purge']['superpowers'][$type] = static function ($item) use ($previous): void {
-            GlpiPlugin\Superpowers\TicketActivity::purge($item);
-            if ($previous !== null) {
-                $previous($item);
-            }
-        };
-    }
+    $PLUGIN_HOOKS['item_purge']['superpowers'] = [
+        Ticket::class => 'plugin_superpowers_item_purge',
+        User::class => 'plugin_superpowers_user_purge',
+        Entity::class => [GlpiPlugin\Superpowers\Preferences::class, 'purgeEntity'],
+    ];
     PageAssets::finish($layoutEditor);
 }
 
@@ -82,7 +74,6 @@ function plugin_superpowers_register_modules(array $active, string $path): void
         // Profile selection controls composition, not audit retention or template privacy.
         $active['mailer'] = false;
         $PLUGIN_HOOKS['post_init']['superpowers'] = 'plugin_superpowers_register_log_tab';
-        $PLUGIN_HOOKS['item_purge']['superpowers'] = [Ticket::class => 'plugin_superpowers_item_purge'];
         $PLUGIN_HOOKS['item_get_datas']['superpowers'] = [
             NotificationTargetTicket::class => 'plugin_superpowers_filter_notification_template_data',
         ];
@@ -209,9 +200,6 @@ function plugin_superpowers_register_mailer(): void
         NotificationTargetTicket::class => 'plugin_superpowers_filter_notification_template_data',
     ];
     $PLUGIN_HOOKS['post_init']['superpowers'] = 'plugin_superpowers_post_init';
-    $PLUGIN_HOOKS['item_purge']['superpowers'] = [
-        'Ticket' => 'plugin_superpowers_item_purge',
-    ];
 }
 
 /**

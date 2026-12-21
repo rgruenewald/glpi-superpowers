@@ -32,6 +32,7 @@ class PluginSuperpowersHook
         $migration->addField($logs, 'mailbox_override', 'bool');
         $migration->addField($logs, 'mailbox_matches', 'MEDIUMTEXT NULL');
         $migration->addField($logs, 'new_conversation', 'bool');
+        $migration->addField($logs, 'sender_email', 'VARCHAR(255) NULL');
         $migration->addKey($logs, 'followups_id', 'idx_followup');
         $backfill = $migration->addField($logs, 'timeline_status', "ENUM('pending','recorded','failed') NOT NULL DEFAULT 'pending'");
         $migration->addField($configs, 'timeline_newest_first', 'bool', ['value' => 1]);
@@ -68,6 +69,11 @@ class PluginSuperpowersHook
      */
     public static function rmdirRecursive(string $dir): void
     {
+        // RecursiveDirectoryIterator follows a symlink passed as its root.
+        if (is_link($dir)) {
+            @unlink($dir);
+            return;
+        }
         if (!is_dir($dir)) {
             return;
         }
@@ -79,7 +85,7 @@ class PluginSuperpowersHook
             RecursiveIteratorIterator::CHILD_FIRST,
         );
         foreach ($iter as $file) {
-            $file->isDir() ? @rmdir($file->getPathname()) : @unlink($file->getPathname());
+            !$file->isLink() && $file->isDir() ? @rmdir($file->getPathname()) : @unlink($file->getPathname());
         }
         @rmdir($dir);
     }

@@ -54,5 +54,5 @@
     }
     apply(JSON.parse(meta.content));
     root.dataset.spBrandReady = '1';
-    document.addEventListener('sp-brand-saved', event => apply(event.detail));
+    document.addEventListener('sp-brand-accepted', event => apply(event.detail));
 })();

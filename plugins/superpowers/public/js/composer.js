@@ -151,6 +151,7 @@
             }
             delivery.inert = false;
             delete form.dataset.superpowersSending;
+            updateMailboxState(form, form.superpowersMailboxMatches, false);
             button.focus();
         });
     }

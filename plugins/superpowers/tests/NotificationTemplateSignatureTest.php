@@ -320,6 +320,35 @@ final class NotificationTemplateSignatureTest extends TestCase
     }
 
     #[Test]
+    public function cached_entity_path_prefers_nearest_template_over_root_and_grandparent(): void
+    {
+        SignatureTestState::$ancestors = [0 => 0, 9 => 9, 4 => 4];
+        foreach ([0 => 10, 9 => 30, 4 => 20] as $entity => $template) {
+            $this->database->rows[$entity] = ['notificationtemplates_id' => $template];
+            NotificationTemplate::$templates[$template] = ['id' => $template, 'itemtype' => Ticket::class];
+        }
+        self::assertSame(
+            ['direct' => 0, 'effective' => 20, 'source_entities_id' => 4],
+            PluginSuperpowersConfig::notificationTemplateAssignmentForEntity(7),
+        );
+    }
+
+    #[Test]
+    public function cached_entity_path_prefers_nearest_legacy_signature(): void
+    {
+        SignatureTestState::$ancestors = [0 => 0, 9 => 9, 4 => 4];
+        $this->database->rows = [
+            0 => ['signature_html' => 'Root'],
+            9 => ['signature_html' => 'Grandparent'],
+            4 => ['signature_html' => 'Parent'],
+        ];
+        self::assertSame(
+            'Parent',
+            PluginSuperpowersConfig::signatureForTicket(new Ticket(['id' => 42, 'entities_id' => 7])),
+        );
+    }
+
+    #[Test]
     public function assignment_reports_direct_effective_and_source_entity(): void
     {
         SignatureTestState::$ancestors = [4 => 4, 0 => 0];

@@ -2474,7 +2474,7 @@ msgstr ""
 msgid "Check the ticket before trying again. No email was sent."
 msgstr ""
 
-msgid "Remove all recipients, history and embedded images before posting publicly."
+msgid "Before posting publicly, remove all recipients and embedded images, deselect all files under “Ticket files” and turn off “Include history” and “Send without the ticket ID”."
 msgstr ""
 
 msgid "Post publicly and discard the unsaved internal note?"
