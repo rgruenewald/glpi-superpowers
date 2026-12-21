@@ -47,7 +47,9 @@ The **Unread** and **Reply required** sidebar views cover all tickets you can se
 - **Assign to me** claims an editable ticket with no assigned individual, group or supplier. Reload if another person changed the ticket first.
 - Under **Ticket options → Ticket display**, **Compact** reduces spacing, **Large** enlarges message text and field labels and **Standard** restores the original view. When remembering preferences is enabled, your browser keeps this choice per user. Administrators can add one HTTPS handbook link per language (English and German) under **Ticket details**.
 
-Under **Ticket options (…) → Getting started**, choose a topic or use **Next** to read six short tips. **Close** or **Esc** ends the guide. You can reopen it at any time.
+Use **Ticket options** at the top right for ticket views, related items and help. The three-dot menu at the bottom contains ticket actions.
+
+Under **Ticket options → View and help → Getting started**, choose a topic or use **Next** to read six short tips. **Close** or **Esc** ends the guide. You can reopen it at any time.
 
 **Follow up later:** Open a task and choose **Schedule a date**. Shortcuts set the start to 3 pm today (before 3 pm only) or 9 am tomorrow, in three days, one or two weeks, or one month. If the day does not exist next month, the last day of that month is used. Check the date, time, duration and assignee before saving. You can also enter a custom date. **Remove schedule** keeps the task. Completed tasks disappear from the open task list.
 
@@ -58,6 +60,10 @@ Under **Ticket options (…) → Getting started**, choose a topic or use **Next
 #### Step through tickets with the Worklist
 Open a ticket from the overview and click **Worklist** in the top-left header.
 
+- When the Worklist is available, it replaces the paging arrows. Choose **Tickets** to return to the full overview. The **Open tasks** card replaces the extra list icon while visible.
+- Use the pin to detach a reply, private note, task or document form from the bottom. It then scrolls with the timeline. Click again to pin it.
+- Timeline filters show **Active** items first, followed by **Inactive** items, sorted alphabetically within each group. **…** groups additional ticket actions.
+- For a task, use **Status afterwards** to choose whether to set the ticket to **Waiting**. In supported browsers, choose **Screenshot** and select a source to attach a capture to a reply, private note or task. Check the contents before sharing.
 - The Worklist shows up to 100 tickets from your current results page so you can move to the next ticket without going back to the list.
 - Search by ticket number or title, filter by status, assignment, or high priority, and sort or group right inside the drawer.
 - **Recently opened** lists up to ten tickets you opened during this session.

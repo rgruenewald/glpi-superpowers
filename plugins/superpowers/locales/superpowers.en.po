@@ -2588,3 +2588,132 @@ msgstr "Before posting publicly, remove all recipients and embedded images, dese
 
 msgid "Post publicly and discard the unsaved internal note?"
 msgstr "Post publicly and discard the unsaved internal note?"
+
+msgid "Preview unavailable"
+msgstr "Preview unavailable"
+
+msgid "Answer template"
+msgstr "Answer template"
+
+msgid "Solution template"
+msgstr "Solution template"
+
+msgid "Knowledge article"
+msgstr "Knowledge article"
+
+msgid "Report an error"
+msgstr "Report an error"
+
+msgid "New"
+msgstr "New"
+
+msgid "Discard your changes?"
+msgstr "Discard your changes?"
+
+msgid "New: "
+msgstr "New: "
+
+msgid "Saved as an article comment, visible to readers with comment access."
+msgstr "Saved as an article comment, visible to readers with comment access."
+
+msgid "Unpublished, without a target audience. Not an FAQ."
+msgstr "Unpublished, without a target audience. Not an FAQ."
+
+msgid "Text"
+msgstr "Text"
+
+msgid "Back to search"
+msgstr "Back to search"
+
+msgid "Save comment"
+msgstr "Save comment"
+
+msgid "Save unpublished"
+msgstr "Save unpublished"
+
+msgid "Save and insert"
+msgstr "Save and insert"
+
+msgid "Use private text? Check for confidential information before saving."
+msgstr "Use private text? Check for confidential information before saving."
+
+msgid "Editor unavailable"
+msgstr "Editor unavailable"
+
+msgid "Complete all fields."
+msgstr "Complete all fields."
+
+msgid "Save not confirmed. Check GLPI before trying again."
+msgstr "Save not confirmed. Check GLPI before trying again."
+
+msgid "Not saved. Check title and text."
+msgstr "Not saved. Check title and text."
+
+msgid "Saved but not inserted. Check your reply."
+msgstr "Saved but not inserted. Check your reply."
+
+msgid "Comment saved."
+msgstr "Comment saved."
+
+msgid "Template saved."
+msgstr "Template saved."
+
+msgid "Saved unpublished."
+msgstr "Saved unpublished."
+
+msgid "Open article"
+msgstr "Open article"
+
+msgid "Edit article ↗"
+msgstr "Edit article ↗"
+
+msgid "Templates & knowledge"
+msgstr "Templates & knowledge"
+
+msgid "Editor not ready."
+msgstr "Editor not ready."
+
+msgid "Search templates and articles"
+msgstr "Search templates and articles"
+
+msgid "Insert"
+msgstr "Insert"
+
+msgid "Loading…"
+msgstr "Loading…"
+
+msgid "No results"
+msgstr "No results"
+
+msgid "Article preview disabled"
+msgstr "Article preview disabled"
+
+msgid "All"
+msgstr "All"
+
+msgid "Unavailable: "
+msgstr "Unavailable: "
+
+msgid "Retry"
+msgstr "Retry"
+
+msgid "Show more"
+msgstr "Show more"
+
+msgid "Could not insert. Reopen the picker."
+msgstr "Could not insert. Reopen the picker."
+
+msgid "From current private note"
+msgstr "From current private note"
+
+msgid "From current reply"
+msgstr "From current reply"
+
+msgid "Selection"
+msgstr "Selection"
+
+msgid "Entire private note"
+msgstr "Entire private note"
+
+msgid "Entire reply"
+msgstr "Entire reply"

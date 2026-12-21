@@ -150,6 +150,8 @@ test('browser compose delivers once and creates audit and timeline; anonymous ac
   const selected = form.locator('[name="history_attachments[]"][value="' + documentId + '"]');
   await expect(selected).toBeVisible();
   await expect(selected).not.toBeChecked();
+  await selected.focus();
+  await expect(form.locator('.superpowers-file-picker pre')).toHaveText('Synthetic E2E attachment');
   const preview = await page.request.get('/plugins/superpowers/front/history_attachment.php?tickets_id=' + fixture.ticket + '&documents_id=' + documentId);
   expect(await preview.text()).toBe('Synthetic E2E attachment');
   await selected.check();
@@ -243,7 +245,11 @@ test('Enter in the ticket file filter never submits a send-ready email', async (
   await login(page);
   await composeMail(page, ticket, 'E2E-filter-' + Date.now());
   const files = page.locator('[data-history-attachments]');
+  const row = files.locator('..');
+  const height = (await row.boundingBox()).height;
   await files.locator('summary').click();
+  await expect(files.locator(':popover-open')).toBeVisible();
+  expect((await row.boundingBox()).height).toBe(height);
   const filter = files.getByRole('searchbox');
   await filter.fill('filter_3');
   await expect(files.locator('li:visible')).toHaveCount(1);
@@ -260,6 +266,9 @@ test('Enter in the ticket file filter never submits a send-ready email', async (
   await filter.press('Enter');
   expect(await filter.getAttribute('data-submitted')).toBeNull();
   await expect(filter).toBeFocused();
+  await filter.press('Escape');
+  await expect(filter).toBeHidden();
+  await expect(files.locator('summary')).toBeVisible();
   expect(sql('SELECT COUNT(*) FROM glpi_plugin_superpowers_logs WHERE tickets_id=' + ticket)).toBe('0');
   expect(await mailIDs(request)).toEqual(before);
 });

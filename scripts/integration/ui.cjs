@@ -569,6 +569,86 @@ async function off(page) {
   await expect(page.locator('script[src*="/superpowers/"],link[href*="/superpowers/"],.sp-query')).toHaveCount(0);
 }
 
+async function library(page, ticket) {
+  const dock = page.locator('#superpowers-dock');
+  const open = dock.locator('.sp-content-picker:visible');
+  const body = dock.frameLocator('[data-superpowers-panel=email] iframe.tox-edit-area__iframe').locator('body');
+  await body.fill('before after');
+  await body.press('Home');
+  await body.press('Control+ArrowRight');
+  const dialog = page.locator('.sp-library');
+  const form = dialog.locator('.sp-author');
+  const text = form.frameLocator('iframe').locator('body[contenteditable=true]');
+  const suffix = Date.now();
+  const original = await dock.locator('.superpowers-status select').first().inputValue();
+  const options = await page.evaluate(async id => {
+    const mail = document.querySelector('#superpowers-dock .superpowers-compose');
+    const user = JSON.parse(document.querySelector('meta[name=sp-ticket-details]').content).user;
+    const post = data => fetch(new URL('library.php',mail.action), {
+      method:'POST',headers:{'X-Requested-With':'XMLHttpRequest','X-Glpi-Csrf-Token':mail.dataset.ajaxCsrf},
+      body:new URLSearchParams({id,user,...data}),
+    });
+    const {key} = await (await post({action:'options'})).json();
+    const input = {key,action:'answer',title:'Access check '+Date.now(),text:'Example',entity:'999999999'};
+    const rejected = [];
+    for (const fields of [{},{user:'0'},{action:'report',article:'999999999'}]) {
+      rejected.push((await post({...input,...fields})).status);
+    }
+    return rejected;
+  },ticket);
+  expect(options).toEqual([403,403,403]);
+  await open.click();
+  await dialog.getByRole('button',{name:'From current reply'}).click();
+  await expect(dialog.locator('.sp-new-menu button')).toHaveCount(3);
+  await dialog.locator('.sp-new-menu').getByText('Answer template',{exact:true}).click();
+  await expect(text).toHaveText('before after');
+  await expect(form.getByText('Save and insert',{exact:true})).toHaveCount(0);
+  await form.locator('input').fill('Reused reply '+suffix);
+  await form.getByText('Save',{exact:true}).click();
+  await expect(dialog.locator('.sp-saved')).toHaveText('Template saved.');
+  await page.keyboard.press('Escape');
+  await expect(body).toHaveText('before after');
+  for (const kind of ['Answer template','Solution template','Knowledge article']) {
+    await open.click();
+    await dialog.locator('.sp-new-tools > button').filter({hasText:'New'}).click();
+    await dialog.locator('.sp-new-menu').getByText(kind,{exact:true}).click();
+    await form.locator('input').fill(kind+suffix);
+    await expect(text).toHaveText('');
+    await text.fill('Synthetic '+kind+(kind === 'Knowledge article' ? '' : ' {{ ticket.id }}'));
+    if (kind === 'Knowledge article') {
+      await form.getByText('Save unpublished',{exact:true}).click();
+      await expect(dialog.locator('.sp-saved')).toContainText('Saved unpublished.');
+      await dialog.locator('input[type=search]').fill(kind+suffix);
+      await expect(dialog.locator('.sp-excerpt')).toHaveText('Synthetic '+kind);
+      const edit = dialog.locator('.sp-reading a');
+      await expect(edit).toHaveAttribute('href',/knowbaseitem.form.php.*&sp_edit=1/);
+      const popup = page.waitForEvent('popup');
+      await edit.click();
+      const article = await popup;
+      await expect(article.locator('#kb-tiptap-editor [contenteditable=true]')).toBeVisible();
+      await article.locator('.kb-editor-actions [data-action=cancel]').click();
+      await article.reload();
+      await expect(article.locator('.kb-editor-actions [data-action=toggle-edit]')).toBeVisible();
+      await article.close();
+      await dialog.getByText('Report an error',{exact:true}).click();
+      await text.fill('Synthetic correction');
+      await form.getByText('Save comment',{exact:true}).click();
+      await expect(dialog.locator('.sp-saved')).toHaveText('Comment saved.');
+      await page.keyboard.press('Escape');
+    } else {
+      const saved = page.waitForRequest(r => r.url().endsWith('/library.php') && r.postData()?.includes('action='+kind.split(' ')[0].toLowerCase()));
+      await form.getByText('Save and insert',{exact:true}).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(body).toContainText('Synthetic '+kind+' '+ticket);
+      const request = await saved;
+      const replay = await page.request.post(request.url(), {headers:request.headers(),data:request.postData()});
+      expect(replay.status()).toBe(403);
+    }
+  }
+  await expect(body).toHaveText(new RegExp(String.raw`before\s*Synthetic Answer template ${ticket}\s*Synthetic Solution template ${ticket}\s*after`));
+  await expect(dock.locator('.superpowers-status select').first()).toHaveValue(original);
+}
+
 async function check(browser) {
   const page = await login(browser);
   if (mode === 'fresh') {
@@ -704,6 +784,7 @@ async function check(browser) {
   if (mode === 'both') {
     await page.locator('.superpowers-action-reply').click();
     await expect(page.locator('#superpowers-dock')).toBeVisible();
+    await library(page, ticket);
   } else {
     await expect(page.locator('.superpowers-timeline-action')).toHaveCount(0);
     await expect(page.locator('#itil-footer button:visible').first()).toBeVisible();

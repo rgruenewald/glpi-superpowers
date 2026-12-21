@@ -166,6 +166,28 @@
     }
   }
 
+  function taskStatus(form) {
+    const source = form.querySelector('.card-footer .input-group-text input[type=checkbox][name=pending]');
+    if (!source || source.disabled) return;
+    const group = source.closest('.input-group-text');
+    const label = element('label','superpowers-status',t('Status afterwards','Status danach'));
+    const select = element('select','form-select form-select-sm');
+    select.add(new Option(t('Keep current status','Status beibehalten'),'keep'));
+    select.add(new Option(t('Waiting','Wartend'),'waiting'));
+    const sync = () => { select.value = source.checked ? 'waiting' : 'keep'; select.disabled = source.disabled; };
+    select.onchange = () => {
+      if (source.checked !== (select.value === 'waiting')) source.click();
+      sync();
+    };
+    source.addEventListener('change',sync);
+    new MutationObserver(sync).observe(source,{attributes:true,attributeFilter:['disabled','checked']});
+    sync();
+    label.append(select);
+    group.before(label);
+    group.hidden = true;
+    source.tabIndex = -1;
+  }
+
   function simplifyForms(forms,history,features,timeZone) {
     const now = sessionClock(timeZone);
     function mount() {
@@ -252,8 +274,7 @@
             if (template) sharedTools(form.querySelector('.card-footer'),[template]);
             fields.addEventListener('invalid',() => { if (!fields.classList.contains('sp-expanded')) more.click(); },true);
           }
-          const pending = form.querySelector('.card-footer .input-group-text [name=pending]')?.closest('.input-group-text');
-          pending?.prepend(t('Set ticket to pending','Ticket auf Wartend setzen'));
+          taskStatus(form);
         }
         const submit = form.querySelector('[name=add] span');
         if (submit) submit.textContent = task ? t('Add task','Aufgabe hinzufügen') : t('Add document','Dokument hinzufügen');
@@ -316,6 +337,8 @@
     const features = data.features || {};
     simplifyForms(forms,history,features,data.timeZone);
     inlineMail(left);
+    pinControls(left);
+    screenshotTools(left);
     const grip = resize(card,'editor',false,Math.min(720, Math.round(innerHeight * .67)),240,1200,storage);
     left.append(grip, forms);
     const addAction = (target, label, glyph) => {
@@ -372,6 +395,137 @@
       item.onclick = async () => { if (await ask(t('Delete this ticket?', 'Dieses Ticket löschen?'),item.textContent)) remove.click(); };
       menu.append(item); remove.hidden = true;
     }
+    sortActions(card,menu);
+  }
+
+  function pinControls(left) {
+    const sync = () => {
+      const pinned = !left.classList.contains('sp-scroll-together');
+      for (const header of left.querySelectorAll('.sp-entry-title,.superpowers-dock-header')) {
+        const minimize = header.querySelector('.sp-minimize, .btn:not(.sp-pin):not(.btn-close)');
+        if (!minimize) continue;
+        let pin = header.querySelector('.sp-pin');
+        if (!pin) {
+          pin = small(t('Pin editor','Editor anheften'),'pin');
+          pin.classList.add('sp-pin');
+          minimize.before(pin);
+          pin.onclick = () => {
+            left.classList.toggle('sp-scroll-together');
+            sync();
+            left.scrollTop = left.scrollHeight;
+          };
+        }
+        pin.setAttribute('aria-pressed',String(pinned));
+        pin.title = pinned ? t('Unpin editor','Editor lösen') : t('Pin editor','Editor anheften');
+      }
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(left,{childList:true,subtree:true});
+    const reveal = () => requestAnimationFrame(() => {
+      if (left.classList.contains('sp-scroll-together')) left.scrollTop = left.scrollHeight;
+    });
+    left.addEventListener('shown.bs.collapse',reveal);
+    left.addEventListener('superpowers:compose-mounted',reveal);
+    left.addEventListener('superpowers:compose-open',reveal);
+  }
+
+  // Use only enabled uploaders and GLPI's screenshot permission. A browser prompt
+  // selects the source; the existing form handles size checks, removal and upload.
+  function screenshotTools(left) {
+
+    function mount() {
+      const native = left.querySelector('[name=add_screenshot]');
+      for (const row of left.querySelectorAll('.sp-entry .fileupload:not(.sp-upload-row),.superpowers-note-upload:not(.sp-upload-row),.superpowers-attach:not(.sp-upload-row)')) {
+        const browse = row.querySelector('.sp-browse,.superpowers-choose-files');
+        if (!browse) continue;
+        row.classList.add('sp-upload-row');
+        if (!row.querySelector('.superpowers-help')) row.append(element('span','superpowers-help',t('Drag & drop your file here, or choose files.','Datei hierher ziehen und ablegen oder Dateien auswählen.')));
+        if (native && row.closest('.sp-file-form')?.contains(native)) {
+          native.classList.add('sp-screenshot');
+          browse.after(native);
+        }
+      }
+      if (!native || native.disabled || !navigator.mediaDevices?.getDisplayMedia) return;
+      for (const file of left.querySelectorAll('.sp-task-form .fileupload input[type=file],.superpowers-attach input[type=file],#new-ITILFollowup-block .fileupload input[type=file],#new-sp-note-block .fileupload input[type=file]')) {
+        const row = file.closest('.superpowers-attach,.fileupload');
+        if (row.querySelector('.sp-screenshot') || file.disabled) continue;
+        const capture = button(t('Screenshot','Bildschirmfoto'),'btn btn-secondary sp-screenshot');
+        capture.prepend(icon('photo'));
+        (row.querySelector('.sp-browse,.superpowers-choose-files') || file).after(capture);
+        capture.onclick = async () => {
+          capture.disabled = true;
+          let stream;
+          try {
+            stream = await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+            const video = document.createElement('video');
+            video.muted = true;
+            video.srcObject = stream;
+            const stop = setTimeout(() => stream.getTracks().forEach(track => track.stop()),10000);
+            try {
+              await video.play();
+            } finally {
+              clearTimeout(stop);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video,0,0);
+            stream.getTracks().forEach(track => track.stop());
+            const blob = await new Promise(resolve => canvas.toBlob(resolve));
+            if (!blob) throw new Error('Empty capture');
+            if (!file.isConnected || file.disabled || !capture.getClientRects().length || file.form?.dataset.superpowersSending) return;
+            const transfer = new DataTransfer();
+            transfer.items.add(new File([blob],'Screenshot-' + Date.now() + '.png',{type:'image/png'}));
+            file.files = transfer.files;
+            file.dispatchEvent(new Event('change',{bubbles:true}));
+          } catch (error) {
+            if (!['NotAllowedError','AbortError'].includes(error.name)) window.alert(t('Screenshot failed.','Bildschirmfoto fehlgeschlagen.'));
+          } finally {
+            stream?.getTracks().forEach(track => track.stop());
+            capture.disabled = false;
+          }
+        };
+      }
+    }
+    mount();
+    new MutationObserver(mount).observe(left,{childList:true,subtree:true});
+  }
+
+  function sortActions(card, menu) {
+    const collator = new Intl.Collator(document.documentElement.lang?.split(/[-_]/)[0] || undefined,{sensitivity:'base'});
+    const byName = (a,b) => collator.compare(a.textContent.trim(),b.textContent.trim());
+    if (menu) {
+      const groups = [[],[],[],[]];
+      for (const item of menu.querySelectorAll(':scope > .dropdown-item')) {
+        const action = item.dataset.action || '';
+        const group = item.matches('.text-danger') ? 3 : item.matches('.answer-action') ? 0
+          : /:add|^ProjectTask_|^KnowbaseItem_/.test(action) ? 1 : 2;
+        groups[group].push(item);
+      }
+      menu.querySelectorAll(':scope > .dropdown-divider,:scope > .sp-action-heading').forEach(node => node.remove());
+      groups.forEach((items,i) => {
+        if (items.length) menu.append(element('h6','dropdown-header sp-action-heading',[
+          t('Ticket','Ticket'),t('Add and link','Ergänzen und verknüpfen'),t('Organize','Organisieren'),t('Delete','Löschen')
+        ][i]),...items.sort(byName));
+      });
+    }
+    const list = card.querySelector('#filter-timeline-popover .list-group');
+    if (!list) return;
+    const sort = () => {
+      const rows = [...list.children].filter(row => row.querySelector('input[type=checkbox]'));
+      const focused = list.contains(document.activeElement) && document.activeElement;
+      const enabled = row => row.querySelector('input').checked;
+      list.querySelectorAll('.sp-filter-heading').forEach(node => node.remove());
+      for (const active of [true,false]) {
+        const group = rows.filter(row => enabled(row) === active).sort(byName);
+        if (group.length) list.append(element('h6','sp-filter-heading',active ? t('Active','Aktiv') : t('Inactive','Inaktiv')),...group);
+      }
+      if (focused) focused.focus({preventScroll:true});
+    };
+    sort();
+    list.addEventListener('change',() => queueMicrotask(sort));
+    card.querySelector('.open-timeline-filter-popover')?.addEventListener('click',sort);
   }
 
   return {editor};

@@ -65,7 +65,7 @@ Since 2.6.2, new uploads are saved as selectable ticket documents after sending.
 - Check entity defaults and personal preferences for template, signature and Waiting.
 - If **Waiting** is preselected, choose **Unchanged** to preserve the current status.
 - Without an explicit transition, 2.6.1 and later preserve status for replies and notes. Older code can behave differently.
-- A solution template copies text to the clipboard. Paste it into the editor. Only **Status afterwards → Solved** requests the status change.
+- A solution template inserts text at the cursor. Only **Status afterwards → Solved** requests the status change.
 - Email followups suppress native notification delivery. Internal notes can still trigger native private-followup notifications.
 - Full BCC visibility in the timeline and audit is intentional; see the [privacy policy](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN#privacy-retention-and-uninstall).
 

@@ -454,3 +454,52 @@ test('timeline uses accessible icons, a separate sidebar agenda and native task 
     await preset.dispatchEvent('focus');
     assert.equal(await preset.locator('option[value="0"]').isDisabled(),true);
 });
+
+test('shared picker searches all allowed sources, preserves the query and inserts only on confirmation', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(3500);
+    await page.setContent('<section data-superpowers-panel="internal_note" hidden><footer></footer>' +
+        '<div><select name="itilfollowuptemplates_id"></select></div><div><select name="solutiontemplates_id"></select></div>' +
+        '<div class="form-field"><button>KB</button></div></section><section data-superpowers-panel="email"><footer></footer></section>');
+    await loadWorkspace(page, 'details');
+    await page.evaluate(() => {
+        const element = (tag, cls, text = '') => Object.assign(document.createElement(tag), {className:cls, textContent:text});
+        const button = (text, cls) => element('button',cls,text);
+        const ui = {element,button,small:button,t:en=>en,icon:()=>element('i',''),context:()=>({root:'',id:39})};
+        window.writes = [];
+        window.jQuery = select => ({data:()=>({dataAdapter:{query:({term},done)=>done({results:[{id:1,text:term+' '+select.name}]})}})});
+        window.fetch = async url => new Response(url.includes('/Search/Ticket/39?')
+            ? '<div class="search-card"><div class="list-group-item" data-knowbaseitem-id="8"><div class="fs-2">VPN</div><button class="use-knowbaseitem"></button></div></div>'
+            : '<p>Article body</p>');
+        const mail = {superpowersInsertionTarget:panel=>html=>{window.writes.push([panel.dataset.superpowersPanel,html]);return true;},
+            superpowersPreviewTemplate:async (id,type)=>type+' body'};
+        const {sharedTools} = window.SuperpowersDetails.compose(ui);
+        const [note,email] = document.querySelectorAll('section');
+        const fields = [...note.querySelectorAll('select')].map(n=>n.parentElement);
+        sharedTools(note.querySelector('footer'),fields,note.querySelector('button'),mail);
+        sharedTools(email.querySelector('footer'),[fields[0].cloneNode(true)],null,mail);
+        note.hidden = false;
+    });
+    const open = page.locator('.sp-content-picker');
+    await open.first().click();
+    const search = page.locator('dialog input');
+    await search.fill('VPN');
+    await page.waitForSelector('.sp-sources button[aria-pressed=true]:has-text("All (3)")');
+    await page.waitForSelector('.sp-excerpt:has-text("Article body")');
+    await search.press('ArrowDown');
+    await page.waitForSelector('.sp-excerpt:has-text("answer body")');
+    await page.locator('.sp-sources button', {hasText:'Solution templates'}).click();
+    await page.waitForSelector('.sp-excerpt:has-text("solution body")');
+    assert.equal(await search.inputValue(), 'VPN');
+    assert.deepEqual(await page.evaluate(()=>window.writes), []);
+    await page.getByText('Insert',{exact:true}).click();
+    await page.waitForSelector('dialog',{state:'detached'});
+    await open.last().click();
+    await page.waitForSelector('.sp-excerpt:has-text("answer body")');
+    assert.equal(await page.locator('.sp-sources button').count(),0);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog',{state:'detached'});
+    assert.deepEqual(await page.evaluate(()=>window.writes), [['internal_note','solution body']]);
+});

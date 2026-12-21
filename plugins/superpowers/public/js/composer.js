@@ -207,6 +207,9 @@
 		if (!form) {
 			return;
 		}
+		const panel = form.closest?.('[data-superpowers-delivery]')?.querySelector?.('[data-superpowers-panel]:not([hidden])') || form;
+		const insert = knowledge.insertionTarget(panel);
+		const apply = insert || copyKnowledgeArticleContent;
 		var solution = type === "solution";
 		var url = solution
 			? form.dataset.solutionTemplateUrl
@@ -260,17 +263,17 @@
 						if (form.isConnected === false || requestId !== form.superpowersTemplateRequestId) {
 							return false;
 						}
-						return copyKnowledgeArticleContent(result.content);
+						return apply(result.content);
 					});
 				} else {
-					copyOperation = copyKnowledgeArticleContent(result.content);
+					copyOperation = apply(result.content);
 				}
 				if (typeof copyOperation.finally === "function") {
 					form.superpowersTemplateCopyQueue = copyOperation.catch(() => {});
 				}
 				copyOperation
 					.then(() => {
-						if (form.isConnected !== false && requestId === form.superpowersTemplateRequestId && form.dataset.templateCopySucceeded) {
+						if (!insert && form.isConnected !== false && requestId === form.superpowersTemplateRequestId && form.dataset.templateCopySucceeded) {
 							showCopySuccess(form.dataset.templateCopySucceeded);
 						}
 					})
@@ -411,6 +414,22 @@
 		recipients.mount(form);
 		window.superpowersAttachments(form, getAjaxCsrf, setAjaxCsrf, updateMailboxState);
 		knowledge.bindEmailKnowledge(form);
+        form.superpowersInsertionTarget = knowledge.insertionTarget;
+        form.superpowersPreviewTemplate = async (id, type, signal) => {
+            const solution = type === 'solution';
+            const url = solution ? form.dataset.solutionTemplateUrl : form.dataset.followupTemplateUrl;
+            const ticket = form.querySelector('input[name="tickets_id"]');
+            if (!url || !ticket || !Number(id)) throw Error();
+            const body = new FormData();
+            body.set(solution ? 'solutiontemplates_id' : 'itilfollowuptemplates_id',id);
+            body.set('items_id',ticket.value);
+            body.set('itemtype','Ticket');
+            const response = await fetch(url,{method:'POST',body,signal,redirect:'error',headers:{
+                'X-Requested-With':'XMLHttpRequest','X-Glpi-Csrf-Token':getAjaxCsrf(form)
+            }});
+            if (!response.ok) throw Error();
+            return (await response.json()).content;
+        };
 		ensureTinyMce(form);
         initPublicReply(form);
 		initTinyMceSave(form);
@@ -808,7 +827,7 @@
 			'.superpowers-compose [name="solutiontemplates_id"], ' +
 			'.superpowers-note-solution-template [name="solutiontemplates_id"]',
 		function () {
-			// Both modes copy template text using the same ticket-scoped endpoint.
+			// Both modes use the same ticket-scoped endpoint.
 			var form = this.form;
 			if (typeof this.closest === "function" && this.closest(".superpowers-note-solution-template")) {
 				form = this.closest("[data-superpowers-delivery]").querySelector(".superpowers-compose");

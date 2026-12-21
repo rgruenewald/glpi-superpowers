@@ -74,7 +74,12 @@
     set(Number(storage.get(key)) || initial);
     const save = n => { set(n); storage.put(key, value); };
     const point = e => vertical ? e.clientX : e.clientY;
-    const leftHeight = () => host.querySelector('#superpowers-dock:not(.d-none), #new-itilobject-form')?.offsetHeight || value;
+    const leftHeight = () => {
+      const timeline = host.querySelector('#itil-timeline');
+      if (!timeline?.clientHeight) return value;
+      // Resize the writing area, not the combined height of variable form controls.
+      return Math.min(value, timeline.clientHeight * (timeline.querySelector('#superpowers-dock:not(.d-none)') ? .74 : .80));
+    };
     rail.onpointerdown = e => { drag = (vertical ? value : leftHeight()) + point(e); rail.setPointerCapture(e.pointerId); };
     rail.onpointermove = e => { if (drag) set(drag - point(e)); };
     rail.onlostpointercapture = () => { drag = null; save(value); };
@@ -411,7 +416,9 @@
     // With only the main tab, keep its native navigation and still offer help.
     if (!available(main) || !supported(main) || !links().every(supported)) return;
     const wrapper = element('div', 'dropdown sp-options');
-    const toggle = small(t('Ticket options', 'Ticketoptionen'),'dots');
+    const toggle = small(t('Ticket options', 'Ticketoptionen'),'layout-grid');
+    toggle.classList.remove('btn-icon');
+    toggle.append(element('span','d-none d-xl-inline',toggle.title));
     toggle.dataset.bsToggle = 'dropdown';
     toggle.setAttribute('aria-expanded', 'false');
     const list = element('div', 'dropdown-menu dropdown-menu-end');
@@ -452,6 +459,12 @@
       const footerTop = document.querySelector('#itil-footer')?.getBoundingClientRect().top || innerHeight;
       const room = Math.min(innerHeight, footerTop) - toggle.getBoundingClientRect().bottom - 12;
       list.style.setProperty('--sp-room', Math.max(130, room) + 'px');
+      const groups = [
+        [t('Overview','Überblick'), ['Ticket_4','Log_1','PluginSuperpowersLogTab_1']],
+        [t('Workflow','Bearbeitung'), ['TicketValidation_1','Problem_Ticket_1','Change_Ticket_1']],
+        [t('Related items','Verknüpfungen'), []],
+        [t('Costs and contracts','Kosten und Verträge'), ['TicketCost_1','Ticket_Contract_1']],
+      ].map(([label,ids]) => ({label,ids,items:[]}));
       for (const link of (canCompact() ? links() : []).sort((a,b) => name(a).localeCompare(name(b)))) {
         if (link === main || link.classList.contains('active')) continue;
         const entry = button(name(link), 'dropdown-item');
@@ -459,8 +472,17 @@
         entry.addEventListener('click', () => {
           if (tabs.contains(link) && available(link)) link.click();
         });
-        list.append(entry);
+        const group = link.dataset.showAllTabs === 'true' ? groups[0]
+          : groups.find(g => g.ids.some(id => link.dataset.bsTarget.startsWith('#tab-' + id + '-')));
+        (group || groups[2]).items.push(entry);
       }
+      const heading = label => element('h6','dropdown-header',label);
+      for (const {label,items} of groups) {
+        if (items.length) list.append(heading(label),...items);
+      }
+      const shortcuts = element('div','sp-ticket-shortcuts');
+      shortcuts.hidden = true;
+      list.append(heading(t('View and help','Ansicht und Hilfe')),shortcuts);
       const guide = button(t('Getting started','Kurze Einführung'),'btn btn-ghost-secondary w-100 justify-content-start');
       guide.prepend(icon('help'));
       guide.onclick = () => quickGuide(toggle);

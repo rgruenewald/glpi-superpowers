@@ -130,7 +130,12 @@
       if (ticket) addTicketLinks(target, links);
       if (details) {
         // Ticket options rebuild their entries on every open.
-        target.addEventListener('show.bs.dropdown', () => addTicketLinks(target.querySelector('.dropdown-menu'), links));
+        target.addEventListener('show.bs.dropdown', () => {
+          const menu = target.querySelector('.dropdown-menu');
+          const shortcuts = menu.querySelector('.sp-ticket-shortcuts') || menu;
+          addTicketLinks(shortcuts, links);
+          shortcuts.hidden = false;
+        });
       }
       if (knowledge) {
         const group = element('div', 'sp-article-links');

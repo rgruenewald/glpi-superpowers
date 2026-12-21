@@ -45,7 +45,9 @@ Links neben der Ticketliste sind Filter übersichtlich in klappbare Gruppen gegl
 - **Ticket übernehmen** weist Ihnen ein bearbeitbares Ticket ohne zugeteilte Person, Gruppe oder Lieferanten zu. Hat jemand das Ticket zwischenzeitlich geändert, laden Sie es neu.
 - Unter **Ticketoptionen → Ticketdarstellung** verkleinert **Kompakt** die Abstände. **Groß** vergrößert Nachrichtentext und Feldbeschriftungen. **Standard** setzt die Ansicht zurück. Bei aktivierter Speicherung merkt sich der Browser die Wahl pro Benutzer. Die Administration kann unter **Ticketdetails** je einen HTTPS-Handbuchlink für Deutsch und Englisch eintragen.
 
-Unter **Ticketoptionen (…) → Kurze Einführung** können Sie ein Thema auswählen oder mit **Weiter** durch sechs kurze Hinweise gehen. **Schließen** oder **Esc** beendet die Einführung. Sie können sie jederzeit erneut öffnen.
+Oben rechts finden Sie unter **Ticketoptionen** die Ticketansichten, verknüpfte Einträge und die Hilfe. Das Drei-Punkte-Menü unten enthält Aktionen für das Ticket.
+
+Unter **Ticketoptionen → Ansicht und Hilfe → Kurze Einführung** können Sie ein Thema auswählen oder mit **Weiter** durch sechs kurze Hinweise gehen. **Schließen** oder **Esc** beendet die Einführung. Sie können sie jederzeit erneut öffnen.
 
 **Später nachsehen:** Öffnen Sie eine Aufgabe und wählen Sie **Termin festlegen**. Die Schnellwahl setzt den Beginn auf heute 15 Uhr (nur vor 15 Uhr) oder auf 9 Uhr morgen, in drei Tagen, einer oder zwei Wochen oder einem Monat. Fehlt der Tag im Zielmonat, gilt dessen letzter Tag. Prüfen Sie Datum, Uhrzeit, Dauer und Zuständigkeit vor dem Speichern. Sie können auch selbst ein Datum eingeben. **Termin entfernen** behält die Aufgabe. Erledigte Aufgaben verschwinden aus der Liste der offenen Aufgaben.
 
@@ -56,6 +58,10 @@ Unter **Ticketoptionen (…) → Kurze Einführung** können Sie ein Thema ausw�
 #### Mit der Arbeitsliste (Worklist) durch Tickets gehen
 Öffnen Sie ein Ticket aus der Übersicht und klicken Sie oben links auf **Arbeitsliste** (*Worklist*).
 
+- Bei aktiver Arbeitsliste entfallen die Blätterpfeile. Zur vollständigen Übersicht gelangen Sie über **Tickets**. Die Kachel **Offene Aufgaben** ersetzt das zusätzliche Listensymbol, solange die Kachel sichtbar ist.
+- Mit der Stecknadel lösen Sie Antwort, interne Notiz, Aufgabe oder Dokument vom unteren Rand. Dann scrollt das Formular mit dem Verlauf. Ein weiterer Klick heftet es wieder an.
+- Im Verlaufsfilter stehen aktivierte Einträge unter **Aktiv**, die übrigen unter **Inaktiv**. Innerhalb beider Gruppen sind die Einträge alphabetisch sortiert. **…** gruppiert weitere Ticketaktionen.
+- Wählen Sie bei einer Aufgabe unter **Status danach**, ob das Ticket auf **Wartend** wechseln soll. Mit **Bildschirmfoto** können Sie in unterstützten Browsern nach Freigabe eine Aufnahme an eine Antwort, interne Notiz oder Aufgabe anhängen. Prüfen Sie den Bildinhalt, bevor Sie ihn weitergeben.
 - Die Arbeitsliste zeigt bis zu 100 Tickets Ihrer aktuellen Ergebnisseite, sodass Sie direkt zum nächsten Ticket wechseln können, ohne zurück zur Übersicht zu springen.
 - Suchen Sie nach Nummer oder Titel, filtern Sie nach Status, Zuweisung oder hoher Priorität und sortieren oder gruppieren Sie direkt in der Seitenleiste.
 - **Zuletzt geöffnet** listet bis zu zehn Tickets auf, die Sie in dieser Sitzung bereits geöffnet haben.

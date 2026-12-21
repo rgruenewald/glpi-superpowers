@@ -59,7 +59,17 @@ Aktivieren Sie **Versandoptionen → Ohne Ticketnummer senden** nur, wenn Sie be
 
 ### Vorlagen und Wissensdatenbank nutzen
 
-Öffnen Sie **Vorlagen** oder **Wissensdatenbank**, um Antwortvorlagen, Lösungsvorlagen oder Hilfeartikel zu finden. Ein Klick kopiert den Text in die Zwischenablage, sodass Sie ihn genau an der gewünschten Stelle einfügen können — Ihr bisheriger Text und der Ticketstatus bleiben dabei unverändert.
+Setzen Sie den Cursor in die Antwort oder interne Notiz und öffnen Sie **Vorlagen & Wissen**. **Alle** durchsucht Antwortvorlagen, Lösungsvorlagen und Wissensartikel gemeinsam. Ohne Suchbegriff schlägt GLPI Artikel zum Tickettitel vor. Bei nur einer verfügbaren Quelle entfällt der Umschalter. Ein Plus hinter der Trefferzahl bedeutet, dass Sie weitere Treffer laden können.
+
+Der Suchbegriff bleibt beim Filtern erhalten. Wählen Sie einen Treffer mit der Maus oder den Pfeiltasten für die Vorschau aus. **Esc** schließt die Auswahl ohne Änderung. Erst **Einfügen** übernimmt den Text an der Cursorposition, ohne den Ticketstatus zu ändern. Prüfen Sie vor dem Senden, ob der Inhalt für den Empfänger bestimmt ist.
+
+Treffer sind nach Quelle gruppiert. Die Vorschau zeigt die Einheit, sofern GLPI sie mitliefert. Bei gleichnamigen Vorlagen steht sie auch am Treffer.
+
+**Eigene Texte hinterlegen:** Unter **+ Neu** erscheinen nur die erlaubten Aktionen. Bei einer einzigen Aktion öffnet sich gleich das Formular. Wählen Sie für Vorlagen die Einheit und geben Sie Titel und Text ein. Die Ticketeinheit ist nach Möglichkeit vorausgewählt. **Speichern** legt die Vorlage nur an. **Speichern und einfügen** setzt sie zusätzlich an die Cursorposition. Beide Aktionen lassen Status und Versand unverändert.
+
+Wählen Sie **Aus aktueller Antwort** oder **Aus aktueller interner Notiz**, um mit dem Text Ihres Entwurfs zu beginnen. Bei einem leeren Entwurf entfällt diese Option. Haben Sie vor dem Öffnen eine Passage markiert, wählen Sie den gewünschten Vorlagen- oder Artikeltyp unter **Markierung** oder unter **Ganze Antwort** bzw. **Ganze interne Notiz**. Bei einer internen Notiz müssen Sie die Übernahme bestätigen. Prüfen Sie den unformatierten Text und entfernen Sie vertrauliche und personenbezogene Angaben. **Speichern** legt die Vorlage an, ohne den Text erneut ins Ticket einzufügen. **Zurück zur Suche** kehrt zu den bisherigen Treffern zurück.
+
+**Wissensartikel** werden ohne Zielgruppe und nicht als FAQ angelegt. Über **Artikel öffnen** können Sie in GLPI die Sichtbarkeit festlegen. Je nach Berechtigung können Sie einen Artikel aus der Vorschau heraus in einem neuen Tab bearbeiten oder über **Fehler melden** einen Artikelkommentar speichern. Der Kommentar ist für Leser mit Kommentarrecht sichtbar. Er erstellt kein eigenes Ticket und garantiert keine Benachrichtigung.
 
 ---
 
@@ -73,7 +83,9 @@ Aktivieren Sie **Versandoptionen → Ohne Ticketnummer senden** nur, wenn Sie be
 
 ### Vorhandene Ticket-Dateien mitversenden
 
-Klicken Sie auf **Ticketdateien**, um Anhänge auszuwählen, die bereits am Ticket oder an öffentlichen Antworten hängen. Dateien aus privaten internen Notizen erscheinen hier **nie** und können nicht versehentlich an Kunden geschickt werden.
+Öffnen Sie **Ticketdateien**, um Anhänge auszuwählen, die bereits am Ticket oder an öffentlichen Antworten hängen. Dateien aus privaten internen Notizen erscheinen hier **nie** und können nicht versehentlich an Kunden geschickt werden.
+
+Für reine Textdateien und unterstützte Bildformate erscheint beim Überfahren mit der Maus oder beim Tastaturfokus eine Vorschau. Markieren Sie die gewünschten Dateien und schließen Sie die Auswahl mit **Esc**.
 
 ### Bisherigen Verlauf anhängen
 

@@ -1290,3 +1290,28 @@ body.superpowers-compose-active .superpowers-timeline-action {
     .superpowers-dock .superpowers-compose .superpowers-recipient-control { flex-basis: 12rem; }
     .superpowers-compose .superpowers-delivery-mode { flex-wrap: wrap; }
 }
+
+.superpowers-compose .superpowers-attach [data-history-attachments]:has([popover]) { flex:0 1 auto; }
+.superpowers-file-picker[popover] {
+  position:fixed; margin:0; width:min(480px,calc(100vw - 24px)); max-height:45dvh; overflow:auto;
+  color:var(--tblr-body-color); background:var(--tblr-bg-surface); border:1px solid var(--tblr-border-color);
+  padding:12px; border-radius:14px; box-shadow:0 10px 38px #14233c30;
+}
+.superpowers-file-picker[popover] .superpowers-attachments { margin:0; padding:0; list-style:none; }
+.superpowers-file-picker[popover] li:not([hidden]) { display:flex; align-items:center; justify-content:space-between; padding:8px; border-radius:8px; gap:8px; }
+.superpowers-file-picker li:is(:hover,:focus-within,:has(:checked)) { background:var(--tblr-primary-lt); }
+.superpowers-file-picker pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:18dvh; margin:4px 0; }
+.superpowers-file-picker label { cursor:pointer; flex:1; min-width:0; }
+.superpowers-file-picker small { display:block; margin-inline-start:20px; }
+.superpowers-file-picker img:not([hidden]) { display:block; max-width:100%; max-height:18dvh; margin:auto; position:sticky; bottom:0; }
+
+/* A fullscreen TinyMCE editor must not inherit a dock's clipping or stacking context. */
+body.tox-fullscreen :has(.tox-tinymce.tox-fullscreen) {
+  transform:none!important; filter:none!important; backdrop-filter:none!important; contain:none!important;
+  container-type:normal!important; overflow:visible!important; isolation:auto!important; z-index:auto!important;
+}
+body.tox-fullscreen #itil-object-container #itil-timeline :is(.superpowers-editor,.superpowers-note-editor,.sp-entry,.edit-content) .tox-tinymce.tox-fullscreen,
+body.tox-fullscreen #itil-object-container.sp-work #itil-timeline #superpowers-dock :is(.superpowers-editor,.superpowers-note-editor) .tox-tinymce.tox-fullscreen {
+  position:fixed!important; inset:0!important; width:100vw!important; height:100dvh!important; max-height:none!important;
+  z-index:2000!important; border-radius:0!important; background:var(--tblr-bg-surface);
+}
