@@ -2775,3 +2775,51 @@ msgstr "Ganze interne Notiz"
 
 msgid "Entire reply"
 msgstr "Ganze Antwort"
+
+#: src/KnowledgeSettings.php
+msgid "What do you need help with?"
+msgstr "Wobei brauchen Sie Hilfe?"
+
+#: src/KnowledgeSettings.php
+msgid "Search for a problem, term or error message"
+msgstr "Problem, Begriff oder Fehlermeldung suchen"
+
+#: src/KnowledgeSettings.php
+msgid "My favorites"
+msgstr "Meine Favoriten"
+
+#: src/KnowledgeSettings.php
+msgid "Browse articles"
+msgstr "Artikel entdecken"
+
+#: src/KnowledgeSettings.php
+msgid "Article tree"
+msgstr "Artikelbaum"
+
+#: src/KnowledgeSettings.php
+msgid "Back to results"
+msgstr "Zurück zu den Treffern"
+
+#: src/KnowledgeSettings.php
+msgid "Article preview"
+msgstr "Artikelvorschau"
+
+#: src/KnowledgeSettings.php
+msgid "No results. Try a shorter search term."
+msgstr "Keine Treffer. Versuchen Sie einen kürzeren Suchbegriff."
+
+#: src/KnowledgeSettings.php
+msgid "Search unavailable. Try again."
+msgstr "Suche nicht verfügbar. Bitte erneut versuchen."
+
+#: src/KnowledgeSettings.php
+msgid "Enlarge image"
+msgstr "Bild vergrößern"
+
+#: src/KnowledgeSettings.php
+msgid "Documents and linked items"
+msgstr "Dokumente und verknüpfte Elemente"
+
+#: src/KnowledgeSettings.php
+msgid "Search results"
+msgstr "Suchergebnisse"

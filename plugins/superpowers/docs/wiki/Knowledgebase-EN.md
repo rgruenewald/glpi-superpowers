@@ -6,6 +6,12 @@ The **Knowledge Base** module makes articles and FAQs easier to read without cha
 
 ## For readers
 
+The start page adds search and shortcuts above the existing Home article. **My favorites** uses GLPI favorites. **Recently opened** lists up to six articles visited in this tab if loaded in the current article tree. Empty lists are omitted. Use **Article tree** to show or hide GLPI navigation.
+
+Type in the search box above the article. Search uses GLPI results and previews a text excerpt. Use the arrow keys to select a result and press Enter or choose **Open article**. **Back to results** repeats the previous query. Esc closes search. To return to results, the browser remembers the query and article ID in the tab, not article text. Recent items and return navigation may be unavailable if browser storage is blocked.
+
+Click an unlinked image or choose **Enlarge image** below the text. Esc closes the image. Expand empty document and linked item sections as needed.
+
 - When an article already starts with a main heading (`H1`), the duplicate native GLPI title above it is hidden automatically. If the article has no leading heading, the standard title stays visible.
 - Last-updated details and author links move neatly below the article text so the content stays front and center.
 - Editing, article content, and access permissions remain completely unchanged.

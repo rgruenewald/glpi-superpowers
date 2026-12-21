@@ -2608,3 +2608,51 @@ msgstr ""
 
 msgid "Entire reply"
 msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "What do you need help with?"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Search for a problem, term or error message"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "My favorites"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Browse articles"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Article tree"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Back to results"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Article preview"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "No results. Try a shorter search term."
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Search unavailable. Try again."
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Enlarge image"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Documents and linked items"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Search results"
+msgstr ""

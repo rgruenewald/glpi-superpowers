@@ -2717,3 +2717,51 @@ msgstr "Entire private note"
 
 msgid "Entire reply"
 msgstr "Entire reply"
+
+#: src/KnowledgeSettings.php
+msgid "What do you need help with?"
+msgstr "What do you need help with?"
+
+#: src/KnowledgeSettings.php
+msgid "Search for a problem, term or error message"
+msgstr "Search for a problem, term or error message"
+
+#: src/KnowledgeSettings.php
+msgid "My favorites"
+msgstr "My favorites"
+
+#: src/KnowledgeSettings.php
+msgid "Browse articles"
+msgstr "Browse articles"
+
+#: src/KnowledgeSettings.php
+msgid "Article tree"
+msgstr "Article tree"
+
+#: src/KnowledgeSettings.php
+msgid "Back to results"
+msgstr "Back to results"
+
+#: src/KnowledgeSettings.php
+msgid "Article preview"
+msgstr "Article preview"
+
+#: src/KnowledgeSettings.php
+msgid "No results. Try a shorter search term."
+msgstr "No results. Try a shorter search term."
+
+#: src/KnowledgeSettings.php
+msgid "Search unavailable. Try again."
+msgstr "Search unavailable. Try again."
+
+#: src/KnowledgeSettings.php
+msgid "Enlarge image"
+msgstr "Enlarge image"
+
+#: src/KnowledgeSettings.php
+msgid "Documents and linked items"
+msgstr "Documents and linked items"
+
+#: src/KnowledgeSettings.php
+msgid "Search results"
+msgstr "Search results"

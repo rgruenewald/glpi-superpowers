@@ -28,6 +28,8 @@ namespace {
 
     const UPDATE = 2;
 
+    function __(string $text, string $domain): string { return $text; }
+
     final class Session
     {
         public static bool $admin = false;
@@ -110,6 +112,7 @@ namespace {
     check(Config::$data['plugin:superpowers']['knowledge'] === '{"knowledge":"1"}', 'only knowledge persisted');
     check(is_file(__DIR__ . '/../public/css/knowledge.css'), 'stylesheet present');
     foreach ([$article, 'helpdesk.faq.php'] as $path) {
+        check(page($path)['add_javascript']['superpowers'] === ['js/knowledge.js'], 'reader script');
         check(page($path)['add_css']['superpowers'] === ['css/knowledge.css'], $path);
     }
     check(!isset(page('central.php?next=helpdesk.faq.php')['add_css']), 'no CSS outside article and FAQ');

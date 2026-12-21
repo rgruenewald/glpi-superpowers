@@ -38,6 +38,38 @@ final class KnowledgeSettings
         if (in_array(basename($path), ['knowbaseitem.form.php', 'helpdesk.faq.php'], true)
             && self::enabled('knowledge') && ProfileSelection::allows('knowledge')) {
             $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/knowledge.css';
+            $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/knowledge.js';
+            $labels = [
+                'help' => __('What do you need help with?', 'superpowers'),
+                'placeholder' => __('Search for a problem, term or error message', 'superpowers'),
+                'favorites' => __('My favorites', 'superpowers'),
+                'recent' => __('Recently opened', 'superpowers'),
+                'browse' => __('Browse articles', 'superpowers'),
+                'tree' => __('Article tree', 'superpowers'),
+                'back' => __('Back to results', 'superpowers'),
+                'preview' => __('Article preview', 'superpowers'),
+                'open' => __('Open article', 'superpowers'),
+                'more' => __('Show more', 'superpowers'),
+                'empty' => __('No results. Try a shorter search term.', 'superpowers'),
+                'error' => __('Search unavailable. Try again.', 'superpowers'),
+                'close' => __('Close', 'superpowers'),
+                'zoom' => __('Enlarge image', 'superpowers'),
+                'files' => __('Documents and linked items', 'superpowers'),
+                'results' => __('Search results', 'superpowers'),
+                'search' => __('Search', 'superpowers'),
+            ];
+            // Separate tab-local navigation across logins, profiles and entity switches.
+            $scope = hash('sha256', serialize([
+                session_id(), $_SESSION['glpiID'] ?? null, $_SESSION['glpiactiveprofile']['id'] ?? null,
+                $_SESSION['glpiactiveentities'] ?? [],
+            ]));
+            $PLUGIN_HOOKS['add_header_tag']['superpowers'][] = [
+                'tag' => 'meta',
+                'properties' => [
+                    'name' => 'superpowers-knowledge',
+                    'content' => json_encode(compact('labels', 'scope'), JSON_THROW_ON_ERROR),
+                ],
+            ];
         }
     }
 
