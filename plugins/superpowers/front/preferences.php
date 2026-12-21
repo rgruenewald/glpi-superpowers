@@ -20,7 +20,8 @@ if ($user <= 0 || !NotificationSettings::enabled('notifications')) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['preset'])) {
     $selection = $_POST['entities'] ?? [];
     if (($_POST['complete'] ?? '') !== '1' || !is_array($selection) || !is_string($_POST['preset'])
-        || !Preferences::applyPreset($user, $selection, $_POST['preset'])) {
+        || !is_string($_POST['entity_scope'] ?? '')
+        || !Preferences::applyPreset($user, $selection, $_POST['preset'], $_POST['entity_scope'] ?? '')) {
         Session::addMessageAfterRedirect(__('Select available entities and a preset.', 'superpowers'), false, ERROR);
     } else {
         Session::addMessageAfterRedirect(__('Ticket notification preferences saved.', 'superpowers'), false, INFO);

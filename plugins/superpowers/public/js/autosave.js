@@ -34,7 +34,7 @@
             retry.type = 'button';
             retry.className = 'btn btn-sm ms-2';
             retry.textContent = t('Retry', 'Erneut versuchen');
-            retry.onclick = () => schedule(job.form, key, job.row);
+            retry.onclick = () => schedule(job.form, key, job.preference);
             notice.append(retry);
         } else if (setup.size && !busy) {
             notice.hidden = true; // The open profile selector shows what is missing.
@@ -125,7 +125,8 @@
 
     // Serialize writes, including those from independent forms. Never submit the raw
     // editor as a side effect of changing a switch or another profile selection.
-    function schedule(form, key = form, row = null, reloadLayout = false) {
+    function schedule(form, key = form, preference = null, reloadLayout = false) {
+        const row = preference?.closest('tr');
         const data = new FormData(form);
         const panels = [...setup].filter(panel => panel.closest('form') === form);
         for (const panel of panels) {
@@ -154,7 +155,7 @@
             || pending.get(key)?.reload || failed.get(key)?.reload;
         if (panels.length) form.inert = true;
         failed.delete(key);
-        pending.set(key, {form, data, row, panels, controls: snapshot(form), reload: needsReload});
+        pending.set(key, {form, data, row, preference, panels, controls: snapshot(form), reload: needsReload});
         form.dataset.saving = 'true';
         updateStatus();
         if (!busy) void flush();
@@ -236,7 +237,7 @@
                     preparePreferences(next);
                     next.querySelectorAll('tr[inert]').forEach(other => { other.inert = false; });
                     form.replaceWith(next);
-                    next.elements.namedItem(row.querySelector('input[type=checkbox]').name)?.focus({preventScroll:true});
+                    next.elements.namedItem(job.preference.name)?.focus({preventScroll:true});
                 }
                 form.querySelector('[id^="sp-error-"]')?.remove();
                 if (result.state) {
@@ -343,7 +344,7 @@
                 }
             }
         }
-        schedule(form, form, form.hasAttribute('data-sp-preferences') ? input.closest('tr') : null, reloadLayout);
+        schedule(form, form, form.hasAttribute('data-sp-preferences') ? input : null, reloadLayout);
     }
     // Select2 fires jQuery change events, including changes with no native event.
     if (window.jQuery) window.jQuery(document).on('change', changed);

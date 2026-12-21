@@ -38,6 +38,26 @@ test('native shortcuts reuse authorized GLPI actions without adding missing cont
     assert.equal(await page.locator('.dropdown-menu .action-task').count(), 1);
 });
 
+test('keyboard focus follows the edited notification switch across preference refreshes', async t => {
+    const page = await open(t, '<form data-autosave data-sp-preferences><table>' + [0,4].map(id =>
+        '<tr><td><input type="checkbox" name="prefs['+id+'][notify_new]"></td>' +
+        '<td><input type="checkbox" name="prefs['+id+'][notify_assignment]"></td></tr>').join('') + '</table></form>');
+    await page.evaluate(() => {
+        window.fetch = async () => {
+            const form = document.querySelector('form').cloneNode(true);
+            form.inert = false;
+            for (const input of form.elements) input.defaultChecked = input.checked;
+            return new Response(JSON.stringify({saved:true, preferences:form.outerHTML}));
+        };
+    });
+    for (const id of [0,4]) {
+        const name = 'prefs['+id+'][notify_assignment]';
+        await page.locator('[name="'+name+'"]').press('Space');
+        await saved(page);
+        assert.equal(await page.evaluate(() => document.activeElement.name), name);
+    }
+});
+
 test('failed preferences block other entities until the failed row is saved', async t => {
     const page = await open(t, '<form data-autosave data-sp-preferences><table>' + [1,2].map(n =>
         '<tr><td><input type="checkbox" name="prefs['+n+'][notify]"></td></tr>').join('') + '</table></form>');

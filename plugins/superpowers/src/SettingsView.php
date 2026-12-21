@@ -228,22 +228,24 @@ final class SettingsView
     private function notifications(): array
     {
         $profiles = WorkspaceSettings::profiles();
-        $recipients = array_intersect(explode(',', NotificationSettings::get('agent_profiles')), array_keys($profiles));
-        $selected = $this->submission !== null ? (array) ($this->submission['recipients'] ?? []) : $recipients;
+        $recipients = $this->submission !== null ? (array) ($this->submission['recipients'] ?? [])
+            : explode(',', NotificationSettings::get('agent_profiles'));
+        $selected = self::checkedProfiles($profiles, $recipients);
         $events = [
             'notify_new' => ['ticket', __('New tickets', 'superpowers'), __('Someone else creates a ticket in your entity.', 'superpowers')],
             'notify_unassigned' => ['messages', __('Replies to unassigned tickets', 'superpowers'), __('Someone outside the support team posts a public reply before the ticket is assigned to a user.', 'superpowers')],
             'notify_assigned' => ['message-reply', __('Replies to my tickets', 'superpowers'), __('Someone outside the support team posts a public reply to a ticket assigned to you.', 'superpowers')],
             'notify_assignment' => ['user-check', __('Assignments to me', 'superpowers'), __('Someone else assigns a ticket to you.', 'superpowers')],
         ];
+        $templates = AgentTemplates::choices();
         $selections = [];
         foreach (array_keys($events) as $key) {
-            $selections[$key] = AgentTemplates::selected($key);
+            $id = $this->submission['templates'][$key] ?? null;
+            $selections[$key] = is_string($id) && isset($templates[$id]) ? (int) $id : AgentTemplates::selected($key);
         }
-        return compact('profiles', 'events', 'selections') + [
-            'recipientCount' => count($recipients),
-            'selected' => self::checkedProfiles($profiles, $selected),
-            'templates' => AgentTemplates::choices(),
+        return compact('profiles', 'events', 'selections', 'templates') + [
+            'recipientCount' => count(array_filter($selected)),
+            'selected' => $selected,
             'editUrl' => $GLOBALS['CFG_GLPI']['root_doc'] . '/front/notificationtemplate.form.php?forcetab=NotificationTemplateTranslation%241&id=',
         ];
     }

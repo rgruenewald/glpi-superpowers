@@ -62,6 +62,7 @@ final class PreferenceTab extends CommonGLPI
             echo '<option value="' . $value . '">' . htmlescape($label) . '</option>';
         }
         echo '</select></label><input type="hidden" name="complete" value="1">'
+            . '<input type="hidden" name="entity_scope" value="' . Preferences::entityScope($user, $entities) . '">'
             . '<button type="submit" class="btn btn-primary">' . htmlescape(__('Apply preset', 'superpowers'))
             . '</button></form></details>';
         echo '<form class="card" data-autosave data-sp-preferences method="post" action="' . htmlescape($url) . '">';

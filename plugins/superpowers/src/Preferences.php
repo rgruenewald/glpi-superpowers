@@ -146,9 +146,20 @@ final class Preferences
         return null;
     }
 
-    public static function applyPreset(int $user, array $selection, string $preset): bool
+    public static function entityScope(int $user, array $entities): string
+    {
+        $ids = array_keys($entities);
+        sort($ids, SORT_NUMERIC);
+        return hash('sha256', $user . ':' . implode(',', $ids));
+    }
+
+    public static function applyPreset(int $user, array $selection, string $preset, ?string $scope = null): bool
     {
         $allowed = self::entities($user);
+        // The form's “all” refers to the displayed list, not grants acquired since rendering.
+        if ($preset === 'off_all' && $scope !== null && $scope !== self::entityScope($user, $allowed)) {
+            return false;
+        }
         $values = match ($preset) {
             'mine' => ['notify_assignment' => '1', 'notify_assigned' => '1'],
             'inbox' => ['notify_new' => '1', 'notify_unassigned' => '1'],

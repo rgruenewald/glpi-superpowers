@@ -123,7 +123,9 @@ final class Notifications
             return;
         }
         $fields = $item->fields;
-        $actor = (int) ($_SESSION['mailcollector_user'] ?? Session::getLoginUserID());
+        // GLPI stores an email address instead of a user ID for anonymous senders.
+        $identity = (string) ($_SESSION['mailcollector_user'] ?? Session::getLoginUserID());
+        $actor = ctype_digit($identity) ? (int) $identity : 0;
         if ($item instanceof Ticket_User) {
             $id = (int) $fields['tickets_id'];
             $user = (int) $fields['users_id'];
@@ -209,11 +211,16 @@ final class Notifications
         $reply = $target->getReplyTo();
         $url = rtrim($target->getUrlBase(), '/') . '/front/ticket.form.php?id=' . (int) $ticket->getID();
         $messages = [];
+        // GLPI deduplicates addresses, but a hook can add aliases for the same agent.
+        $notified = [];
         $template = AgentTemplates::selected($switch);
         foreach ($target->target as $recipient) {
             $user = (int) ($recipient['users_id'] ?? 0);
-            if ($user <= 0 || $user === $actor || ($assigned && (!in_array($user, $assigned, true) || !self::hasAgentProfile($user, $entity)))
-                || empty($recipient['email']) || !Preferences::effective(Preferences::all($user), $entity)[$switch]) {
+            // GLPI hooks can extend even a profile-based target after its initial lookup.
+            if ($user <= 0 || $user === $actor || !empty($notified[$user])
+                || ($assigned && !in_array($user, $assigned, true))
+                || empty($recipient['email']) || !Preferences::effective(Preferences::all($user), $entity)[$switch]
+                || !self::hasAgentProfile($user, $entity)) {
                 continue;
             }
             $language = (string) $recipient['language'];
@@ -227,7 +234,7 @@ final class Notifications
                 }
                 $messages[$language] = $message;
             }
-            (new NotificationMailing())->sendNotification($messages[$language] + [
+            $notified[$user] = (new NotificationMailing())->sendNotification($messages[$language] + [
                 '_itemtype' => Ticket::class, '_items_id' => (int) $ticket->getID(),
                 '_entities_id' => $entity,
                 'event' => 'agentnotifications_' . $event, 'messageid' => $target->getMessageID(),

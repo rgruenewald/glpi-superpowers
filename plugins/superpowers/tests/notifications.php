@@ -20,7 +20,14 @@ namespace {
     class Preference extends CommonGLPI {}
     require __DIR__ . '/../src/PreferenceTab.php';
     function htmlescape(string $text): string { return htmlspecialchars($text); }
-    class Session { public static function getLoginUserID(): int { return 11; } }
+    class Session {
+        public static function getLoginUserID(): int { return 11; }
+        public static function checkLoginUser(): void {}
+        public static int $message;
+        public static function addMessageAfterRedirect($text, $force, $type): void { self::$message = $type; }
+    }
+    class Html { public static function redirect($url): void {} }
+    const GLPI_ROOT = __DIR__, ERROR = 1, INFO = 2;
     class CommonITILActor { public const ASSIGN = 2; }
     class Entity { public static function getTable(): string { return 'entities'; } }
     class Plugin {
@@ -112,15 +119,22 @@ namespace {
     }
     class NotificationTargetTicket {
         public array $target = [];
+        public static array $extraProfileRecipients = [];
         public function setMode($mode): self { return $this; }
         public function setEvent($event): void {}
         public function setAllowResponse($allow): void {}
         public function addForProfile($profile): void {
             foreach ([11, 12, 13, 12] as $id) { $this->addToRecipientsList(['users_id' => $id]); }
+            // GLPI invokes ADD_RECIPIENT_TO_TARGET after resolving the profile.
+            foreach (self::$extraProfileRecipients as $id) {
+                $this->addToRecipientsList(['users_id' => $id, 'email' => $id . '+alias@example.invalid']);
+            }
         }
         public function addToRecipientsList($data): void {
             $id = $data['users_id'];
-            $this->target[$id] = ['users_id' => $id, 'email' => $id . '@example.invalid', 'username' => '', 'language' => 'de_DE'];
+            // GLPI mailing targets are keyed by normalized email, not user ID.
+            $email = $data['email'] ?? $id . '@example.invalid';
+            $this->target[$email] = ['users_id' => $id, 'email' => $email, 'username' => '', 'language' => 'de_DE'];
         }
         public function getSender(): array { return ['email' => 'test@example.invalid']; }
         public function getReplyTo(): array { return $this->getSender(); }
@@ -128,9 +142,21 @@ namespace {
         public function getSubjectPrefix(): string { return '[Ticket] '; }
         public function getMessageID(): string { return 'test'; }
     }
+    class NotificationTemplate {
+        public array $fields = ['itemtype' => Ticket::class];
+        public static array $translations = [];
+        public function getFromDB($id): bool { return $id === 42; }
+        public function getByLanguage($language): array|false {
+            // GLPI returns just one row, preferring an exact match to the default.
+            return self::$translations[$language] ?? self::$translations[''] ?? false;
+        }
+        public static function process($text, $tags, $html = false): string { return strtr($text, $tags); }
+    }
     class NotificationMailing {
+        public static array $last = [];
         public static array $queue = [];
         public function sendNotification(array $mail): bool {
+            self::$last = $mail;
             self::$queue[] = [$mail['event'], (int) $mail['to']];
             return true;
         }
@@ -194,6 +220,17 @@ namespace {
     $form = preferenceForm();
     check(substr_count($form, ' checked') === 1 && !str_contains($form, 'Root') && !str_contains($form, 'prefs[0]'), 'hide inaccessible source');
     $DB->entities[0] = $root;
+    function submitAllOff(string $form): int {
+        preg_match('/name="entity_scope" value="([^"]+)"/', $form, $scope);
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_POST = ['preset' => 'off_all', 'complete' => '1', 'entity_scope' => $scope[1] ?? ''];
+        require __DIR__ . '/../front/preferences.php';
+        $_POST = [];
+        unset($_SERVER['REQUEST_METHOD']);
+        return Session::$message;
+    }
+    check(submitAllOff($form) === ERROR && $DB->rows === $before, 'all off must not disable a newly available unlisted parent');
+    check(submitAllOff(preferenceForm()) === INFO && array_sum(Preferences::all(11)[0]) === 0, 'all off after refreshing the list');
     unset($DB->rows[11]);
     Profile::$available = false;
     check(preferenceForm() === '', 'no settings without a selected profile');
@@ -211,6 +248,26 @@ namespace {
     NotificationSettings::save($input + ['templates' => array_fill_keys(array_keys(Preferences::DEFAULTS), '42')]);
     check(NotificationSettings::get('agent_profiles') === '7,8' && Preferences::profiles() === [7],
         'preserve missing profiles without granting access');
+    // A native template can change after the module readiness check.
+    $default = ['language' => '', 'subject' => 'Alert ##ticket.id##',
+        'content_text' => 'Open ##ticket.url##', 'content_html' => '<p>Ticket ##ticket.id##</p>'];
+    NotificationTemplate::$translations = ['' => $default, 'de_DE' => [
+        'language' => 'de_DE', 'subject' => '##ticket.content##',
+    ] + $default];
+    Notifications::added($ticket);
+    check(NotificationMailing::$last['_notificationtemplates_id'] === 42
+        && NotificationMailing::$last['subject'] === '[Ticket] Alert 21'
+        && NotificationMailing::$last['content_text'] === 'Open https://example.invalid/front/ticket.form.php?id=21'
+        && NotificationMailing::$last['content_html'] === '<p>Ticket 21</p>',
+        'unusable localized row skipped the valid default template');
+    NotificationTemplate::$translations['de_DE']['subject'] = 'Hinweis ##ticket.id##';
+    Notifications::added($ticket);
+    check(NotificationMailing::$last['subject'] === '[Ticket] Hinweis 21', 'prefer usable translation');
+    NotificationTemplate::$translations = ['' => ['subject' => '##ticket.content##'] + $default];
+    Notifications::added($ticket);
+    check(NotificationMailing::$last['_notificationtemplates_id'] === 0
+        && NotificationMailing::$last['subject'] === '[Ticket] New ticket', 'unsafe default must use short notice');
+    expectQueue('new', [13, 13, 13]);
     NotificationSettings::loadSnapshot(['notifications' => json_encode(['notifications' => '1', 'agent_profiles' => '7'])]);
     try {
         NotificationSettings::save(['notifications' => '1']);
@@ -226,6 +283,15 @@ namespace {
     Preferences::save(13, [0 => ['notify_new' => '0'] + $optIn]);
     Notifications::added($ticket);
     expectQueue('new', [12]);
+    $collected = clone $ticket;
+    $collected->fields['users_id_recipient'] = 0;
+    $_SESSION['mailcollector_user'] = '12@example.invalid';
+    Notifications::added($collected);
+    expectQueue('new', [11, 12]);
+    $_SESSION['mailcollector_user'] = '12';
+    Notifications::added($collected);
+    expectQueue('new', [11]);
+    unset($_SESSION['mailcollector_user']);
     check($TRANSLATE->getLocale() === 'en_GB', 'locale leaked');
     $reply = new ITILFollowup(['items_id' => 21, 'itemtype' => Ticket::class, 'users_id' => 16, 'is_private' => 0]);
     Notifications::added($reply);
@@ -256,6 +322,17 @@ namespace {
     expectQueue('mailing disabled', []);
     $CFG_GLPI['notifications_mailing'] = 1;
     $DB->rows[14] = $DB->rows[12];
+    NotificationTargetTicket::$extraProfileRecipients = [12];
+    Notifications::added($ticket);
+    check(count(NotificationMailing::$queue) === 1, 'profile hook alias queued twice: ' . json_encode(NotificationMailing::$queue));
+    expectQueue('new', [12]);
+    NotificationTargetTicket::$extraProfileRecipients = [14];
+    Notifications::added($ticket);
+    expectQueue('new', [12]);
+    Ticket::$assigned = [];
+    Notifications::added($reply);
+    expectQueue('add_followup', [11, 12, 13]);
+    NotificationTargetTicket::$extraProfileRecipients = [];
     Ticket::$assigned = [['users_id' => 14, 'use_notification' => 1]];
     Notifications::added($reply);
     expectQueue('saved opt-in without profile', []);

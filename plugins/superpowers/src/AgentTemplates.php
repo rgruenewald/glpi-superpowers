@@ -129,8 +129,18 @@ final class AgentTemplates
             return null;
         }
         $row = $template->getByLanguage($language);
-        if (!$row || !self::supported($row)) {
+        if (!$row) {
             return null;
+        }
+        // GLPI falls back only for missing translations, not for unusable ones.
+        if (!self::supported($row)) {
+            if ($row['language'] === '') {
+                return null;
+            }
+            $row = $template->getByLanguage('');
+            if (!$row || !self::supported($row)) {
+                return null;
+            }
         }
         $tags = ['##ticket.id##' => (string) $ticket, '##ticket.url##' => $url];
         return [
