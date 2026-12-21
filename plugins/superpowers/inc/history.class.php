@@ -251,6 +251,7 @@ class PluginSuperpowersHistory
             && stripos($html, 'ticketmailer-followup') === false
             && stripos($html, 'ticketemailclient-followup') === false
             && stripos($html, 'superpowers-attachment-open') === false
+            && stripos($html, 'ticketmailer-attachment-open') === false
             && stripos($html, '<dl') === false
         ) {
             return $outbound ? '' : $html;
@@ -262,7 +263,9 @@ class PluginSuperpowersHistory
         // Work from the innermost message out. Never fall back to a damaged envelope.
         $xpath = new DOMXPath($document);
         // A partial quote can retain the attachment list without its delivery envelope.
-        foreach ($xpath->query("//a[contains(concat(' ', normalize-space(@class), ' '), ' superpowers-attachment-open ')]") as $link) {
+        $links = "//a[contains(concat(' ', normalize-space(@class), ' '), ' superpowers-attachment-open ')"
+            . " or contains(concat(' ', normalize-space(@class), ' '), ' ticketmailer-attachment-open ')]";
+        foreach ($xpath->query($links) as $link) {
             $link->parentNode->removeChild($link);
         }
         $hasMarker = static fn (string $suffix): string =>
