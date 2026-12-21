@@ -96,9 +96,17 @@ final class LegacyMigration
                 }
             }
             $unified = ($values['unified_replies'] ?? '0') === '1';
-            $values['public_reply'] = $unified ? '1' : '0';
-            $values['pin_native_solution'] = (!$unified || ($values['show_action_reply'] ?? '1') === '0')
-                && ($values['show_action_solution'] ?? '1') === '1' ? '1' : '0';
+            $mapped = [
+                'public_reply' => $unified ? '1' : '0',
+                'pin_native_solution' => (!$unified || ($values['show_action_reply'] ?? '1') === '0')
+                    && ($values['show_action_solution'] ?? '1') === '1' ? '1' : '0',
+            ];
+            foreach ($mapped as $key => $value) {
+                if (array_key_exists($key, $values) && $values[$key] !== $value) {
+                    throw new RuntimeException("Conflicting Ticketmailer option: $key");
+                }
+                $values[$key] = $value;
+            }
         }
         // Module enablement is a separate, post-migration decision.
         $values['modules'] = json_encode(array_fill_keys([
@@ -130,6 +138,11 @@ final class LegacyMigration
                     throw new RuntimeException('Conflicting workspace.logo');
                 }
                 $settings['logo'] = 'tickets';
+                $settings['layout_saved'] ??= '1';
+            }
+            // Imported choices must be available even with the legacy navigation switch off.
+            if ($module === 'workspace' && (($settings['landing'] ?? '') === '1' || ($settings['logo'] ?? '') === 'tickets')) {
+                $settings['start_saved'] ??= '1';
             }
             $values[$module] = json_encode($settings, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         }

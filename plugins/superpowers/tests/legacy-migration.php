@@ -4,11 +4,16 @@
 declare(strict_types=1);
 
 use GlpiPlugin\Superpowers\LegacyMigration;
+use GlpiPlugin\Superpowers\Modules;
+use GlpiPlugin\Superpowers\WorkspaceSettings;
 
 if (PHP_SAPI !== 'cli') {
     exit;
 }
 require dirname(__DIR__) . '/src/LegacyMigration.php';
+require dirname(__DIR__) . '/src/Modules.php';
+require dirname(__DIR__) . '/src/WorkspaceSettings.php';
+require dirname(__DIR__) . '/src/Core/Settings/SettingsSnapshot.php';
 
 final class Config
 {
@@ -118,6 +123,13 @@ try {
         'plugin:agentnotifications' => ['settings' => '{"notifications":"1","agent_profiles":"7"}'],
     ];
     $snapshot = [$DB->tables, Config::$data];
+    foreach (['public_reply' => '0', 'pin_native_solution' => '1'] as $key => $conflict) {
+        Config::$data['plugin:ticketmailer'][$key] = $conflict;
+        blocked("Conflicting Ticketmailer option: $key");
+        Config::$data = $snapshot[1];
+    }
+    Config::$data['plugin:ticketmailer'] += ['public_reply' => '1', 'pin_native_solution' => '0'];
+    check(LegacyMigration::run(false)['logs'] === 105, 'Matching Ticketmailer options blocked');
     Config::$data['plugin:ticketmailer'] = [];
     LegacyMigration::run(true);
     check(Config::$data[$context]['pin_native_solution'] === '1' && Config::$data[$context]['public_reply'] === '0', 'Implicit Ticketmailer 2.11 defaults');
@@ -161,6 +173,9 @@ try {
     check($dest['creation_0_0'] === 'exclusive' && json_decode($dest['notifications'])->agent_profiles === '7'
         && json_decode($dest['knowledge'])->knowledge === '1', 'Plugin settings');
     check(array_values(json_decode($dest['modules'], true)) === array_fill(0, 6, false), 'Modules enabled');
+    check(!Modules::selected()['interface'], 'Imported navigation must stay off');
+    check(WorkspaceSettings::effective('navigation') === '1' && WorkspaceSettings::effective('landing') === '1'
+        && WorkspaceSettings::effective('logo') === 'tickets', 'Imported navigation choices unavailable for activation');
     check(array_column($DB->tables[$sp . 'notification_preferences'], 'entities_id') === [0, 4], 'Inheritance or duplicate');
     check($DB->tables[$sp . 'configs'] === $DB->tables[$tm . 'configs']
         && $DB->tables[$sp . 'reply_policies'] === $DB->tables[$tm . 'reply_policies'], 'Mailer configuration');

@@ -86,6 +86,9 @@ function plugin_superpowers_register_modules(array $active, string $path): void
             NotificationTargetTicket::class => 'plugin_superpowers_filter_notification_template_data',
         ];
         $PLUGIN_HOOKS['pre_item_add']['superpowers'] = [ITILFollowup::class => 'plugin_superpowers_reject_stale_note'];
+    } elseif (empty($active['mailer']) && ($_POST['_superpowers_internal_note'] ?? null) === '1') {
+        // A form opened before shutdown still posts to GLPI's native controller.
+        $PLUGIN_HOOKS['pre_item_add']['superpowers'][ITILFollowup::class] = 'plugin_superpowers_reject_stale_note';
     }
     // Each agent owns a separate GLPI menu cache, including fuzzy search.
     if (empty($active['mailer']) && (!empty($_SESSION['superpowers_creation_menu'])

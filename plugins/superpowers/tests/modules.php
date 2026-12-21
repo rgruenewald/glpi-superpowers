@@ -64,7 +64,9 @@ namespace {
     const READ = 1;
     const UPDATE = 2;
     require __DIR__ . '/../inc/config.class.php';
+    function __($text, $domain) { return $text; }
     class Session {
+        public static function getNewCSRFToken(): string { return 'synthetic'; }
         public static function getLoginUserID(): int { return 1; }
         public static function getCurrentInterface(): string { return 'central'; }
         public static function haveRight($key, $right): bool { return ($key === 'config' && $right === UPDATE) || ($key === 'bookmark_public' && $right === READ && SavedSearch::$record); }
@@ -90,7 +92,7 @@ namespace {
         }
     }
     class Entity { public static function getTable(): string { return 'glpi_entities'; } }
-    class ITILFollowup { public static string $rightname = 'followup'; public const SEEPRIVATE = 1, SEEPUBLIC = 2; }
+    class ITILFollowup { public array|false $input = []; public static string $rightname = 'followup'; public const SEEPRIVATE = 1, SEEPUBLIC = 2; }
     class CommonITILActor { public const ASSIGN = 2; }
     class Ticket_User { public function find($where, $order): array { return []; } }
     class Group_Ticket extends Ticket_User {}
@@ -186,6 +188,8 @@ namespace {
         'agent_template_defaults' => json_encode(array_fill_keys(array_keys(GlpiPlugin\Superpowers\AgentTemplates::SUBJECTS), 42)),
         'knowledge' => '{"knowledge":"1"}',
     ];
+    // A native note form may still be open when an administrator disables the mailer.
+    $_POST = ['_superpowers_internal_note' => '1', '_superpowers_expected_status' => '2', 'is_private' => '1'];
     for ($mask = 0; $mask < (1 << count(Modules::KEYS)); ++$mask) {
         $active = [];
         foreach (Modules::KEYS as $bit => $key) {
@@ -210,11 +214,26 @@ namespace {
         check(in_array('public/js/compose-dock.js', $scripts, true) === $active['mailer'], 'mailer');
         check(!in_array('css/knowledge.css', $css, true), 'no article CSS on tickets');
         check(isset($PLUGIN_HOOKS['item_add']['superpowers'][Ticket::class]) === $active['notifications'], 'queue');
+        $guard = $PLUGIN_HOOKS['pre_item_add']['superpowers'][ITILFollowup::class] ?? null;
+        if (!$active['mailer']) {
+            $note = new ITILFollowup();
+            $note->input = $_POST;
+            if ($guard !== null) {
+                $guard($note);
+            }
+            check($note->input === false, 'reject stale internal note after mailer shutdown');
+            $note->input = ['content' => 'Native reply'];
+            $guard($note);
+            check($note->input === ['content' => 'Native reply'], 'leave native followups alone');
+        } else {
+            check($guard === 'plugin_superpowers_force_internal_note_private', 'keep active note validation');
+        }
         if ($active['mailer'] && $active['notifications']) {
             check($PLUGIN_HOOKS['pre_item_update']['superpowers'][Ticket::class] === 'plugin_superpowers_before_update', 'update collision');
             check($PLUGIN_HOOKS['item_add']['superpowers'][ITILFollowup::class] === 'plugin_superpowers_followup_added', 'followup collision');
         }
     }
+    $_POST = [];
     try {
         Modules::register(static function (): void {
             throw new LogicException('interrupted registration');
@@ -626,6 +645,16 @@ namespace {
         check($workspace::storedSearches() === $expectedSearches, 'read stored workspace searches');
         check(GlpiPlugin\Superpowers\Navigation::searches() === $expectedSearches, 'read stored searches without changing landing or groups');
     }
+    // Changing only the landing page must not inflate valid UTF-8 search groups past the size limit.
+    $groups = [];
+    for ($id = 1; $id <= 50; ++$id) {
+        $groups[] = ['label' => str_repeat('ü', 42) . $id, 'ids' => [$id]];
+    }
+    $stored = $workspace::searches(json_encode(['groups' => $groups, 'landing' => 42], JSON_UNESCAPED_UNICODE));
+    $workspace::loadSnapshot(['workspace' => json_encode(['searches' => $stored])]);
+    $start = [];
+    GlpiPlugin\Superpowers\Navigation\NavigationSettings::apply('start', $start, ['landing' => '1', 'landing_id' => '0']);
+    check(json_decode($start['searches'], true) === ['groups' => $groups, 'landing' => 0], 'reset landing without changing UTF-8 groups');
     $workspace::loadSnapshot($assigned);
     $renewed = SharedSearchRemoval::choices($before)[$token];
     check($renewed !== $token && $renewed === SharedSearchRemoval::choices()[42], 'renew assignment changes');
@@ -653,9 +682,31 @@ namespace {
     check(GlpiPlugin\Superpowers\StandardFilters::matches()['new'] === 42, 'recursive match serves second entity');
 
     require __DIR__ . '/../src/TicketTransfer.php';
+    require __DIR__ . '/../src/Audience.php';
+    require __DIR__ . '/../src/SettingsView.php';
     $_SESSION['glpiactiveprofile']['id'] = 5;
     $targets = GlpiPlugin\Superpowers\TicketTransfer::choices(new Ticket())['targets'];
     check(array_column($targets, 'outside', 'id') === [2=>false, 3=>true], 'transfer uses active profile, not all grants');
     check($targets[0]['mayLoseAccess'], 'removing assignments may revoke access even within profile');
+
+    $CFG_GLPI['root_doc'] = '';
+    Config::$values = ['notifications' => '{"agent_profiles":"5","template_notify_new":"99"}'];
+    $post = ['complete'=>'1', 'revision'=>Modules::revision(), 'recipients'=>['6','7'],
+        'templates'=>['notify_new'=>'42', 'notify_assigned'=>'']];
+    try {
+        Modules::save('notifications', $post);
+        throw new RuntimeException('Incomplete template selection accepted');
+    } catch (InvalidArgumentException $error) {
+        check($error->getMessage() === 'templates', 'reject missing template');
+    }
+    $snapshot = Modules::formSnapshot();
+    $render = static fn(?array $input) => (new GlpiPlugin\Superpowers\SettingsView($input))
+        ->detail('notifications', '', $snapshot['revision'], $snapshot['branding']);
+    $retry = $render($post);
+    check($retry['selections']['notify_new'] === 42, 'retain valid template edits after validation failure');
+    check($retry['recipientCount'] === 2 && $retry['selected'][6] && $retry['selected'][7], 'count checked recipients on retry');
+    $reload = $render(null);
+    check($reload['selections']['notify_new'] === 99 && $reload['recipientCount'] === 1 && $reload['selected'][5],
+        'reload shows stored settings, not rejected edits');
     echo "64 module combinations and predecessor exclusions passed.\n";
 }
