@@ -1,5 +1,7 @@
 <?php
 // Analysis-only GLPI base types. Never require this in a runtime or PHPUnit.
+function __(string $str, string $domain = 'glpi'): string {}
+
 class CommonGLPI
 {
     public static string $rightname = '';
