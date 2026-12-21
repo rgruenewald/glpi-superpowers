@@ -1,4 +1,8 @@
 <?php
+namespace Glpi\Exception\Http;
+
+class AccessDeniedHttpException extends \RuntimeException {}
+
 namespace Glpi\Toolbox;
 
 final class FrontEnd

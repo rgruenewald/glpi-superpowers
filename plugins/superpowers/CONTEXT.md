@@ -13,7 +13,7 @@ One GLPI plugin for daily ticket work. All five modules are independently select
 ## Module boundaries
 
 - **Navigation** (`src/Navigation.php`) owns the logo destination, shortcuts and session landing. It does not require the workspace.
-- **Knowledge Base** enhances article and FAQ routes with shortcuts, native GLPI search excerpts, navigation and image zoom. The reader does not modify stored article content or grant access.
+- **Knowledge Base** enhances article and FAQ routes with shortcuts, native GLPI search excerpts, navigation and image zoom. The reader does not modify stored article content or grant access. The module switch, article view and profile selection control activation, not the standalone plugin flag. With preview search, `ajax/knowledge_filters.php` loads only filter metadata from GLPI's permission-scoped browse query and active entities. The browser intersects this with GLPI rows and native favorites without changing the active entity.
 - **Ticket Workspace** (`src/Board.php`, `src/WorkspaceSettings.php`) registers overview and details separately. `src/TicketDetails.php` is the workspace context, not the mailer's ticket-creation form.
 - **Ticketmailer** handles direct email and mounts the native private note. Its specific contract follows below.
 - **Agent Notifications** (`src/Notifications.php`, `src/Preferences.php`) queues opted-in ticket events, never composed email. Shared hooks in `setup.php` apply mailer suppression first.

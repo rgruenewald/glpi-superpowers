@@ -2765,3 +2765,119 @@ msgstr "Documents and linked items"
 #: src/KnowledgeSettings.php
 msgid "Search results"
 msgstr "Search results"
+
+#: templates/settings/knowledge.html.twig
+msgid "Recently opened shows up to six articles from this browser tab."
+msgstr "Recently opened shows up to six articles from this browser tab."
+
+#: templates/settings/knowledge.html.twig
+msgid "Search and navigation"
+msgstr "Search and navigation"
+
+#: templates/settings/knowledge.html.twig
+msgid "Search above the article with preview"
+msgstr "Search above the article with preview"
+
+#: templates/settings/knowledge.html.twig
+msgid "Remember the search term in this tab"
+msgstr "Remember the search term in this tab"
+
+#: templates/settings/knowledge.html.twig
+msgid "Show the article tree button"
+msgstr "Show the article tree button"
+
+#: templates/settings/knowledge.html.twig
+msgid "When search with preview is off, use the GLPI search in the sidebar."
+msgstr "When search with preview is off, use the GLPI search in the sidebar."
+
+#: templates/settings/knowledge.html.twig
+msgid "Reading articles"
+msgstr "Reading articles"
+
+#: templates/settings/knowledge.html.twig
+msgid "Collapse empty documents and linked items"
+msgstr "Collapse empty documents and linked items"
+
+#: templates/settings/knowledge.html.twig
+msgid "Enlarge images on click"
+msgstr "Enlarge images on click"
+
+#: src/KnowledgeSettings.php
+msgid "Article options"
+msgstr "Article options"
+
+#: src/KnowledgeSettings.php
+msgid "Show home article"
+msgstr "Show home article"
+
+#: src/KnowledgeSettings.php
+msgid "Article management"
+msgstr "Article management"
+
+#: src/KnowledgeSettings.php
+msgid "Article filters"
+msgstr "Article filters"
+
+#: src/KnowledgeSettings.php
+msgid "Article type"
+msgstr "Article type"
+
+#: src/KnowledgeSettings.php
+msgid "Internal"
+msgstr "Internal"
+
+#: src/KnowledgeSettings.php
+msgid "FAQ"
+msgstr "FAQ"
+
+#: src/KnowledgeSettings.php
+msgid "Include sub-entities"
+msgstr "Include sub-entities"
+
+#: src/KnowledgeSettings.php
+msgid "Favorites only"
+msgstr "Favorites only"
+
+#: src/KnowledgeSettings.php
+msgid "Reset filters"
+msgstr "Reset filters"
+
+#: src/KnowledgeSettings.php
+msgid "No articles match these filters."
+msgstr "No articles match these filters."
+
+#: src/KnowledgeSettings.php
+msgid "Filters unavailable. Try again."
+msgstr "Filters unavailable. Try again."
+
+#: src/KnowledgeSettings.php
+msgid "Remove filter"
+msgstr "Remove filter"
+
+#: src/KnowledgeSettings.php
+msgid "Actions"
+msgstr "Actions"
+
+#: src/KnowledgeSettings.php
+msgid "Visibility"
+msgstr "Visibility"
+
+#: src/KnowledgeSettings.php
+msgid "All articles"
+msgstr "All articles"
+
+#: src/KnowledgeSettings.php
+msgid "Activity"
+msgstr "Activity"
+
+#: src/KnowledgeSettings.php
+msgid "Access and publishing"
+msgstr "Access and publishing"
+
+#: src/KnowledgeSettings.php
+msgid "Management"
+msgstr "Management"
+
+#: src/KnowledgeSettings.php
+msgid "Favorite article"
+msgstr "Favorite article"

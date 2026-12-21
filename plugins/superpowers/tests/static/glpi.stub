@@ -2,6 +2,31 @@
 // Analysis-only GLPI base types. Never require this in a runtime or PHPUnit.
 function __(string $str, string $domain = 'glpi'): string {}
 
+const READ = 1;
+class Session
+{
+    public static function checkLoginUser() {}
+    public static function checkRight($module, $right) {}
+    public static function haveRight(string $module, int $right): bool {}
+    public static function haveAccessToEntity($ID, $is_recursive = false) {}
+    public static function getCurrentInterface() {}
+    public static function getActiveEntities(): array {}
+    public static function getActiveEntity() {}
+    public static function getIsActiveEntityRecursive(): bool {}
+    public static function getLoginUserID($force_human = true) {}
+    public static function getNewCSRFToken(bool $standalone = false) {}
+    public static function addMessageAfterRedirect($msg, $check_once = false, $message_type = INFO, $reset = false) {}
+}
+class KnowbaseItem extends CommonDBTM
+{
+    public const PUBLISHFAQ = 4096;
+    public static function canView() {}
+    public static function getListRequest(array $params, $type = 'search') {}
+    public static function getFormURLWithID($id, $full = true) {}
+    public function can($ID, $right, ?array &$input = null) {}
+    public function canComment() {}
+}
+
 class CommonGLPI
 {
     public static string $rightname = '';

@@ -233,8 +233,10 @@ test('only an opened, visible ticket acknowledges the rendered event once; task 
     assert.deepEqual(await writes(), [], 'transparent ancestor');
     await content.evaluate(item => item.parentElement.style.opacity = '');
     await page.waitForSelector('.sp-readmark[title="Mark as unread"]');
+    assert.equal(await page.locator('.sp-readmark.btn-ghost-secondary').count(), 1);
     await page.locator('.sp-readmark').click();
     await page.waitForSelector('.sp-readmark[title="Mark as read"]');
+    assert.equal(await page.locator('.sp-readmark.btn-secondary:not(.text-primary)').count(), 1);
     await page.evaluate(() => {
         window.dispatchEvent(new Event('focus'));
         document.dispatchEvent(new Event('visibilitychange'));

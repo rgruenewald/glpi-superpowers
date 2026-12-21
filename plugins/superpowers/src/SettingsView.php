@@ -41,6 +41,7 @@ final class SettingsView
             'start' => $this->start(),
             'notifications' => $this->notifications(),
             'knowledge' => [
+                'reader' => KnowledgeSettings::options($this->submission),
                 'articleView' => $this->value('article_view') === '0' ? '0' : '1',
                 'panels' => ['knowledge' => $this->panel('knowledge', __('Knowledge base', 'superpowers'), 'article_view')],
             ],

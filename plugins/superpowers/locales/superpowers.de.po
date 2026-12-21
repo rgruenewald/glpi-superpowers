@@ -2823,3 +2823,119 @@ msgstr "Dokumente und verknüpfte Elemente"
 #: src/KnowledgeSettings.php
 msgid "Search results"
 msgstr "Suchergebnisse"
+
+#: templates/settings/knowledge.html.twig
+msgid "Recently opened shows up to six articles from this browser tab."
+msgstr "„Zuletzt geöffnet“ zeigt bis zu sechs Artikel aus diesem Browser-Tab."
+
+#: templates/settings/knowledge.html.twig
+msgid "Search and navigation"
+msgstr "Suche und Navigation"
+
+#: templates/settings/knowledge.html.twig
+msgid "Search above the article with preview"
+msgstr "Suche mit Vorschau über dem Artikel"
+
+#: templates/settings/knowledge.html.twig
+msgid "Remember the search term in this tab"
+msgstr "Suchbegriff in diesem Tab merken"
+
+#: templates/settings/knowledge.html.twig
+msgid "Show the article tree button"
+msgstr "Schaltfläche „Artikelbaum“ anzeigen"
+
+#: templates/settings/knowledge.html.twig
+msgid "When search with preview is off, use the GLPI search in the sidebar."
+msgstr "Ist die Suche mit Vorschau ausgeschaltet, steht die GLPI-Suche in der Seitenleiste bereit."
+
+#: templates/settings/knowledge.html.twig
+msgid "Reading articles"
+msgstr "Artikel lesen"
+
+#: templates/settings/knowledge.html.twig
+msgid "Collapse empty documents and linked items"
+msgstr "Bereiche für Dokumente und Verknüpfungen einklappen, wenn sie leer sind"
+
+#: templates/settings/knowledge.html.twig
+msgid "Enlarge images on click"
+msgstr "Bilder beim Anklicken vergrößern"
+
+#: src/KnowledgeSettings.php
+msgid "Article options"
+msgstr "Artikeloptionen"
+
+#: src/KnowledgeSettings.php
+msgid "Show home article"
+msgstr "Startseitenartikel anzeigen"
+
+#: src/KnowledgeSettings.php
+msgid "Article management"
+msgstr "Artikelverwaltung"
+
+#: src/KnowledgeSettings.php
+msgid "Article filters"
+msgstr "Artikelfilter"
+
+#: src/KnowledgeSettings.php
+msgid "Article type"
+msgstr "Artikeltyp"
+
+#: src/KnowledgeSettings.php
+msgid "Internal"
+msgstr "Intern"
+
+#: src/KnowledgeSettings.php
+msgid "FAQ"
+msgstr "FAQ"
+
+#: src/KnowledgeSettings.php
+msgid "Include sub-entities"
+msgstr "Untereinheiten einbeziehen"
+
+#: src/KnowledgeSettings.php
+msgid "Favorites only"
+msgstr "Nur Favoriten"
+
+#: src/KnowledgeSettings.php
+msgid "Reset filters"
+msgstr "Filter zurücksetzen"
+
+#: src/KnowledgeSettings.php
+msgid "No articles match these filters."
+msgstr "Keine passenden Artikel für diese Filter."
+
+#: src/KnowledgeSettings.php
+msgid "Filters unavailable. Try again."
+msgstr "Filter nicht verfügbar. Bitte erneut versuchen."
+
+#: src/KnowledgeSettings.php
+msgid "Remove filter"
+msgstr "Filter entfernen"
+
+#: src/KnowledgeSettings.php
+msgid "Actions"
+msgstr "Aktionen"
+
+#: src/KnowledgeSettings.php
+msgid "Visibility"
+msgstr "Sichtbarkeit"
+
+#: src/KnowledgeSettings.php
+msgid "All articles"
+msgstr "Alle Artikel"
+
+#: src/KnowledgeSettings.php
+msgid "Activity"
+msgstr "Aktivität"
+
+#: src/KnowledgeSettings.php
+msgid "Access and publishing"
+msgstr "Zugriff und Veröffentlichung"
+
+#: src/KnowledgeSettings.php
+msgid "Management"
+msgstr "Verwaltung"
+
+#: src/KnowledgeSettings.php
+msgid "Favorite article"
+msgstr "Artikel als Favorit markieren"

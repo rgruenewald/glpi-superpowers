@@ -83,8 +83,9 @@
 .sp-sidebar.sp-compact summary.sp-heading {
   background: transparent;
   color: var(--tblr-body-color) !important;
-  font-size: .85rem;
-  font-weight: 700;
+  font-size: .875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
   border: none;
   letter-spacing: normal;
   text-transform: none;
@@ -133,8 +134,8 @@
   min-height: 0;
   padding: .43rem .55rem .43rem .65rem;
   gap: .3rem;
-  font-size: .85rem;
-  line-height: 1.25;
+  font-size: .875rem;
+  line-height: 1.25rem;
 }
 .saved-searches-panel:not(.sp-compact) .saved-searches-panel-lists .savedsearches-item + .savedsearches-item {
   border-top: 1px solid var(--tblr-border-color-translucent, rgba(0, 0, 0, .06));
@@ -171,7 +172,8 @@
   padding: .25rem;
 }
 .saved-searches-panel .filter_savedsearch .form-control {
-  font-size: .76rem;
+  font-size: .8125rem;
+  line-height: 1.125rem;
 }
 .sp-heading {
   box-sizing: border-box;
@@ -308,6 +310,10 @@ summary.sp-heading {
   min-width: 0;
 }
 .sp-query-field input { height: 100%; }
+.search-controls .sp-query :is(input.form-control, button.btn) {
+  font-size: .8125rem;
+  line-height: 1.125rem;
+}
 .sp-query-field input::-webkit-search-cancel-button { display: none; }
 .sp-query .sp-query-field:has(.sp-query-clear:not([hidden])) input { padding-inline-end: 2rem; }
 .sp-query-clear {
@@ -494,7 +500,7 @@ summary.sp-heading {
 .sp-tickets .sp-open-ticket { cursor: pointer; }
 .sp-tickets .sp-open-ticket > td:first-child:not([data-searchopt-content-id]) { cursor: default; }
 .search_page .sp-tickets > thead th { text-transform: none; letter-spacing: normal; font-size: 13px; padding-block: 8px; }
-.search_page .sp-tickets > tbody > .sp-open-ticket > td { font-size: 13.5px; line-height: 19px; padding: 7px 8px !important; }
+.search_page .sp-tickets > tbody > .sp-open-ticket > td { font-size: .875rem; line-height: 1.25rem; padding: 7px 8px !important; }
 .search_page .sp-tickets .sp-ticket-meta { font-size: 13px; line-height: 18px; }
 .search_page .sp-tickets td[data-searchopt-content-id="1"] { min-width: 16rem; width: 40%; }
 .sp-tickets td[data-searchopt-content-id="1"] > a { font-weight: 600; }
@@ -565,7 +571,7 @@ summary.sp-heading {
   display: inline-flex; gap: .35rem; align-items: center; margin: 0;
   border: 1px solid var(--tblr-border-color);
   color: var(--tblr-body-color); background-color: var(--tblr-bg-surface);
-  font-size: .8rem; border-radius: .35rem; padding: 0 .55rem; height: 32px;
+  font-size: .8125rem; line-height: 1.125rem; border-radius: .35rem; padding: 0 .55rem; height: 32px;
   width: 9rem; max-width: 100%; justify-content: flex-start;
 }
 .search-controls .sp-more { height: 32px; border: 1px solid var(--tblr-border-color); }

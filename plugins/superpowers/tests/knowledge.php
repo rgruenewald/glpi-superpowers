@@ -30,6 +30,11 @@ namespace {
 
     function __(string $text, string $domain): string { return $text; }
 
+    final class Profile
+    {
+        public function find(array $criteria): array { return [['id' => 4, 'name' => 'Super-Admin']]; }
+    }
+
     final class Session
     {
         public static bool $admin = false;
@@ -102,6 +107,17 @@ namespace {
     Session::$admin = false;
     Config::$data['plugin:superpowers']['modules'] = '{"knowledge":true}';
     $before = Config::$data;
+    foreach ([$article, 'helpdesk.faq.php'] as $path) {
+        $reader = page($path);
+        check(isset($reader['add_css'], $reader['add_javascript']), 'enabled module without legacy setting: ' . $path);
+    }
+    check(Config::$data === $before, 'reading an article must not backfill legacy settings');
+    Config::$data['plugin:superpowers']['workspace'] = '{"profiles_knowledge":"4"}';
+    $_SESSION['glpiactiveprofile']['id'] = 3;
+    check(!isset(page($article)['add_javascript']), 'unselected profile excluded');
+    $_SESSION['glpiactiveprofile']['id'] = 4;
+    check(isset(page($article)['add_javascript']), 'selected profile included');
+    Config::$data = $before;
     try {
         \GlpiPlugin\Superpowers\WorkspaceSettings::save('knowledge', ['article_view' => 'yes']);
         throw new RuntimeException('invalid article view accepted');
@@ -111,7 +127,23 @@ namespace {
     KnowledgeSettings::save(['knowledge' => '1', 'other' => 'ignore']);
     check(Config::$data['plugin:superpowers']['knowledge'] === '{"knowledge":"1"}', 'only knowledge persisted');
     check(is_file(__DIR__ . '/../public/css/knowledge.css'), 'stylesheet present');
+    $defaults = KnowledgeSettings::options();
+    check(count($defaults) === 8 && !in_array(false, $defaults, true), 'upgrade preserves reader features');
+    $form = ['article_view' => '1', 'kb_present' => '1', 'kb_search' => '1', 'kb_zoom' => '1'];
+    $before = Config::$data;
+    try {
+        \GlpiPlugin\Superpowers\WorkspaceSettings::save('knowledge', $form + ['kb_recent' => ['1']]);
+        throw new RuntimeException('invalid reader option accepted');
+    } catch (InvalidArgumentException) {
+        check(Config::$data === $before, 'invalid reader options cannot overwrite settings');
+    }
+    \GlpiPlugin\Superpowers\WorkspaceSettings::save('knowledge', $form);
+    check(array_filter(KnowledgeSettings::options()) === ['search' => true, 'zoom' => true], 'unchecked options off');
     foreach ([$article, 'helpdesk.faq.php'] as $path) {
+        $tags = page($path)['add_header_tag']['superpowers'];
+        $reader = array_values(array_filter($tags, static fn ($tag) => ($tag['properties']['name'] ?? '') === 'superpowers-knowledge'));
+        $options = json_decode($reader[0]['properties']['content'], true, flags: JSON_THROW_ON_ERROR)['options'];
+        check($options === KnowledgeSettings::options(), 'reader options on article and FAQ');
         check(page($path)['add_javascript']['superpowers'] === ['js/knowledge.js'], 'reader script');
         check(page($path)['add_css']['superpowers'] === ['css/knowledge.css'], $path);
     }
@@ -119,6 +151,7 @@ namespace {
     \GlpiPlugin\Superpowers\WorkspaceSettings::save('knowledge', ['article_view' => '0']);
     check(!isset(page($article)['add_css']) && KnowledgeSettings::get('knowledge') === '1', 'standard view retains settings');
     \GlpiPlugin\Superpowers\WorkspaceSettings::save('knowledge', ['article_view' => '1']);
+    check(array_filter(KnowledgeSettings::options()) === ['search' => true, 'zoom' => true], 'view changes retain options');
     check(!isset(page($article)['add_css']), 'enhanced view requires manual reactivation');
     Config::$data['plugin:superpowers']['modules'] = '{"knowledge":true}';
     check(isset(page($article)['add_css']), 'enhanced view restored after reactivation');
@@ -126,7 +159,7 @@ namespace {
     check(!isset(page($article)['add_css']) && KnowledgeSettings::get('knowledge') === '1', 'inactive but retained');
     Plugin::$active = true;
     KnowledgeSettings::save([]);
-    check(KnowledgeSettings::get('knowledge') === '0' && !isset(page($article)['add_css']), 'unchecked');
+    check(KnowledgeSettings::get('knowledge') === '0' && isset(page($article)['add_css']), 'legacy flag cannot veto the module switch');
     KnowledgeSettings::save(['knowledge' => '1']);
     unset(Config::$data['plugin:superpowers']['modules']);
     check(!KnowledgeSettings::enabled('knowledge'), 'off after disabling module');

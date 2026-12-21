@@ -2656,3 +2656,119 @@ msgstr ""
 #: src/KnowledgeSettings.php
 msgid "Search results"
 msgstr ""
+
+#: templates/settings/knowledge.html.twig
+msgid "Recently opened shows up to six articles from this browser tab."
+msgstr ""
+
+#: templates/settings/knowledge.html.twig
+msgid "Search and navigation"
+msgstr ""
+
+#: templates/settings/knowledge.html.twig
+msgid "Search above the article with preview"
+msgstr ""
+
+#: templates/settings/knowledge.html.twig
+msgid "Remember the search term in this tab"
+msgstr ""
+
+#: templates/settings/knowledge.html.twig
+msgid "Show the article tree button"
+msgstr ""
+
+#: templates/settings/knowledge.html.twig
+msgid "When search with preview is off, use the GLPI search in the sidebar."
+msgstr ""
+
+#: templates/settings/knowledge.html.twig
+msgid "Reading articles"
+msgstr ""
+
+#: templates/settings/knowledge.html.twig
+msgid "Collapse empty documents and linked items"
+msgstr ""
+
+#: templates/settings/knowledge.html.twig
+msgid "Enlarge images on click"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Article options"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Show home article"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Article management"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Article filters"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Article type"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Internal"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "FAQ"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Include sub-entities"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Favorites only"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Reset filters"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "No articles match these filters."
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Filters unavailable. Try again."
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Remove filter"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Actions"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Visibility"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "All articles"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Activity"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Access and publishing"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Management"
+msgstr ""
+
+#: src/KnowledgeSettings.php
+msgid "Favorite article"
+msgstr ""

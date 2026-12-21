@@ -222,7 +222,8 @@
         const unread = data.activity.unread;
         mark.title = unread ? t('Mark as read','Als gelesen markieren') : t('Mark as unread','Als ungelesen markieren');
         mark.setAttribute('aria-label',mark.title);
-        mark.classList.toggle('text-primary',unread);
+        mark.classList.toggle('btn-ghost-secondary',!unread);
+        mark.classList.toggle('btn-secondary',unread);
         mark.replaceChildren(icon(unread ? 'mail-filled' : 'mail-opened'));
         mark.classList.toggle('btn-icon',!unread);
         if (unread) mark.append(element('span','ms-1 d-none d-xl-inline',t('Unread','Ungelesen')));
