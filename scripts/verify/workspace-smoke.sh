@@ -51,8 +51,8 @@ if [[ $# == 1 && $1 == --local-image ]]; then
 elif (( $# )); then
     echo "Usage: $0 [--local-image|--previous]" >&2; exit 2
 elif [[ $RELEASE_GLPI_VERSION == 12.0.2 ]]; then
-    # 12.0.2 refuses PHP 8.6. Use the project's last PHP 8.5 Apache pin (f1de1de^).
-    base=php:8.5-apache@sha256:256c25149bca6639f538ece3c5dda90684409227dec546b87ca174950569b8f1
+    # 12.0.2 refuses PHP 8.6. Use the reviewed PHP 8.5 Apache image.
+    base=php:8.5-apache@sha256:5a8f5ee1cf2a7d60ea67723cc8447ac7932e894d3c36457e4df77feae9d5a579
     sed "s|^FROM php:.*-apache@sha256:.*|FROM $base|" docker/glpi/Dockerfile >"$work/Dockerfile"
     grep -Fxq "FROM $base" "$work/Dockerfile"
     printf 'services:\n  glpi:\n    build:\n      dockerfile: "%s/Dockerfile"\n' "$work" >"$work/php85.yml"
