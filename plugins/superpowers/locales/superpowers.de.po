@@ -647,12 +647,28 @@ msgstr ""
 "haben."
 
 #: templates/compose.html.twig
-msgid ""
-"BCC is hidden in the email headers, but visible to everyone who can read the"
-" ticket."
-msgstr ""
-"BCC ist in den E-Mail-Kopfzeilen verborgen, aber für alle sichtbar, die das "
-"Ticket lesen dürfen."
+msgid "How would you like to reply?"
+msgstr "Wie möchten Sie antworten?"
+
+#: templates/compose.html.twig
+msgid "Ticket only"
+msgstr "Nur im Ticket"
+
+#: templates/compose.html.twig
+msgid "Visible to everyone with ticket access. No email will be sent."
+msgstr "Für alle mit Ticketzugriff sichtbar. Es wird keine E-Mail gesendet."
+
+#: templates/compose.html.twig
+msgid "Visible in the ticket:"
+msgstr "Im Ticket sichtbar:"
+
+#: templates/compose.html.twig
+msgid "Everyone with ticket access can see BCC addresses. Other email recipients cannot."
+msgstr "Alle mit Ticketzugriff sehen die BCC-Adressen. Andere E-Mail-Empfänger sehen sie nicht."
+
+#: templates/compose.html.twig
+msgid "Remove embedded images before posting in the ticket."
+msgstr "Entfernen Sie eingebettete Bilder, bevor Sie den Beitrag im Ticket veröffentlichen."
 
 #: inc/mailer.class.php templates/log_entry.html.twig
 msgid "Unable to send email."

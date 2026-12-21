@@ -25,7 +25,7 @@
      data-initial-mode="{{ initial_mode|default('email') }}"
      data-show-answer-templates="{{ (show_answer_templates ?? true) ? 1 : 0 }}"
      data-show-followup-source="{{ (show_followup_source ?? true) ? 1 : 0 }}"
-     data-email-title="{{ __('E-Mail antworten', 'superpowers') }}"
+     data-email-title="{{ public_reply_url|default('') ? __('Reply', 'superpowers') : __('E-Mail antworten', 'superpowers') }}"
      data-note-title="{{ __('Internal note', 'superpowers') }}"
      data-hide-label="{{ __('Hide editor', 'superpowers') }}"
      data-add-note="{{ __('Add internal note', 'superpowers') }}"
@@ -49,8 +49,8 @@
         <legend class="visually-hidden">{{ __('Reply mode', 'superpowers') }}</legend>
         <label>
             <input type="radio" name="delivery_mode_{{ form_id }}" data-delivery-mode value="email" checked>
-            <i class="ti ti-mail" aria-hidden="true"></i>
-            {{ __('Email', 'superpowers') }}
+            <i class="ti {{ public_reply_url|default('') ? 'ti-message' : 'ti-mail' }}" aria-hidden="true"></i>
+            {{ public_reply_url|default('') ? __('Reply', 'superpowers') : __('Email', 'superpowers') }}
         </label>
         {% if native_followup_form is not empty %}
         <label>
@@ -100,6 +100,14 @@
 
     <input type="hidden" name="mailbox_evidence" value="{{ mailbox_evidence }}">
     {% for image in uploaded_images|default([]) %}{% for key, value in image %}<input type="hidden" name="inline_images[{{ loop.parent.loop.index0 }}][{{ key }}]" value="{{ value }}">{% endfor %}{% endfor %}
+    {% if not proactive and public_reply_url|default('') %}
+        <fieldset class="superpowers-reply-target" hidden data-reply-target>
+            <legend class="visually-hidden">{{ __('How would you like to reply?', 'superpowers') }}</legend>
+            <label><input type="radio" name="reply_target" value="email" checked> {{ __('Email', 'superpowers') }}</label>
+            <label><input type="radio" name="reply_target" value="ticket" data-ticket-only> {{ __('Ticket only', 'superpowers') }}</label>
+            <small role="status" hidden>{{ __('Visible to everyone with ticket access. No email will be sent.', 'superpowers') }}</small>
+        </fieldset>
+    {% endif %}
     <div class="superpowers-mail-panel">
         {% if errors %}
             <div class="superpowers-errors" tabindex="-1" role="alert">
@@ -167,9 +175,11 @@
                 </button>
                 <input type="hidden" id="{{ form_id }}-recipients_bcc" name="recipients_bcc"
                        value="{{ recipients_bcc_raw }}">
-                <small id="{{ form_id }}-bcc-visibility" class="text-secondary w-100">
+                <small id="{{ form_id }}-bcc-visibility" class="w-100 bg-secondary-lt rounded p-2">
+                    <strong>{{ __('Visible in the ticket:', 'superpowers') }}</strong>
+                    {{ __('Everyone with ticket access can see BCC addresses. Other email recipients cannot.', 'superpowers') }}
                     {% if proactive %}{{ __('BCC recipients are not added as ticket participants.', 'superpowers') }}{% endif %}
-                    {{ __('BCC is hidden in the email headers, but visible to everyone who can read the ticket.', 'superpowers') }}</small>
+                </small>
             </div>
         </div>
 
@@ -385,10 +395,10 @@
             {% if not proactive and can_set_solved|default(false) %}<span data-send-solved hidden>{{ __('Send and solve', 'superpowers') }}</span>{% endif %}
         </button>
         {% if not proactive and public_reply_url|default('') %}
-            <button type="button" class="btn btn-outline-primary" hidden data-public-reply="{{ public_reply_url }}"
+            <button type="button" class="btn btn-primary" hidden data-public-reply="{{ public_reply_url }}"
                     data-discard-note="{{ __('Post publicly and discard the unsaved internal note?', 'superpowers') }}"
                     data-failure="{{ __('Check the ticket before trying again. No email was sent.', 'superpowers') }}"
-                    data-invalid="{{ __('Before posting publicly, remove all recipients and embedded images, deselect all files under “Ticket files” and turn off “Include history” and “Send without the ticket ID”.', 'superpowers') }}">
+                    data-invalid="{{ __('Remove embedded images before posting in the ticket.', 'superpowers') }}">
                 <span>{{ __('Post publicly without email', 'superpowers') }}</span>
                 <span hidden>{{ __('Save public solution without email', 'superpowers') }}</span>
             </button>

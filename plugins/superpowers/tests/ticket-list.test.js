@@ -112,6 +112,9 @@ test('ticket groups preserve native actions and use totals beyond the current pa
     assert.equal(await page.locator('.sp-status:visible').count(), 0);
     await page.evaluate(() => localStorage.setItem('ticketworkspace..7.groupBy', ''));
     await page.locator('.search-display-data').evaluate((e, html) => { e.innerHTML = html; }, card(true, false));
+    assert.equal(await page.locator('table').getAttribute('data-status-style'), 'both');
+    assert.equal(await page.locator('td[data-searchopt-content-id="12"] .sp-status:visible').count(), 3);
+    await page.locator('.sp-status-style select').selectOption('subject');
     assert.equal(await page.locator('td[data-searchopt-content-id="1"] > .sp-status:visible + a').count(), 3);
     assert.equal(await page.locator('.sp-ticket-meta .sp-status').count(), 0);
     assert.equal(await page.locator('.sp-status').first().getAttribute('title'), 'Wartend');

@@ -93,7 +93,7 @@ final class Board
                 $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/tiles.css';
             }
             self::assets('overview', $list ? [
-                'search', 'menus', 'entities', 'filters', 'groups', 'previews', 'toolbar', 'results',
+                'criteria', 'search', 'menus', 'entities', 'filters', 'groups', 'previews', 'toolbar', 'results',
             ] : []);
         }
         if ($form && self::canUseDetails() && self::positiveId($_GET['id'] ?? null)) {
@@ -111,7 +111,7 @@ final class Board
                     $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/tiles.css';
                 }
             }
-            self::assets('details', ['fields', 'worklist', 'timeline', 'compose', 'editor']);
+            self::assets('details', ['criteria', 'fields', 'worklist', 'timeline', 'compose', 'editor']);
         }
     }
 

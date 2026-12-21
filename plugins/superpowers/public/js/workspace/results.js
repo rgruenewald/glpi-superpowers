@@ -31,7 +31,7 @@
     if (targets.length) modes.unshift(['subject', t('Icon before subject', 'Symbol vor dem Anliegen')]);
     const style = selectField(label, modes);
     const saved = preference('statusStyle');
-    style.value = modes.some(([id]) => id === saved) ? saved : modes[0][0];
+    style.value = modes.some(([id]) => id === saved) ? saved : 'both';
     const apply = () => {
       table.dataset.statusStyle = style.value;
       for (const {link, cell, badge} of targets) {

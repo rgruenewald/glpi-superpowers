@@ -120,6 +120,9 @@ test('failed public post releases the email button after a delayed recipient blu
             <input class="superpowers-recipient-input"><input type="hidden" name="recipients_to">
         </div>
         <button type="submit">Send</button>
+        <input type="hidden" name="delivery_mode" value="email">
+        <fieldset data-reply-target><input type="radio" name="reply_target" checked>
+            <input type="radio" name="reply_target" data-ticket-only><small hidden></small></fieldset>
         <button type="button" data-public-reply="/public"><span>Post</span><span>Solve</span></button>
         <p data-public-error hidden></p>
     </form></div>`);
@@ -134,6 +137,7 @@ test('failed public post releases the email button after a delayed recipient blu
     }
     await page.evaluate(() => document.dispatchEvent(new Event('superpowers:compose-mounted')));
     await page.locator('.superpowers-recipient-input').focus();
+    await page.locator('[data-ticket-only]').check();
     await page.locator('[data-public-reply]').click();
     await page.clock.runFor(200);
     await page.evaluate(() => window.rejectPost());

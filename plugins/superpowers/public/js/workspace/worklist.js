@@ -39,11 +39,16 @@
     const tools = element('div','sp-queue-tools');
     const search = element('input','form-control form-control-sm');
     search.type = 'search';
-    search.placeholder = t('Find ticket','Ticket finden');
+    search.placeholder = t('Search this page','Auf dieser Seite suchen');
     search.setAttribute('aria-label',search.placeholder);
     const controls = element('div','sp-queue-controls d-flex gap-1');
     const features = data.features || {};
-    if (features.queue_search !== false) tools.append(search);
+    if (features.queue_search !== false) {
+      const label = element('label','d-block mb-1',search.placeholder);
+      search.placeholder = t('Number or title','Nummer oder Titel');
+      label.append(search);
+      tools.append(label);
+    }
     if (features.queue_tools !== false) tools.append(controls);
     tools.hidden = !tools.childElementCount;
     list.before(tools);
@@ -187,7 +192,21 @@
         }
         entries.forEach(row => addRow(parent,row));
       }
-      if (!count) page.append(element('p','p-2',hasMatches ? t('All matches are listed above.','Alle Treffer stehen oben.') : t('No matches','Keine Treffer')));
+      if (!count) {
+        page.append(element('p','p-2 mb-0',hasMatches ? t('All matches are listed above.','Alle Treffer stehen oben.')
+          : t('No matches on this page.','Kein Treffer auf dieser Seite.')));
+        const term = search.value.trim();
+        if (!hasMatches && term) {
+          const params = new URLSearchParams({reset:'reset'});
+          window.SuperpowersTicketSearch(params, term);
+          const link = element('a','p-2',t('Search in ticket overview','In der Ticketübersicht suchen'));
+          link.href = data.root + '/front/ticket.php?' + params;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.append(icon('external-link'));
+          page.append(link);
+        }
+      }
     }
     search.oninput = render;
     render();

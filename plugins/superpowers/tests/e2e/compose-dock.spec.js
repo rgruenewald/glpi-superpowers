@@ -38,7 +38,7 @@ test('new email describes ticket roles and protects changes on cancel', async ({
   await expect(form.getByRole('combobox', { name: 'To', exact: true })).toHaveAccessibleDescription(/requesters/);
   for (const field of ['cc', 'bcc']) await form.locator('[data-show-recipient=' + field + ']').click();
   await expect(form.getByRole('combobox', { name: 'CC', exact: true })).toHaveAccessibleDescription(/observers/);
-  await expect(form.getByRole('combobox', { name: 'BCC', exact: true })).toHaveAccessibleDescription(/not added.*visible to everyone/);
+  await expect(form.getByRole('combobox', { name: 'BCC', exact: true })).toHaveAccessibleDescription(/Visible in the ticket: Everyone with ticket access can see BCC addresses.*Other email recipients cannot.*not added/);
   const cancel = form.getByRole('link', { name: 'Cancel' });
   await form.locator('[name=subject]').fill('Keep this message');
   for (const leave of [false, true]) {

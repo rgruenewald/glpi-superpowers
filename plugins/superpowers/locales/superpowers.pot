@@ -601,9 +601,27 @@ msgid "A message can have at most %d recipients across To, CC, and BCC."
 msgstr ""
 
 #: templates/compose.html.twig
-msgid ""
-"BCC is hidden in the email headers, but visible to everyone who can read the"
-" ticket."
+msgid "How would you like to reply?"
+msgstr ""
+
+#: templates/compose.html.twig
+msgid "Ticket only"
+msgstr ""
+
+#: templates/compose.html.twig
+msgid "Visible to everyone with ticket access. No email will be sent."
+msgstr ""
+
+#: templates/compose.html.twig
+msgid "Visible in the ticket:"
+msgstr ""
+
+#: templates/compose.html.twig
+msgid "Everyone with ticket access can see BCC addresses. Other email recipients cannot."
+msgstr ""
+
+#: templates/compose.html.twig
+msgid "Remove embedded images before posting in the ticket."
 msgstr ""
 
 #: inc/mailer.class.php templates/log_entry.html.twig

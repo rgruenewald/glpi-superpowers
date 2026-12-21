@@ -1046,6 +1046,21 @@ body.superpowers-compose-active .superpowers-timeline-action {
 [data-superpowers-delivery] .superpowers-status-source {
     display: none !important;
 }
+.superpowers-reply-target {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+    padding: .5rem .75rem;
+    border-bottom: 1px solid var(--tblr-border-color);
+}
+.sp-work .superpowers-dock .superpowers-reply-target { padding-inline-end: 132px; }
+.superpowers-reply-target label { cursor: pointer; margin: 0; }
+.superpowers-reply-target label:has(:checked) { font-weight: 600; }
+.superpowers-ticket-only :is(.superpowers-mail-row:has([data-recipient-control], [name=subject]),
+    .superpowers-options, .superpowers-mailbox, [data-history-attachments], label:has([name=include_history]),
+    .superpowers-history, [data-missing-recipient], [data-solution-help]) { display: none !important; }
+
 .superpowers-delivery-mode {
     display: flex;
     width: fit-content;

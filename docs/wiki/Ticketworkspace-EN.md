@@ -31,7 +31,7 @@ On the left side of the ticket list, filters are grouped into collapsible sectio
 
 #### Ticket list & quick preview
 - Hover over a ticket row (or press Tab / tap on touchscreens) to preview the ticket description and key details without opening it. Press **Esc** to close the preview.
-- Click a row to open the ticket. Status dots show the status at a glance (blue = *New*, green = *In progress*, amber = *Pending*). Hover over the dot for the full status label.
+- Click a row to open the ticket. The status column defaults to **Icon and text**. Use **Status display** to show just the text, just the icon or, when available, the icon before the subject. Your saved preference takes precedence.
 - Use the footer at the bottom to change how many tickets appear per page or jump between pages.
 
 ---
@@ -65,7 +65,7 @@ Open a ticket from the overview and click **Worklist** in the top-left header.
 - Timeline filters show **Active** items first, followed by **Inactive** items, sorted alphabetically within each group. **…** groups additional ticket actions.
 - For a task, use **Status afterwards** to choose whether to set the ticket to **Waiting**. In supported browsers, choose **Screenshot** and select a source to attach a capture to a reply, private note or task. Check the contents before sharing.
 - The Worklist shows up to 100 tickets from your current results page so you can move to the next ticket without going back to the list.
-- Search by ticket number or title, filter by status, assignment, or high priority, and sort or group right inside the drawer.
+- Search by ticket number or title, filter by status, assignment, or high priority, and sort or group right inside the drawer. **Search this page** only searches the current results page. If nothing matches, **Search in ticket overview** opens a new search for the same term in a new tab, leaving your draft in the original tab.
 - **Recently opened** lists up to ten tickets you opened during this session.
 - **Tip:** Always finish or save unsent replies, notes, or tasks before switching to another ticket.
 

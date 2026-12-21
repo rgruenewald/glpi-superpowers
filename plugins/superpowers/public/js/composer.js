@@ -105,6 +105,9 @@
         const button = form.querySelector('[data-public-reply]');
         if (!button) return;
         const error = form.querySelector('[data-public-error]');
+        const target = form.querySelector('[data-reply-target]');
+        const ticket = target.querySelector('[data-ticket-only]');
+        const send = form.querySelector('button[type=submit]');
         const update = () => {
             const solved = Boolean(form.elements.set_solved?.checked);
             button.firstElementChild.hidden = solved;
@@ -112,15 +115,30 @@
         };
         form.addEventListener('change', update);
         update();
-        button.hidden = false;
+        function selectTarget() {
+            form.classList.toggle('superpowers-ticket-only', ticket.checked);
+            form.elements.delivery_mode.value = ticket.checked ? 'public_reply' : 'email';
+            target.querySelector('small').hidden = button.hidden = !ticket.checked;
+            send.hidden = ticket.checked;
+            error.hidden = true;
+        }
+        target.hidden = false;
+        target.addEventListener('change', selectTarget);
+        selectTarget();
+        // Implicit submission must never deliver mail from the ticket-only view.
+        form.addEventListener('submit', event => {
+            if (!ticket.checked) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }, true);
         button.addEventListener('click', async () => {
+            if (!ticket.checked) return;
             if (form.superpowersUploading || form.superpowersUploadingImages || form.dataset.superpowersSending) return;
             const fail = message => {
                 error.textContent = message;
                 error.hidden = false;
             };
-            if ([...form.querySelectorAll('[name^=recipients_], .superpowers-recipient-input')].some(field => field.value.trim())
-                || form.querySelector('[name=include_history]:checked, [name=new_conversation]:checked, [name^=history_attachments]:checked, [name^=inline_images]')) {
+            if (form.querySelector('[name^=inline_images]')) {
                 fail(button.dataset.invalid);
                 return;
             }
@@ -128,6 +146,9 @@
             if (delivery.superpowersDirty?.(form) && !window.confirm(button.dataset.discardNote)) return;
             window.tinymce?.get(form.dataset.editorId)?.save({set_dirty: false});
             const data = new FormData(form);
+            // Keep the email fields intact for switching back, never post them.
+            for (const name of ['recipients_to', 'recipients_cc', 'recipients_bcc']) data.set(name, '');
+            for (const name of ['include_history', 'new_conversation', 'history_attachments[]', 'mailbox_evidence', 'mailbox_override', 'subject']) data.delete(name);
             data.set('delivery_mode', 'public_reply');
             form.dataset.superpowersSending = 'true';
             delivery.inert = true;

@@ -29,7 +29,7 @@ Links neben der Ticketliste sind Filter übersichtlich in klappbare Gruppen gegl
 
 #### Ticketliste & Schnellvorschau
 - Fahren Sie mit der Maus über eine Ticketzeile (oder nutzen Sie Tab / Antippen), um Beschreibung und Eckdaten direkt in einer Vorschaukarte zu sehen. **Esc** schließt die Vorschau.
-- Ein Klick auf die Zeile öffnet das Ticket. Farbige Punkte zeigen den Status auf einen Blick (Blau = *Neu*, Grün = *In Bearbeitung*, Gelb/Orange = *Wartend*). Beim Überfahren erscheint der vollständige Statustext.
+- Ein Klick auf die Zeile öffnet das Ticket. Die Statusspalte zeigt standardmäßig **Symbol und Text**. Unter **Statusanzeige** können Sie auch nur den Text, nur das Symbol oder, wenn verfügbar, das Symbol vor dem Anliegen wählen. Eine gespeicherte Auswahl bleibt erhalten.
 - Unten in der Fußzeile stellen Sie die Anzahl der Tickets pro Seite ein oder springen direkt zu einer anderen Seite.
 
 ---
@@ -63,7 +63,7 @@ Unter **Ticketoptionen → Ansicht und Hilfe → Kurze Einführung** können Sie
 - Im Verlaufsfilter stehen aktivierte Einträge unter **Aktiv**, die übrigen unter **Inaktiv**. Innerhalb beider Gruppen sind die Einträge alphabetisch sortiert. **…** gruppiert weitere Ticketaktionen.
 - Wählen Sie bei einer Aufgabe unter **Status danach**, ob das Ticket auf **Wartend** wechseln soll. Mit **Bildschirmfoto** können Sie in unterstützten Browsern nach Freigabe eine Aufnahme an eine Antwort, interne Notiz oder Aufgabe anhängen. Prüfen Sie den Bildinhalt, bevor Sie ihn weitergeben.
 - Die Arbeitsliste zeigt bis zu 100 Tickets Ihrer aktuellen Ergebnisseite, sodass Sie direkt zum nächsten Ticket wechseln können, ohne zurück zur Übersicht zu springen.
-- Suchen Sie nach Nummer oder Titel, filtern Sie nach Status, Zuweisung oder hoher Priorität und sortieren oder gruppieren Sie direkt in der Seitenleiste.
+- Suchen Sie nach Nummer oder Titel, filtern Sie nach Status, Zuweisung oder hoher Priorität und sortieren oder gruppieren Sie direkt in der Seitenleiste. **Auf dieser Seite suchen** durchsucht nur die aktuelle Ergebnisseite. Gibt es keinen Treffer, öffnet **In der Ticketübersicht suchen** eine neue Suche mit demselben Begriff in einem neuen Tab. Der Entwurf bleibt im bisherigen Tab.
 - **Zuletzt geöffnet** listet bis zu zehn Tickets auf, die Sie in dieser Sitzung bereits geöffnet haben.
 - **Tipp:** Speichern oder senden Sie unfertige Antworten, Notizen oder Aufgaben, bevor Sie zu einem anderen Ticket wechseln.
 

@@ -41,7 +41,7 @@ test('100 tickets: compact and full worklists preserve order and lookup; only fu
         const ids = page.locator('.sp-list-part a small');
         await page.getByText('Suchergebnis · 100').waitFor();
         assert.deepEqual(await ids.allTextContents(), Array.from({length:100}, (_,i) => '#'+(i+1)));
-        const search = page.getByRole('searchbox',{name:'Ticket finden'});
+        const search = page.getByRole('searchbox',{name:'Auf dieser Seite suchen'});
         await search.fill('#83');
         assert.deepEqual(await ids.allTextContents(), ['#83']);
         await search.fill('');
@@ -78,7 +78,7 @@ test('worklist offers only current page statuses after a save', async t => {
         window.fetch = async () => ({ok:true,json:async () => ({page:[],recent:[]})});
         window.saveTicket();
     });
-    await page.getByText('Keine Treffer').waitFor();
+    await page.getByText('Kein Treffer auf dieser Seite.').waitFor();
     await page.getByRole('button',{name:'Zurücksetzen: Filter: Wartend'}).click();
     await page.getByRole('button',{name:'Filter',exact:true}).click();
     assert.equal(await menu.getByText('Wartend',{exact:true}).count(),0);
@@ -288,7 +288,14 @@ test('worklist distinguishes matches already visible in recent visits from no ma
     await page.getByText('Alle Treffer stehen oben.').waitFor();
     const search = page.getByRole('searchbox');
     await search.fill('Laptop');
-    assert.equal(await parts.last().locator('p').textContent(),'Keine Treffer');
+    assert.equal(await parts.last().locator('p').textContent(),'Kein Treffer auf dieser Seite.');
+    const link = parts.last().getByRole('link', {name:'In der Ticketübersicht suchen'});
+    assert.equal(await link.getAttribute('target'), '_blank');
+    const query = async () => new URL(await link.getAttribute('href'), 'https://example.test').searchParams;
+    assert.equal((await query()).get('criteria[2][value]'), 'Laptop');
+    await search.fill('#4711');
+    assert.equal((await query()).get('criteria[1][value]'), '4711');
+    assert.equal((await query()).get('criteria[1][field]'), '2');
     assert.equal(await parts.first().locator('a').count(),1);
     await search.fill('  DRUCK  ');
     assert.equal(await parts.last().locator('p').textContent(),'Alle Treffer stehen oben.');

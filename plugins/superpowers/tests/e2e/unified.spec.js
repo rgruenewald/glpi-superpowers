@@ -29,6 +29,7 @@ for (const mode of ['public', 'public-solution', 'public-address', 'public-image
         const prior = sql('SELECT value FROM glpi_configs ' + option);
         try {
             const enablePublic = local || mode === 'send';
+            if (!enablePublic) sql('DELETE FROM glpi_configs ' + option);
             if (enablePublic) sql("INSERT INTO glpi_configs(context,name,value) VALUES ('plugin:superpowers','public_reply','1') ON DUPLICATE KEY UPDATE value='1'");
             await page.goto('/');
             await page.fill('#login_name', denied ? fixture.users.writer.login : 'glpi');
@@ -41,7 +42,9 @@ for (const mode of ['public', 'public-solution', 'public-address', 'public-image
             const form = page.locator('form.superpowers-compose:visible');
             const to = form.getByRole('combobox', {name:'To', exact:true});
             await expect(to).toBeVisible();
-            for (const clear of await form.locator('.superpowers-recipient-clear:visible').all()) await clear.click();
+            await expect(form.locator('[data-reply-target]')).toHaveCount(Number(enablePublic));
+            await expect(form.locator('[data-public-reply]')).toBeHidden();
+            if (!local) for (const clear of await form.locator('.superpowers-recipient-clear:visible').all()) await clear.click();
             const status = form.locator('.superpowers-status select');
             await expect(form.locator('[name=reply_action]')).toHaveCount(0);
             if (mode === 'waiting') await status.selectOption('waiting');
@@ -75,6 +78,23 @@ for (const mode of ['public', 'public-solution', 'public-address', 'public-image
             };
             if (local) {
                 await status.selectOption(mode === 'public-solution' ? 'solved' : '');
+                const ticketOnly = form.locator('[data-ticket-only]');
+                if (mode === 'public') {
+                    await to.fill('retained@example.test');
+                    await to.press('Enter');
+                    await form.locator('[name=include_history]').check();
+                }
+                const recipients = await form.locator('[name=recipients_to]').inputValue();
+                if (mode === 'public') expect(recipients).toContain('retained@example.test');
+                await ticketOnly.check();
+                await expect(to).toBeHidden();
+                await expect(form.locator('button[type=submit]')).toBeHidden();
+                await expect(form.locator('[data-reply-target] small')).toBeVisible();
+                await form.locator('[name=reply_target][value=email]').check();
+                await expect(form.locator('[name=recipients_to]')).toHaveValue(recipients);
+                if (mode === 'public') await expect(form.locator('[name=include_history]')).toBeChecked();
+                await expect(editor).toContainText(marker);
+                await ticketOnly.check();
                 const button = form.getByRole('button', {name: /public.*without email/i});
                 await expect(button).toBeVisible();
                 if (mode === 'public') {
@@ -96,7 +116,11 @@ for (const mode of ['public', 'public-solution', 'public-address', 'public-image
                     page.once('dialog', dialog => dialog.accept());
                 }
                 if (mode === 'public-address') {
-                    await to.fill('recipient@example.test');
+                    // Even a forged public request containing an address must be rejected.
+                    await page.route('**/front/public_reply.php', route => {
+                        const body = route.request().postDataBuffer().toString().replace('name="recipients_to"\r\n\r\n', '$&recipient@example.test');
+                        return route.continue({postData:body});
+                    });
                     await button.click();
                     await expect(form.locator('[data-public-error]')).toBeVisible();
                 } else {
@@ -177,7 +201,7 @@ for (const mode of ['public', 'public-solution', 'public-address', 'public-image
             expect((await ticketMail(request, ticket)).length).toBe(before.length + Number(sent));
             expect(sql('SELECT COUNT(*) FROM glpi_plugin_superpowers_logs WHERE tickets_id=' + ticket)).toBe(sent ? '1' : '0');
         } finally {
-            if (local || mode === 'send') sql(prior === '' ? 'DELETE FROM glpi_configs ' + option : 'UPDATE glpi_configs SET value=' + Number(prior) + ' ' + option);
+            sql(prior === '' ? 'DELETE FROM glpi_configs ' + option : 'UPDATE glpi_configs SET value=' + Number(prior) + ' ' + option);
             for (const row of original) {
                 const [key, value] = row.split('\t');
                 sql('UPDATE glpi_configs SET value=' + Number(value) + " WHERE context='core' AND name='" + key + "'");

@@ -84,7 +84,7 @@ test('recipient AJAX requires a valid compose context for New email', async ({ p
   expect(await allowed.json()).toMatchObject({ ok: true, count: 1 });
   await form.locator('[data-show-recipient=bcc]').click();
   await expect(form.getByRole('combobox', { name: 'BCC', exact: true }))
-    .toHaveAccessibleDescription(/visible to everyone who can read the ticket/);
+    .toHaveAccessibleDescription(/Everyone with ticket access can see BCC addresses.*Other email recipients cannot/);
 });
 
 test('New email creates and sends once in the authorized sender entity', async ({ page, request }) => {
