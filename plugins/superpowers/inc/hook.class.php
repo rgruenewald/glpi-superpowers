@@ -84,7 +84,7 @@ class PluginSuperpowersHook
                         continue;
                     }
                     // Validate in the same DB session/time zone as the ALTER.
-                    $invalid[] = 'UNIX_TIMESTAMP(sent_at) IS NULL OR UNIX_TIMESTAMP(sent_at) = 0'
+                    $invalid[] = 'UNIX_TIMESTAMP(sent_at) IS NULL OR UNIX_TIMESTAMP(sent_at) NOT BETWEEN 1 AND 2147483647'
                         . ' OR FROM_UNIXTIME(UNIX_TIMESTAMP(sent_at)) <> sent_at';
                 } else {
                     if (str_contains($type, 'unsigned')) {

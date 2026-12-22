@@ -3,6 +3,16 @@
 function __(string $str, string $domain = 'glpi'): string {}
 
 const READ = 1;
+class Migration
+{
+    public function __construct($version) {}
+    public function changeField($table, $oldfield, $newfield, $type, $options = []) {}
+    public function addField($table, $field, $type, $options = []) {}
+    public function addKey($table, $field, $name = '') {}
+    public function executeMigration() {}
+    public function migrationOneTable($table) {}
+    public function dropTable($table) {}
+}
 class Session
 {
     public static function checkLoginUser() {}

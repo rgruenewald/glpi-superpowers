@@ -81,6 +81,8 @@ lifecycle active
 # Exercise the GLPI migration from the legacy fixture and compare it with
 # a clean installation.
 timed "$prefix-schema-snapshot" compose exec -T --user www-data glpi php /usr/local/bin/release-migration.php --snapshot
+compose exec -T db mariadb -uglpi -pglpi glpi < scripts/release/schema-3.0.0.sql
+timed "$prefix-patch-upgrade" compose exec -T --user www-data glpi php /usr/local/bin/release-migration.php --patch
 compose exec -T db mariadb -uglpi -pglpi glpi < scripts/release/legacy-schema.sql
 timed "$prefix-migration" compose exec -T --user www-data glpi php /usr/local/bin/release-migration.php
 timed "$prefix-migration-repeat" compose exec -T --user www-data glpi php /usr/local/bin/release-migration.php --cleanup

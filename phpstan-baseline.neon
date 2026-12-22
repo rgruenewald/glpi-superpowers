@@ -1069,12 +1069,6 @@ parameters:
 			path: plugins/superpowers/inc/hook.class.php
 
 		-
-			message: '#^Instantiated class Migration not found\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/hook.class.php
-
-		-
 			message: '#^Call to static method convDateTime\(\) on an unknown class Html\.$#'
 			identifier: class.notFound
 			count: 1
@@ -2111,12 +2105,6 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/Notifications.php
-
-		-
-			message: '#^Instantiated class Migration not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Preferences.php
 
 		-
 			message: '#^Function htmlescape not found\.$#'

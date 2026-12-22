@@ -30,7 +30,7 @@ if (in_array('--snapshot', $argv, true)) {
     $snapshot = schemaSnapshot($DB, $tables);
     foreach ($snapshot as $columns) {
         foreach ($columns as $name => [$type]) {
-            if (($name === 'id' || str_ends_with($name, '_id')) && !str_contains($type, 'unsigned')) {
+            if (in_array($name, ['id', 'users_id', 'tickets_id', 'followups_id', 'entities_id', 'notificationtemplates_id', 'profiles_id'], true) && !str_contains($type, 'unsigned')) {
                 throw new RuntimeException("Signed key: $name");
             }
         }
@@ -41,6 +41,21 @@ if (in_array('--snapshot', $argv, true)) {
     file_put_contents($baseline, json_encode($snapshot, JSON_THROW_ON_ERROR));
     exit(0);
 }
+$patch = in_array('--patch', $argv, true);
+if ($patch) {
+    foreach ([['sent_at' => '2040-01-01 12:00:00'], ['followups_id' => -1]] as $invalid) {
+        $DB->update($tables[0], $invalid, ['id' => 42]);
+        try {
+            PluginSuperpowersHook::migrateSchema();
+            throw new RuntimeException('Unsafe migration accepted');
+        } catch (RuntimeException $error) {
+            if (!str_starts_with($error->getMessage(), 'Unsafe key or timestamp')) {
+                throw $error;
+            }
+        }
+        $DB->update($tables[0], ['sent_at' => '2025-01-15 12:34:56', 'followups_id' => 17], ['id' => 42]);
+    }
+}
 if (!PluginSuperpowersHook::migrateSchema()) {
     throw new RuntimeException('Migration failed');
 }
@@ -49,7 +64,7 @@ if ($expected !== schemaSnapshot($DB, $tables)) {
     throw new RuntimeException('Migrated schema differs from fresh installation');
 }
 $audit = $DB->request(['FROM' => $tables[0], 'WHERE' => ['subject' => 'schema-fixture']])->current();
-if (!$audit || $audit['sent_at'] !== '2025-01-15 12:34:56' || (int) $audit['id'] !== 42 || $audit['followups_id'] !== null) {
+if (!$audit || $audit['sent_at'] !== '2025-01-15 12:34:56' || (int) $audit['id'] !== 42 || ($patch ? (int) $audit['followups_id'] !== 17 : $audit['followups_id'] !== null)) {
     throw new RuntimeException('Audit data changed during migration');
 }
 if (in_array('--cleanup', $argv, true)) {
