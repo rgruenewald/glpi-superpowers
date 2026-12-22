@@ -97,7 +97,7 @@ def check(root=ROOT, tag=None):
     packaged = package_files(root)
     required = {"src/Modules.php", "src/LegacyMigration.php", "public/css/superpowers.css",
                 "locales/superpowers.pot", "src/Language.php"}
-    for locale in ("en_GB", "de_DE", "fr_FR", "es_ES", "it_IT", "pt_BR"):
+    for locale in DESCRIPTIONS:
         code = locale[:2]
         required.update({f"locales/superpowers.{code}.po", f"locales/superpowers.{code}.mo", f"locales/{locale}.mo"})
         if code != "en":
@@ -134,6 +134,58 @@ def package_files(root, plugin_path=PLUGIN, paths=PACKAGE_PATHS, shared=SHARED_P
     return entries
 
 
+# Locale identifiers for GLPI; the directory uses two-letter description keys.
+DESCRIPTIONS = {
+    "en_GB": (
+        "Customize GLPI and manage ticket emails, notifications and knowledge articles.",
+        "Adjust navigation and appearance, organize your ticket workspace and search the knowledge base. "
+        "Send emails from tickets via GLPI SMTP and choose which agent notifications to receive. "
+        "All modules start disabled. Moving from Ticketmailer requires an offline migration, not an in-place update.",
+    ),
+    "de_DE": (
+        "GLPI anpassen und E-Mails, Benachrichtigungen und Wissensartikel direkt am Ticket nutzen.",
+        "Passen Sie Navigation und Erscheinungsbild an, organisieren Sie Ihren Ticket-Arbeitsbereich und durchsuchen Sie die Wissensdatenbank. "
+        "Versenden Sie E-Mails über GLPI-SMTP und wählen Sie Ihre Technikerbenachrichtigungen aus. "
+        "Alle Module sind anfangs deaktiviert. Der Wechsel von Ticketmailer erfordert eine Offline-Migration statt eines direkten Updates.",
+    ),
+    "fr_FR": (
+        "Personnalisez GLPI et gérez les courriels, les notifications et les articles de la base de connaissances.",
+        "Adaptez la navigation et l’apparence, organisez votre espace de travail et consultez la base de connaissances. "
+        "Envoyez des courriels depuis les tickets via le serveur SMTP de GLPI et choisissez vos notifications de technicien. "
+        "Tous les modules sont désactivés par défaut. Le passage de Ticketmailer nécessite une migration hors ligne, pas une mise à jour directe.",
+    ),
+    "es_ES": (
+        "Personalice GLPI y gestione correos, notificaciones y artículos de la base de conocimientos.",
+        "Ajuste la navegación y la apariencia, organice su espacio de trabajo con tickets y consulte la base de conocimientos. "
+        "Envíe correos desde los tickets mediante el servidor SMTP de GLPI y elija sus notificaciones de técnico. "
+        "Todos los módulos están desactivados de forma predeterminada. El cambio desde Ticketmailer requiere una migración sin conexión, no una actualización directa.",
+    ),
+    "it_IT": (
+        "Personalizza GLPI e gestisci email, notifiche e articoli della base di conoscenza.",
+        "Adatta la navigazione e l’aspetto, organizza lo spazio di lavoro dei ticket e consulta la base di conoscenza. "
+        "Invia email dai ticket tramite il server SMTP di GLPI e scegli quali notifiche ricevere come tecnico. "
+        "Tutti i moduli sono disattivati per impostazione predefinita. Il passaggio da Ticketmailer richiede una migrazione offline, non un aggiornamento diretto.",
+    ),
+    "pt_BR": (
+        "Personalize o GLPI e gerencie e-mails, notificações e artigos da base de conhecimento.",
+        "Ajuste a navegação e a aparência, organize seu espaço de trabalho com chamados e consulte a base de conhecimento. "
+        "Envie e-mails pelos chamados via SMTP do GLPI e escolha quais notificações receber como técnico. "
+        "Todos os módulos começam desativados. A mudança do Ticketmailer exige uma migração offline, não uma atualização direta.",
+    ),
+}
+
+
+def directory_text(description, langs):
+    description.clear()
+    langs.clear()
+    short = ET.SubElement(description, "short")
+    long = ET.SubElement(description, "long")
+    for locale, (summary, details) in DESCRIPTIONS.items():
+        ET.SubElement(short, locale[:2]).text = summary
+        ET.SubElement(long, locale[:2]).text = details
+        ET.SubElement(langs, "lang").text = locale
+
+
 def catalog(meta):
     root = ET.Element("root")
     def add(parent, key, value, **attrs):
@@ -144,12 +196,7 @@ def catalog(meta):
     add(root, "key", "superpowers")
     add(root, "state", "stable")
     add(root, "logo", LOGO_URL)
-    desc = ET.SubElement(root, "description")
-    add(ET.SubElement(desc, "short"), "en", "Optional ticket mail, workspace, agent notifications and knowledge base features.")
-    add(ET.SubElement(desc, "long"), "en", "Enable modules individually for audited ticket emails via GLPI SMTP, ticket workspace customization, queued agent notifications and a simpler knowledge base reading view. All modules are off by default.")
-    langs = ET.SubElement(root, "langs")
-    for lang in ("en_GB", "de_DE"):
-        add(langs, "lang", lang)
+    directory_text(ET.SubElement(root, "description"), ET.SubElement(root, "langs"))
     for key, url in (("homepage", REPOSITORY), ("download", REPOSITORY + "/releases"), ("issues", REPOSITORY + "/issues"), ("readme", RAW_PLUGIN + "/README.md")):
         add(root, key, url)
     add(ET.SubElement(root, "authors"), "author", "Ronny Gruenewald")

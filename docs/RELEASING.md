@@ -260,6 +260,9 @@ checks published XML and archive bytes against SHA256SUMS, validates the
 Superpowers key, version and asset URL, and preserves each published compatibility
 range. Missing or invalid assets or no eligible release abort the refresh without
 replacing the catalog. Use `--output PATH` for a separate preview.
+The directory corrects the incomplete v3.0.0 language list and descriptions
+without changing the published files. Verify historical assets using the
+builder at their release tag, not the current development branch.
 
 Earlier tags belong to Ticketmailer. Both `catalog/ticketmailer.xml` and the root
 `ticketmailer.xml` are frozen historical records. Never repurpose the old listing

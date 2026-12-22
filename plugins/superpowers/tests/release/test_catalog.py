@@ -55,6 +55,30 @@ class CatalogTest(unittest.TestCase):
     def build(self):
         return catalog.assemble(self.releases, self.bodies.__getitem__)
 
+    def test_localized_listing_for_first_release_and_future_packages(self):
+        tag = "v3.0.0"
+        original = self.document("3.0.0")
+        for field in ("short", "long"):
+            node = original.find("description/" + field)
+            node.clear()
+            ET.SubElement(node, "en").text = "Old description"
+        langs = original.find("langs")
+        langs.clear()
+        for locale in ("en_GB", "de_DE"):
+            ET.SubElement(langs, "lang").text = locale
+        self.publish(tag, original)
+        self.releases = self.releases[-1:]
+        listing = ET.fromstring(self.build())
+        self.assertEqual(listing.findtext("versions/version/compatibility"), "~12.0.0")
+        for root in (listing, self.document("3.1.0")):
+            locales = ["en_GB", "de_DE", "fr_FR", "es_ES", "it_IT", "pt_BR"]
+            self.assertCountEqual([lang.text for lang in root.findall("langs/lang")], locales)
+            for field in ("short", "long"):
+                translations = root.findall("description/" + field + "/*")
+                self.assertCountEqual([t.tag for t in translations], [lang[:2] for lang in locales])
+                self.assertTrue(all(t.text and t.text.strip() for t in translations))
+            self.assertIn("Ticketmailer", root.findtext("description/long/en"))
+
     def test_directory_descriptions_accept_legacy_and_language_children(self):
         for legacy in (True, False):
             with self.subTest(legacy=legacy):

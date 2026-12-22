@@ -121,6 +121,10 @@ def assemble(releases, assets):
             ET.SubElement(description, language).text = content
         if not any(child.text and child.text.strip() for child in description):
             raise ValueError("Missing translated catalog description: " + field)
+    # The first package shipped all six locales but advertised only two.
+    # Correct its directory presentation, never the published asset or version data.
+    if catalog.findtext("versions/version/num") == "3.0.0":
+        release_module.directory_text(catalog.find("description"), catalog.find("langs"))
     versions = catalog.find("versions")
     versions.clear()
     for version in sorted(entries, key=lambda v: tuple(map(int, v.split("."))), reverse=True):
