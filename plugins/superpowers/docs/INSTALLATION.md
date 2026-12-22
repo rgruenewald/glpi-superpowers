@@ -52,9 +52,11 @@ Native internal notes are separate: they do not use Ticketmailer SMTP/audit, but
 1. Back up the GLPI database and document directory using your normal GLPI maintenance procedure.
 2. Replace the plugin directory with the new release while preserving the directory name `superpowers`.
 3. Run GLPI's plugin update flow from the administration UI or CLI.
-4. Confirm that the plugin reports version `3.0.1` and execute the smoke checks below. <!-- x-release-please-version -->
+4. Confirm that the plugin reports version `3.1.0` and execute the smoke checks below. <!-- x-release-please-version -->
 
-When upgrading from 3.0.0, pause writes and use the database time zone in which the existing mail dates were recorded. The installer converts the audit date to TIMESTAMP and nine keys to unsigned integers. It rejects negative keys and dates that cannot be represented without changing the displayed time. Review the affected table before retrying. Do not run a global GLPI migration or the legacy importer for this patch. The versioned SQL files document the schema changes. Do not edit plugin tables manually during an upgrade.
+Upgrading from 3.0.1 requires no schema or configuration changes. Reload open ticket tabs after updating.
+
+When upgrading from 3.0.0, pause writes and use the database time zone in which the existing mail dates were recorded. The installer converts the audit date to TIMESTAMP and nine keys to unsigned integers. It rejects negative keys and dates that cannot be represented without changing the displayed time. Review the affected table before retrying. Do not run a global GLPI migration or the legacy importer for this upgrade. The versioned SQL files document the schema changes. Do not edit plugin tables manually during an upgrade.
 
 ## Configuration
 

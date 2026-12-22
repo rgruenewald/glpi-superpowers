@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.1.0]
+
+### Ticket Workspace
+
+* Select the current entity in the ticket sidebar to search for a destination. Before confirming, review how many technicians and groups will stay assigned, the resulting status and any warning about losing access.
+* Transfers keep active technicians who can take tickets in both entities and groups assignable in the destination. The ticket keeps its status unless no assignment remains, in which case it returns to **New**. If the proposed outcome changes before confirmation, reload and review the transfer again.
+
+### Upgrade from 3.0.1
+
+* Back up the database, plugin files and documents, then run the usual GLPI plugin update. No new schema migration or configuration change is needed. Existing transfer permissions still apply. Reload open ticket tabs before transferring.
+
 ## [3.0.1]
 
 ### Fixes

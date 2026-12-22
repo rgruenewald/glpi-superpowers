@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Offline rehearsal. Pass the original GitHub v2.11.0 archive; build 3.0.1 locally.
+# Offline rehearsal. Pass the original GitHub v2.11.0 archive; build 3.1.0 locally.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 archive=${1:?Provide ticketmailer-2.11.0.tar.gz}
@@ -41,7 +41,7 @@ fixture defaults
 if [[ ${2:-} == --defaults ]]; then
     plugin deactivate ticketmailer
     mv "$SP_PACKAGES/ticketmailer" "$work/"
-    tar -xzf "$work/dist/superpowers-3.0.1.tar.gz" -C "$SP_PACKAGES"
+    tar -xzf "$work/dist/superpowers-3.1.0.tar.gz" -C "$SP_PACKAGES"
     plugin install superpowers --username=glpi
     migrate check
     migrate import --offline
@@ -56,7 +56,7 @@ dc exec -T db mariadb-dump -uglpi -pglpi --single-transaction glpi >"$work/backu
 dc exec -T glpi tar -cf - files/_plugins/ticketmailer >"$work/documents.tar"
 plugin deactivate ticketmailer
 mv "$SP_PACKAGES/ticketmailer" "$work/"
-tar -xzf "$work/dist/superpowers-3.0.1.tar.gz" -C "$SP_PACKAGES"
+tar -xzf "$work/dist/superpowers-3.1.0.tar.gz" -C "$SP_PACKAGES"
 plugin install superpowers --username=glpi
 migrate check
 sql "INSERT INTO glpi_configs(context,name,value) VALUES ('plugin:superpowers','creation_0_4','standard')"
