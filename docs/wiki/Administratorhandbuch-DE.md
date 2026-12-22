@@ -27,7 +27,7 @@ Technische Konfigurationsreferenz für GLPI-Administratoren von **GLPI Superpowe
   - **Kompakt** bündelt angepinnte Schnellzugriffe, globale Suche (`Strg+K` / `⌘K`) und **Neue E-Mail** in einer einzigen oberen Zeile; **Erweitert** behält die zweite Zeile.
   - Pinnen oder sortieren Sie GLPI-Menüeinträge per **+** / Drag-and-drop (`Alt + ←/→`). Benutzer sehen nur Ziele, für die ihr Profil berechtigt ist; **GLPI-Menü** bietet jederzeit Zugriff auf das Originalmenü.
 - **Logo & Farben:** Laden Sie ein PNG/JPG/WebP-Logo hoch (bis 2 MB) oder importieren Sie einmalig per direkter HTTPS-URL (gespeichert wird nur eine skalierte lokale PNG-Kopie). Wählen Sie rechteckige, abgerundete oder runde Darstellung sowie **Hellmodus**- und **Dunkelmodus**-Farbpaletten inkl. Kontrastwarnungen.
-- **Startseite & Links:** Konfigurieren Sie Logo-Ziel und einmalige Agenten-Startseite pro Sitzung (`Ticketübersicht` oder `GLPI Standard`) getrennt nach Profil. Berechtigte Agenten starten mit ihrer persönlichen Standardsuche (falls zugänglich), sonst mit der konfigurierten geteilten Startansicht.
+- **Startseite & Links:** Konfigurieren Sie Logo-Ziel und einmalige Agenten-Startseite pro Sitzung (`Ticketübersicht` oder `GLPI Standard`) getrennt nach Profil. Für **Ticketübersicht** gilt diese Reihenfolge: zugängliche persönliche Standardsuche, zugängliche geteilte Startsuche, verfügbares Filterpreset, normale Ticketübersicht. Ein direkter Ticketlink bleibt erhalten.
 
 ### Weitere Modulhandbücher
 

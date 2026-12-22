@@ -25,8 +25,9 @@ Alle Benachrichtigungen sind **standardmäßig ausgeschaltet**, sodass Sie nur d
 ![Tab Ticketbenachrichtigungen in den GLPI-Benutzereinstellungen mit Schaltern je Einheit für alle vier Ereignistypen](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/agent-notifications-prefs-de.png)
 
 **Was Sie per E-Mail erhalten:**
-- Jede Benachrichtigung enthält nur den Betreff und einen direkten Link zum Ticket — **kein Tickettext und keine Anhänge** werden mitgesendet.
-- Für Ihre eigenen Aktionen, interne Notizen oder Antworten von Kollegen erhalten Sie keine E-Mails.
+- Die Standardmail enthält einen kurzen Hinweis und einen Ticketlink. Der Wortlaut hängt von der Vorlage ab. Das Modul übergibt **keine Tickettexte oder Anhänge**.
+- Das Modul meldet keine eigenen Aktionen, internen Notizen oder Antworten von Personen mit Ticketänderungsrecht oder freigegebenem Agentenprofil in dieser Einheit.
+- Für persönliche Zuweisungen und Kundenantworten auf Ihre Tickets müssen Benachrichtigungen auch bei Ihrer Zuweisung im Ticket aktiv sein. Eine stummgeschaltete Zuweisung zählt weiterhin als Zuweisung. Bei reiner Gruppenzuweisung gilt das Ticket für Kundenantworten als **unzugewiesen**.
 
 ---
 

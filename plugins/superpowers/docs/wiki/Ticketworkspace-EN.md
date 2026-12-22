@@ -23,7 +23,7 @@ On the left side of the ticket list, filters are grouped into collapsible sectio
 
 #### Quick search, filters, sorting, and grouping
 - **Global search (`Ctrl+K` / `⌘K`):** Jump to any ticket or menu item from the compact header.
-- **Search box:** The magnifying glass searches all visible tickets; the funnel narrows only the list currently on screen. Click **×** to clear.
+- **Search box:** The magnifying glass starts a new search across all non-deleted tickets you can see. The funnel narrows the current search across all pages. Enter `123` or `#123` to find exactly ticket 123. Other terms search the title and description. Click **×** to clear.
 - **Quick filters:** Narrow the current list by status, assignee, requester, priority, or date range. Click **×** on an active filter chip to remove it, or **×** on the toolbar to clear all quick filters.
 - **Entity picker:** Filter by department or entity using **Find entity**. Click **×** to show all entities you have access to.
 - **Sort & Group:** Sort by any field (click again to reverse) or group tickets by status, entity, assignee, requester, priority, category, or date. Click a group heading to collapse or expand it.
@@ -65,9 +65,9 @@ Open a ticket from the overview and click **Worklist** in the top-left header.
 - Timeline filters show **Active** items first, followed by **Inactive** items, sorted alphabetically within each group. **…** groups additional ticket actions.
 - For a task, use **Status afterwards** to choose whether to set the ticket to **Waiting**. In supported browsers, choose **Screenshot** and select a source to attach a capture to a reply, private note or task. Check the contents before sharing.
 - The Worklist shows up to 100 tickets from your current results page so you can move to the next ticket without going back to the list.
-- Search by ticket number or title, filter by status, assignment, or high priority, and sort or group right inside the drawer. **Search this page** only searches the current results page. If nothing matches, **Search in ticket overview** opens a new search for the same term in a new tab, leaving your draft in the original tab.
-- **Recently opened** lists up to ten tickets you opened during this session.
-- **Tip:** Always finish or save unsent replies, notes, or tasks before switching to another ticket.
+- Search by ticket number or title, filter by status, assignment, or high priority, and sort or group right inside the drawer. **Search this page** respects active filters and only searches the current results page. Typing opens the results section. Clearing the search restores its previous expanded or collapsed state. If nothing matches, **Search in ticket overview** opens a new search for the same term in a new tab, leaving your draft in the original tab.
+- **Recently opened** lists up to ten tickets you opened during this session. Searches and filters do not change this list. While it is expanded, its tickets are not repeated in the results. If you see **All matches are listed above**, look for the matching tickets in that list.
+- **Before switching tickets:** Ticketmailer does not save persistent drafts. Open the next ticket in a new tab if you need to finish writing later.
 
 #### Editing ticket details
 - Click the **ticket title** to edit it inline (**Enter** saves, **Esc** cancels).

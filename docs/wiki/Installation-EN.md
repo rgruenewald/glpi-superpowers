@@ -12,7 +12,9 @@ This guide is intended for GLPI administrators installing, upgrading, or removin
 
 ---
 
-## Option A: Install from the official GLPI Marketplace (Recommended)
+## Option A: Install from the GLPI Marketplace (if available)
+
+Check whether the Marketplace offers **GLPI Superpowers** for your GLPI version. If it is not listed, use the release package in Option B.
 
 1. Sign in to GLPI as an administrator and open **Setup → Plugins → Marketplace**.
 2. Search for **GLPI Superpowers**.
@@ -62,7 +64,9 @@ Expected directory layout:
 Verify each enabled module with a synthetic ticket and a controlled test mailbox:
 
 - **Navigation & Appearance / Ticket Workspace:** Confirm the selected profiles see the expected header, sidebar groups, worklist, and detail view without bypassing native GLPI entity or ticket permissions.
+- **Knowledge Base:** Open a test article with an eligible profile. If search previews are enabled, check that article filters narrow the tree and results without changing the active GLPI entity.
 - **Ticketmailer:** Configure and test GLPI’s core SMTP settings first. Verify that a permitted central-interface profile can send one test email, that **To** defaults to requesters and **CC** to observers, that the message arrives once in the test mailbox, and that the resulting public timeline followup does **not** trigger a second native notification email.
+- **Ticket only** (if enabled): Post a public test reply. Confirm it appears in the timeline without creating a delivery log entry.
 - **Internal notes:** Confirm switching between **Email** and **Internal note** keeps both texts separate in the dock. Note that native private-followup notifications still apply to internal notes.
 - **Agent Notifications:** Verify GLPI’s notification queue cron/automatic action and test with a single opted-in profile and entity before broad rollout.
 
@@ -72,7 +76,7 @@ Verify each enabled module with a synthetic ticket and a controlled test mailbox
 
 1. Review the [version notes](https://github.com/rgruenewald/glpi-superpowers/wiki/Version-Notes-EN) and [changelog](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/CHANGELOG.md).
 2. Back up the database and plugin files.
-3. Update via the **GLPI Marketplace**, or manually disable the plugin, replace `plugins/superpowers/` with the new release archive, run **Update** if prompted, and re-enable.
+3. If the **GLPI Marketplace** offers an update, you can install it there. Otherwise, disable the plugin, replace `plugins/superpowers/` with the new release archive, run **Update** if prompted, and re-enable.
 4. Clear GLPI’s cache if translated strings are missing, reload open sessions, and run a quick smoke check.
 
 > **Never click Uninstall during an upgrade.** Uninstalling drops all plugin tables.

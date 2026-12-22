@@ -53,7 +53,7 @@ Enthält eine Adresse einen Tippfehler, weist GLPI vor dem Versand darauf hin �
 
 ### Betreff und Zuordnung von Antworten
 
-Neben dem Betreff sehen Sie eine feste Kennung wie **`[GLPI #123]`**. Lassen Sie diese unverändert, damit Antworten des Kunden automatisch wieder im richtigen Ticket landen.
+Neben dem Betreff sehen Sie eine feste Kennung wie **`[GLPI #123]`**. Die Kennung hilft dem GLPI-E-Mail-Kollektor, Antworten dem Ticket zuzuordnen. Ticketmailer selbst ruft keine E-Mails ab.
 
 Aktivieren Sie **Versandoptionen → Ohne Ticketnummer senden** nur, wenn Sie bewusst eine neue E-Mail-Unterhaltung beginnen möchten. **Antworten auf eine solche Mail können ein neues Ticket erzeugen.**
 
@@ -118,15 +118,15 @@ Prüfen Sie vor dem Klick auf **Senden** (oder **Interne Notiz hinzufügen**) di
 - **Aktueller Status / Unverändert:** Belässt das Ticket im bisherigen Status.
 - **Wartend:** Praktisch, wenn Sie auf eine Rückmeldung warten (kann für E-Mails voreingestellt sein).
 - **In Bearbeitung:** Setzt das Ticket auf aktiv in Bearbeitung (sofern Ihre Rechte dies erlauben).
-- **Gelöst:** Sendet Ihre E-Mail und markiert das Ticket in einem Schritt als gelöst.
+- **Gelöst:** Bei einer E-Mail speichert Ticketmailer die Lösung erst nach dem Versand und dem Eintrag im Verlauf. Meldet GLPI einen Fehler beim Statuswechsel, prüfen Sie den Ticketstatus und korrigieren Sie ihn separat. **Senden Sie die E-Mail nicht erneut.**
 
-Hat jemand anderes das Ticket geändert, während Sie geschrieben haben, bittet GLPI Sie vor dem Versand um ein kurzes Neuladen, damit nichts überschrieben wird.
+Hat jemand anderes den Ticketstatus geändert, während Sie geschrieben haben, bittet GLPI Sie vor dem Versand um ein kurzes Neuladen, damit nichts überschrieben wird.
 
 ---
 
 ## 5. Warnung bei GLPI-eigenen Postfächern
 
-Wenn eine Empfängeradresse zu einem E-Mail-Postfach gehört, das GLPI selbst für neue Tickets abruft, erscheint eine Warnung. Eine Mail an diese Adresse könnte sonst wieder zurück in GLPI laufen.
+Ticketmailer warnt, wenn eine Empfängeradresse mit der als Login verwendeten E-Mail-Adresse eines aktiven GLPI-Kollektors übereinstimmt. Eine Nachricht an dieses Postfach kann erneut in GLPI eingehen. Aliasse, Weiterleitungen und Postfächer mit einem anderen Anmeldenamen erkennt die Prüfung nicht.
 
 1. Prüfen Sie die Adresse und entfernen Sie sie, falls sie versehentlich eingetragen wurde.
 2. Bestätigen Sie die Ausnahme nur dann, wenn die Mail wirklich an diese Adresse gehen soll.
@@ -141,9 +141,10 @@ Wenn Sie unsicher sind, ob eine Nachricht rausgegangen ist, schauen Sie im Tab *
 
 | Ergebnis | Bedeutung | Was Sie tun sollten |
 | --- | --- | --- |
-| **Gesendet und dokumentiert** | Die E-Mail wurde an den Mailserver übergeben und im Ticketverlauf gespeichert. | Alles erledigt. |
+| **Offen** | Der Versand ist noch nicht bestätigt. | Klären Sie das Ergebnis vor einem weiteren Versuch mit Ihrem Administrator. |
+| **Gesendet / Erfasst** | Die E-Mail wurde an den Mailserver übergeben und im Ticketverlauf gespeichert. | Bei einer Statuswarnung den Ticketstatus separat prüfen. |
 | **Fehlgeschlagen** | Die E-Mail konnte nicht gesendet werden. | Prüfen Sie die Fehlermeldung oder wenden Sie sich an Ihren Administrator. |
-| **Unvollständig** (Gesendet, aber nicht im Ticket) | **Die E-Mail wurde bereits versendet**, aber der Eintrag im Ticketverlauf ist fehlgeschlagen. | **Klicken Sie nicht erneut auf Senden**, sonst erhält der Empfänger die Mail doppelt. Bitten Sie Ihren Administrator um Prüfung. |
+| **Gesendet / Ausstehend** oder **Gesendet / Fehlgeschlagen** | Der Mailserver hat die E-Mail angenommen. Der Verlaufseintrag steht noch aus oder ist unvollständig. | **Klicken Sie nicht erneut auf Senden**, sonst erhält der Empfänger die Mail doppelt. Bitten Sie Ihren Administrator um Prüfung. |
 
 ---
 

@@ -21,7 +21,7 @@ Links neben der Ticketliste sind Filter übersichtlich in klappbare Gruppen gegl
 
 #### Schnellsuche, Filter, Sortierung und Gruppierung
 - **Globale Suche (`Strg+K` / `⌘K`):** Springen Sie aus der kompakten Kopfleiste direkt zu Tickets oder Menüpunkten.
-- **Suchfeld:** Die Lupe durchsucht alle sichtbaren Tickets; der Trichter filtert nur die aktuelle Liste auf dem Bildschirm. Mit **×** leeren Sie das Feld.
+- **Suchfeld:** Die Lupe startet eine neue Suche über alle für Sie sichtbaren, nicht gelöschten Tickets. Der Trichter grenzt die aktuelle Suche über alle Ergebnisseiten ein. `123` oder `#123` sucht genau nach Ticket 123. Andere Eingaben durchsuchen Titel und Beschreibung. Mit **×** leeren Sie das Feld.
 - **Schnellfilter:** Grenzen Sie die aktuelle Liste nach Status, Bearbeiter, Anforderer, Priorität oder Zeitraum ein. Einzelne Filter entfernen Sie per **×**, alle auf einmal über das **×** in der Leiste.
 - **Einheit wählen:** Filtern Sie über **Einheit suchen** nach Abteilung oder Standort. **×** zeigt wieder alle für Sie zugänglichen Einheiten.
 - **Sortieren & Gruppieren:** Sortieren Sie nach jedem Feld (erneuter Klick kehrt die Reihenfolge um) oder gruppieren Sie Tickets nach Status, Einheit, Bearbeiter, Anforderer, Priorität, Kategorie oder Datum. Ein Klick auf eine Gruppenüberschrift klappt die Zeilen ein oder aus.
@@ -63,9 +63,9 @@ Unter **Ticketoptionen → Ansicht und Hilfe → Kurze Einführung** können Sie
 - Im Verlaufsfilter stehen aktivierte Einträge unter **Aktiv**, die übrigen unter **Inaktiv**. Innerhalb beider Gruppen sind die Einträge alphabetisch sortiert. **…** gruppiert weitere Ticketaktionen.
 - Wählen Sie bei einer Aufgabe unter **Status danach**, ob das Ticket auf **Wartend** wechseln soll. Mit **Bildschirmfoto** können Sie in unterstützten Browsern nach Freigabe eine Aufnahme an eine Antwort, interne Notiz oder Aufgabe anhängen. Prüfen Sie den Bildinhalt, bevor Sie ihn weitergeben.
 - Die Arbeitsliste zeigt bis zu 100 Tickets Ihrer aktuellen Ergebnisseite, sodass Sie direkt zum nächsten Ticket wechseln können, ohne zurück zur Übersicht zu springen.
-- Suchen Sie nach Nummer oder Titel, filtern Sie nach Status, Zuweisung oder hoher Priorität und sortieren oder gruppieren Sie direkt in der Seitenleiste. **Auf dieser Seite suchen** durchsucht nur die aktuelle Ergebnisseite. Gibt es keinen Treffer, öffnet **In der Ticketübersicht suchen** eine neue Suche mit demselben Begriff in einem neuen Tab. Der Entwurf bleibt im bisherigen Tab.
-- **Zuletzt geöffnet** listet bis zu zehn Tickets auf, die Sie in dieser Sitzung bereits geöffnet haben.
-- **Tipp:** Speichern oder senden Sie unfertige Antworten, Notizen oder Aufgaben, bevor Sie zu einem anderen Ticket wechseln.
+- Suchen Sie nach Nummer oder Titel, filtern Sie nach Status, Zuweisung oder hoher Priorität und sortieren oder gruppieren Sie direkt in der Seitenleiste. **Auf dieser Seite suchen** berücksichtigt die gesetzten Filter und durchsucht nur die aktuelle Ergebnisseite. Die Eingabe öffnet den Ergebnisbereich. Wenn Sie den Suchbegriff löschen, klappt der Bereich wieder zu, falls er vorher geschlossen war. Gibt es keinen Treffer, öffnet **In der Ticketübersicht suchen** eine neue Suche mit demselben Begriff in einem neuen Tab. Der Entwurf bleibt im bisherigen Tab.
+- **Zuletzt geöffnet** listet bis zu zehn Tickets auf, die Sie in dieser Sitzung bereits geöffnet haben. Suche und Filter ändern diese Liste nicht. Solange sie aufgeklappt ist, erscheinen ihre Tickets nicht noch einmal im Suchergebnis. **Alle Treffer stehen oben** bedeutet, dass Sie die passenden Tickets dort finden.
+- **Vor dem Ticketwechsel:** Ticketmailer speichert keine dauerhaften Entwürfe. Öffnen Sie das nächste Ticket in einem neuen Tab, wenn Sie den Text später fertigstellen möchten.
 
 #### Ticketdaten bearbeiten
 - Klicken Sie direkt auf den **Tickettitel**, um ihn zu ändern (**Enter** speichert, **Esc** bricht ab).

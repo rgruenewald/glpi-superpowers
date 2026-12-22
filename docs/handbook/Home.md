@@ -2,9 +2,9 @@
 
 **GLPI 12.0.x · PHP ≥ 8.3**
 
-Install **GLPI Superpowers** once from the official GLPI Marketplace. All five modules start **off** — enable only what your team needs under **Setup → Plugins → GLPI Superpowers**.
+One **GLPI Superpowers** installation includes all five modules. They start **off** — enable only what your team needs under **Setup → Plugins → GLPI Superpowers**.
 
-Installieren Sie **GLPI Superpowers** einmal über den offiziellen GLPI Marketplace. Alle fünf Module starten **ausgeschaltet** — aktivieren Sie unter **Konfiguration → Plugins → GLPI Superpowers** nur die Module, die Ihr Team benötigt.
+Mit **GLPI Superpowers** installieren Sie alle fünf Module zusammen. Sie starten **ausgeschaltet** — aktivieren Sie unter **Konfiguration → Plugins → GLPI Superpowers** nur die Module, die Ihr Team benötigt.
 
 ---
 
@@ -17,7 +17,7 @@ Installieren Sie **GLPI Superpowers** einmal über den offiziellen GLPI Marketpl
 - [Knowledge Base](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-EN) — cleaner reading view for articles and FAQs
 
 ### For IT administrators
-- [Installation & Upgrades](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-EN) — Marketplace install, manual release package, CLI commands, upgrades, and removal
+- [Installation & Upgrades](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-EN) — release package, Marketplace availability, CLI commands, upgrades, and removal
 - [Administrator Guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN) — module hub, compact top navigation, branding, SMTP, reply policies, and privacy
 - [Troubleshooting](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-EN) — delivery outcomes, missing buttons, validation errors, and recovery
 - [Version Notes](https://github.com/rgruenewald/glpi-superpowers/wiki/Version-Notes-EN) — changes across versions
@@ -33,7 +33,7 @@ Installieren Sie **GLPI Superpowers** einmal über den offiziellen GLPI Marketpl
 - [Wissensdatenbank](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-DE) — aufgeräumte Leseansicht für Artikel und FAQs
 
 ### Für Administratoren
-- [Installation und Updates](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE) — Marketplace-Installation, manuelles Release-Paket, CLI-Befehle, Updates und Entfernung
+- [Installation und Updates](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE) — Release-Paket, Verfügbarkeit im Marketplace, CLI-Befehle, Updates und Entfernung
 - [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE) — Modul-Hub, kompakte obere Navigation, Branding, SMTP, Antwortrichtlinien und Datenschutz
 - [Fehlerbehebung](https://github.com/rgruenewald/glpi-superpowers/wiki/Fehlerbehebung-DE) — Versandstatus, fehlende Schaltflächen, Eingabefehler und Wiederherstellung
 - [Versionshinweise](https://github.com/rgruenewald/glpi-superpowers/wiki/Versionshinweise-DE) — Änderungen zwischen Versionen

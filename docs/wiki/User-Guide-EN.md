@@ -53,7 +53,7 @@ If an address has a typo, GLPI will highlight it and ask you to fix it before se
 
 ### Subject and keeping replies in the right ticket
 
-Next to the subject field you will see a small tag like **`[GLPI #123]`**. Keep this tag in place so that when the customer replies, their email is automatically matched back to this ticket.
+Next to the subject field you will see a small tag like **`[GLPI #123]`**. The tag helps GLPI’s mail collector match incoming replies to this ticket. Ticketmailer itself does not fetch incoming mail.
 
 Only turn on **Sending options → Send without the ticket ID** if you intentionally want to start a separate email thread. **Replies to that message may open a new ticket.**
 
@@ -118,7 +118,7 @@ Before clicking **Send** (or **Add internal note**), check **Status afterwards**
 - **Current status / Unchanged:** Keeps the ticket in its current status.
 - **Waiting:** Useful when you are waiting for the customer to reply (your administrator may preselect this for emails).
 - **In progress:** Moves the ticket to active work (when available for your permissions).
-- **Solved:** Sends your email and marks the ticket as solved in one step.
+- **Solved:** For email, Ticketmailer saves the solution only after sending the message and recording it in the timeline. If GLPI reports a failed status change, check and correct the ticket status separately. **Do not resend the email.**
 
 If someone else updated the ticket status while you were typing, GLPI will ask you to reload first so you do not overwrite their change.
 
@@ -126,7 +126,7 @@ If someone else updated the ticket status while you were typing, GLPI will ask y
 
 ## 5. Warning about GLPI’s own mailbox
 
-If one of your recipients matches an email address that GLPI uses to receive incoming tickets, you will see a warning. Sending to that address can cause your own reply to loop back into GLPI.
+Ticketmailer warns you when a recipient matches the email address used to sign in to an active GLPI mail collector. A message to that mailbox can loop back into GLPI. This check cannot detect aliases, forwarding or mailboxes with non-email logins.
 
 1. Double-check the address and remove it if it was added by mistake.
 2. Only confirm the override and send if you genuinely intend to email that address.
@@ -141,9 +141,10 @@ If you are ever unsure whether a message went out, open the ticket’s **Email d
 
 | Result | What it means | What to do |
 | --- | --- | --- |
-| **Sent and recorded** | Your email was handed to the mail server and added to the ticket timeline. | Nothing else to do. |
+| **Unconfirmed** | Delivery is not confirmed. | Check with your administrator before trying again. |
+| **Sent / Recorded** | Your email was handed to the mail server and added to the ticket timeline. | If a status warning appeared, check the ticket status separately. |
 | **Failed** | The email could not be sent. | Check the error message or ask your administrator for help. |
-| **Incomplete** (Sent, but missing from ticket) | **Your email was already sent**, but saving it to the ticket timeline failed. | **Do not click Send again**, or the customer will receive the email twice. Ask your administrator to check the ticket. |
+| **Sent / Pending** or **Sent / Failed** | The mail server accepted your message, but the timeline entry is still pending or incomplete. | **Do not click Send again**, or the customer will receive the email twice. Ask your administrator to check the ticket. |
 
 ---
 

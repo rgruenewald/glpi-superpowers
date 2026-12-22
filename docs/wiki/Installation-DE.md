@@ -12,7 +12,9 @@ Diese Anleitung richtet sich an GLPI-Administratoren für Installation, Upgrade 
 
 ---
 
-## Option A: Installation über den offiziellen GLPI Marketplace (Empfohlen)
+## Option A: Installation über den GLPI Marketplace (falls verfügbar)
+
+Prüfen Sie, ob der Marketplace **GLPI Superpowers** für Ihre GLPI-Version anbietet. Fehlt der Eintrag, verwenden Sie das Release-Paket aus Option B.
 
 1. Melden Sie sich als Administrator in GLPI an und öffnen Sie **Konfiguration → Plugins → Marketplace**.
 2. Suchen Sie nach **GLPI Superpowers**.
@@ -62,7 +64,9 @@ Erwartete Verzeichnisstruktur:
 Prüfen Sie aktivierte Module mit einem synthetischen Testticket und einem kontrollierten Testpostfach:
 
 - **Navigation & Darstellung / Ticket Workspace:** Prüfen Sie, ob ausgewählte Profile die gewünschte Kopfleiste, Seitenleistengruppen, Arbeitsliste und Detailansicht sehen, ohne GLPI-Einheits- oder Ticketrechte zu umgehen.
+- **Wissensdatenbank:** Öffnen Sie mit einem freigegebenen Profil einen Testartikel. Bei aktiver Suchvorschau prüfen Sie, ob die Artikelfilter Baum und Treffer eingrenzen, ohne die aktive GLPI-Einheit zu ändern.
 - **Ticketmailer:** Konfigurieren und testen Sie zuerst GLPIs eigene SMTP-Einstellungen. Prüfen Sie mit einem berechtigten Zentral-Profil, dass **An** die Anforderer und **CC** die Beobachter vorbelegt, die Testmail genau einmal ankommt und der erzeugte Verlaufseintrag **keine** zweite native GLPI-Benachrichtigung auslöst.
+- **Nur im Ticket** (falls aktiviert): Speichern Sie eine öffentliche Testantwort. Prüfen Sie, dass sie im Verlauf erscheint, aber keinen Eintrag im Versandprotokoll erzeugt.
 - **Interne Notizen:** Prüfen Sie im Ticket-Dock, dass **E-Mail** und **Interne Notiz** getrennte Texte halten. Für interne Notizen gelten weiterhin GLPIs native Benachrichtigungen für private Einträge.
 - **Agentenbenachrichtigungen:** Prüfen Sie GLPIs Benachrichtigungswarteschlange und testen Sie zuerst mit einem einzelnen Profil und einer Testeinheit.
 
@@ -72,7 +76,7 @@ Prüfen Sie aktivierte Module mit einem synthetischen Testticket und einem kontr
 
 1. Lesen Sie die [Versionshinweise](https://github.com/rgruenewald/glpi-superpowers/wiki/Versionshinweise-DE) und das [Changelog](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/CHANGELOG.md).
 2. Sichern Sie Datenbank und Plugin-Dateien.
-3. Aktualisieren Sie über den **GLPI Marketplace** — oder deaktivieren Sie das Plugin manuell, ersetzen `plugins/superpowers/` durch das neue Release-Paket, führen ggf. **Aktualisieren** aus und aktivieren es wieder.
+3. Falls der **GLPI Marketplace** ein Update anbietet, können Sie es dort installieren. Andernfalls deaktivieren Sie das Plugin, ersetzen `plugins/superpowers/` durch das neue Release-Paket, führen ggf. **Aktualisieren** aus und aktivieren es wieder.
 4. Leeren Sie bei fehlenden Übersetzungen den GLPI-Cache, laden Sie offene Sitzungen neu und wiederholen Sie einen kurzen Rauchtest.
 
 > **Klicken Sie bei einem Upgrade niemals auf Deinstallieren.** Dabei werden alle Plugin-Tabellen gelöscht.

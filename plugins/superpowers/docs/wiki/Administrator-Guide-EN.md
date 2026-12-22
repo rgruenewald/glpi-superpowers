@@ -27,7 +27,7 @@ Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with config
   - **Compact** puts pinned shortcuts, global search (`Ctrl+K` / `⌘K`), and **New email** into a single top row; **Expanded** keeps a second row.
   - Pin or reorder GLPI main-menu shortcuts via **+** / drag-and-drop (`Alt + ←/→`). Only entries permitted by the user’s profile appear; **GLPI menu** always provides fallback access to the native menu.
 - **Logo & colors:** Upload a PNG/JPG/WebP logo (up to 2 MB) or import once via direct HTTPS URL (only a scaled local PNG copy is stored). Choose rectangular, rounded, or circular framing and configure **Light mode** / **Dark mode** color palettes with built-in contrast warnings.
-- **Start page & links:** Independently set the logo target and once-per-session agent start page (`Ticket overview` or `GLPI standard`) per profile. Selected agents land on their personal default saved search if accessible, otherwise the configured shared start view.
+- **Start page & links:** Independently set the logo target and once-per-session agent start page (`Ticket overview` or `GLPI standard`) per profile. For **Ticket overview**, GLPI Superpowers uses the first available option: the agent’s personal default search, the configured shared search, the configured filter preset, or the standard ticket list. Direct ticket links still open the ticket.
 
 ### Other module guides
 

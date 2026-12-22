@@ -33,7 +33,7 @@ Click an unlinked image or choose **Enlarge image** below the text. Esc closes t
 In the **Superpowers** article view, these settings apply to all selected profiles in both the knowledge base and FAQs. All eight options are initially on. Switching to **GLPI standard** preserves the selection for later.
 
 - **Start page:** Choose whether to show favorites, recently opened articles and articles to browse independently. Turning off recently opened stops Superpowers from saving article IDs for reading history in this view.
-- **Search and navigation:** Enable search with previews and the article tree button independently. Search with previews replaces the sidebar search box. Turning it off restores GLPI search in the sidebar. Turning off search term storage in the tab removes **Back to results** but keeps previews available.
+- **Search and navigation:** Enable search with previews and the article tree button independently. Search with previews replaces the sidebar search box. The toolbar article filters require search with previews. Turning previews off removes these filters and restores GLPI search in the sidebar. Turning off search term storage in the tab removes **Back to results** but keeps previews available.
 - **Reading articles:** Choose whether to collapse empty documents and linked items and whether to enlarge unlinked images on click.
 
 Reload open articles after making changes.

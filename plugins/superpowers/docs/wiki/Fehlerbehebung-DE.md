@@ -4,7 +4,7 @@
 
 ## Zuerst den Versandstatus klären
 
-Prüfen Sie im **Versandprotokoll** beide Spalten. Ein Browserfehler oder fehlender Folgeeintrag beweist keinen SMTP-Fehler. Interne Notizen haben keinen Eintrag im Versandprotokoll.
+Prüfen Sie im **Versandprotokoll** beide Spalten. Ein Browserfehler oder fehlender Folgeeintrag beweist keinen SMTP-Fehler. Für **Interne Notiz** und **Nur im Ticket** gibt es keinen Eintrag im Versandprotokoll. Prüfen Sie nach einer Unterbrechung zuerst den Verlauf und bei **Gelöst** auch die Lösung, bevor Sie erneut speichern.
 
 | Versand (SMTP) | Verlauf | Nächster Schritt |
 | --- | --- | --- |

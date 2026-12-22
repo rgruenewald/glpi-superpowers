@@ -33,7 +33,7 @@ Klicken Sie auf ein nicht verlinktes Bild oder wählen Sie **Bild vergrößern**
 In der Artikelansicht **Superpowers** gelten die folgenden Einstellungen für alle ausgewählten Profile, sowohl in der Wissensdatenbank als auch in den FAQ. Anfangs sind alle acht Optionen eingeschaltet. Ein Wechsel zu **GLPI-Standard** behält die Auswahl für später bei.
 
 - **Startseite:** Zeigen Sie Favoriten, zuletzt geöffnete Artikel und Artikel zum Entdecken unabhängig voneinander an. Ohne „Zuletzt geöffnet“ speichert Superpowers in dieser Ansicht keine Artikelnummern für den Leseverlauf.
-- **Suche und Navigation:** Schalten Sie die Suche mit Vorschau und die Schaltfläche „Artikelbaum“ unabhängig voneinander ein. Die Suche mit Vorschau ersetzt das Suchfeld in der Seitenleiste. Schalten Sie die Vorschau aus, erscheint dort wieder die GLPI-Suche. Wenn Sie den Suchbegriff nicht im Tab speichern lassen, entfällt „Zurück zu den Treffern“. Die Vorschau funktioniert weiterhin.
+- **Suche und Navigation:** Schalten Sie die Suche mit Vorschau und die Schaltfläche „Artikelbaum“ unabhängig voneinander ein. Die Suche mit Vorschau ersetzt das Suchfeld in der Seitenleiste. Die Artikelfilter in der Kopfleiste sind nur mit der Vorschau verfügbar. Schalten Sie die Vorschau aus, entfallen diese Filter und in der Seitenleiste erscheint wieder die GLPI-Suche. Wenn Sie den Suchbegriff nicht im Tab speichern lassen, entfällt „Zurück zu den Treffern“. Die Vorschau funktioniert weiterhin.
 - **Artikel lesen:** Legen Sie fest, ob leere Dokument- und Verknüpfungsbereiche eingeklappt werden und ob sich nicht verlinkte Bilder beim Anklicken vergrößern lassen.
 
 Laden Sie bereits geöffnete Artikel nach Änderungen neu.

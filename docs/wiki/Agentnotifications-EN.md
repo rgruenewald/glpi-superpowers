@@ -25,8 +25,9 @@ Changes take effect immediately. Child entities automatically inherit the settin
 ![Personal Ticket notifications tab in GLPI Preferences showing per-entity switches for all four notification types](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/agent-notifications-prefs-en.png)
 
 **What you will receive:**
-- Each alert contains only the subject and a link to open the ticket — **no ticket text or attachments** are sent in the email.
-- You never receive alerts for your own actions, internal notes, or colleague replies.
+- The default message contains a short alert and a ticket link. The wording depends on the template. The module supplies **no ticket text or attachments**.
+- The module excludes your own actions, private notes and replies from people with ticket update rights or an eligible agent profile in the ticket’s entity.
+- To receive personal assignment alerts and customer replies to your tickets, notifications must also be enabled on your assignment in the ticket. A muted assignment still counts as an assignment. Tickets assigned only to a group count as **unassigned** for customer replies.
 
 ---
 

@@ -4,7 +4,7 @@
 
 ## First: establish the delivery outcome
 
-Check both columns in the **Email delivery log**. A browser error or missing followup is not proof of SMTP failure. Internal notes have no delivery log entry.
+Check both columns in the **Email delivery log**. A browser error or missing followup is not proof of SMTP failure. Neither **Internal note** nor **Ticket only** creates a delivery log entry. After an interruption, check the timeline and, for **Solved**, the solution before saving again.
 
 | Delivery (SMTP) | Timeline | Next step |
 | --- | --- | --- |
