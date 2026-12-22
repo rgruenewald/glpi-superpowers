@@ -275,6 +275,28 @@ test('worklist keeps the newest page and sort order when save responses arrive l
     assert.deepEqual(await results.locator('a span').allTextContents(),['B','Z']);
 });
 
+test('worklist search reveals collapsed results without replacing the saved preference', async t => {
+    const page = await openTicket(t);
+    await page.evaluate(() => {
+        const row = {id:2,state:1,status:'Neu',title:'Drucker'};
+        window.fetch = async () => ({ok:true,json:async () => ({page:[row],recent:[]})});
+    });
+    await loadWorkspace(page, 'details');
+    await page.click('.sp-queue-toggle');
+    const results = page.locator('.sp-list-part').last();
+    await results.evaluate(part => new Promise(resolve => {
+        part.addEventListener('toggle', resolve, {once:true});
+        part.open = false;
+    }));
+    const search = page.getByRole('searchbox');
+    await search.fill('Laptop');
+    assert.equal(await results.locator('a').isVisible(), true);
+    await search.fill('Drucker');
+    assert.equal(await results.getByText('Drucker').isVisible(), true);
+    await search.fill('');
+    assert.equal(await results.locator('a').isVisible(), false);
+});
+
 test('worklist distinguishes matches already visible in recent visits from no matches', async t => {
     const page = await openTicket(t);
     await page.evaluate(() => {
@@ -291,6 +313,11 @@ test('worklist distinguishes matches already visible in recent visits from no ma
     assert.equal(await parts.last().locator('p').textContent(),'Kein Treffer auf dieser Seite.');
     const link = parts.last().getByRole('link', {name:'In der Ticketübersicht suchen'});
     assert.equal(await link.getAttribute('target'), '_blank');
+    await link.focus();
+    const previous = await link.elementHandle();
+    await page.locator('.sp-work').dispatchEvent('sp-ticket-saved');
+    await previous.waitForElementState('hidden');
+    assert.equal(await link.evaluate(node => node === document.activeElement), true);
     const query = async () => new URL(await link.getAttribute('href'), 'https://example.test').searchParams;
     assert.equal((await query()).get('criteria[2][value]'), 'Laptop');
     await search.fill('#4711');

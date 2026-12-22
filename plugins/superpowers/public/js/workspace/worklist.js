@@ -117,9 +117,10 @@
     const expanded = {page:storage.get('work.page') !== '0',recent:storage.get('work.recent') === '1'};
     function section(key,label,size) {
       const block = element('details','sp-list-part');
-      block.open = expanded[key];
+      const searching = key === 'page' && search.value.trim() !== '';
+      block.open = searching || expanded[key];
       block.ontoggle = () => {
-        if (!block.isConnected || expanded[key] === block.open) return;
+        if (!block.isConnected || searching || expanded[key] === block.open) return;
         expanded[key] = block.open;
         storage.put('work.'+key,block.open ? '1':'0');
         if (key === 'recent') {
@@ -200,6 +201,7 @@
           const params = new URLSearchParams({reset:'reset'});
           window.SuperpowersTicketSearch(params, term);
           const link = element('a','p-2',t('Search in ticket overview','In der Ticketübersicht suchen'));
+          link.dataset.queueKey = 'overview-search';
           link.href = data.root + '/front/ticket.php?' + params;
           link.target = '_blank';
           link.rel = 'noopener';
