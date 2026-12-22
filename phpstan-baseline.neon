@@ -2391,7 +2391,55 @@ parameters:
 		-
 			message: '#^Access to static property \$rightname on an unknown class Ticket\.$#'
 			identifier: class.notFound
+			count: 4
+			path: plugins/superpowers/src/TicketTransfer.php
+
+		-
+			message: '#^Access to constant OWN on an unknown class Ticket\.$#'
+			identifier: class.notFound
 			count: 2
+			path: plugins/superpowers/src/TicketTransfer.php
+
+		-
+			message: '#^Call to static method getStatus\(\) on an unknown class Ticket\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketTransfer.php
+
+		-
+			message: '#^Call to static method getTable\(\) on an unknown class Group\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketTransfer.php
+
+		-
+			message: '#^Call to static method haveUserRight\(\) on an unknown class Profile\.$#'
+			identifier: class.notFound
+			count: 2
+			path: plugins/superpowers/src/TicketTransfer.php
+
+		-
+			message: '#^Call to static method isValidUserForEntity\(\) on an unknown class User\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketTransfer.php
+
+		-
+			message: '#^Instantiated class Group not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketTransfer.php
+
+		-
+			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketTransfer\:\:plan\(\) has invalid type Ticket\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TicketTransfer.php
+
+		-
+			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketTransfer\:\:preview\(\) has invalid type Ticket\.$#'
+			identifier: class.notFound
+			count: 1
 			path: plugins/superpowers/src/TicketTransfer.php
 
 		-
@@ -2433,7 +2481,7 @@ parameters:
 		-
 			message: '#^Class Group_Ticket not found\.$#'
 			identifier: class.notFound
-			count: 2
+			count: 5
 			path: plugins/superpowers/src/TicketTransfer.php
 
 		-
@@ -2457,7 +2505,7 @@ parameters:
 		-
 			message: '#^Class Ticket_User not found\.$#'
 			identifier: class.notFound
-			count: 2
+			count: 5
 			path: plugins/superpowers/src/TicketTransfer.php
 
 		-
@@ -2469,7 +2517,7 @@ parameters:
 		-
 			message: '#^Function getEntitiesRestrictCriteria not found\.$#'
 			identifier: function.notFound
-			count: 1
+			count: 2
 			path: plugins/superpowers/src/TicketTransfer.php
 
 		-
