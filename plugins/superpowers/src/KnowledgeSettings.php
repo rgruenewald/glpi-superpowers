@@ -9,6 +9,7 @@ use GlpiPlugin\Superpowers\Core\Settings\SettingsSnapshot;
 use GlpiPlugin\Superpowers\Core\Access\ProfileSelection;
 use InvalidArgumentException;
 use RuntimeException;
+use Session;
 
 final class KnowledgeSettings
 {
@@ -64,6 +65,8 @@ final class KnowledgeSettings
     {
         global $PLUGIN_HOOKS;
         if (in_array(basename($path), ['knowbaseitem.form.php', 'helpdesk.faq.php'], true)
+            // The enhanced reader relies on authenticated endpoints. Keep GLPI's public FAQ native.
+            && Session::getLoginUserID() > 0
             && self::enabled('knowledge') && ProfileSelection::allows('knowledge')) {
             $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/knowledge.css';
             $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/knowledge.js';

@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.1.1]
+
+### Knowledge Base
+
+* Visitors who are not signed in now use GLPI's native public FAQ and article tree. They no longer see a failed request for filters that require a login. Signed-in readers retain the configured enhancements.
+
+### Upgrade from 3.1.0
+
+* Back up GLPI and update the plugin as usual. No configuration, permission or schema changes are required.
+
 ## [3.1.0]
 
 ### Ticket Workspace

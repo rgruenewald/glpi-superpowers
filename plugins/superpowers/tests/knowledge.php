@@ -39,6 +39,7 @@ namespace {
     final class Session
     {
         public static bool $admin = false;
+        public static function getLoginUserID(): int { return $_SESSION['glpiID'] ?? 0; }
         public static function haveRight(string $key, int $right): bool
         {
             return self::$admin && $key === 'config' && $right === UPDATE;
@@ -108,6 +109,12 @@ namespace {
     Session::$admin = false;
     Config::$data['plugin:superpowers']['modules'] = '{"knowledge":true}';
     $before = Config::$data;
+    foreach ([$article, 'helpdesk.faq.php?id=42'] as $path) {
+        $guest = page($path);
+        check(!isset($guest['add_javascript']) && !isset($guest['add_css']) && !isset($guest['add_header_tag']),
+            'anonymous readers keep the native GLPI view: ' . $path);
+    }
+    $_SESSION['glpiID'] = 7;
     foreach ([$article, 'helpdesk.faq.php'] as $path) {
         $reader = page($path);
         check(isset($reader['add_css'], $reader['add_javascript']), 'enabled module without legacy setting: ' . $path);
