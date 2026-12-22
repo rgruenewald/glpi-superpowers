@@ -6,7 +6,7 @@
 
 **Five modular, opt-in upgrades that make daily ticket work in GLPI 12 faster, clearer, and calmer — in one plugin, with zero core patches.**
 
-**GLPI 12.0.x** · **PHP ≥ 8.3** · **6 Opt-In Modules** · **English & Deutsch** · **GPL-3.0-or-later**
+**GLPI 12.0.x** · **PHP ≥ 8.3** · **5 Opt-In Modules** · **6 languages** · **GPL-3.0-or-later**
 
 [Why Superpowers](#why-glpi-superpowers) · [Modules](#five-independent-modules) · [Quick Start](#quick-start) · [Documentation](#documentation) · [Releases](https://github.com/rgruenewald/glpi-superpowers/releases)
 
@@ -27,7 +27,7 @@ Support teams spend hours every day triaging queues, switching tickets, and emai
 - **One plugin, zero lock-in** — Install once; **all five modules start off**. Enable only what your team needs, scope features per GLPI profile, and disable any module at any time without losing its settings.
 - **Faster ticket triage** — Organize shared and personal saved searches into collapsible sidebar groups, narrow views with quick filters, and step through tickets via a slide-out worklist.
 - **Real email replies right inside the ticket** — Compose with **To, CC, BCC**, rich text, templates, and attachments through GLPI’s existing SMTP transport. Every sent email is recorded in the ticket timeline and a durable audit log.
-- **Native GLPI boundaries** — GLPI continues to own tickets, saved searches, entities, SMTP settings, and permissions. Full **English** and **German** UI and handbooks included.
+- **Native GLPI boundaries** — GLPI continues to own tickets, saved searches, entities, SMTP settings, and permissions. The interface follows your GLPI language, with English as the fallback.
 
 ---
 
@@ -87,16 +87,14 @@ For manual installation, upgrades, or offline migration from a standalone predec
 
 ## Documentation
 
-| Topic | English | Deutsch |
-| --- | --- | --- |
-| Full Handbook (Wiki) | [Wiki Home](https://github.com/rgruenewald/glpi-superpowers/wiki) | [Wiki Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki) |
-| Installation & Upgrades | [Installation Guide](plugins/superpowers/docs/wiki/Installation-EN.md) | [Installationshandbuch](plugins/superpowers/docs/wiki/Installation-DE.md) |
-| Administrator Guide | [Administrator Guide](plugins/superpowers/docs/wiki/Administrator-Guide-EN.md) | [Administratorhandbuch](plugins/superpowers/docs/wiki/Administratorhandbuch-DE.md) |
-| Ticket Workspace | [Ticket Workspace](plugins/superpowers/docs/wiki/Ticketworkspace-EN.md) | [Ticket Workspace](plugins/superpowers/docs/wiki/Ticketworkspace-DE.md) |
-| Ticketmailer User Guide | [User Guide](plugins/superpowers/docs/wiki/User-Guide-EN.md) | [Benutzerhandbuch](plugins/superpowers/docs/wiki/Benutzerhandbuch-DE.md) |
-| Agent Notifications | [Agent Notifications](plugins/superpowers/docs/wiki/Agentnotifications-EN.md) | [Agent Notifications](plugins/superpowers/docs/wiki/Agentnotifications-DE.md) |
-| Knowledge Base | [Knowledge Base](plugins/superpowers/docs/wiki/Knowledgebase-EN.md) | [Knowledge Base](plugins/superpowers/docs/wiki/Knowledgebase-DE.md) |
-| Troubleshooting | [Troubleshooting](plugins/superpowers/docs/wiki/Troubleshooting-EN.md) | [Fehlerbehebung](plugins/superpowers/docs/wiki/Fehlerbehebung-DE.md) |
+| Language | Installation | Administration | Ticket Workspace | Ticketmailer | Notifications | Knowledge Base | Troubleshooting | Version notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| English | [EN](plugins/superpowers/docs/wiki/Installation-EN.md) | [EN](plugins/superpowers/docs/wiki/Administrator-Guide-EN.md) | [EN](plugins/superpowers/docs/wiki/Ticketworkspace-EN.md) | [EN](plugins/superpowers/docs/wiki/User-Guide-EN.md) | [EN](plugins/superpowers/docs/wiki/Agentnotifications-EN.md) | [EN](plugins/superpowers/docs/wiki/Knowledgebase-EN.md) | [EN](plugins/superpowers/docs/wiki/Troubleshooting-EN.md) | [EN](plugins/superpowers/docs/wiki/Version-Notes-EN.md) |
+| Deutsch | [DE](plugins/superpowers/docs/wiki/Installation-DE.md) | [DE](plugins/superpowers/docs/wiki/Administratorhandbuch-DE.md) | [DE](plugins/superpowers/docs/wiki/Ticketworkspace-DE.md) | [DE](plugins/superpowers/docs/wiki/Benutzerhandbuch-DE.md) | [DE](plugins/superpowers/docs/wiki/Agentnotifications-DE.md) | [DE](plugins/superpowers/docs/wiki/Knowledgebase-DE.md) | [DE](plugins/superpowers/docs/wiki/Fehlerbehebung-DE.md) | [DE](plugins/superpowers/docs/wiki/Versionshinweise-DE.md) |
+| Français | [FR](plugins/superpowers/docs/wiki/Installation-FR.md) | [FR](plugins/superpowers/docs/wiki/Administrator-Guide-FR.md) | [FR](plugins/superpowers/docs/wiki/Ticketworkspace-FR.md) | [FR](plugins/superpowers/docs/wiki/User-Guide-FR.md) | [FR](plugins/superpowers/docs/wiki/Agentnotifications-FR.md) | [FR](plugins/superpowers/docs/wiki/Knowledgebase-FR.md) | [FR](plugins/superpowers/docs/wiki/Troubleshooting-FR.md) | [FR](plugins/superpowers/docs/wiki/Version-Notes-FR.md) |
+| Español | [ES](plugins/superpowers/docs/wiki/Installation-ES.md) | [ES](plugins/superpowers/docs/wiki/Administrator-Guide-ES.md) | [ES](plugins/superpowers/docs/wiki/Ticketworkspace-ES.md) | [ES](plugins/superpowers/docs/wiki/User-Guide-ES.md) | [ES](plugins/superpowers/docs/wiki/Agentnotifications-ES.md) | [ES](plugins/superpowers/docs/wiki/Knowledgebase-ES.md) | [ES](plugins/superpowers/docs/wiki/Troubleshooting-ES.md) | [ES](plugins/superpowers/docs/wiki/Version-Notes-ES.md) |
+| Italiano | [IT](plugins/superpowers/docs/wiki/Installation-IT.md) | [IT](plugins/superpowers/docs/wiki/Administrator-Guide-IT.md) | [IT](plugins/superpowers/docs/wiki/Ticketworkspace-IT.md) | [IT](plugins/superpowers/docs/wiki/User-Guide-IT.md) | [IT](plugins/superpowers/docs/wiki/Agentnotifications-IT.md) | [IT](plugins/superpowers/docs/wiki/Knowledgebase-IT.md) | [IT](plugins/superpowers/docs/wiki/Troubleshooting-IT.md) | [IT](plugins/superpowers/docs/wiki/Version-Notes-IT.md) |
+| Português (Brasil) | [PT-BR](plugins/superpowers/docs/wiki/Installation-PT-BR.md) | [PT-BR](plugins/superpowers/docs/wiki/Administrator-Guide-PT-BR.md) | [PT-BR](plugins/superpowers/docs/wiki/Ticketworkspace-PT-BR.md) | [PT-BR](plugins/superpowers/docs/wiki/User-Guide-PT-BR.md) | [PT-BR](plugins/superpowers/docs/wiki/Agentnotifications-PT-BR.md) | [PT-BR](plugins/superpowers/docs/wiki/Knowledgebase-PT-BR.md) | [PT-BR](plugins/superpowers/docs/wiki/Troubleshooting-PT-BR.md) | [PT-BR](plugins/superpowers/docs/wiki/Version-Notes-PT-BR.md) |
 
 ---
 

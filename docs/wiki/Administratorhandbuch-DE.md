@@ -1,10 +1,14 @@
 # Administratorhandbuch
 
-[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN) · [Installation](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE) · [Benutzerhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Benutzerhandbuch-DE) · [Fehlerbehebung](https://github.com/rgruenewald/glpi-superpowers/wiki/Fehlerbehebung-DE)
+[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Installation](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE) · [Benutzerhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Benutzerhandbuch-DE) · [Fehlerbehebung](https://github.com/rgruenewald/glpi-superpowers/wiki/Fehlerbehebung-DE)
+
+[English](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN) · [Français](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-FR) · [Español](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-ES) · [Italiano](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-IT) · [Português (Brasil)](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-PT-BR)
 
 Technische Konfigurationsreferenz für GLPI-Administratoren von **GLPI Superpowers 3.x** unter GLPI 12.0.x (PHP ≥ 8.3).
 
 ---
+
+Das Plugin verwendet die Sprache Ihres GLPI-Benutzerkontos. Deutsch, Englisch, Französisch, Italienisch, Portugiesisch (Brasilien) und Spanisch sind verfügbar. Für andere Sprachen verwendet das Plugin Englisch. Sie brauchen keine separate Sprache im Plugin einzustellen.
 
 ## Module einrichten
 

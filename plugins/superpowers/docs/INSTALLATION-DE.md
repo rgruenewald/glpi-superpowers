@@ -1,6 +1,6 @@
 # Installation und Administration
 
-[English](INSTALLATION.md) · [Produktübersicht](../README.md) · [Benutzerhandbuch](wiki/Benutzerhandbuch-DE.md)
+[English](INSTALLATION.md) · [Français](wiki/Installation-FR.md) · [Español](wiki/Installation-ES.md) · [Italiano](wiki/Installation-IT.md) · [Português (Brasil)](wiki/Installation-PT-BR.md) · [Produktübersicht](../README.md) · [Benutzerhandbuch](wiki/Benutzerhandbuch-DE.md)
 
 ## Kompatibilität und Voraussetzungen
 

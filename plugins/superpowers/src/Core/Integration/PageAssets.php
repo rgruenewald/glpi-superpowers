@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GlpiPlugin\Superpowers\Core\Integration;
 
+use GlpiPlugin\Superpowers\Language;
 use Session;
 
 final class PageAssets
@@ -75,6 +76,14 @@ final class PageAssets
                 $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/navigation.js';
             }
             $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/menu-editor.js';
+        }
+        // GLPI fetches its own JS dictionaries asynchronously. Our scripts also
+        // render before DOM ready, so load the selected compiled subset first.
+        $language = Language::current();
+        if ($language !== 'en' && !empty($PLUGIN_HOOKS['add_javascript']['superpowers'])) {
+            $file = "js/locales/$language.js";
+            $revision = hash_file('sha256', dirname(__DIR__, 3) . '/public/' . $file);
+            array_unshift($PLUGIN_HOOKS['add_javascript']['superpowers'], "$file?rev=$revision");
         }
     }
 }

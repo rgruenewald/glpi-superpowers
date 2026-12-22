@@ -5,18 +5,30 @@ use GlpiPlugin\Superpowers\TicketDetails;
 if (!defined('GLPI_ROOT') || !isset($escape, $posted)) {
     exit;
 }
-$deDetails = str_starts_with($_SESSION['glpilanguage'] ?? '', 'de');
-$labelsDetails = $deDetails ? [
-    'Ticketdetails', 'Personen', 'Geräte und Elemente', 'Verknüpfungen', 'Service-Levels',
-    'Status', 'Priorität', 'Kategorie', 'Typ', 'Einheit', 'Dringlichkeit', 'Auswirkung', 'Anfragequelle', 'Erstellungsdatum', 'Standort', 'Zeitaufwand', 'ID (extern)',
-] : [
-    'Ticket details', 'People', 'Devices and items', 'Links', 'Service levels',
-    'Status', 'Priority', 'Category', 'Type', 'Entity', 'Urgency', 'Impact', 'Request source', 'Creation date', 'Location', 'Duration', 'External ID',
+$detailLang = \GlpiPlugin\Superpowers\Language::current();
+$labelsDetails = [
+    __('Ticket details', 'superpowers'),
+    __('People', 'superpowers'),
+    __('Devices and items', 'superpowers'),
+    __('Links', 'superpowers'),
+    __('Service levels', 'superpowers'),
+    __('Status', 'superpowers'),
+    __('Priority', 'superpowers'),
+    __('Category', 'superpowers'),
+    __('Type', 'superpowers'),
+    __('Entity', 'superpowers'),
+    __('Urgency', 'superpowers'),
+    __('Impact', 'superpowers'),
+    __('Request source', 'superpowers'),
+    __('Creation date', 'superpowers'),
+    __('Location', 'superpowers'),
+    __('Duration', 'superpowers'),
+    __('External ID', 'superpowers'),
 ];
 $labelsDetails = array_combine(array_keys(TicketDetails::LAYOUT['groups'] + TicketDetails::LAYOUT['fields']), $labelsDetails);
 ?>
 <section class="my-3" id="sp-detail-settings"
-         data-labels="<?= $escape(json_encode($labelsDetails, JSON_THROW_ON_ERROR)) ?>" data-lang="<?= $deDetails ? 'de' : 'en' ?>">
+         data-labels="<?= $escape(json_encode($labelsDetails, JSON_THROW_ON_ERROR)) ?>" data-lang="<?= $escape($detailLang) ?>">
     <?php
     $features = TicketDetails::features();
     $layout = TicketDetails::layout();
@@ -77,14 +89,14 @@ $labelsDetails = array_combine(array_keys(TicketDetails::LAYOUT['groups'] + Tick
         <?php endforeach; ?>
     </div>
     <section class="sp-card">
-        <h3><i class="ti ti-layout-sidebar-right me-2" aria-hidden="true"></i><?= $deDetails ? 'Rechte Seitenleiste' : 'Right sidebar' ?></h3>
-        <p class="text-secondary"><?= $deDetails ? 'Ziehe Kacheln und Felder an ihre Position oder nutze die Pfeile. Der Zustand der Kacheln gilt beim Öffnen eines Tickets. Pflichtfelder und Fehler bleiben erreichbar.' : 'Drag cards and fields or use the arrows. Cards use this initial state when opening a ticket. Required fields and errors stay accessible.' ?></p>
+        <h3><i class="ti ti-layout-sidebar-right me-2" aria-hidden="true"></i><?= $escape(__('Right sidebar', 'superpowers')) ?></h3>
+        <p class="text-secondary"><?= $escape(__('Drag cards and fields or use the arrows. Cards use this initial state when opening a ticket. Required fields and errors stay accessible.', 'superpowers')) ?></p>
         <input type="hidden" name="detail_layout" value="<?= $escape(json_encode($layout, JSON_THROW_ON_ERROR)) ?>">
         <div class="sp-layout-canvas"></div>
     </section>
     <section class="sp-card">
-        <h3><i class="ti ti-layout-bottombar me-2" aria-hidden="true"></i><?= $deDetails ? 'Aktionsleiste' : 'Action bar' ?></h3>
-        <p class="text-secondary"><?= $deDetails ? 'Die Auswahl gilt nur für verfügbare Aktionen. Berechtigungen und Versandregeln bleiben unverändert.' : 'Only available actions are shown. Permissions and delivery policies still apply.' ?></p>
+        <h3><i class="ti ti-layout-bottombar me-2" aria-hidden="true"></i><?= $escape(__('Action bar', 'superpowers')) ?></h3>
+        <p class="text-secondary"><?= $escape(__('Only available actions are shown. Permissions and delivery policies still apply.', 'superpowers')) ?></p>
         <div class="sp-action-settings"></div>
     </section>
 </section>

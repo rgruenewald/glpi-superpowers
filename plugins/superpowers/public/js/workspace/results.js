@@ -10,7 +10,7 @@
     if (!date || value.childElementCount) return;
     const time = full.split(' ')[1].slice(0, 5);
     value.classList.toggle('sp-today', date === today);
-    const label = date === today ? t('Today', 'Heute') : date === yesterday ? t('Yesterday', 'Gestern') : '';
+    const label = date === today ? t("Today") : date === yesterday ? t("Yesterday") : '';
     if (!label) return;
     value.title = full;
     value.setAttribute('aria-label', full);
@@ -25,10 +25,10 @@
   }
 
   function statusStyle(table, menu, targets) {
-    const label = t('Status display', 'Statusanzeige');
-    const modes = [['both', t('Icon and text', 'Symbol und Text')], ['icon', t('Icon only', 'Nur Symbol')],
-      ['text', t('Text only', 'Nur Text')]];
-    if (targets.length) modes.unshift(['subject', t('Icon before subject', 'Symbol vor dem Anliegen')]);
+    const label = t("Status display");
+    const modes = [['both', t("Icon and text")], ['icon', t("Icon only")],
+      ['text', t("Text only")]];
+    if (targets.length) modes.unshift(['subject', t("Icon before subject")]);
     const style = selectField(label, modes);
     const saved = preference('statusStyle');
     style.value = modes.some(([id]) => id === saved) ? saved : 'both';
@@ -67,12 +67,12 @@
     const ticketLink = 'a[href^="' + root + '/front/ticket.form.php?"]';
     const get = (row, id) => row.querySelector(':scope > td[data-searchopt-content-id="' + id + '"]');
     table.classList.add('sp-tickets');
-    const names = {'1': t('Subject', 'Anliegen'), '2': t('No.', 'Nr.'), '4': shortField('4'),
+    const names = {'1': t("Subject"), '2': t("No."), '4': shortField('4'),
       '5': shortField('5'), '19': shortField('19'), '15': shortField('15')};
     for (const [id, text] of Object.entries(names)) {
       const th = header(id);
       const node = th && [...th.childNodes].find(n => n.nodeType === 3 && n.data.trim());
-      if (node && /^(de|en)(?:[-_]|$)/i.test(document.documentElement.lang)) {
+      if (node && /^(de|en|fr)(?:[-_]|$)/i.test(document.documentElement.lang)) {
         th.title = node.data.trim();
         node.data = text + ' ';
       }
@@ -107,7 +107,7 @@
           cell.classList.add('sp-merged');
           if (!cell.textContent.trim()) continue;
           const part = element('span', 'sp-meta-' + id);
-          part.append(element('span', 'visually-hidden', (names[id] || t('Entity', 'Einheit')) + ': '));
+          part.append(element('span', 'visually-hidden', (names[id] || t("Entity")) + ': '));
           part.append(...cell.childNodes);
           meta.append(part);
         }
@@ -120,7 +120,7 @@
       const assignee = get(row, '5');
       if (assignee && !assignee.childElementCount && !assignee.textContent.trim()) {
         assignee.append(element('span', 'sp-unassigned', '—'));
-        assignee.append(element('span', 'visually-hidden', t('Unassigned', 'Nicht zugeteilt')));
+        assignee.append(element('span', 'visually-hidden', t("Unassigned")));
       }
       // The native category column is opt-in. Keep its sort header and links intact.
       const category = get(row, '7');
@@ -133,8 +133,8 @@
       if (subject && header('12')) statusTargets.push({link: subject, cell: get(row, '12'), badge});
       badge.classList.add('sp-status');
       badge.title = badge.textContent.trim();
-      if (badge.querySelector('.assigned') && badge.lastChild?.nodeType === 3 && /^(de|en)(?:[-_]|$)/i.test(document.documentElement.lang)) {
-        badge.lastChild.data = t('In progress', 'In Bearbeitung');
+      if (badge.querySelector('.assigned') && badge.lastChild?.nodeType === 3 && /^(de|en|fr)(?:[-_]|$)/i.test(document.documentElement.lang)) {
+        badge.lastChild.data = t("In progress");
       }
     }
     statusStyle(table, card.querySelector('.sp-tools'), statusTargets.length === rows.length ? statusTargets : []);
@@ -147,10 +147,10 @@
       if (row) get(row, '1').querySelector(ticketLink)?.click();
     });
     const info = card.querySelector('.page-infos');
-    const range = info?.textContent.trim().match(/^(?:Zeige|Showing) ([0-9]+) (?:bis|to) ([0-9]+) (?:von|of) ([0-9]+) (?:Zeilen|rows|entries)$/i);
-    if (range) info.textContent = range[1] + '–' + range[2] + t(' of ', ' von ') + range[3] + ' Tickets';
+    const range = info?.textContent.trim().match(/^(?:Zeige|Showing|Affichage de) ([0-9]+) (?:bis|to|à) ([0-9]+) (?:von|of|sur) ([0-9]+) (?:Zeilen|rows|entries|lignes|entrées)$/i);
+    if (range) info.textContent = range[1] + '–' + range[2] + t(" of ") + range[3] + t(" Tickets");
     const limit = card.querySelector('span[id^="list_limit"][id$="_label"]');
-    if (limit) limit.textContent = t('Tickets per page', 'Tickets pro Seite');
+    if (limit) limit.textContent = t("Tickets per page");
     ticketGroups(table, card, rows);
   }
 
@@ -159,9 +159,9 @@
     if (!pager || pager.classList.contains('sp-pager')) return;
     pager.classList.add('sp-pager');
     for (const select of pager.querySelectorAll('.search-limit-dropdown')) {
-      select.setAttribute('aria-label', t('Tickets per page', 'Tickets pro Seite'));
+      select.setAttribute('aria-label', t("Tickets per page"));
       for (const option of select.options) {
-        option.textContent = option.textContent.trim() + ' ' + t('per page', 'pro Seite');
+        option.textContent = option.textContent.trim() + ' ' + t("per page");
       }
     }
     pager.querySelector('span[id^="list_limit"][id$="_label"]')?.classList.add('visually-hidden');
@@ -209,7 +209,7 @@
       const caption = sort?.querySelector('span');
       if (caption) {
         const name = caption.textContent.trim();
-        const prefix = t('Sorted by ', 'Sortiert nach ');
+        const prefix = t("Sorted by ");
         if (name.startsWith(prefix)) caption.textContent = name.slice(prefix.length);
         const orders = controls.querySelectorAll('[name="order[]"]');
         const direction = orders.length === 1 && {ASC: 'up', DESC: 'down'}[orders[0].value];
@@ -222,13 +222,13 @@
     ticketList(table, card);
     const alert = table.querySelector('td[colspan] .alert-info .alert-description');
     if (!alert || (alert.childElementCount && !alert.querySelector('.sp-empty'))) return;
-    if (!alert.querySelector('.sp-empty') && alert.textContent.trim() !== t('No results found', 'Keine Ergebnisse gefunden')) return;
+    if (!alert.querySelector('.sp-empty') && alert.textContent.trim() !== t("No results found")) return;
     const hint = element('div', 'sp-empty', context.all || !context.multiple
-        ? t('No matching tickets. Check the filters or choose a different list.', 'Keine passenden Tickets. Prüfe die Filter oder wähle eine andere Liste.')
-        : t('No matching tickets in the selected entity.', 'Keine passenden Tickets in der gewählten Einheit.'));
+        ? t("No matching tickets. Check the filters or choose a different list.")
+        : t("No matching tickets in the selected entity."));
     const selectAll = controls?.querySelector('.sp-entity-quick button:has(.ti-eye)');
     if (!context.all && selectAll) {
-      const reset = button(t('Show all entities', 'Alle Einheiten anzeigen'), 'btn btn-sm ms-2');
+      const reset = button(t("Show all entities"), 'btn btn-sm ms-2');
       reset.addEventListener('click', () => selectAll.click());
       hint.append(reset);
     }

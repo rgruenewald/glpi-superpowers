@@ -96,8 +96,12 @@ def check(root=ROOT, tag=None):
         raise ValueError("Runtime Composer dependencies require an explicit packaging design")
     packaged = package_files(root)
     required = {"src/Modules.php", "src/LegacyMigration.php", "public/css/superpowers.css",
-                "locales/superpowers.pot", "locales/superpowers.de.po", "locales/superpowers.en.po",
-                "locales/superpowers.de.mo", "locales/superpowers.en.mo"}
+                "locales/superpowers.pot", "src/Language.php"}
+    for locale in ("en_GB", "de_DE", "fr_FR", "es_ES", "it_IT", "pt_BR"):
+        code = locale[:2]
+        required.update({f"locales/superpowers.{code}.po", f"locales/superpowers.{code}.mo", f"locales/{locale}.mo"})
+        if code != "en":
+            required.add(f"public/js/locales/{code}.js")
     if missing := required - packaged.keys():
         raise ValueError("Missing runtime files: " + ", ".join(sorted(missing)))
     return meta

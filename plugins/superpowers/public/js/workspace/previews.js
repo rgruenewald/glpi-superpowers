@@ -1,6 +1,6 @@
 (window.SuperpowersOverview ??= {}).previews = function (dependencies) {
   'use strict';
-  const {shortField, button, element, german, root, t, ticketDate} = dependencies;
+  const {shortField, button, element, root, t, ticketDate} = dependencies;
 
   // A single, short-lived panel; never retain contact data across requests or result changes.
   let closePreview, pendingHover;
@@ -94,7 +94,7 @@
       const date = ticketDate(info.name);
       if (!date) return place();
       const minutes = (date.getTime() - Date.now()) / 60000;
-      const format = new Intl.RelativeTimeFormat(german ? 'de' : 'en', {numeric: 'auto'});
+      const format = new Intl.RelativeTimeFormat((window.SuperpowersLocale || 'en'), {numeric: 'auto'});
       if (Number.isFinite(minutes)) {
         const [scale, unit] = Math.abs(minutes) < 60 ? [1, 'minute'] : Math.abs(minutes) < 1440 ? [60, 'hour'] : [1440, 'day'];
         line('', format.format(Math.round(minutes / scale), unit));
@@ -102,7 +102,7 @@
       place();
       return;
     }
-    body.textContent = t('Loading …', 'Wird geladen …');
+    body.textContent = t("Loading …");
     place();
     const params = new URLSearchParams({kind: info.kind, id: info.id});
     if (info.user) {
@@ -125,24 +125,24 @@
           line(shortField('3'), data.priority);
           line(shortField('15'), data.created);
           line(shortField('19'), data.updated);
-          action(t('Open ticket', 'Ticket öffnen'), info.href);
+          action(t("Open ticket"), info.href);
         } else if (info.kind === 'person') {
-          if (data.reauth) line('', t('Sign in again in GLPI to view contact details.', 'Für Kontaktdaten bitte erneut in GLPI anmelden.'));
+          if (data.reauth) line('', t("Sign in again in GLPI to view contact details."));
           if (data.allowed) {
-            line(t('Email', 'E-Mail'), data.email);
-            line(t('Phone', 'Telefon'), data.phone);
-            line(t('Mobile', 'Mobil'), data.mobile);
+            line(t("Email"), data.email);
+            line(t("Phone"), data.phone);
+            line(t("Mobile"), data.mobile);
           }
-          if (data.allowed || data.reauth) action(t('Open profile in GLPI', 'Benutzerprofil in GLPI öffnen'), info.href);
-          else line('', t('No access to contact details.', 'Kein Zugriff auf Kontaktdaten.'));
+          if (data.allowed || data.reauth) action(t("Open profile in GLPI"), info.href);
+          else line('', t("No access to contact details."));
         } else {
           if (data.path !== info.name) line('', data.path);
-          line(t('City', 'Ort'), data.town);
+          line(t("City"), data.town);
         }
         place();
       }).catch(() => {
         if (!controller.signal.aborted) {
-          body.textContent = t('Preview unavailable.', 'Vorschau nicht verfügbar.');
+          body.textContent = t("Preview unavailable.");
           place();
         }
       });

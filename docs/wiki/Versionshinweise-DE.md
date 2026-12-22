@@ -1,6 +1,8 @@
 # Versionshinweise
 
-[Start](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/Version-Notes-EN) · [Releases](https://github.com/rgruenewald/glpi-superpowers/releases) · [Vollständiges Changelog](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/CHANGELOG.md)
+[Start](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Releases](https://github.com/rgruenewald/glpi-superpowers/releases) · [Vollständiges Changelog](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/CHANGELOG.md)
+
+[English](https://github.com/rgruenewald/glpi-superpowers/wiki/Version-Notes-EN) · [Français](https://github.com/rgruenewald/glpi-superpowers/wiki/Version-Notes-FR) · [Español](https://github.com/rgruenewald/glpi-superpowers/wiki/Version-Notes-ES) · [Italiano](https://github.com/rgruenewald/glpi-superpowers/wiki/Version-Notes-IT) · [Português (Brasil)](https://github.com/rgruenewald/glpi-superpowers/wiki/Version-Notes-PT-BR)
 
 Diese Hinweise erklären die für Benutzer und Administratoren relevanten Änderungen seit dem bisherigen Wiki zu 2.4.0. Sie ersetzen weder Release-Pakete noch das vollständige Changelog. Vor der Nutzung unveröffentlichter Funktionen die tatsächlich installierte Version prüfen.
 

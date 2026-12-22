@@ -12,7 +12,7 @@
     input.autocomplete = 'off';
     field.append(element('i', 'ti ti-search'), input);
     list.before(field);
-    const empty = element('div', 'text-muted p-2', t('No matches', 'Keine Treffer'));
+    const empty = element('div', 'text-muted p-2', t("No matches"));
     empty.hidden = true;
     empty.setAttribute('role', 'status');
     list.after(empty);
@@ -50,12 +50,12 @@
   }
 
   const dimensions = new Map([
-    ['12', t('Status', 'Status')], ['80', t('Entity', 'Einheit')], ['5', t('Assignee', 'Bearbeiter')],
-    ['4', t('Requester', 'Anforderer')], ['19', t('Last update', 'Änderungsdatum')],
-    ['15', t('Creation date', 'Erstellungsdatum')], ['3', t('Priority', 'Priorität')], ['7', t('Category', 'Kategorie')],
+    ['12', t("Status")], ['80', t("Entity")], ['5', t("Assignee")],
+    ['4', t("Requester")], ['19', t("Last update")],
+    ['15', t("Creation date")], ['3', t("Priority")], ['7', t("Category")],
   ]);
-  const periods = {today: t('Today', 'Heute'), yesterday: t('Yesterday', 'Gestern'),
-    week: t('Earlier this week', 'Diese Woche'), older: t('Older', 'Älter'), future: t('Future', 'Zukünftig')};
+  const periods = {today: t("Today"), yesterday: t("Yesterday"),
+    week: t("Earlier this week"), older: t("Older"), future: t("Future")};
 
   function orderedUrl(native, previous, next) {
     const url = listUrl(native);
@@ -92,7 +92,7 @@
 
   function groupName(field, group) {
     if (field === '19' || field === '15') return periods[group.key];
-    return group.label || (field === '5' ? t('Unassigned', 'Nicht zugeteilt') : t('Not specified', 'Keine Angabe'));
+    return group.label || (field === '5' ? t("Unassigned") : t("Not specified"));
   }
 
   const fieldIcons = {1: 'text-caption', 2: 'hash', 3: 'flag', 4: 'user', 5: 'user-check', 7: 'tag',
@@ -154,8 +154,8 @@
   }
 
   function shortField(id) {
-    if (id === '19') return t('Updated', 'Geändert');
-    if (id === '15') return t('Created', 'Erstellt');
+    if (id === '19') return t("Updated");
+    if (id === '15') return t("Created");
     return dimensions.get(id);
   }
 

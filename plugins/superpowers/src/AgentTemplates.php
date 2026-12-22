@@ -14,10 +14,10 @@ final class AgentTemplates
 {
     public const CONFIG = 'agent_template_defaults';
     public const SUBJECTS = [
-        'notify_new' => ['New ticket', 'Neues Ticket'],
-        'notify_unassigned' => ['Reply to an unassigned ticket', 'Antwort auf ein nicht zugewiesenes Ticket'],
-        'notify_assigned' => ['Reply to your ticket', 'Antwort auf Ihr Ticket'],
-        'notify_assignment' => ['Ticket assigned to you', 'Ihnen wurde ein Ticket zugewiesen'],
+        'notify_new' => 'New ticket',
+        'notify_unassigned' => 'Reply to an unassigned ticket',
+        'notify_assigned' => 'Reply to your ticket',
+        'notify_assignment' => 'Ticket assigned to you',
     ];
 
     private static function defaults(): array
@@ -29,43 +29,66 @@ final class AgentTemplates
 
     public static function install(): void
     {
-        global $DB;
+        global $DB, $TRANSLATE;
         $ids = self::defaults();
+        // Use the plugin catalogs without changing the installing user's locale.
+        $languages = array_diff(Language::CATALOGS, ['en_GB']);
+        foreach ($languages as $locale) {
+            \Plugin::loadLang('superpowers', $locale);
+        }
         $DB->beginTransaction();
         try {
-            foreach (self::SUBJECTS as $key => [$english, $german]) {
-                $template = new NotificationTemplate();
-                if (isset($ids[$key]) && $template->getFromDB($ids[$key]) && $template->fields['itemtype'] === Ticket::class) {
-                    continue;
-                }
-                // Native templates survive uninstall: they can be referenced by other GLPI rules.
+            foreach (self::SUBJECTS as $key => $english) {
                 $marker = 'GLPI Superpowers: ' . $key;
-                $existing = $template->find(['itemtype' => Ticket::class, 'comment' => $marker], 'id', 1);
-                if ($existing) {
-                    $ids[$key] = (int) array_key_first($existing);
-                    continue;
+                $template = new NotificationTemplate();
+                $found = isset($ids[$key]) && $template->getFromDB($ids[$key]) && $template->fields['itemtype'] === Ticket::class;
+                if (!$found) {
+                    // Native templates survive uninstall: they can be referenced by other GLPI rules.
+                    $existing = $template->find(['itemtype' => Ticket::class, 'comment' => $marker], 'id', 1);
+                    $found = $existing && $template->getFromDB(array_key_first($existing));
                 }
-                $id = $template->add(['name' => 'Superpowers - ' . $english, 'itemtype' => Ticket::class, 'comment' => $marker]);
-                if (!$id) {
-                    throw new RuntimeException('Cannot create agent notification template');
-                }
-                foreach (['' => $english, 'de_DE' => $german] as $language => $subject) {
-                    $link = $language === '' ? 'Open ticket' : 'Ticket öffnen';
-                    if (!(new NotificationTemplateTranslation())->add([
-                        'notificationtemplates_id' => $id, 'language' => $language, 'subject' => $subject,
-                        'content_text' => $subject . ' ###ticket.id##' . "\n\n" . '##ticket.url##',
-                        'content_html' => '<p>' . $subject . ' ###ticket.id##</p><p><a href="##ticket.url##">' . $link . '</a></p>',
-                    ])) {
-                        throw new RuntimeException('Cannot create agent notification translation');
+                if ($found) {
+                    $ids[$key] = (int) $template->getID();
+                    if ($template->fields['comment'] !== $marker) {
+                        continue;
                     }
+                } else {
+                    $id = $template->add(['name' => 'Superpowers - ' . $english, 'itemtype' => Ticket::class, 'comment' => $marker]);
+                    if (!$id) {
+                        throw new RuntimeException('Cannot create agent notification template');
+                    }
+                    $ids[$key] = (int) $id;
+                    self::addTranslation($ids[$key], '', $english, 'Open ticket');
                 }
-                $ids[$key] = (int) $id;
+                foreach ($languages as $locale) {
+                    // A missing locale returns the default row. Preserve all site edits.
+                    if ($found && !empty($template->getByLanguage($locale)['language'])) {
+                        continue;
+                    }
+                    self::addTranslation(
+                        $ids[$key],
+                        $locale,
+                        $TRANSLATE->translate($english, 'superpowers', $locale),
+                        $TRANSLATE->translate('Open ticket', 'superpowers', $locale),
+                    );
+                }
             }
             Config::setConfigurationValues(NotificationSettings::CONTEXT, [self::CONFIG => json_encode($ids, JSON_THROW_ON_ERROR)]);
             $DB->commit();
         } catch (\Throwable $e) {
             $DB->rollBack();
             throw $e;
+        }
+    }
+
+    private static function addTranslation(int $id, string $language, string $subject, string $link): void
+    {
+        if (!(new NotificationTemplateTranslation())->add([
+            'notificationtemplates_id' => $id, 'language' => $language, 'subject' => $subject,
+            'content_text' => $subject . ' ###ticket.id##' . "\n\n" . '##ticket.url##',
+            'content_html' => '<p>' . htmlspecialchars($subject) . ' ###ticket.id##</p><p><a href="##ticket.url##">' . htmlspecialchars($link) . '</a></p>',
+        ])) {
+            throw new RuntimeException('Cannot create agent notification translation');
         }
     }
 
@@ -130,6 +153,11 @@ final class AgentTemplates
             return null;
         }
         $row = $template->getByLanguage($language);
+        // Prefer a site's exact translation, then the regional base, then the default.
+        $catalog = Language::catalog($language);
+        if ($catalog !== $language && (!$row || $row['language'] === '')) {
+            $row = $template->getByLanguage($catalog);
+        }
         if (!$row) {
             return null;
         }

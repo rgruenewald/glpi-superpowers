@@ -45,7 +45,7 @@ $run = bin2hex(random_bytes(3));
 $agents = [];
 foreach (['first', 'second', 'third', 'outside', 'default'] as $name) {
     $login = $run . '-' . $name;
-    $id = (new User())->add(['name' => $login, 'is_active' => 1, 'language' => $name === 'second' ? 'de_DE' : 'en_GB']);
+    $id = (new User())->add(['name' => $login, 'is_active' => 1, 'language' => match ($name) { 'second' => 'de_DE', 'third' => 'fr_CA', default => 'en_GB' }]);
     $DB->delete('glpi_profiles_users', ['users_id' => $id]);
     (new Profile_User())->add(['users_id' => $id, 'profiles_id' => $profile,
         'entities_id' => $name === 'third' ? $entity : 0, 'is_recursive' => $name === 'outside' ? 0 : 1]);
@@ -66,6 +66,10 @@ function verifyQueue(string $event, array $expected): void
             if ($row['event'] === 'agentnotifications_new' && str_contains($row['recipient'], '-second@')
                 && !str_contains($row['name'], 'Neues Ticket')) {
                 throw new RuntimeException('German notification missing');
+            }
+            if ($row['event'] === 'agentnotifications_new' && str_contains($row['recipient'], '-third@')
+                && (!str_contains($row['name'], 'Nouveau ticket') || !str_contains($row['body_html'], 'Ouvrir le ticket'))) {
+                throw new RuntimeException('French notification missing');
             }
             $switch = match ($event) {
                 'new' => 'notify_new',

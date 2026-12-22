@@ -184,7 +184,8 @@ class ReleaseTest(unittest.TestCase):
             self.assertTrue(any(n.startswith("superpowers/src/") for n in names))
             for path in ("hook.php", "bin/migrate.php", "public/css/superpowers.css",
                          "locales/superpowers.pot", "locales/superpowers.de.po", "locales/superpowers.en.po",
-                         "locales/superpowers.de.mo", "locales/superpowers.en.mo"):
+                         "locales/superpowers.de.mo", "locales/superpowers.en.mo", "locales/superpowers.fr.po",
+                         "locales/superpowers.fr.mo", "locales/fr_FR.mo", "locales/de_DE.mo", "locales/en_GB.mo"):
                 self.assertIn("superpowers/" + path, names)
             metadata = json.load(archive.extractfile("superpowers/composer.json"))
             self.assertEqual("superpowers/superpowers", metadata["name"])
@@ -194,7 +195,8 @@ class ReleaseTest(unittest.TestCase):
             self.assertTrue(all(m.uid == m.gid == 0 and m.mode == 0o644 for m in archive.getmembers()))
 
     def test_required_module_and_translation_files_cannot_be_omitted(self):
-        for name in ("src/Modules.php", "src/LegacyMigration.php", "locales/superpowers.de.mo"):
+        for name in ("src/Modules.php", "src/LegacyMigration.php", "locales/superpowers.de.mo", "locales/fr_FR.mo",
+                     "locales/es_ES.mo", "locales/it_IT.mo", "locales/pt_BR.mo", "public/js/locales/pt.js"):
             with self.subTest(path=name):
                 (self.plugin / name).unlink()
                 with self.assertRaisesRegex(ValueError, "Missing runtime files"):

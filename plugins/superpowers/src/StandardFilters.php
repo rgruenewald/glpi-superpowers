@@ -20,46 +20,46 @@ final class StandardFilters
     ];
 
     private const GROUPS = [
-        'mine' => ['My tickets', 'Meine Tickets'],
-        'team' => ['All tickets', 'Alle Tickets'],
-        'attention' => ['Needs attention', 'Handlungsbedarf'],
-        'archive' => ['Archive', 'Archiv'],
+        'mine' => 'My tickets',
+        'team' => 'All tickets',
+        'attention' => 'Needs attention',
+        'archive' => 'Archive',
     ];
 
     private const PRESETS = [
-        'mine' => ['mine', true, 'Open', 'Offen'],
-        'working' => ['mine', true, 'In progress', 'In Bearbeitung'],
-        'waiting' => ['mine', true, 'Pending', 'Wartend'],
-        'untouched' => ['mine', false, 'No followups or tasks', 'Ohne Antwort oder Aufgabe'],
-        'new' => ['team', true, 'New', 'Neu'],
-        'open' => ['team', true, 'Open', 'Offen'],
-        'process' => ['team', true, 'In progress', 'In Bearbeitung'],
-        'pending' => ['team', true, 'Pending', 'Wartend'],
-        'all' => ['team', true, 'All', 'Alle'],
-        'free' => ['team', false, 'Unassigned', 'Nicht zugeteilt'],
-        'today' => ['team', false, 'Received today', 'Heute eingegangen'],
-        'updated' => ['team', false, 'Updated today', 'Heute geändert'],
-        'unread' => ['attention', true, 'Unread', 'Ungelesen'],
-        'reply' => ['attention', true, 'Reply required', 'Antwort erforderlich'],
-        'unanswered' => ['attention', false, 'No public reply yet', 'Noch keine öffentliche Antwort'],
-        'awaiting' => ['attention', false, 'Waiting for a reply', 'Warte auf Rückmeldung'],
-        'customer' => ['attention', false, 'Unread customer replies', 'Ungelesene Kundenantworten'],
-        'due' => ['attention', false, 'Due today', 'Heute fällig'],
-        'scheduled' => ['attention', false, 'My tasks due today', 'Meine Aufgaben heute'],
-        'pastdue' => ['attention', false, 'My overdue tasks', 'Meine überfälligen Aufgaben'],
-        'idle' => ['attention', true, 'Unchanged for %d days', 'Seit %d Tagen unverändert', 7],
-        'aged' => ['attention', true, 'Open for %d days', 'Seit %d Tagen offen', 14],
-        'high' => ['attention', false, 'High priority or higher', 'Hohe Priorität oder höher'],
-        'late' => ['attention', false, 'Overdue', 'Überfällig'],
-        'solved' => ['archive', true, 'Solved', 'Gelöst'],
-        'closed' => ['archive', false, 'Closed', 'Geschlossen'],
+        'mine' => ['mine', true, 'Open'],
+        'working' => ['mine', true, 'In progress'],
+        'waiting' => ['mine', true, 'Pending'],
+        'untouched' => ['mine', false, 'No followups or tasks'],
+        'new' => ['team', true, 'New'],
+        'open' => ['team', true, 'Open'],
+        'process' => ['team', true, 'In progress'],
+        'pending' => ['team', true, 'Pending'],
+        'all' => ['team', true, 'All'],
+        'free' => ['team', false, 'Unassigned'],
+        'today' => ['team', false, 'Received today'],
+        'updated' => ['team', false, 'Updated today'],
+        'unread' => ['attention', true, 'Unread'],
+        'reply' => ['attention', true, 'Reply required'],
+        'unanswered' => ['attention', false, 'No public reply yet'],
+        'awaiting' => ['attention', false, 'Waiting for a reply'],
+        'customer' => ['attention', false, 'Unread customer replies'],
+        'due' => ['attention', false, 'Due today'],
+        'scheduled' => ['attention', false, 'My tasks due today'],
+        'pastdue' => ['attention', false, 'My overdue tasks'],
+        'idle' => ['attention', true, 'Unchanged for %d days', 'days' => 7],
+        'aged' => ['attention', true, 'Open for %d days', 'days' => 14],
+        'high' => ['attention', false, 'High priority or higher'],
+        'late' => ['attention', false, 'Overdue'],
+        'solved' => ['archive', true, 'Solved'],
+        'closed' => ['archive', false, 'Closed'],
     ];
 
     public static function settings(string $json): array
     {
         $defaults = [];
         foreach (self::PRESETS as $key => $preset) {
-            $defaults[$key] = ['enabled' => $preset[1], 'group' => $preset[0], 'label' => '', 'days' => $preset[4] ?? 0];
+            $defaults[$key] = ['enabled' => $preset[1], 'group' => $preset[0], 'label' => '', 'days' => $preset['days'] ?? 0];
         }
         if ($json === '') {
             return $defaults;
@@ -183,10 +183,9 @@ final class StandardFilters
 
     public static function editor(): array
     {
-        $lang = str_starts_with($_SESSION['glpilanguage'] ?? '', 'de') ? 1 : 0;
         return [
-            'groups' => array_map(static fn($group) => $group[$lang], self::GROUPS),
-            'labels' => array_map(static fn($preset) => $preset[2 + $lang], self::PRESETS),
+            'groups' => array_map(static fn($group) => __($group, 'superpowers'), self::GROUPS),
+            'labels' => array_map(static fn($preset) => __($preset[2], 'superpowers'), self::PRESETS),
             'defaults' => self::settings(''),
         ];
     }

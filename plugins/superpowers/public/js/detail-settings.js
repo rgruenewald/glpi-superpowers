@@ -17,12 +17,12 @@
   const canvas = root.querySelector('.sp-layout-canvas');
   const layout = JSON.parse(input.value);
   const labels = JSON.parse(root.dataset.labels);
-  const t = (en, de) => root.dataset.lang === 'de' ? de : en;
+  const t = window.SuperpowersTranslate || (text => text);
   const icons = {'item-main':'info-circle', actors:'users', items:'box', linked_itilobjects:'link', 'service-levels':'clock'};
   const examples = {
-    status:t('New','Neu'), priority:t('Medium','Mittel'), itilcategories_id:'Intranet', type:t('Request','Anfrage'),
-    entity:'Hamburg', urgency:t('Medium','Mittel'), impact:t('Low','Gering'), requesttypes_id:'Helpdesk',
-    date:'18.12.2026 10:00', locations_id:t('Office','Büro'), actiontime:'00:15', externalid:'1234',
+    status:t("New"), priority:t("Medium"), itilcategories_id:'Intranet', type:t("Request"),
+    entity:t("Hamburg"), urgency:t("Medium"), impact:t("Low"), requesttypes_id:t("Helpdesk"),
+    date:t("12/18/2026 10:00"), locations_id:t("Office"), actiontime:'00:15', externalid:'1234',
   };
   // Keep child values in the form while their parent is turned off.
   for (const [parent, children] of Object.entries({worklist:['recent','queue_search','queue_tools','group_name'], agenda:['agenda_open']})) {
@@ -100,18 +100,18 @@
       drag = null;
     };
     const change = mode => { layout[part][key] = mode; if (mode === 'more') moreOpen = true; commit(key); };
-    if (!group) row.append(action((state === 'more' ? t('Show directly','Direkt anzeigen') : t('Move to more details','Unter Weitere Angaben anzeigen')) + ': ' + labels[key],
+    if (!group) row.append(action((state === 'more' ? t("Show directly") : t("Move to more details")) + ': ' + labels[key],
       state === 'more' ? 'pin' : 'pin-off', () => change(state === 'more' ? 'show' : 'more')));
-    const up = action(t('Move up','Nach oben') + ': ' + labels[key], 'arrow-up', () => move(part,key,peers[index-1],false));
-    const down = action(t('Move down','Nach unten') + ': ' + labels[key], 'arrow-down', () => move(part,key,peers[index+1],true));
+    const up = action(t("Move up") + ': ' + labels[key], 'arrow-up', () => move(part,key,peers[index-1],false));
+    const down = action(t("Move down") + ': ' + labels[key], 'arrow-down', () => move(part,key,peers[index+1],true));
     up.disabled = index === 0; down.disabled = index === peers.length - 1;
-    row.append(up,down,action(t('Hide','Ausblenden') + ': ' + labels[key], 'eye-off', () => change('hide')));
+    row.append(up,down,action(t("Hide") + ': ' + labels[key], 'eye-off', () => change('hide')));
   }
   function addHidden(parent,part) {
     const hidden = Object.keys(layout[part]).filter(key => layout[part][key] === 'hide');
     if (!hidden.length) return;
     const menu = node('details','sp-layout-add');
-    const summary = node('summary','',part === 'groups' ? t('Add card','Kachel hinzufügen') : t('Add field','Feld hinzufügen'));
+    const summary = node('summary','',part === 'groups' ? t("Add card") : t("Add field"));
     menu.append(summary);
     for (const key of hidden) menu.append(action(labels[key],'plus',() => {
       layout[part][key] = part === 'groups' ? 'open' : 'show'; commit(key);
@@ -127,7 +127,7 @@
     const more = node('details','sp-layout-more');
     more.open = moreOpen;
     more.ontoggle = () => { if (more.isConnected) moreOpen = more.open; };
-    more.append(node('summary','',t('More details','Weitere Angaben')));
+    more.append(node('summary','',t("More details")));
     for (const [key,state] of Object.entries(layout.fields)) {
       if (state === 'hide') continue;
       const row = sample(labels[key],examples[key]);
@@ -152,17 +152,17 @@
       card.append(row); canvas.append(card);
       if (state !== 'open') continue;
       if (key === 'item-main') fields(card);
-      else if (key === 'actors') card.append(sample(t('Requester','Anforderer'),'Alex Beispiel'),sample(t('Observer','Beobachter'),'—'),sample(t('Assignee','Bearbeiter'),'Service Desk'));
-      else card.append(sample(labels[key],{items:'Laptop',linked_itilobjects:'#123', 'service-levels':'8 h'}[key]));
+      else if (key === 'actors') card.append(sample(t("Requester"),t("Alex Example")),sample(t("Observer"),'—'),sample(t("Assignee"),t("Service Desk")));
+      else card.append(sample(labels[key],{items:t("Laptop"),linked_itilobjects:'#123', 'service-levels':'8 h'}[key]));
     }
     addHidden(canvas,'groups');
   }
   render();
   const actions = root.querySelector('.sp-action-settings');
   const captions = {
-    reply:t('Reply','Antworten'), note:t('Internal note','Interne Notiz'), task:t('Task','Aufgabe'),
-    solution:t('Solution','Lösung'), document:t('Document','Dokument'), validation:t('Approval request','Genehmigungsanfrage'),
-    alternative:t('Additional reply method','Zusätzlicher Antwortweg'),
+    reply:t("Reply"), note:t("Internal note"), task:t("Task"),
+    solution:t("Solution"), document:t("Document"), validation:t("Approval request"),
+    alternative:t("Additional reply method"),
   };
   for (const [key,mode] of Object.entries(layout.actions || {})) {
     const row = node('label','sp-placement');
@@ -181,7 +181,7 @@
       preview.replaceChildren(bar);
       if (select.value !== 'bar') preview.append(action);
     }
-    for (const [value,text] of [['bar',t('Action bar','Aktionsleiste')],['menu',t('More (…)','Mehr (…)')],['hide',t('Hidden','Ausgeblendet')]]) {
+    for (const [value,text] of [['bar',t("Action bar")],['menu',t("More (…)")],['hide',t("Hidden")]]) {
       select.add(new Option(text,value,false,value === mode));
     }
     select.onchange = () => {

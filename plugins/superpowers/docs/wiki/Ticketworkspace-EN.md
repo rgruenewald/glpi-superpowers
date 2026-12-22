@@ -1,6 +1,8 @@
 # Ticket Workspace
 
-[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-DE) · [Email & Internal Notes](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-EN) · [Administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN)
+[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Email & Internal Notes](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-EN) · [Administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN)
+
+[Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-DE) · [Français](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-FR) · [Español](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-ES) · [Italiano](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-IT) · [Português (Brasil)](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-PT-BR)
 
 **Ticket Workspace** makes finding, sorting, and working through tickets faster and clearer — both in the ticket overview and inside individual tickets.
 
@@ -45,7 +47,7 @@ The **Unread** and **Reply required** sidebar views cover all tickets you can se
 - **Unread customer replies** includes open tickets with a customer reply you have not read, even if the team has replied since then.
 - **Waiting for a reply** requires Pending status and a team reply as the last public followup. **Due today** checks the resolution deadline. Task filters use the scheduled start of your own open tasks instead. A notice flags customer replies since the task was last changed.
 - **Assign to me** claims an editable ticket with no assigned individual, group or supplier. Reload if another person changed the ticket first.
-- Under **Ticket options → Ticket display**, **Compact** reduces spacing, **Large** enlarges message text and field labels and **Standard** restores the original view. When remembering preferences is enabled, your browser keeps this choice per user. Administrators can add one HTTPS handbook link per language (English and German) under **Ticket details**.
+- Under **Ticket options → Ticket display**, **Compact** reduces spacing, **Large** enlarges message text and field labels and **Standard** restores the original view. When remembering preferences is enabled, your browser keeps this choice per user. Under **Ticket details**, administrators can enter one HTTPS handbook link each for English, French, German, Italian, Brazilian Portuguese and Spanish. The quick guide uses the link for your GLPI language, or the English link if configured and no matching link is available.
 
 Use **Ticket options** at the top right for ticket views, related items and help. The three-dot menu at the bottom contains ticket actions.
 

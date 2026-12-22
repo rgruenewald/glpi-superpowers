@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const t = (en, de) => /^de(?:[-_]|$)/i.test(document.documentElement.lang) ? de : en;
+  const t = window.SuperpowersTranslate || (text => text);
   function node(tag, name, text) {
     const n = document.createElement(tag);
     n.className = name;
@@ -15,15 +15,15 @@
     const bar = node('div', 'sp-menu-bar');
     const pins = node('div', 'sp-pins');
     const add = node('button', 'sp-add-pin', '+');
-    const title = t('Add menu item', 'Menüpunkt hinzufügen');
+    const title = t("Add menu item");
     add.setAttribute('aria-label', title);
     add.title = title;
     const all = node('button', 'sp-all-links');
-    all.title = t('GLPI menu', 'GLPI-Menü');
+    all.title = t("GLPI menu");
     all.setAttribute('aria-label', all.title);
     all.append(node('i', 'ti ti-apps'));
-    const action = node('span', 'sp-ticket-action', t('+ New ticket', '+ Neues Ticket'));
-    const secondary = node('div', 'sp-menu-secondary', t('Home   /   Helpdesk   /   Tickets', 'Startseite   /   Helpdesk   /   Tickets'));
+    const action = node('span', 'sp-ticket-action', t("+ New ticket"));
+    const secondary = node('div', 'sp-menu-secondary', t("Home   /   Helpdesk   /   Tickets"));
     const status = node('span', 'visually-hidden');
     status.setAttribute('role', 'status');
     bar.append(node('b', '', 'GLPI'), pins, all, action, node('i', 'ti ti-search'), node('i', 'ti ti-user-circle'));
@@ -31,9 +31,9 @@
     panel.hidden = true;
     const search = node('input', 'form-control');
     search.type = 'search';
-    search.placeholder = t('Search menu …', 'Menü durchsuchen …');
+    search.placeholder = t("Search menu …");
     search.setAttribute('aria-label', title);
-    const close = node('button', 'btn btn-sm', t('Close', 'Schließen'));
+    const close = node('button', 'btn btn-sm', t("Close"));
     const list = node('div', 'sp-menu-list');
     panel.append(search, close, list);
     canvas.append(bar, secondary, panel, status);
@@ -63,7 +63,7 @@
         };
         list.append(item);
       }
-      if (!list.childElementCount) list.textContent = t('No more matches', 'Keine weiteren Treffer');
+      if (!list.childElementCount) list.textContent = t("No more matches");
     }
     function picker(trigger) {
       if (!panel.hidden && trigger === (full ? all : add)) trigger = null;
@@ -106,12 +106,12 @@
         const chip = node('span', 'sp-pin');
         chip.dataset.key = id;
         if (!entry) {
-          chip.textContent = t('Unavailable', 'Nicht verfügbar');
+          chip.textContent = t("Unavailable");
           pins.append(chip);
           continue;
         }
         const grip = node('button', 'sp-pin-grip');
-        grip.title = entry.label + ' · ' + t('Move: Alt + arrow keys', 'Verschieben: Alt + Pfeiltasten');
+        grip.title = entry.label + ' · ' + t("Move: Alt + arrow keys");
         grip.setAttribute('aria-keyshortcuts', 'Alt+ArrowLeft Alt+ArrowRight');
         grip.append(node('i', 'ti ti-grip-vertical'), node('i', entry.icon || 'ti ti-link'), document.createTextNode(entry.label));
         grip.onkeydown = e => {
@@ -157,7 +157,7 @@
           move(i, to);
         };
         const remove = node('button', 'sp-remove-pin', '×');
-        remove.setAttribute('aria-label', t('Remove ', 'Entfernen: ') + entry.label);
+        remove.setAttribute('aria-label', t("Remove ") + entry.label);
         remove.onclick = () => {
           ids.splice(i, 1);
           commit();

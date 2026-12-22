@@ -2838,7 +2838,7 @@ msgstr "Dokumente und verknüpfte Elemente"
 
 #: src/KnowledgeSettings.php
 msgid "Search results"
-msgstr "Suchergebnisse"
+msgstr "Suchergebnis"
 
 #: templates/settings/knowledge.html.twig
 msgid "Recently opened shows up to six articles from this browser tab."
@@ -2955,3 +2955,786 @@ msgstr "Verwaltung"
 #: src/KnowledgeSettings.php
 msgid "Favorite article"
 msgstr "Artikel als Favorit markieren"
+
+msgid "Save failed."
+msgstr "Speichern fehlgeschlagen."
+
+msgid "Saving…"
+msgstr "Wird gespeichert …"
+
+msgid "Save JSON separately."
+msgstr "JSON separat speichern."
+
+msgid "Complete the search group."
+msgstr "Suchgruppe vervollständigen."
+
+msgid "✓ Saved"
+msgstr "✓ Gespeichert"
+
+msgid "Select a profile"
+msgstr "Profil auswählen"
+
+msgid "Medium"
+msgstr "Mittel"
+
+msgid "Request"
+msgstr "Anfrage"
+
+msgid "Hamburg"
+msgstr "Hamburg"
+
+msgid "Low"
+msgstr "Gering"
+
+msgid "Helpdesk"
+msgstr "Helpdesk"
+
+msgid "12/18/2026 10:00"
+msgstr "18.12.2026 10:00"
+
+msgid "Office"
+msgstr "Büro"
+
+msgid "Show directly"
+msgstr "Direkt anzeigen"
+
+msgid "Move to more details"
+msgstr "Unter Weitere Angaben anzeigen"
+
+msgid "Hide"
+msgstr "Ausblenden"
+
+msgid "Add card"
+msgstr "Kachel hinzufügen"
+
+msgid "Add field"
+msgstr "Feld hinzufügen"
+
+msgid "More details"
+msgstr "Weitere Angaben"
+
+msgid "Alex Example"
+msgstr "Alex Beispiel"
+
+msgid "Observer"
+msgstr "Beobachter"
+
+msgid "Service Desk"
+msgstr "Service Desk"
+
+msgid "Laptop"
+msgstr "Laptop"
+
+msgid "Approval request"
+msgstr "Genehmigungsanfrage"
+
+msgid "Additional reply method"
+msgstr "Zusätzlicher Antwortweg"
+
+msgid "Action bar"
+msgstr "Aktionsleiste"
+
+msgid "More (…)"
+msgstr "Mehr (…)"
+
+msgid "Hidden"
+msgstr "Ausgeblendet"
+
+msgid "Sidebar width"
+msgstr "Seitenleistenbreite"
+
+msgid "Editor height"
+msgstr "Editorhöhe"
+
+msgid "Discard draft"
+msgstr "Entwurf verwerfen"
+
+msgid "Discard unsaved changes in the email and note editors?"
+msgstr "Ungespeicherte Eingaben in E-Mail und Notiz verwerfen?"
+
+msgid "Switch tickets and discard unsaved drafts?"
+msgstr "Ticket verlassen und ungespeicherte Entwürfe verwerfen?"
+
+msgid "Back to tickets"
+msgstr "Zur Ticketübersicht"
+
+msgid "A customer replied since you scheduled a task. Check whether it is still needed."
+msgstr "Seit der Aufgabenplanung kam eine Kundenantwort. Prüfen Sie, ob die Aufgabe noch nötig ist."
+
+msgid "Read status"
+msgstr "Lesestatus"
+
+msgid "Mark as read"
+msgstr "Als gelesen markieren"
+
+msgid "Mark as unread"
+msgstr "Als ungelesen markieren"
+
+msgid "Unread"
+msgstr "Ungelesen"
+
+msgid "New activity. Reload the ticket before marking it read."
+msgstr "Neue Nachricht. Laden Sie das Ticket neu, bevor Sie es als gelesen markieren."
+
+msgid "Could not save read status."
+msgstr "Lesestatus konnte nicht gespeichert werden."
+
+msgid "Show sidebar"
+msgstr "Seitenleiste einblenden"
+
+msgid "Hide sidebar"
+msgstr "Seitenleiste ausblenden"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Find a ticket"
+msgstr "Ticket finden"
+
+msgid "Start a search in the overview. Quick filters narrow the results. The worklist only filters the current page."
+msgstr "Starten Sie eine Suche in der Übersicht. Schnellfilter grenzen die Treffer ein. Die Arbeitsliste filtert nur die aktuelle Seite."
+
+msgid "Email or internal note?"
+msgstr "E-Mail oder interne Notiz?"
+
+msgid "Check the recipients before sending an email. Use an internal note for the team. The two texts stay separate in this tab. Reloading can lose them."
+msgstr "Prüfen Sie vor dem Senden die Empfänger. Für das Team nutzen Sie eine interne Notiz. Beide Texte bleiben in diesem Tab getrennt. Beim Neuladen können sie verloren gehen."
+
+msgid "Hand over a ticket"
+msgstr "Ticket weitergeben"
+
+msgid "Check who is assigned in the ticket details. Changing the entity can change who can see the ticket."
+msgstr "Prüfen Sie in den Ticketdetails, wer zuständig ist. Wenn Sie die Einheit ändern, kann sich ändern, wer das Ticket sieht."
+
+msgid "Waiting or solved?"
+msgstr "Wartend oder gelöst?"
+
+msgid "Use Waiting if you need more information. Choose Solved only when the issue is resolved."
+msgstr "Wählen Sie Wartend, wenn Ihnen noch Informationen fehlen. Wählen Sie Gelöst erst, wenn das Anliegen erledigt ist."
+
+msgid "Follow up later"
+msgstr "Später nachsehen"
+
+msgid "Plan a task with a date and check who is responsible. Mark the task done when you finish."
+msgstr "Planen Sie eine Aufgabe mit Datum und prüfen Sie die Zuständigkeit. Markieren Sie die Aufgabe anschließend als erledigt."
+
+msgid "Email alerts"
+msgstr "E-Mail-Hinweise"
+
+msgid "If available, open Preferences → Ticket notifications. Choose which events you want to hear about for each entity."
+msgstr "Falls verfügbar, öffnen Sie Einstellungen → Ticketbenachrichtigungen. Wählen Sie je Einheit, worüber Sie informiert werden möchten."
+
+msgid "Getting started"
+msgstr "Kurze Einführung"
+
+msgid "Topic"
+msgstr "Thema"
+
+msgid "Done"
+msgstr "Fertig"
+
+msgid "Open handbook"
+msgstr "Handbuch öffnen"
+
+msgid "Ticket options"
+msgstr "Ticketoptionen"
+
+msgid "Back to ticket"
+msgstr "Zum Ticket"
+
+msgid "Workflow"
+msgstr "Bearbeitung"
+
+msgid "Related items"
+msgstr "Verknüpfungen"
+
+msgid "Costs and contracts"
+msgstr "Kosten und Verträge"
+
+msgid "View and help"
+msgstr "Ansicht und Hilfe"
+
+msgid "Ticket display"
+msgstr "Ticketdarstellung"
+
+msgid "Large"
+msgstr "Groß"
+
+msgid "Other creation options"
+msgstr "Weitere Erstellungsoptionen"
+
+msgid "Issue Tracker"
+msgstr "Issue Tracker"
+
+msgid "Add menu item"
+msgstr "Menüpunkt hinzufügen"
+
+msgid "GLPI menu"
+msgstr "GLPI-Menü"
+
+msgid "+ New ticket"
+msgstr "+ Neues Ticket"
+
+msgid "Home   /   Helpdesk   /   Tickets"
+msgstr "Startseite   /   Helpdesk   /   Tickets"
+
+msgid "Search menu …"
+msgstr "Menü durchsuchen …"
+
+msgid "No more matches"
+msgstr "Keine weiteren Treffer"
+
+msgid "Unavailable"
+msgstr "Nicht verfügbar"
+
+msgid "Move: Alt + arrow keys"
+msgstr "Verschieben: Alt + Pfeiltasten"
+
+msgid "Remove "
+msgstr "Entfernen: "
+
+msgid "Other searches"
+msgstr "Weitere Suchen"
+
+msgid "Filtered by:"
+msgstr "Gefiltert nach:"
+
+msgid "Search: "
+msgstr "Suche: "
+
+msgid "Edit in GLPI"
+msgstr "In GLPI bearbeiten"
+
+msgid "Delete permanently: "
+msgstr "Endgültig löschen: "
+
+msgid "Delete permanently"
+msgstr "Endgültig löschen"
+
+msgid "Save your changes first."
+msgstr "Bitte zuerst die Änderungen speichern."
+
+msgid "Delete this shared search for everyone?"
+msgstr "Diese freigegebene Suche für alle endgültig löschen?"
+
+msgid "Assignments, alerts and empty custom groups will also be removed. Tickets are kept."
+msgstr "Zuordnungen, Benachrichtigungen und dadurch leere eigene Gruppen werden ebenfalls entfernt. Tickets bleiben erhalten."
+
+msgid "Deletion not confirmed. Reload to check."
+msgstr "Löschung nicht bestätigt. Bitte Seite neu laden und prüfen."
+
+msgid "width"
+msgstr "Breite"
+
+msgid "open or closed state"
+msgstr "geöffneter Zustand"
+
+msgid "Example counts. "
+msgstr "Beispielzahlen. "
+
+msgid "Remembered: "
+msgstr "Gespeichert: "
+
+msgid "No layout saved."
+msgstr "Keine Speicherung der Ansicht."
+
+msgid "Change the start view under Start page."
+msgstr "Die Startansicht unter „Startseite“ ändern."
+
+msgid "Enter a single-line name for group "
+msgstr "Einzeiligen Namen eingeben für Gruppe "
+
+msgid "Add a filter to group "
+msgstr "Mindestens einen Filter hinzufügen zu Gruppe "
+
+msgid "Already in a standard group: #"
+msgstr "Bereits in einer Standardgruppe: #"
+
+msgid "Ticket filter not available for this group: #"
+msgstr "Ticketfilter für diese Gruppe nicht verfügbar: #"
+
+msgid "Keep unavailable filter in its original group: #"
+msgstr "Nicht verfügbaren Filter in seiner Gruppe belassen: #"
+
+msgid "Move the last filter and remove the empty group?"
+msgstr "Letzten Filter verschieben und die leere Gruppe entfernen?"
+
+msgid "Drag or use Alt + Up/Down"
+msgstr "Ziehen oder Alt + ↑/↓"
+
+msgid "Choose a search: "
+msgstr "Suche auswählen: "
+
+msgid "Add filter: "
+msgstr "Filter hinzufügen: "
+
+msgid "Unassign: "
+msgstr "Zuordnung aufheben: "
+
+msgid "Add filter"
+msgstr "Filter hinzufügen"
+
+msgid "Save a shared ticket search in GLPI to group it here."
+msgstr "Speichern Sie in GLPI eine gemeinsame Ticketsuche, um sie hier zu gruppieren."
+
+msgid "Find a template"
+msgstr "Vorlage suchen"
+
+msgid "Task templates"
+msgstr "Aufgabenvorlagen"
+
+msgid "Unable to load templates. Try searching again."
+msgstr "Vorlagen nicht geladen. Bitte erneut suchen."
+
+msgid "Status afterwards: "
+msgstr "Status danach: "
+
+msgid "Minimize editor"
+msgstr "Editor minimieren"
+
+msgid "Close and discard"
+msgstr "Schließen und Eingaben verwerfen"
+
+msgid "Minimize"
+msgstr "Minimieren"
+
+msgid "Discard task draft?"
+msgstr "Aufgabenentwurf verwerfen?"
+
+msgid "Discard document selection?"
+msgstr "Dokumentauswahl verwerfen?"
+
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgid "Remove remaining attachments before closing."
+msgstr "Bitte verbleibende Anhänge vor dem Schließen entfernen."
+
+msgid "More actions"
+msgstr "Weitere Aktionen"
+
+msgid "GLPI reply"
+msgstr "GLPI-Antwort"
+
+msgid "Reply by email"
+msgstr "Per E-Mail antworten"
+
+msgid "Filter timeline"
+msgstr "Verlaufsfilter"
+
+msgid "To-do list"
+msgstr "Aufgabenliste"
+
+msgid "Schedule task"
+msgstr "Aufgabe planen"
+
+msgid "Choose a date below or use a shortcut"
+msgstr "Datum unten wählen oder Schnellwahl nutzen"
+
+msgid "Today at 3 pm"
+msgstr "Heute um 15 Uhr"
+
+msgid "Tomorrow"
+msgstr "Morgen"
+
+msgid "In 3 days"
+msgstr "In 3 Tagen"
+
+msgid "In 1 week"
+msgstr "In 1 Woche"
+
+msgid "In 2 weeks"
+msgstr "In 2 Wochen"
+
+msgid "In 1 month"
+msgstr "In 1 Monat"
+
+msgid "Keep current status"
+msgstr "Status beibehalten"
+
+msgid "What needs to be done?"
+msgstr "Was ist zu tun?"
+
+msgid "Upload document"
+msgstr "Dokument hochladen"
+
+msgid "Remove schedule"
+msgstr "Termin entfernen"
+
+msgid "Remove the start time and duration? The task will be kept."
+msgstr "Termin und Dauer entfernen? Die Aufgabe bleibt bestehen."
+
+msgid "Schedule a date"
+msgstr "Termin festlegen"
+
+msgid "More options"
+msgstr "Weitere Optionen"
+
+msgid "Add to knowledge base"
+msgstr "Zur Wissensdatenbank hinzufügen"
+
+msgid "Task date"
+msgstr "Aufgabendatum"
+
+msgid "Add task"
+msgstr "Aufgabe hinzufügen"
+
+msgid "Add document"
+msgstr "Dokument hinzufügen"
+
+msgid "Delete ticket"
+msgstr "Ticket löschen"
+
+msgid "Delete this ticket?"
+msgstr "Dieses Ticket löschen?"
+
+msgid "Pin editor"
+msgstr "Editor anheften"
+
+msgid "Unpin editor"
+msgstr "Editor lösen"
+
+msgid "Screenshot"
+msgstr "Bildschirmfoto"
+
+msgid "Screenshot failed."
+msgstr "Bildschirmfoto fehlgeschlagen."
+
+msgid "Add and link"
+msgstr "Ergänzen und verknüpfen"
+
+msgid "Organize"
+msgstr "Organisieren"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Move ticket to another entity"
+msgstr "Ticket an andere Einheit weitergeben"
+
+msgid "Entity details: "
+msgstr "Einheitendetails: "
+
+msgid " (current)"
+msgstr " (aktuell)"
+
+msgid "Internal note (optional)"
+msgstr "Interne Notiz (optional)"
+
+msgid "You may lose access to this ticket with your current profile."
+msgstr "Mit deinem aktuellen Profil kannst du nach dem Transfer den Zugriff auf dieses Ticket verlieren."
+
+msgid "To: "
+msgstr "Nach: "
+
+msgid "From: "
+msgstr "Von: "
+
+msgid "Transferring …"
+msgstr "Transfer läuft …"
+
+msgid "Check linked items, agreements and suppliers."
+msgstr "Bitte Verknüpfungen, Service-Levels und Lieferanten prüfen."
+
+msgid "A valid category is required."
+msgstr "Die Zieleinheit benötigt eine gültige Kategorie."
+
+msgid "Check permissions and reload the ticket."
+msgstr "Bitte Rechte prüfen und das Ticket neu laden."
+
+msgid "Transfer not confirmed. Check the ticket before trying again."
+msgstr "Transfer nicht bestätigt. Bitte vor einem neuen Versuch das Ticket prüfen."
+
+msgid "Edit title"
+msgstr "Titel bearbeiten"
+
+msgid "Assign to me"
+msgstr "Ticket übernehmen"
+
+msgid "Assigned to you"
+msgstr "Ihnen zugewiesen"
+
+msgid "Ticket changed. Reload before editing."
+msgstr "Ticket wurde geändert. Bitte neu laden."
+
+msgid "Save not confirmed. Check fields and permissions."
+msgstr "Speichern nicht bestätigt. Felder und Rechte prüfen."
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "Quick filters narrow this search on every page."
+msgstr "Schnellfilter grenzen diese Suche auf allen Seiten ein."
+
+msgid "No."
+msgstr "Nr."
+
+msgid " Tickets"
+msgstr " Tickets"
+
+msgid "Tickets per page"
+msgstr "Tickets pro Seite"
+
+msgid "Sorted by "
+msgstr "Sortiert nach "
+
+msgid "No results found"
+msgstr "Keine Ergebnisse gefunden"
+
+msgid "No matching tickets. Check the filters or choose a different list."
+msgstr "Keine passenden Tickets. Prüfe die Filter oder wähle eine andere Liste."
+
+msgid "No matching tickets in the selected entity."
+msgstr "Keine passenden Tickets in der gewählten Einheit."
+
+msgid "Show all entities"
+msgstr "Alle Einheiten anzeigen"
+
+msgid "Clear search term"
+msgstr "Suchbegriff zurücksetzen"
+
+msgid "Ticket number or search term …"
+msgstr "Ticketnummer oder Suchbegriff …"
+
+msgid "Ticket number or search term"
+msgstr "Ticketnummer oder Suchbegriff"
+
+msgid "Search all non-deleted tickets in active entities"
+msgstr "Alle nicht gelöschten Tickets der aktiven Einheiten durchsuchen"
+
+msgid "Apply filter"
+msgstr "Filtern"
+
+msgid "Filter the current view across all pages"
+msgstr "Nur die aktuelle Ansicht filtern, über alle Seiten"
+
+msgid "Cannot read the current view. Reload the list and try again."
+msgstr "Die aktuelle Ansicht konnte nicht gelesen werden. Bitte lade die Liste neu."
+
+msgid "Saved. Reload for history."
+msgstr "Gespeichert. Für Verlauf neu laden."
+
+msgid "Open tasks"
+msgstr "Offene Aufgaben"
+
+msgid "Edit task"
+msgstr "Aufgabe bearbeiten"
+
+msgid "Show task"
+msgstr "Aufgabe anzeigen"
+
+msgid "Reminder"
+msgstr "Erinnerung"
+
+msgid "Ticket reply"
+msgstr "Antwort"
+
+msgid "Approval"
+msgstr "Genehmigung"
+
+msgid "Event"
+msgstr "Ereignis"
+
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+msgid "Select columns"
+msgstr "Spalten auswählen"
+
+msgid "Leave trash"
+msgstr "Papierkorb verlassen"
+
+msgid "Show trash"
+msgstr "Papierkorb anzeigen"
+
+msgid "Export"
+msgstr "Exportieren"
+
+msgid "Search this page"
+msgstr "Auf dieser Seite suchen"
+
+msgid "Number or title"
+msgstr "Nummer oder Titel"
+
+msgid "All tickets"
+msgstr "Alle Tickets"
+
+msgid "High priority or higher"
+msgstr "Hohe Priorität oder höher"
+
+msgid "Overview order"
+msgstr "Wie Übersicht"
+
+msgid "Reverse order"
+msgstr "Reihenfolge umkehren"
+
+msgid "Clear "
+msgstr "Zurücksetzen: "
+
+msgid "All matches are listed above."
+msgstr "Alle Treffer stehen oben."
+
+msgid "No matches on this page."
+msgstr "Kein Treffer auf dieser Seite."
+
+msgid "Search in ticket overview"
+msgstr "In der Ticketübersicht suchen"
+
+msgid "Open a ticket from the ticket list first."
+msgstr "Öffne zuerst ein Ticket aus der Übersicht."
+
+msgid "My tickets"
+msgstr "Meine Tickets"
+
+msgid "Needs attention"
+msgstr "Handlungsbedarf"
+
+msgid "Archive"
+msgstr "Archiv"
+
+msgid "No followups or tasks"
+msgstr "Ohne Antwort oder Aufgabe"
+
+msgid "Received today"
+msgstr "Heute eingegangen"
+
+msgid "Updated today"
+msgstr "Heute geändert"
+
+msgid "Reply required"
+msgstr "Antwort erforderlich"
+
+msgid "No public reply yet"
+msgstr "Noch keine öffentliche Antwort"
+
+msgid "Waiting for a reply"
+msgstr "Warte auf Rückmeldung"
+
+msgid "Unread customer replies"
+msgstr "Ungelesene Kundenantworten"
+
+msgid "Due today"
+msgstr "Heute fällig"
+
+msgid "My tasks due today"
+msgstr "Meine Aufgaben heute"
+
+msgid "My overdue tasks"
+msgstr "Meine überfälligen Aufgaben"
+
+msgid "Unchanged for %d days"
+msgstr "Seit %d Tagen unverändert"
+
+msgid "Open for %d days"
+msgstr "Seit %d Tagen offen"
+
+msgid "Overdue"
+msgstr "Überfällig"
+
+msgid "Closed"
+msgstr "Geschlossen"
+
+msgid "Drop logo here"
+msgstr "Logo hier ablegen"
+
+msgid "max. 2 MB"
+msgstr "max. 2 MB"
+
+msgid "From URL"
+msgstr "Aus URL"
+
+msgid "Image URL"
+msgstr "Bild-URL"
+
+msgid "Import logo"
+msgstr "Logo übernehmen"
+
+msgid "Cannot load image. Check the direct HTTPS image URL or drop the file here."
+msgstr "Bild nicht abrufbar. Direkten HTTPS-Bildlink prüfen oder Datei hier ablegen."
+
+msgid "Find filters"
+msgstr "Filter finden"
+
+msgid "ID"
+msgstr "Nr."
+
+msgid "Assigned to"
+msgstr "Zuständig"
+
+msgid "Set up VPN access"
+msgstr "VPN-Zugang einrichten"
+
+msgid "Project folder access"
+msgstr "Zugriff auf Projektordner"
+
+msgid "Laptop for new workstation"
+msgstr "Notebook für neuen Arbeitsplatz"
+
+msgid "Calendar not syncing"
+msgstr "Kalender synchronisiert nicht"
+
+msgid "IT Support"
+msgstr "IT Support"
+
+msgid "VPN Test"
+msgstr "VPN Test"
+
+msgid "System Settings"
+msgstr "System Settings"
+
+msgid "Connect"
+msgstr "Connect"
+
+msgid "People"
+msgstr "Personen"
+
+msgid "Devices and items"
+msgstr "Geräte und Elemente"
+
+msgid "Links"
+msgstr "Verknüpfungen"
+
+msgid "Service levels"
+msgstr "Service-Levels"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Urgency"
+msgstr "Dringlichkeit"
+
+msgid "Impact"
+msgstr "Auswirkung"
+
+msgid "Request source"
+msgstr "Anfragequelle"
+
+msgid "Location"
+msgstr "Standort"
+
+msgid "Duration"
+msgstr "Zeitaufwand"
+
+msgid "External ID"
+msgstr "ID (extern)"
+
+msgid "Right sidebar"
+msgstr "Rechte Seitenleiste"
+
+msgid "Drag cards and fields or use the arrows. Cards use this initial state when opening a ticket. Required fields and errors stay accessible."
+msgstr "Ziehe Kacheln und Felder an ihre Position oder nutze die Pfeile. Der Zustand der Kacheln gilt beim Öffnen eines Tickets. Pflichtfelder und Fehler bleiben erreichbar."
+
+msgid "Only available actions are shown. Permissions and delivery policies still apply."
+msgstr "Die Auswahl gilt nur für verfügbare Aktionen. Berechtigungen und Versandregeln bleiben unverändert."
+
+msgid "Reply to an unassigned ticket"
+msgstr "Antwort auf ein nicht zugewiesenes Ticket"
+
+msgid "Ticket subject"
+msgstr "Anliegen"
+
+msgid "Tickets assigned to me"
+msgstr "Mir zugeteilt"
+
+msgid "Reply to your ticket"
+msgstr "Antwort auf Ihr Ticket"

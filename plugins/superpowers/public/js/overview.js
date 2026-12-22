@@ -2,10 +2,9 @@
 (() => {
   'use strict';
 
-  const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang);
-  const t = (en, de) => german ? de : en;
+  const t = window.SuperpowersTranslate || (text => text);
 
-  const alphabet = new Intl.Collator(german ? 'de' : 'en', {numeric: true, sensitivity: 'base'});
+  const alphabet = new Intl.Collator((window.SuperpowersLocale || 'en'), {numeric: true, sensitivity: 'base'});
   const root = window.CFG_GLPI?.root_doc || '';
   let context;
   try {
@@ -34,17 +33,17 @@
       const labels = link.querySelectorAll(':scope > span:is([aria-hidden=true], .visually-hidden)');
       if (!labels.length || [...labels].some(label => label.childElementCount)) continue;
       link.classList.add('sp-new');
-      link.setAttribute('aria-label', t('New ticket', 'Neues Ticket'));
-      link.setAttribute('data-bs-original-title', t('New ticket', 'Neues Ticket'));
-      if (link.title) link.title = t('New ticket', 'Neues Ticket');
+      link.setAttribute('aria-label', t("New ticket"));
+      link.setAttribute('data-bs-original-title', t("New ticket"));
+      if (link.title) link.title = t("New ticket");
       labels.forEach(label => label.remove());
-      link.append(element('strong', '', t('New ticket', 'Neues Ticket')));
+      link.append(element('strong', '', t("New ticket")));
     }
   }
 
   // GLPI allows both day-first and month-first dates with hyphens.
   function ticketDate(text) {
-    const match = text?.match(/^([0-9]{2}|[0-9]{4})[.-]([0-9]{2})[.-]([0-9]{2}|[0-9]{4}) ([0-9]{2}:[0-9]{2}(?::[0-9]{2})?)$/);
+    const match = text?.match(/^([0-9]{2}|[0-9]{4})[./-]([0-9]{2})[./-]([0-9]{2}|[0-9]{4}) ([0-9]{2}:[0-9]{2}(?::[0-9]{2})?)$/);
     if (!match) return;
     const [, first, middle, last, time] = match;
     const us = context.dateFormat === 2;
@@ -82,7 +81,7 @@
     const {ticketGroups} = modules.groups({
       ...ui, ...menus, alphabet, preference, quickSort, criteriaKey, listUrl: query.listUrl,
     });
-    const previews = modules.previews({...ui, german, ticketDate, shortField: menus.shortField});
+    const previews = modules.previews({...ui, ticketDate, shortField: menus.shortField});
     const {insertAction, reduceTools, autoRefresh} = modules.toolbar({...ui, alphabet});
     const {updateResults} = modules.results({
       ...ui, context, preference, ticketDate, shortField: menus.shortField, rowPreviews: previews.rowPreviews,
@@ -120,11 +119,11 @@
       const label = output.querySelector('.show-search-filters span');
       if (label && !label.childElementCount) {
         const name = label.textContent.trim();
-        const prefix = t('Filtered by:', 'Gefiltert nach:');
+        const prefix = t("Filtered by:");
         if (search.activeTerm) {
           const filtered = search.form.dataset.active === 'filter';
           const saved = filtered && name && !name.startsWith(prefix) ? name + ' · ' : '';
-          label.textContent = saved + (filtered ? '' : t('Search: ', 'Suche: ')) + search.activeTerm;
+          label.textContent = saved + (filtered ? '' : t("Search: ")) + search.activeTerm;
           label.title = label.textContent;
           label.classList.add('sp-active-term');
         } else if (name.startsWith(prefix) && name.slice(prefix.length).trim()) {

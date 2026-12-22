@@ -1,6 +1,6 @@
 <?php
 
-if (!defined('GLPI_ROOT') || !isset($key, $escape)) {
+if (!defined('GLPI_ROOT') || !isset($key, $escape, $detailLang)) {
     exit;
 }
 ?>
@@ -23,7 +23,7 @@ if (!defined('GLPI_ROOT') || !isset($key, $escape)) {
         <b><i class="ti ti-sort-descending"></i> <?= $escape(__('Priority', 'superpowers')) ?></b>
         <span>● #1042 · VPN</span>
     <?php elseif ($key === 'group_name'): ?>
-        <strong><i class="ti ti-folder"></i> IT Support · 19</strong>
+        <strong><i class="ti ti-folder"></i> <?= $escape(__('IT Support', 'superpowers')) ?> · 19</strong>
         <span>#1042 · VPN</span><span>#1043 · WLAN</span>
     <?php elseif ($key === 'direct_actions'): ?>
         <strong><?= $escape(__('Reply', 'superpowers')) ?>　<i class="ti ti-pencil"></i>　<i class="ti ti-arrows-exchange"></i></strong>
@@ -56,10 +56,10 @@ if (!defined('GLPI_ROOT') || !isset($key, $escape)) {
         <b>VPN · macOS▏　↵</b>
     <?php elseif ($key === 'active_outline'): ?>
         <strong><?= $escape(__('Internal note', 'superpowers')) ?></strong>
-        <span class="border border-primary rounded p-1">VPN Test▏</span>
+        <span class="border border-primary rounded p-1"><?= $escape(__('VPN Test', 'superpowers')) ?>▏</span>
     <?php elseif ($key === 'knowledge'): ?>
         <strong><i class="ti ti-pointer"></i> VPN · macOS</strong>
-        <b>1. System Settings<br>2. VPN → Connect</b>
+        <b>1. <?= $escape(__('System Settings', 'superpowers')) ?><br>2. VPN → <?= $escape(__('Connect', 'superpowers')) ?></b>
     <?php elseif ($key === 'remember'): ?>
         <strong>#1042 → #1043</strong>
         <span class="d-flex gap-2 align-items-center"><i class="ti ti-layout-sidebar-right"></i> 320 px → <i class="ti ti-layout-sidebar-right"></i> 320 px</span>

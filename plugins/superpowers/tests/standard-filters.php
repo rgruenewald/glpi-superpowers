@@ -4,8 +4,17 @@ declare(strict_types=1);
 
 use GlpiPlugin\Superpowers\StandardFilters;
 
+require __DIR__ . '/../src/Language.php';
 require __DIR__ . '/../src/StandardFilters.php';
 function check(bool $ok, string $test): void { if (!$ok) throw new RuntimeException($test); }
+function __(string $text, string $domain): string {
+    return $domain === 'superpowers' && GlpiPlugin\Superpowers\Language::current() === 'fr' && $text === 'My tickets' ? 'Mes tickets' : $text;
+}
+$_SESSION['glpilanguage'] = 'fr_CA';
+check(StandardFilters::editor()['groups']['mine'] === 'Mes tickets', 'French preset groups');
+$_SESSION['glpilanguage'] = 'nl_NL';
+check(StandardFilters::editor()['groups']['mine'] === 'My tickets', 'English fallback for preset groups');
+unset($_SESSION['glpilanguage']);
 $defaults = StandardFilters::settings('');
 check(count($defaults) === 26 && count(array_filter(array_column($defaults, 'enabled'))) === 13, 'default selection');
 check($defaults['mine']['enabled'] && $defaults['all']['enabled'], 'mine and all');

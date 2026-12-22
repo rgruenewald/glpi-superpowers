@@ -25,7 +25,7 @@
     const actions = [...tools.children].filter(child => !child.matches('template, script'));
     if (!actions.length || !actions.every(child => child.matches(known))) return;
     const more = button('', 'btn btn-sm btn-icon btn-ghost-secondary sp-more');
-    more.title = t('More ticket actions', 'Weitere Ticketaktionen');
+    more.title = t("More ticket actions");
     more.setAttribute('aria-label', more.title);
     more.append(element('i', 'ti ti-dots'));
     more.dataset.bsToggle = 'dropdown';
@@ -33,16 +33,16 @@
     more.dataset.bsPopperConfig = JSON.stringify({strategy: 'fixed'});
     more.setAttribute('aria-expanded', 'false');
     const menu = element('div', 'dropdown-menu dropdown-menu-end sp-tools');
-    menu.setAttribute('aria-label', t('More ticket actions', 'Weitere Ticketaktionen'));
+    menu.setAttribute('aria-label', t("More ticket actions"));
     // Originalelemente behalten, insbesondere die Ereignisse für Spalten und Export.
     menu.append(...actions);
     tools.classList.add('dropdown');
     tools.append(more, menu);
     const labels = [
-      ['.refresh-search', t('Refresh', 'Aktualisieren')],
-      ['.show_displaypreference_modal', t('Select columns', 'Spalten auswählen')],
-      ['button:has(.ti-trash)', menu.querySelector('button[aria-pressed=true]:has(.ti-trash)') ? t('Leave trash', 'Papierkorb verlassen') : t('Show trash', 'Papierkorb anzeigen')],
-      ['button[name="export"]', t('Export', 'Exportieren')],
+      ['.refresh-search', t("Refresh")],
+      ['.show_displaypreference_modal', t("Select columns")],
+      ['button:has(.ti-trash)', menu.querySelector('button[aria-pressed=true]:has(.ti-trash)') ? t("Leave trash") : t("Show trash")],
+      ['button[name="export"]', t("Export")],
     ];
     for (const [selector, label] of labels) {
       const control = menu.querySelector(selector);

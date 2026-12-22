@@ -107,7 +107,7 @@
     const canFilter = native => native && [...new URL(native.action).searchParams.keys()].some(key => key.startsWith('criteria[0]['));
     const field = element('div', 'sp-query-field');
     const clear = button('', 'sp-query-clear');
-    clear.title = t('Clear search term', 'Suchbegriff zurücksetzen');
+    clear.title = t("Clear search term");
     clear.setAttribute('aria-label', clear.title);
     clear.append(element('i', 'ti ti-x'));
     field.append(input, clear);
@@ -156,13 +156,13 @@
     input.addEventListener('search', () => {
       if (!input.value && state) reset();
     });
-    input.placeholder = t('Ticket number or search term …', 'Ticketnummer oder Suchbegriff …');
-    input.setAttribute('aria-label', t('Ticket number or search term', 'Ticketnummer oder Suchbegriff'));
-    const submit = element('button', 'btn btn-sm btn-primary', t('Search', 'Suchen'));
-    submit.title = t('Search all non-deleted tickets in active entities', 'Alle nicht gelöschten Tickets der aktiven Einheiten durchsuchen');
-    const filter = element('button', 'btn btn-sm btn-outline-secondary', t('Filter', 'Filtern'));
+    input.placeholder = t("Ticket number or search term …");
+    input.setAttribute('aria-label', t("Ticket number or search term"));
+    const submit = element('button', 'btn btn-sm btn-primary', t("Search"));
+    submit.title = t("Search all non-deleted tickets in active entities");
+    const filter = element('button', 'btn btn-sm btn-outline-secondary', t("Filter"));
     filter.type = 'submit';
-    filter.title = t('Filter the current view across all pages', 'Nur die aktuelle Ansicht filtern, über alle Seiten');
+    filter.title = t("Filter the current view across all pages");
     submit.type = 'submit';
     for (const [action, icon] of [[submit, 'search'], [filter, 'filter']]) {
       const label = action.textContent;
@@ -182,7 +182,7 @@
       const grouped = event.submitter === filter;
       if (grouped) {
         if (!canFilter(native)) {
-          input.setCustomValidity(t('Cannot read the current view. Reload the list and try again.', 'Die aktuelle Ansicht konnte nicht gelesen werden. Bitte lade die Liste neu.'));
+          input.setCustomValidity(t("Cannot read the current view. Reload the list and try again."));
           input.reportValidity();
           input.setCustomValidity('');
           return;
@@ -208,7 +208,7 @@
     if (url.origin !== location.origin || url.pathname !== location.pathname
       || ![...url.searchParams.keys()].some(k => k.startsWith('criteria['))) return;
     const star = button('', 'btn btn-sm btn-icon sp-save-view');
-    const title = t('Save as private filter', 'Als eigenen Suchfilter speichern');
+    const title = t("Save as private filter");
     star.title = title;
     star.setAttribute('aria-label', title);
     star.append(element('i', 'ti ti-star'));
@@ -216,7 +216,7 @@
     star.addEventListener('click', () => {
       const term = search.form.querySelector('input');
       if (term.value.trim() !== (search.activeTerm || '')) {
-        term.setCustomValidity(t('Apply or clear your search first.', 'Bitte den Suchbegriff zuerst anwenden oder löschen.'));
+        term.setCustomValidity(t("Apply or clear your search first."));
         term.reportValidity();
         term.setCustomValidity('');
         term.focus();
@@ -236,12 +236,12 @@
       const input = element('input', 'form-control');
       input.required = true;
       input.maxLength = 255;
-      input.placeholder = t('Filter name', 'Name des Suchfilters');
+      input.placeholder = t("Filter name");
       input.setAttribute('aria-label', input.placeholder);
       input.autofocus = true;
       const actions = element('div', 'btn-list');
-      const cancel = button(t('Cancel', 'Abbrechen'), 'btn');
-      const save = element('button', 'btn btn-primary', t('Save', 'Speichern'));
+      const cancel = button(t("Cancel"), 'btn');
+      const save = element('button', 'btn btn-primary', t("Save"));
       save.type = 'submit';
       const message = element('div', 'text-secondary');
       input.pattern = '.*\\S.*';
@@ -258,7 +258,7 @@
         const name = input.value.trim();
         if (!name || save.disabled) return input.focus();
         input.disabled = save.disabled = cancel.disabled = true;
-        save.textContent = t('Saving …', 'Speichere …');
+        save.textContent = t("Saving …");
         try {
           const response = await fetch(root + '/ajax/savedsearch.php', {
             signal:AbortSignal.timeout(15000),
@@ -267,16 +267,15 @@
               entities_id:context.activeEntity, is_recursive:'1', url:location.pathname + '?' + params}),
           });
           if (!response.ok || !(await response.json()).success) throw new Error('Save failed');
-          save.textContent = t('Saved', 'Gespeichert');
+          save.textContent = t("Saved");
           cancel.disabled = false;
-          cancel.textContent = t('Close', 'Schließen');
+          cancel.textContent = t("Close");
           location.reload();
         } catch {
           save.hidden = true;
-          cancel.textContent = t('Close', 'Schließen');
+          cancel.textContent = t("Close");
           cancel.disabled = false;
-          message.textContent = t('Save not confirmed. Check your filters before retrying.',
-            'Speichern nicht bestätigt. Bitte vor einem neuen Versuch die Suchfilter prüfen.');
+          message.textContent = t("Save not confirmed. Check your filters before retrying.");
         }
       });
       dialog.showModal();

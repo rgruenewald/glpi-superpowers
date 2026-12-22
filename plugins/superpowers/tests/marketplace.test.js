@@ -10,6 +10,7 @@ test('installed Superpowers card fills only missing catalog links, including aft
     await page.setContent('<main id="page"><div class="marketplace discover">' + card + '</div>' +
         '<div class="marketplace installed">' + card + card.replace('superpowers', 'other') + '</div></main>');
     await page.evaluate(() => { document.documentElement.lang = 'de-DE'; });
+    await page.addScriptTag({path: require.resolve('../public/js/locales/de.js')});
     await page.addScriptTag({path: require.resolve('../public/js/marketplace.js')});
     const repo = 'https://github.com/rgruenewald/glpi-superpowers';
     const links = page.locator('.links a');

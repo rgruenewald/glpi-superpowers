@@ -53,7 +53,7 @@
           before = log;
         }
       } catch {
-        if (!controller.signal.aborted && card.isConnected) document.querySelector('#navigationheader .sp-save-state').textContent = t('Saved. Reload for history.','Gespeichert. Für Verlauf neu laden.');
+        if (!controller.signal.aborted && card.isConnected) document.querySelector('#navigationheader .sp-save-state').textContent = t("Saved. Reload for history.");
       }
     });
   }
@@ -65,7 +65,7 @@
       const link = stamp.querySelector('a');
       const full = (stamp.dataset.bsOriginalTitle || stamp.title || stamp.textContent).trim();
       if (!/\d{4}.*\d{2}:\d{2}/.test(full)) continue;
-      const label = link ? t('Created','Erstellt') : t('Last update','Letzte Aktualisierung');
+      const label = link ? t("Created") : t("Last update");
       const glyph = icon(link ? 'calendar-plus' : 'history');
       glyph.classList.add('me-1');
       const value = full.replace(/(\d{2}:\d{2}):\d{2}$/, '$1');
@@ -166,7 +166,7 @@
       const heading = element('span','accordion-button');
       heading.classList.toggle('collapsed',!agenda.open);
       agenda.ontoggle = () => heading.classList.toggle('collapsed',!agenda.open);
-      heading.append(icon('list-check'),element('span','item-title',t('Open tasks','Offene Aufgaben')),
+      heading.append(icon('list-check'),element('span','item-title',t("Open tasks")),
         element('span','badge bg-secondary text-secondary-fg ms-2',String(open.length)));
       const arrow = element('span','accordion-button-toggle align-items-center justify-content-center');
       arrow.setAttribute('aria-hidden','true');
@@ -175,7 +175,7 @@
       summary.append(heading);
       agenda.replaceChildren(summary);
       for (const task of open) {
-        const name = task.querySelector('.text-content')?.textContent.trim() || t('Task','Aufgabe');
+        const name = task.querySelector('.text-content')?.textContent.trim() || t("Task");
         const line = button(name.length > 86 ? name.slice(0,83)+'…' : name,'');
         const date = task.querySelector('.planification')?.textContent.trim().replace(/\s+/g,' ');
         const row = element('div','sp-agenda-line');
@@ -196,7 +196,7 @@
           info.append(when);
         }
         const edit = task.querySelector('.edit-timeline-item:not([disabled],[aria-disabled=true])');
-        line.title = edit ? t('Edit task','Aufgabe bearbeiten') : t('Show task','Aufgabe anzeigen');
+        line.title = edit ? t("Edit task") : t("Show task");
         line.onclick = () => {
           task.scrollIntoView({block:'center'});
           if (!edit) task.querySelector('.task-state-checkbox')?.focus({preventScroll:true});
@@ -221,16 +221,16 @@
       if (!header) continue;
       const check = item.querySelector('.todo-list-state:has(.task-state-checkbox)');
 
-      const kind = item.classList.contains('ITILTask') ? ['checkbox',t('Task','Aufgabe'),'task']
-        : item.classList.contains('ITILSolution') ? ['check',t('Solution','Lösung'),'solution']
-        : item.matches('.ITILReminder') ? ['bell',t('Reminder','Erinnerung'),'reminder']
-        : item.matches('.ITILFollowup') && header.querySelector('.is-private') ? ['lock',t('Internal note','Interne Notiz'),'private']
-        : item.classList.contains('ITILContent') ? ['inbox',t('Request','Anfrage'),'public']
-        : content.querySelector('.superpowers-followup') ? ['mail',t('Email','E-Mail'),'public']
-        : item.classList.contains('ITILFollowup') ? ['message',t('Reply','Antwort'),'public']
-        : item.matches('.Document_Item,.Document') ? ['paperclip',t('Document','Dokument'),'file']
-        : item.matches('.ITILValidation,.TicketValidation') ? ['clipboard-check',t('Approval','Genehmigung'),'validation']
-        : item.matches('.Log') ? null : ['info-circle',item.dataset.itemtype || t('Event','Ereignis'),'event'];
+      const kind = item.classList.contains('ITILTask') ? ['checkbox',t("Task"),'task']
+        : item.classList.contains('ITILSolution') ? ['check',t("Solution"),'solution']
+        : item.matches('.ITILReminder') ? ['bell',t("Reminder"),'reminder']
+        : item.matches('.ITILFollowup') && header.querySelector('.is-private') ? ['lock',t("Internal note"),'private']
+        : item.classList.contains('ITILContent') ? ['inbox',t("Request"),'public']
+        : content.querySelector('.superpowers-followup') ? ['mail',t("Email"),'public']
+        : item.classList.contains('ITILFollowup') ? ['message',t("Ticket reply"),'public']
+        : item.matches('.Document_Item,.Document') ? ['paperclip',t("Document"),'file']
+        : item.matches('.ITILValidation,.TicketValidation') ? ['clipboard-check',t("Approval"),'validation']
+        : item.matches('.Log') ? null : ['info-circle',item.dataset.itemtype || t("Event"),'event'];
       content.classList.add('sp-glass-tile');
       if (kind) {
         const tag = element('span','sp-kind sp-kind-' + kind[2]);

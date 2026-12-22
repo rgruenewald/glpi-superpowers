@@ -11,6 +11,7 @@ namespace {
     class TestModules {
         public static function enabled(string $key): bool { return $key === 'notifications'; }
     }
+    require __DIR__ . '/../src/Language.php';
     require __DIR__ . '/../src/NotificationSettings.php';
     require __DIR__ . '/../src/AgentTemplates.php';
     require __DIR__ . '/../src/Preferences.php';
@@ -315,6 +316,11 @@ namespace {
     NotificationTemplate::$translations['de_DE']['subject'] = 'Hinweis ##ticket.id##';
     Notifications::added($ticket);
     check(NotificationMailing::$last['subject'] === '[Ticket] Hinweis 21', 'prefer usable translation');
+    NotificationTemplate::$translations['fr_FR'] = ['language' => 'fr_FR', 'subject' => 'Nouveau ticket ##ticket.id##'] + $default;
+    foreach (['fr_CA' => 'Nouveau ticket 21', 'fr_BE' => 'Nouveau ticket 21', 'nl_NL' => 'Alert 21'] as $locale => $subject) {
+        $message = GlpiPlugin\Superpowers\AgentTemplates::render(42, $locale, 21, 'https://example.invalid');
+        check($message['subject'] === $subject, 'template fallback for ' . $locale);
+    }
     NotificationTemplate::$translations = ['' => ['subject' => '##ticket.content##'] + $default];
     Notifications::added($ticket);
     check(NotificationMailing::$last['_notificationtemplates_id'] === 0

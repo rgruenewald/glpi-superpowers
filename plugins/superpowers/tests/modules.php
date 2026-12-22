@@ -40,6 +40,7 @@ namespace Glpi\Dashboard {
 }
 
 namespace {
+    require __DIR__ . '/../src/Language.php';
     require __DIR__ . '/../src/Core/Settings/SettingsSnapshot.php';
     require __DIR__ . '/../src/Core/Settings/SettingsSections.php';
     require __DIR__ . '/../src/Core/Integration/PageAssets.php';

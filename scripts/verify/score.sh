@@ -37,7 +37,8 @@ for file in \
   ajax/validate_recipients.php ajax/upload.php ajax/upload_image.php ajax/ticket_details.php \
   templates/compose.html.twig templates/ticket_details.html.twig templates/timeline_action.html.twig templates/log_entry.html.twig \
   public/js/compose-attachments.js public/js/compose-recipients.js public/js/ticketmailer/knowledge.js public/js/composer.js sql/install.sql sql/update-1.1.0.sql sql/uninstall.sql \
-  locales/superpowers.pot locales/superpowers.en.po locales/superpowers.de.po \
+  locales/superpowers.pot locales/superpowers.en.po locales/superpowers.de.po locales/superpowers.fr.po locales/fr_FR.mo \
+  locales/es_ES.mo locales/it_IT.mo locales/pt_BR.mo \
   tests/e2e/exclusive-creation.spec.js; do
   require_file "$file"
 done
@@ -148,7 +149,7 @@ forbid_re 'Session::checkCSRF\(\$_POST\)' front/send.php "send relies on GLPI bo
 require_re "Html::hidden\('_glpi_csrf_token'" front/config.form.php "config form includes GLPI CSRF token"
 forbid_re 'Session::checkCSRF\(\$_POST\)' front/config.form.php "config relies on GLPI bootstrap CSRF validation"
 require_re "csrf" templates/compose.html.twig "compose contains CSRF protection"
-for locale in locales/superpowers.pot locales/superpowers.en.po locales/superpowers.de.po; do
+for locale in locales/superpowers.pot locales/superpowers.en.po locales/superpowers.de.po locales/superpowers.fr.po locales/superpowers.{es,it,pt}.po; do
   require_re "mailbox|BCC|reply" "$locale" "locale contains v2 recipient/policy text: $locale"
 done
 

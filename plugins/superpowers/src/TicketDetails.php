@@ -115,7 +115,7 @@ final class TicketDetails
             'id' => $id, 'user' => Session::getLoginUserID(), 'root' => $root, 'layout' => self::layout(),
             'features' => $features,
             'claim' => $editable && self::claimable($ticket),
-            'guide' => WorkspaceSettings::get(str_starts_with($_SESSION['glpilanguage'] ?? '', 'de') ? 'guide_de' : 'guide_en'),
+            'guide' => WorkspaceSettings::get('guide_' . Language::current()) ?: WorkspaceSettings::get('guide_en'),
             'name' => $editable ? $ticket->fields['name'] : null,
             'revision' => $editable ? self::revision($ticket) : null,
         ];

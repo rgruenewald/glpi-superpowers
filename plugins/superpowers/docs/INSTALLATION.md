@@ -1,6 +1,6 @@
 # Installation and administration
 
-[Deutsch](INSTALLATION-DE.md) · [English user guide](wiki/User-Guide-EN.md)
+[Deutsch](INSTALLATION-DE.md) · [Français](wiki/Installation-FR.md) · [Español](wiki/Installation-ES.md) · [Italiano](wiki/Installation-IT.md) · [Português (Brasil)](wiki/Installation-PT-BR.md) · [English user guide](wiki/User-Guide-EN.md)
 
 **Compatibility:** GLPI Superpowers 3.x requires GLPI 12.0.x and PHP 8.3 or later within the range supported by GLPI. For GLPI 11.0.x, use Ticketmailer 2.11.0. Packaged integration targets GLPI 12.0.3.
 
@@ -178,7 +178,7 @@ public/css/ Plugin styles
 front/      GLPI front controllers
 inc/        Plugin domain and integration classes
 public/js/  Compose and ticket-timeline behavior
-locales/    Gettext template and English/German catalogues
+locales/    Gettext template and English, French, German, Italian, Spanish and Brazilian Portuguese catalogues
 sql/        Fresh-install schema and upgrade migrations
 templates/  Twig views
 tests/      PHPUnit and browser-behavior tests

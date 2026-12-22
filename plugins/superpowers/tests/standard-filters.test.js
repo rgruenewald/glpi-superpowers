@@ -40,6 +40,7 @@ test('one tree: protected groups and presets, independent switches and shared se
       <div id="sp-group-editor" data-searches='{"5":"Alt","7":"Eigene"}'></div><div id="sp-group-preview"></div>
       <div id="sp-search-management"></div><span data-unsaved hidden></span>
       <details id="sp-advanced"><textarea id="sp-searches">{}</textarea></details></form></html>`);
+    await page.addScriptTag({path: require.resolve('../public/js/locales/de.js')});
     await page.addScriptTag({path: require.resolve('../public/js/search-groups.js')});
     const raw = page.locator('#sp-searches');
     await raw.evaluate(node => {

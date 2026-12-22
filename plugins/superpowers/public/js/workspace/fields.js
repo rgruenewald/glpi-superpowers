@@ -4,7 +4,7 @@
 
   function transfer(data, host) {
     if (!data.transfer) return;
-    const label = t('Move ticket to another entity', 'Ticket an andere Einheit weitergeben');
+    const label = t("Move ticket to another entity");
     const badge = host.querySelector('.glpi-badge');
     const launch = button('', 'form-select sp-transfer');
     launch.append(element('span', '', badge?.textContent.trim() || data.transfer.source));
@@ -16,7 +16,7 @@
       const link = element('a','btn btn-icon btn-ghost-secondary');
       link.href = href;
       link.target = '_blank'; link.rel = 'noopener';
-      link.title = t('Entity details: ', 'Einheitendetails: ') + name;
+      link.title = t("Entity details: ") + name;
       link.setAttribute('aria-label',link.title);
       link.append(icon('info-circle'));
       return link;
@@ -29,13 +29,13 @@
       menu.setAttribute('role','dialog'); menu.setAttribute('aria-label',label);
       const search = element('input', 'form-control');
       search.type = 'search';
-      search.placeholder = t('Find entity', 'Einheit finden');
+      search.placeholder = t("Find entity");
       search.setAttribute('aria-label', search.placeholder);
       const tree = element('div','sp-target-tree');
-      const empty = element('div','p-2 text-secondary',t('No matches','Keine Treffer'));
+      const empty = element('div','p-2 text-secondary',t("No matches"));
       const {targets,source} = data.transfer;
       const here = element('div','sp-destination');
-      const selected = button(source + t(' (current)',' (aktuell)'), 'dropdown-item');
+      const selected = button(source + t(" (current)"), 'dropdown-item');
       selected.disabled = true;
       selected.title = source;
       selected.prepend(icon('check'));
@@ -88,21 +88,21 @@
       const title = element('h3', '', label + ' #' + data.id);
       modal.setAttribute('aria-label', title.textContent);
       const reason = element('textarea', 'form-control');
-      reason.placeholder = t('Internal note (optional)', 'Interne Notiz (optional)');
+      reason.placeholder = t("Internal note (optional)");
       reason.setAttribute('aria-label', reason.placeholder);
       reason.maxLength = 4000;
       reason.hidden = !note;
-      const warning = element('div', 'alert alert-warning mb-0', t('You may lose access to this ticket with your current profile.', 'Mit deinem aktuellen Profil kannst du nach dem Transfer den Zugriff auf dieses Ticket verlieren.'));
+      const warning = element('div', 'alert alert-warning mb-0', t("You may lose access to this ticket with your current profile."));
       warning.hidden = true;
       const error = element('div', 'text-danger');
       error.setAttribute('role','alert');
-      const cancel = button(t('Cancel','Abbrechen'), 'btn');
+      const cancel = button(t("Cancel"), 'btn');
       const confirm = button(label, 'btn btn-primary');
       const footer = element('div','d-flex justify-content-end gap-2 flex-wrap');
       footer.append(cancel, confirm);
-      const destination = element('strong','',t('To: ', 'Nach: ') + row.name);
+      const destination = element('strong','',t("To: ") + row.name);
       warning.hidden = !row.mayLoseAccess;
-      modal.append(title, element('div','text-secondary', t('From: ','Von: ') + source), destination, reason, warning, error, footer);
+      modal.append(title, element('div','text-secondary', t("From: ") + source), destination, reason, warning, error, footer);
       cancel.onclick = () => modal.close();
       modal.oncancel = e => { if (cancel.disabled) e.preventDefault(); };
       modal.onclose = () => { modal.remove(); launch.focus(); };
@@ -111,13 +111,13 @@
       cancel.focus();
       confirm.onclick = async () => {
         cancel.disabled = confirm.disabled = reason.readOnly = true;
-        confirm.textContent = t('Transferring …','Transfer läuft …');
+        confirm.textContent = t("Transferring …");
         try {
           const result = await post(data,'transfer',{action:'move',target:row.id,note:reason.value,revision});
           if (result.moved !== data.id) throw Error();
           // A draft's beforeunload prompt can keep the agent on this page.
           modal.close();
-          const status = element('span', '', t('Ticket #%d transferred.', 'Ticket #%d transferiert.').replace('%d', data.id));
+          const status = element('span', '', t("Ticket #%d transferred.").replace('%d', data.id));
           status.setAttribute('role','status');
           launch.replaceWith(status);
           data.transfer = null;
@@ -126,10 +126,10 @@
           cancel.disabled = false;
           confirm.textContent = label;
           error.textContent = ({
-            links:t('Check linked items, agreements and suppliers.','Bitte Verknüpfungen, Service-Levels und Lieferanten prüfen.'),
-            category:t('A valid category is required.','Die Zieleinheit benötigt eine gültige Kategorie.'),
-            denied:t('Check permissions and reload the ticket.','Bitte Rechte prüfen und das Ticket neu laden.'),
-          })[e.message] || t('Transfer not confirmed. Check the ticket before trying again.', 'Transfer nicht bestätigt. Bitte vor einem neuen Versuch das Ticket prüfen.');
+            links:t("Check linked items, agreements and suppliers."),
+            category:t("A valid category is required."),
+            denied:t("Check permissions and reload the ticket."),
+          })[e.message] || t("Transfer not confirmed. Check the ticket before trying again.");
         }
       };
     }
@@ -140,10 +140,10 @@
     const required = '[required],.required,.is-invalid,[aria-invalid=true],[aria-required=true],:invalid,.alert-danger,[role=alert]';
     const body = sidebar.querySelector('#item-main .accordion-body');
     if (!body) return;
-    const more = button(t('More details','Weitere Angaben'), 'btn btn-sm btn-ghost-secondary sp-fields-toggle');
+    const more = button(t("More details"), 'btn btn-sm btn-ghost-secondary sp-fields-toggle');
     const panel = body.parentElement;
     const show = expanded => {
-      more.replaceChildren(t('More details','Weitere Angaben'), icon(expanded ? 'chevron-up' : 'chevron-down'));
+      more.replaceChildren(t("More details"), icon(expanded ? 'chevron-up' : 'chevron-down'));
       more.setAttribute('aria-expanded', expanded);
       panel.classList.toggle('sp-fields-compact', !expanded);
     };
@@ -200,7 +200,7 @@
     };
     const field = element('input','form-control form-control-sm sp-title-field');
     field.maxLength = 255;
-    field.setAttribute('aria-label',t('Edit title','Titel bearbeiten'));
+    field.setAttribute('aria-label',t("Edit title"));
     field.hidden = true;
     subject.after(field);
     signal.addEventListener('abort', () => {
@@ -250,7 +250,7 @@
     if (inFlight) {
       const inert = form.inert;
       form.inert = true;
-      status.textContent = t('Saving …','Wird gespeichert …');
+      status.textContent = t("Saving …");
       const warn = event => { event.preventDefault(); event.returnValue = true; };
       window.addEventListener('beforeunload', warn, {signal});
       const error = await inFlight;
@@ -262,7 +262,7 @@
         status.textContent = error;
         return;
       }
-      status.textContent = t('Saved','Gespeichert');
+      status.textContent = t("Saved");
     }
     const keys = new Set([...Object.keys(data.layout.fields),'_actors']);
     const title = data.features?.title !== false && titleEditor(status.parentElement,data,() => run(),signal);
@@ -275,7 +275,7 @@
     const launch = form.querySelector('.sp-transfer');
     const native = () => { update.hidden = false; update.classList.add('sp-extra-save'); };
     update.hidden = true;
-    const claim = data.claim ? button(t('Assign to me','Ticket übernehmen'),'btn btn-sm btn-outline-primary mb-2') : null;
+    const claim = data.claim ? button(t("Assign to me"),'btn btn-sm btn-outline-primary mb-2') : null;
     if (claim) {
       claim.prepend(icon('user-plus'));
       claim.onclick = () => run(true);
@@ -287,7 +287,7 @@
       const changes = Object.fromEntries(Object.entries(current).filter(([k,v]) => v !== saved[k]));
       if (take) {
         if (Object.keys(changes).length || !update.hidden) {
-          status.textContent = t('Save your changes first.','Speichern Sie zuerst Ihre Änderungen.');
+          status.textContent = t("Save your changes first.");
           return;
         }
         changes._claim = true;
@@ -298,7 +298,7 @@
       let finish;
       inFlight = new Promise(resolve => { finish = resolve; });
       status.classList.remove('text-danger');
-      status.textContent = t('Saving …','Wird gespeichert …');
+      status.textContent = t("Saving …");
       if (launch) launch.disabled = true;
       try {
         if (changes._actors) changes._actors = JSON.parse(changes._actors);
@@ -311,7 +311,7 @@
           claim?.remove();
         }
         if (take) {
-          status.textContent = t('Assigned to you','Ihnen zugewiesen');
+          status.textContent = t("Assigned to you");
           // Finish this save first; keep the unload guard for unrelated drafts.
           requestAnimationFrame(() => location.reload());
           return;
@@ -331,12 +331,12 @@
         }
         card.querySelectorAll('.superpowers-status select').forEach(el => el.dispatchEvent(new Event('sp-refresh-status')));
         card.dispatchEvent(new Event('sp-ticket-saved'));
-        status.textContent = t('Saved','Gespeichert');
+        status.textContent = t("Saved");
       } catch (error) {
         blocked = true;
         status.classList.add('text-danger');
-        status.textContent = error.message === 'conflict' ? t('Ticket changed. Reload before editing.','Ticket wurde geändert. Bitte neu laden.')
-          : t('Save not confirmed. Check fields and permissions.','Speichern nicht bestätigt. Felder und Rechte prüfen.');
+        status.textContent = error.message === 'conflict' ? t("Ticket changed. Reload before editing.")
+          : t("Save not confirmed. Check fields and permissions.");
       } finally {
         pending = false;
         inFlight = null;
@@ -371,7 +371,7 @@
       const add = field.querySelector('button[data-bs-toggle=modal]');
       const details = field.querySelector('a.dropdown_tooltip');
       if (add && !panel.querySelector('.sp-add-category')) {
-        const create = button(add.title || t('Add','Hinzufügen'),'dropdown-item sp-add-category');
+        const create = button(add.title || t("Add"),'dropdown-item sp-add-category');
         create.prepend(icon('plus'));
         create.onclick = () => { jQuery(this).select2('close'); add.click(); };
         panel.append(create);
@@ -395,7 +395,7 @@
           url.searchParams.set('id',id);
           const link = element('a','sp-category-info');
           link.href = url.href; link.target = '_blank'; link.rel = 'noopener';
-          link.title = t('Details: ','Details: ') + row.textContent.trim();
+          link.title = t("Details: ") + row.textContent.trim();
           link.setAttribute('aria-label',link.title);
           link.append(icon('info-circle'));
           for (const event of ['mousedown','mouseup','click']) link.addEventListener(event,e => e.stopPropagation());

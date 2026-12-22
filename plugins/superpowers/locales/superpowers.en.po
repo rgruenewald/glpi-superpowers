@@ -2897,3 +2897,786 @@ msgstr "Management"
 #: src/KnowledgeSettings.php
 msgid "Favorite article"
 msgstr "Favorite article"
+
+msgid "Save failed."
+msgstr "Save failed."
+
+msgid "Saving…"
+msgstr "Saving…"
+
+msgid "Save JSON separately."
+msgstr "Save JSON separately."
+
+msgid "Complete the search group."
+msgstr "Complete the search group."
+
+msgid "✓ Saved"
+msgstr "✓ Saved"
+
+msgid "Select a profile"
+msgstr "Select a profile"
+
+msgid "Medium"
+msgstr "Medium"
+
+msgid "Request"
+msgstr "Request"
+
+msgid "Hamburg"
+msgstr "Hamburg"
+
+msgid "Low"
+msgstr "Low"
+
+msgid "Helpdesk"
+msgstr "Helpdesk"
+
+msgid "12/18/2026 10:00"
+msgstr "12/18/2026 10:00"
+
+msgid "Office"
+msgstr "Office"
+
+msgid "Show directly"
+msgstr "Show directly"
+
+msgid "Move to more details"
+msgstr "Move to more details"
+
+msgid "Hide"
+msgstr "Hide"
+
+msgid "Add card"
+msgstr "Add card"
+
+msgid "Add field"
+msgstr "Add field"
+
+msgid "More details"
+msgstr "More details"
+
+msgid "Alex Example"
+msgstr "Alex Example"
+
+msgid "Observer"
+msgstr "Observer"
+
+msgid "Service Desk"
+msgstr "Service Desk"
+
+msgid "Laptop"
+msgstr "Laptop"
+
+msgid "Approval request"
+msgstr "Approval request"
+
+msgid "Additional reply method"
+msgstr "Additional reply method"
+
+msgid "Action bar"
+msgstr "Action bar"
+
+msgid "More (…)"
+msgstr "More (…)"
+
+msgid "Hidden"
+msgstr "Hidden"
+
+msgid "Sidebar width"
+msgstr "Sidebar width"
+
+msgid "Editor height"
+msgstr "Editor height"
+
+msgid "Discard draft"
+msgstr "Discard draft"
+
+msgid "Discard unsaved changes in the email and note editors?"
+msgstr "Discard unsaved changes in the email and note editors?"
+
+msgid "Switch tickets and discard unsaved drafts?"
+msgstr "Switch tickets and discard unsaved drafts?"
+
+msgid "Back to tickets"
+msgstr "Back to tickets"
+
+msgid "A customer replied since you scheduled a task. Check whether it is still needed."
+msgstr "A customer replied since you scheduled a task. Check whether it is still needed."
+
+msgid "Read status"
+msgstr "Read status"
+
+msgid "Mark as read"
+msgstr "Mark as read"
+
+msgid "Mark as unread"
+msgstr "Mark as unread"
+
+msgid "Unread"
+msgstr "Unread"
+
+msgid "New activity. Reload the ticket before marking it read."
+msgstr "New activity. Reload the ticket before marking it read."
+
+msgid "Could not save read status."
+msgstr "Could not save read status."
+
+msgid "Show sidebar"
+msgstr "Show sidebar"
+
+msgid "Hide sidebar"
+msgstr "Hide sidebar"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Find a ticket"
+msgstr "Find a ticket"
+
+msgid "Start a search in the overview. Quick filters narrow the results. The worklist only filters the current page."
+msgstr "Start a search in the overview. Quick filters narrow the results. The worklist only filters the current page."
+
+msgid "Email or internal note?"
+msgstr "Email or internal note?"
+
+msgid "Check the recipients before sending an email. Use an internal note for the team. The two texts stay separate in this tab. Reloading can lose them."
+msgstr "Check the recipients before sending an email. Use an internal note for the team. The two texts stay separate in this tab. Reloading can lose them."
+
+msgid "Hand over a ticket"
+msgstr "Hand over a ticket"
+
+msgid "Check who is assigned in the ticket details. Changing the entity can change who can see the ticket."
+msgstr "Check who is assigned in the ticket details. Changing the entity can change who can see the ticket."
+
+msgid "Waiting or solved?"
+msgstr "Waiting or solved?"
+
+msgid "Use Waiting if you need more information. Choose Solved only when the issue is resolved."
+msgstr "Use Waiting if you need more information. Choose Solved only when the issue is resolved."
+
+msgid "Follow up later"
+msgstr "Follow up later"
+
+msgid "Plan a task with a date and check who is responsible. Mark the task done when you finish."
+msgstr "Plan a task with a date and check who is responsible. Mark the task done when you finish."
+
+msgid "Email alerts"
+msgstr "Email alerts"
+
+msgid "If available, open Preferences → Ticket notifications. Choose which events you want to hear about for each entity."
+msgstr "If available, open Preferences → Ticket notifications. Choose which events you want to hear about for each entity."
+
+msgid "Getting started"
+msgstr "Getting started"
+
+msgid "Topic"
+msgstr "Topic"
+
+msgid "Done"
+msgstr "Done"
+
+msgid "Open handbook"
+msgstr "Open handbook"
+
+msgid "Ticket options"
+msgstr "Ticket options"
+
+msgid "Back to ticket"
+msgstr "Back to ticket"
+
+msgid "Workflow"
+msgstr "Workflow"
+
+msgid "Related items"
+msgstr "Related items"
+
+msgid "Costs and contracts"
+msgstr "Costs and contracts"
+
+msgid "View and help"
+msgstr "View and help"
+
+msgid "Ticket display"
+msgstr "Ticket display"
+
+msgid "Large"
+msgstr "Large"
+
+msgid "Other creation options"
+msgstr "Other creation options"
+
+msgid "Issue Tracker"
+msgstr "Issue Tracker"
+
+msgid "Add menu item"
+msgstr "Add menu item"
+
+msgid "GLPI menu"
+msgstr "GLPI menu"
+
+msgid "+ New ticket"
+msgstr "+ New ticket"
+
+msgid "Home   /   Helpdesk   /   Tickets"
+msgstr "Home   /   Helpdesk   /   Tickets"
+
+msgid "Search menu …"
+msgstr "Search menu …"
+
+msgid "No more matches"
+msgstr "No more matches"
+
+msgid "Unavailable"
+msgstr "Unavailable"
+
+msgid "Move: Alt + arrow keys"
+msgstr "Move: Alt + arrow keys"
+
+msgid "Remove "
+msgstr "Remove "
+
+msgid "Other searches"
+msgstr "Other searches"
+
+msgid "Filtered by:"
+msgstr "Filtered by:"
+
+msgid "Search: "
+msgstr "Search: "
+
+msgid "Edit in GLPI"
+msgstr "Edit in GLPI"
+
+msgid "Delete permanently: "
+msgstr "Delete permanently: "
+
+msgid "Delete permanently"
+msgstr "Delete permanently"
+
+msgid "Save your changes first."
+msgstr "Save your changes first."
+
+msgid "Delete this shared search for everyone?"
+msgstr "Delete this shared search for everyone?"
+
+msgid "Assignments, alerts and empty custom groups will also be removed. Tickets are kept."
+msgstr "Assignments, alerts and empty custom groups will also be removed. Tickets are kept."
+
+msgid "Deletion not confirmed. Reload to check."
+msgstr "Deletion not confirmed. Reload to check."
+
+msgid "width"
+msgstr "width"
+
+msgid "open or closed state"
+msgstr "open or closed state"
+
+msgid "Example counts. "
+msgstr "Example counts. "
+
+msgid "Remembered: "
+msgstr "Remembered: "
+
+msgid "No layout saved."
+msgstr "No layout saved."
+
+msgid "Change the start view under Start page."
+msgstr "Change the start view under Start page."
+
+msgid "Enter a single-line name for group "
+msgstr "Enter a single-line name for group "
+
+msgid "Add a filter to group "
+msgstr "Add a filter to group "
+
+msgid "Already in a standard group: #"
+msgstr "Already in a standard group: #"
+
+msgid "Ticket filter not available for this group: #"
+msgstr "Ticket filter not available for this group: #"
+
+msgid "Keep unavailable filter in its original group: #"
+msgstr "Keep unavailable filter in its original group: #"
+
+msgid "Move the last filter and remove the empty group?"
+msgstr "Move the last filter and remove the empty group?"
+
+msgid "Drag or use Alt + Up/Down"
+msgstr "Drag or use Alt + Up/Down"
+
+msgid "Choose a search: "
+msgstr "Choose a search: "
+
+msgid "Add filter: "
+msgstr "Add filter: "
+
+msgid "Unassign: "
+msgstr "Unassign: "
+
+msgid "Add filter"
+msgstr "Add filter"
+
+msgid "Save a shared ticket search in GLPI to group it here."
+msgstr "Save a shared ticket search in GLPI to group it here."
+
+msgid "Find a template"
+msgstr "Find a template"
+
+msgid "Task templates"
+msgstr "Task templates"
+
+msgid "Unable to load templates. Try searching again."
+msgstr "Unable to load templates. Try searching again."
+
+msgid "Status afterwards: "
+msgstr "Status afterwards: "
+
+msgid "Minimize editor"
+msgstr "Minimize editor"
+
+msgid "Close and discard"
+msgstr "Close and discard"
+
+msgid "Minimize"
+msgstr "Minimize"
+
+msgid "Discard task draft?"
+msgstr "Discard task draft?"
+
+msgid "Discard document selection?"
+msgstr "Discard document selection?"
+
+msgid "Discard"
+msgstr "Discard"
+
+msgid "Remove remaining attachments before closing."
+msgstr "Remove remaining attachments before closing."
+
+msgid "More actions"
+msgstr "More actions"
+
+msgid "GLPI reply"
+msgstr "GLPI reply"
+
+msgid "Reply by email"
+msgstr "Reply by email"
+
+msgid "Filter timeline"
+msgstr "Filter timeline"
+
+msgid "To-do list"
+msgstr "To-do list"
+
+msgid "Schedule task"
+msgstr "Schedule task"
+
+msgid "Choose a date below or use a shortcut"
+msgstr "Choose a date below or use a shortcut"
+
+msgid "Today at 3 pm"
+msgstr "Today at 3 pm"
+
+msgid "Tomorrow"
+msgstr "Tomorrow"
+
+msgid "In 3 days"
+msgstr "In 3 days"
+
+msgid "In 1 week"
+msgstr "In 1 week"
+
+msgid "In 2 weeks"
+msgstr "In 2 weeks"
+
+msgid "In 1 month"
+msgstr "In 1 month"
+
+msgid "Keep current status"
+msgstr "Keep current status"
+
+msgid "What needs to be done?"
+msgstr "What needs to be done?"
+
+msgid "Upload document"
+msgstr "Upload document"
+
+msgid "Remove schedule"
+msgstr "Remove schedule"
+
+msgid "Remove the start time and duration? The task will be kept."
+msgstr "Remove the start time and duration? The task will be kept."
+
+msgid "Schedule a date"
+msgstr "Schedule a date"
+
+msgid "More options"
+msgstr "More options"
+
+msgid "Add to knowledge base"
+msgstr "Add to knowledge base"
+
+msgid "Task date"
+msgstr "Task date"
+
+msgid "Add task"
+msgstr "Add task"
+
+msgid "Add document"
+msgstr "Add document"
+
+msgid "Delete ticket"
+msgstr "Delete ticket"
+
+msgid "Delete this ticket?"
+msgstr "Delete this ticket?"
+
+msgid "Pin editor"
+msgstr "Pin editor"
+
+msgid "Unpin editor"
+msgstr "Unpin editor"
+
+msgid "Screenshot"
+msgstr "Screenshot"
+
+msgid "Screenshot failed."
+msgstr "Screenshot failed."
+
+msgid "Add and link"
+msgstr "Add and link"
+
+msgid "Organize"
+msgstr "Organize"
+
+msgid "Delete"
+msgstr "Delete"
+
+msgid "Move ticket to another entity"
+msgstr "Move ticket to another entity"
+
+msgid "Entity details: "
+msgstr "Entity details: "
+
+msgid " (current)"
+msgstr " (current)"
+
+msgid "Internal note (optional)"
+msgstr "Internal note (optional)"
+
+msgid "You may lose access to this ticket with your current profile."
+msgstr "You may lose access to this ticket with your current profile."
+
+msgid "To: "
+msgstr "To: "
+
+msgid "From: "
+msgstr "From: "
+
+msgid "Transferring …"
+msgstr "Transferring …"
+
+msgid "Check linked items, agreements and suppliers."
+msgstr "Check linked items, agreements and suppliers."
+
+msgid "A valid category is required."
+msgstr "A valid category is required."
+
+msgid "Check permissions and reload the ticket."
+msgstr "Check permissions and reload the ticket."
+
+msgid "Transfer not confirmed. Check the ticket before trying again."
+msgstr "Transfer not confirmed. Check the ticket before trying again."
+
+msgid "Edit title"
+msgstr "Edit title"
+
+msgid "Assign to me"
+msgstr "Assign to me"
+
+msgid "Assigned to you"
+msgstr "Assigned to you"
+
+msgid "Ticket changed. Reload before editing."
+msgstr "Ticket changed. Reload before editing."
+
+msgid "Save not confirmed. Check fields and permissions."
+msgstr "Save not confirmed. Check fields and permissions."
+
+msgid "Add"
+msgstr "Add"
+
+msgid "Quick filters narrow this search on every page."
+msgstr "Quick filters narrow this search on every page."
+
+msgid "No."
+msgstr "No."
+
+msgid " Tickets"
+msgstr " Tickets"
+
+msgid "Tickets per page"
+msgstr "Tickets per page"
+
+msgid "Sorted by "
+msgstr "Sorted by "
+
+msgid "No results found"
+msgstr "No results found"
+
+msgid "No matching tickets. Check the filters or choose a different list."
+msgstr "No matching tickets. Check the filters or choose a different list."
+
+msgid "No matching tickets in the selected entity."
+msgstr "No matching tickets in the selected entity."
+
+msgid "Show all entities"
+msgstr "Show all entities"
+
+msgid "Clear search term"
+msgstr "Clear search term"
+
+msgid "Ticket number or search term …"
+msgstr "Ticket number or search term …"
+
+msgid "Ticket number or search term"
+msgstr "Ticket number or search term"
+
+msgid "Search all non-deleted tickets in active entities"
+msgstr "Search all non-deleted tickets in active entities"
+
+msgid "Apply filter"
+msgstr "Apply filter"
+
+msgid "Filter the current view across all pages"
+msgstr "Filter the current view across all pages"
+
+msgid "Cannot read the current view. Reload the list and try again."
+msgstr "Cannot read the current view. Reload the list and try again."
+
+msgid "Saved. Reload for history."
+msgstr "Saved. Reload for history."
+
+msgid "Open tasks"
+msgstr "Open tasks"
+
+msgid "Edit task"
+msgstr "Edit task"
+
+msgid "Show task"
+msgstr "Show task"
+
+msgid "Reminder"
+msgstr "Reminder"
+
+msgid "Ticket reply"
+msgstr "Ticket reply"
+
+msgid "Approval"
+msgstr "Approval"
+
+msgid "Event"
+msgstr "Event"
+
+msgid "Refresh"
+msgstr "Refresh"
+
+msgid "Select columns"
+msgstr "Select columns"
+
+msgid "Leave trash"
+msgstr "Leave trash"
+
+msgid "Show trash"
+msgstr "Show trash"
+
+msgid "Export"
+msgstr "Export"
+
+msgid "Search this page"
+msgstr "Search this page"
+
+msgid "Number or title"
+msgstr "Number or title"
+
+msgid "All tickets"
+msgstr "All tickets"
+
+msgid "High priority or higher"
+msgstr "High priority or higher"
+
+msgid "Overview order"
+msgstr "Overview order"
+
+msgid "Reverse order"
+msgstr "Reverse order"
+
+msgid "Clear "
+msgstr "Clear "
+
+msgid "All matches are listed above."
+msgstr "All matches are listed above."
+
+msgid "No matches on this page."
+msgstr "No matches on this page."
+
+msgid "Search in ticket overview"
+msgstr "Search in ticket overview"
+
+msgid "Open a ticket from the ticket list first."
+msgstr "Open a ticket from the ticket list first."
+
+msgid "My tickets"
+msgstr "My tickets"
+
+msgid "Needs attention"
+msgstr "Needs attention"
+
+msgid "Archive"
+msgstr "Archive"
+
+msgid "No followups or tasks"
+msgstr "No followups or tasks"
+
+msgid "Received today"
+msgstr "Received today"
+
+msgid "Updated today"
+msgstr "Updated today"
+
+msgid "Reply required"
+msgstr "Reply required"
+
+msgid "No public reply yet"
+msgstr "No public reply yet"
+
+msgid "Waiting for a reply"
+msgstr "Waiting for a reply"
+
+msgid "Unread customer replies"
+msgstr "Unread customer replies"
+
+msgid "Due today"
+msgstr "Due today"
+
+msgid "My tasks due today"
+msgstr "My tasks due today"
+
+msgid "My overdue tasks"
+msgstr "My overdue tasks"
+
+msgid "Unchanged for %d days"
+msgstr "Unchanged for %d days"
+
+msgid "Open for %d days"
+msgstr "Open for %d days"
+
+msgid "Overdue"
+msgstr "Overdue"
+
+msgid "Closed"
+msgstr "Closed"
+
+msgid "Drop logo here"
+msgstr "Drop logo here"
+
+msgid "max. 2 MB"
+msgstr "max. 2 MB"
+
+msgid "From URL"
+msgstr "From URL"
+
+msgid "Image URL"
+msgstr "Image URL"
+
+msgid "Import logo"
+msgstr "Import logo"
+
+msgid "Cannot load image. Check the direct HTTPS image URL or drop the file here."
+msgstr "Cannot load image. Check the direct HTTPS image URL or drop the file here."
+
+msgid "Find filters"
+msgstr "Find filters"
+
+msgid "ID"
+msgstr "ID"
+
+msgid "Assigned to"
+msgstr "Assigned to"
+
+msgid "Set up VPN access"
+msgstr "Set up VPN access"
+
+msgid "Project folder access"
+msgstr "Project folder access"
+
+msgid "Laptop for new workstation"
+msgstr "Laptop for new workstation"
+
+msgid "Calendar not syncing"
+msgstr "Calendar not syncing"
+
+msgid "IT Support"
+msgstr "IT Support"
+
+msgid "VPN Test"
+msgstr "VPN Test"
+
+msgid "System Settings"
+msgstr "System Settings"
+
+msgid "Connect"
+msgstr "Connect"
+
+msgid "People"
+msgstr "People"
+
+msgid "Devices and items"
+msgstr "Devices and items"
+
+msgid "Links"
+msgstr "Links"
+
+msgid "Service levels"
+msgstr "Service levels"
+
+msgid "Type"
+msgstr "Type"
+
+msgid "Urgency"
+msgstr "Urgency"
+
+msgid "Impact"
+msgstr "Impact"
+
+msgid "Request source"
+msgstr "Request source"
+
+msgid "Location"
+msgstr "Location"
+
+msgid "Duration"
+msgstr "Duration"
+
+msgid "External ID"
+msgstr "External ID"
+
+msgid "Right sidebar"
+msgstr "Right sidebar"
+
+msgid "Drag cards and fields or use the arrows. Cards use this initial state when opening a ticket. Required fields and errors stay accessible."
+msgstr "Drag cards and fields or use the arrows. Cards use this initial state when opening a ticket. Required fields and errors stay accessible."
+
+msgid "Only available actions are shown. Permissions and delivery policies still apply."
+msgstr "Only available actions are shown. Permissions and delivery policies still apply."
+
+msgid "Reply to an unassigned ticket"
+msgstr "Reply to an unassigned ticket"
+
+msgid "Ticket subject"
+msgstr "Ticket subject"
+
+msgid "Tickets assigned to me"
+msgstr "Tickets assigned to me"
+
+msgid "Reply to your ticket"
+msgstr "Reply to your ticket"

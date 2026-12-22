@@ -22,6 +22,21 @@ if (count(array_unique($ids)) !== 4 || array_diff($ids, array_keys($templates)))
 }
 $translation = ['notificationtemplates_id' => $ids[1], 'language' => ''];
 if ($argv[1] === 'seed') {
+    // The site default must not leak into an unsupported user's plugin UI.
+    $CFG_GLPI['language'] = 'de_DE';
+    foreach (['fr_FR' => 'Résolu', 'fr_CA' => 'Résolu', 'fr_BE' => 'Résolu', 'nl_NL' => 'Solved', 'de_DE' => 'Gelöst',
+              'pt_BR' => 'Solucionado', 'pt_PT' => 'Solucionado', 'it_IT' => 'Risolto', 'es_ES' => 'Resuelto'] as $locale => $label) {
+        $_SESSION['glpilanguage'] = $locale;
+        Session::loadLanguage($locale, false);
+        GlpiPlugin\Superpowers\Language::register();
+        Plugin::loadLang('superpowers');
+        if (__('Solved', 'superpowers') !== $label || $GLOBALS['TRANSLATE']->getLocale() !== $locale) {
+            throw new RuntimeException('Unexpected plugin language for ' . $locale);
+        }
+    }
+    $DB->delete('glpi_notificationtemplatetranslations', ['notificationtemplates_id' => $ids[0], 'language' => 'fr_FR']);
+    $DB->update('glpi_notificationtemplatetranslations', ['subject' => 'Exemple ##ticket.id##'],
+        ['notificationtemplates_id' => $ids[1], 'language' => 'fr_FR']);
     $DB->update('glpi_notificationtemplatetranslations', ['subject' => 'Custom reply ##ticket.id##'], $translation);
     if (Preferences::all($id) !== [] || !$DB->insert(Preferences::TABLE, ['users_id' => $id, 'entities_id' => 0] + $override)) {
         throw new RuntimeException('Cannot seed clean preferences table');
@@ -36,6 +51,18 @@ if ($argv[1] === 'seed') {
     foreach (Preferences::DEFAULTS as $field => $default) {
         if ((string) $DB->listFields(Preferences::TABLE)[$field]['Default'] !== (string) $default) {
             throw new RuntimeException('Unexpected upgraded default: ' . $field);
+        }
+    }
+    foreach (['es_MX' => 'Nuevo ticket', 'pt_PT' => 'Novo chamado', 'it_IT' => 'Nuovo ticket', 'nl_NL' => 'New ticket'] as $locale => $expected) {
+        $message = AgentTemplates::render($ids[0], $locale, 42, 'https://example.test/ticket/42');
+        if (($message['subject'] ?? null) !== $expected) {
+            throw new RuntimeException('Unexpected notification subject for ' . $locale);
+        }
+    }
+    foreach ([0 => 'Nouveau ticket', 1 => 'Exemple 42'] as $index => $expected) {
+        $french = AgentTemplates::render($ids[$index], 'fr_CA', 42, 'https://example.test/ticket/42');
+        if (($french['subject'] ?? null) !== $expected) {
+            throw new RuntimeException('Missing or overwritten French template');
         }
     }
     $message = AgentTemplates::render($ids[1], 'en_GB', 42, 'https://example.test/ticket/42');

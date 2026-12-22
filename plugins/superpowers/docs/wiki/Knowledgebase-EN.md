@@ -1,6 +1,8 @@
 # Knowledge Base
 
-[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-DE) · [Administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN)
+[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN)
+
+[Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-DE) · [Français](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-FR) · [Español](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-ES) · [Italiano](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-IT) · [Português (Brasil)](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-PT-BR)
 
 The **Knowledge Base** module makes articles and FAQs easier to read without changing any stored text, editing workflow, or permissions.
 

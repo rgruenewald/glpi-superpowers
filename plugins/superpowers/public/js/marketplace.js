@@ -3,11 +3,11 @@
     const tabs = document.querySelector('#page .tab-content') || document.querySelector('#page');
     if (!tabs) return;
     const repository = 'https://github.com/rgruenewald/glpi-superpowers';
-    const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang);
+    const t = window.SuperpowersTranslate || (text => text);
     const links = [
-        ['home-2', repository, german ? 'Projektseite' : 'Project page'],
-        ['bug', repository + '/issues', 'Issue Tracker'],
-        ['book', repository + '/wiki', german ? 'Dokumentation' : 'Documentation'],
+        ['home-2', repository, t("Project page")],
+        ['bug', repository + '/issues', t("Issue Tracker")],
+        ['book', repository + '/wiki', t("Documentation")],
     ];
     function fillMissingLinks() {
         const footer = tabs.querySelector('.marketplace.installed li.plugin[data-key="superpowers"] .footer .links');

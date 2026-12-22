@@ -7,13 +7,13 @@
     const close = block?.querySelector('.close-itil-answer');
     const target = block?.querySelector('.new-itil-answer-form');
     if (!close || (task && !target)) return;
-    const minimize = small(t('Minimize','Minimieren'),'minus');
-    const discard = small(t('Close and discard','Schließen und Eingaben verwerfen'),'x');
+    const minimize = small(t("Minimize"),'minus');
+    const discard = small(t("Close and discard"),'x');
     title.append(minimize,discard);
     close.hidden = true;
     minimize.onclick = () => close.click();
     discard.onclick = async () => {
-      if (!await ask(task ? t('Discard task draft?','Aufgabenentwurf verwerfen?') : t('Discard document selection?','Dokumentauswahl verwerfen?'),t('Discard','Verwerfen'))) return;
+      if (!await ask(task ? t("Discard task draft?") : t("Discard document selection?"),t("Discard"))) return;
       if (!form.isConnected) return;
       if (!target) {
         // Documents are rendered eagerly. Preserve GLPI's uploader and its listeners.
@@ -23,7 +23,7 @@
         form.reset();
         jQuery(form).find('select').trigger('change.select2');
         if (form.querySelector('[name^="_filename"],.previews > *')) {
-          const info = element('p','text-danger sp-upload-warning',t('Remove remaining attachments before closing.','Bitte verbleibende Anhänge vor dem Schließen entfernen.'));
+          const info = element('p','text-danger sp-upload-warning',t("Remove remaining attachments before closing."));
           form.querySelector('.sp-upload-warning')?.remove();
           form.querySelector('.fileupload')?.after(info);
           form.querySelector('.fileupload')?.scrollIntoView({block:'center'});
@@ -46,7 +46,7 @@
   function actionBar(actions, modes) {
     const bar = element('div','sp-action-bar');
     const dropdown = element('div','dropdown dropup');
-    const more = small(t('More actions','Weitere Aktionen'),'dots');
+    const more = small(t("More actions"),'dots');
     more.dataset.bsToggle = 'dropdown';
     more.setAttribute('aria-expanded','false');
     const menu = element('div','dropdown-menu');
@@ -79,9 +79,9 @@
       const mode = modes[key] === 'hide' ? 'hide' : pinned.includes(key) ? 'bar' : modes[key] || 'menu';
       if (mode === 'hide') { el.hidden = true; continue; }
       if (key === 'reply' || key === 'alternative' || key === 'solution') {
-        const label = key === 'reply' ? t('Reply','Antworten') : key === 'solution' ? t('Solution','Lösung') : t('GLPI reply','GLPI-Antwort');
+        const label = key === 'reply' ? t("Reply") : key === 'solution' ? t("Solution") : t("GLPI reply");
         el.replaceChildren(el.querySelector('i') || icon('message'),label);
-        if (el === email) el.title = t('Reply by email','Per E-Mail antworten');
+        if (el === email) el.title = t("Reply by email");
       }
       el.classList.remove('btn-primary','btn-outline-secondary','btn-ghost-secondary','dropdown-item','btn');
       el.classList.add(mode === 'menu' ? 'dropdown-item' : 'btn');
@@ -89,7 +89,7 @@
     }
     const filter = actions.querySelector('.filter-timeline');
     if (filter) {
-      for (const [selector,label] of [['.open-timeline-filter-popover',t('Filter timeline','Verlaufsfilter')],['.view-timeline-todo-list',t('To-do list','Aufgabenliste')]]) {
+      for (const [selector,label] of [['.open-timeline-filter-popover',t("Filter timeline")],['.view-timeline-todo-list',t("To-do list")]]) {
         const trigger = filter.querySelector(selector);
         if (!trigger) continue;
         trigger.title = label; trigger.setAttribute('aria-label',label);
@@ -138,12 +138,12 @@
       const picker = field.closest('.flatpickr');
       if (!picker || picker.previousElementSibling?.matches('.sp-date-shortcuts')) continue;
       const select = element('select','form-select sp-date-shortcuts mb-2');
-      select.setAttribute('aria-label',t('Schedule task','Aufgabe planen'));
+      select.setAttribute('aria-label',t("Schedule task"));
       for (const [value,label] of [
-        ['',t('Choose a date below or use a shortcut','Datum unten wählen oder Schnellwahl nutzen')],
-        ['0',t('Today at 3 pm','Heute um 15 Uhr')], ['1',t('Tomorrow','Morgen')],
-        ['3',t('In 3 days','In 3 Tagen')], ['7',t('In 1 week','In 1 Woche')],
-        ['14',t('In 2 weeks','In 2 Wochen')], ['month',t('In 1 month','In 1 Monat')],
+        ['',t("Choose a date below or use a shortcut")],
+        ['0',t("Today at 3 pm")], ['1',t("Tomorrow")],
+        ['3',t("In 3 days")], ['7',t("In 1 week")],
+        ['14',t("In 2 weeks")], ['month',t("In 1 month")],
       ]) select.add(new Option(label,value));
       const refresh = () => { select.options[1].disabled = now().getHours() >= 15; };
       refresh();
@@ -170,10 +170,10 @@
     const source = form.querySelector('.card-footer .input-group-text input[type=checkbox][name=pending]');
     if (!source || source.disabled) return;
     const group = source.closest('.input-group-text');
-    const label = element('label','superpowers-status',t('Status afterwards','Status danach'));
+    const label = element('label','superpowers-status',t("Status afterwards"));
     const select = element('select','form-select form-select-sm');
-    select.add(new Option(t('Keep current status','Status beibehalten'),'keep'));
-    select.add(new Option(t('Waiting','Wartend'),'waiting'));
+    select.add(new Option(t("Keep current status"),'keep'));
+    select.add(new Option(t("Waiting"),'waiting'));
     const sync = () => { select.value = source.checked ? 'waiting' : 'keep'; select.disabled = source.disabled; };
     select.onchange = () => {
       if (source.checked !== (select.value === 'waiting')) source.click();
@@ -199,12 +199,12 @@
         const row = form.querySelector(':scope > .row');
         if (!row || !form.querySelector(editing ? '[name=update]' : '[name=add]')) continue;
         form.classList.add('sp-entry',task ? 'sp-task-form':'sp-file-form');
-        const title = element('strong','sp-entry-title',task ? t('What needs to be done?','Was ist zu tun?') : t('Upload document','Dokument hochladen'));
+        const title = element('strong','sp-entry-title',task ? t("What needs to be done?") : t("Upload document"));
         title.prepend(icon(task ? 'checkbox':'paperclip'));
         if (!editing) { form.prepend(title); entryControls(form,title,task); } else { form.closest('.timeline-item')?.classList.add('sp-task-editing'); }
         const file = form.querySelector('.fileupload input[type=file]');
         if (file?.id) {
-          const browse = element('label','btn btn-sm btn-outline-secondary sp-browse',t('Attach files','Dateien anhängen'));
+          const browse = element('label','btn btn-sm btn-outline-secondary sp-browse',t("Attach files"));
           browse.htmlFor = file.id;
           browse.prepend(icon('paperclip'));
           file.classList.add('sp-upload-input');
@@ -225,11 +225,10 @@
           for (const action of form.querySelectorAll('button[name=purge],button[name=unplan]')) {
             action.title = action.textContent.trim();
             if (action.name === 'unplan') {
-              action.title = t('Remove schedule','Termin entfernen');
+              action.title = t("Remove schedule");
               action.onclick = async event => {
                 event.preventDefault();
-                const message = t('Remove the start time and duration? The task will be kept.',
-                  'Termin und Dauer entfernen? Die Aufgabe bleibt bestehen.');
+                const message = t("Remove the start time and duration? The task will be kept.");
                 if (await ask(message,action.title,'primary') && action.form === form && form.isConnected) {
                   form.requestSubmit(action);
                 }
@@ -242,14 +241,14 @@
           const fields = row.querySelector(':scope > .order-first > .row');
           const plan = fields?.querySelector('button[id^=plan]');
           if (plan) {
-            plan.querySelector('span').textContent = t('Schedule a date','Termin festlegen');
+            plan.querySelector('span').textContent = t("Schedule a date");
             plan.parentElement.classList.add('sp-plan');
             if (!plan.querySelector('i')) plan.querySelector('span').prepend(icon('calendar'));
             // GLPI loads the actual fields on demand. Do not schedule undated tasks on open.
           }
           fields?.querySelector('[name=unplan]')?.closest('.col-12:not(.form-field)')?.classList.add('sp-plan');
           if (fields) {
-            const more = button(t('More options','Weitere Optionen'),'btn btn-sm btn-ghost-secondary');
+            const more = button(t("More options"),'btn btn-sm btn-ghost-secondary');
             more.prepend(icon('chevron-down'));
             more.setAttribute('aria-expanded','false');
             more.onclick = () => more.setAttribute('aria-expanded',fields.classList.toggle('sp-expanded'));
@@ -261,9 +260,9 @@
               meta.append(field);
             }
             const knowledgeLabel = fields.querySelector('.form-field:has([name=_task_to_kb]) > label.col-form-label');
-            if (knowledgeLabel) knowledgeLabel.textContent = t('Add to knowledge base','Zur Wissensdatenbank hinzufügen');
+            if (knowledgeLabel) knowledgeLabel.textContent = t("Add to knowledge base");
             const dateLabel = fields.querySelector('.form-field:has([name=date]) > label .visually-hidden');
-            if (dateLabel) dateLabel.textContent = t('Task date','Aufgabendatum');
+            if (dateLabel) dateLabel.textContent = t("Task date");
             const schedule = fields.querySelector('.sp-plan');
             if (schedule) meta.append(schedule);
             if (editing) form.prepend(meta); else title.after(meta);
@@ -277,7 +276,7 @@
           taskStatus(form);
         }
         const submit = form.querySelector('[name=add] span');
-        if (submit) submit.textContent = task ? t('Add task','Aufgabe hinzufügen') : t('Add document','Dokument hinzufügen');
+        if (submit) submit.textContent = task ? t("Add task") : t("Add document");
       }
       forms.querySelectorAll('.sp-task-form').forEach(form => scheduleShortcuts(form,now));
       history.querySelectorAll('.sp-task-form').forEach(form => scheduleShortcuts(form,now));
@@ -361,7 +360,7 @@
         note.classList.remove('show');
         note.querySelectorAll('[data-bs-target="#new-ITILFollowup-block"]').forEach(el => {el.dataset.bsTarget = '#' + note.id;});
         note.querySelectorAll('[id]').forEach(el => {el.id += '-sp-note';});
-        const heading = element('strong','sp-note-label',t('Internal note','Interne Notiz'));
+        const heading = element('strong','sp-note-label',t("Internal note"));
         heading.prepend(icon('lock'));
         placeholder.before(heading);
         forms.append(note);
@@ -390,9 +389,9 @@
     const remove = card.querySelector('#right-actions [name=delete]');
     const menu = card.querySelector('#single-ma-action-menu');
     if (remove && menu) {
-      const item = button(t('Delete ticket','Ticket löschen'),'dropdown-item text-danger');
+      const item = button(t("Delete ticket"),'dropdown-item text-danger');
       item.prepend(icon('trash'));
-      item.onclick = async () => { if (await ask(t('Delete this ticket?', 'Dieses Ticket löschen?'),item.textContent)) remove.click(); };
+      item.onclick = async () => { if (await ask(t("Delete this ticket?"),item.textContent)) remove.click(); };
       menu.append(item); remove.hidden = true;
     }
     sortActions(card,menu);
@@ -406,7 +405,7 @@
         if (!minimize) continue;
         let pin = header.querySelector('.sp-pin');
         if (!pin) {
-          pin = small(t('Pin editor','Editor anheften'),'pin');
+          pin = small(t("Pin editor"),'pin');
           pin.classList.add('sp-pin');
           minimize.before(pin);
           pin.onclick = () => {
@@ -416,7 +415,7 @@
           };
         }
         pin.setAttribute('aria-pressed',String(pinned));
-        pin.title = pinned ? t('Unpin editor','Editor lösen') : t('Pin editor','Editor anheften');
+        pin.title = pinned ? t("Unpin editor") : t("Pin editor");
       }
     };
     sync();
@@ -440,7 +439,7 @@
         const browse = row.querySelector('.sp-browse,.superpowers-choose-files');
         if (!browse) continue;
         row.classList.add('sp-upload-row');
-        if (!row.querySelector('.superpowers-help')) row.append(element('span','superpowers-help',t('Drag & drop your file here, or choose files.','Datei hierher ziehen und ablegen oder Dateien auswählen.')));
+        if (!row.querySelector('.superpowers-help')) row.append(element('span','superpowers-help',t("Drag & drop your file here, or choose files.")));
         if (native && row.closest('.sp-file-form')?.contains(native)) {
           native.classList.add('sp-screenshot');
           browse.after(native);
@@ -450,7 +449,7 @@
       for (const file of left.querySelectorAll('.sp-task-form .fileupload input[type=file],.superpowers-attach input[type=file],#new-ITILFollowup-block .fileupload input[type=file],#new-sp-note-block .fileupload input[type=file]')) {
         const row = file.closest('.superpowers-attach,.fileupload');
         if (row.querySelector('.sp-screenshot') || file.disabled) continue;
-        const capture = button(t('Screenshot','Bildschirmfoto'),'btn btn-secondary sp-screenshot');
+        const capture = button(t("Screenshot"),'btn btn-secondary sp-screenshot');
         capture.prepend(icon('photo'));
         (row.querySelector('.sp-browse,.superpowers-choose-files') || file).after(capture);
         capture.onclick = async () => {
@@ -480,7 +479,7 @@
             file.files = transfer.files;
             file.dispatchEvent(new Event('change',{bubbles:true}));
           } catch (error) {
-            if (!['NotAllowedError','AbortError'].includes(error.name)) window.alert(t('Screenshot failed.','Bildschirmfoto fehlgeschlagen.'));
+            if (!['NotAllowedError','AbortError'].includes(error.name)) window.alert(t("Screenshot failed."));
           } finally {
             stream?.getTracks().forEach(track => track.stop());
             capture.disabled = false;
@@ -493,7 +492,7 @@
   }
 
   function sortActions(card, menu) {
-    const collator = new Intl.Collator(document.documentElement.lang?.split(/[-_]/)[0] || undefined,{sensitivity:'base'});
+    const collator = new Intl.Collator((window.SuperpowersLocale || 'en'),{sensitivity:'base'});
     const byName = (a,b) => collator.compare(a.textContent.trim(),b.textContent.trim());
     if (menu) {
       const groups = [[],[],[],[]];
@@ -506,7 +505,7 @@
       menu.querySelectorAll(':scope > .dropdown-divider,:scope > .sp-action-heading').forEach(node => node.remove());
       groups.forEach((items,i) => {
         if (items.length) menu.append(element('h6','dropdown-header sp-action-heading',[
-          t('Ticket','Ticket'),t('Add and link','Ergänzen und verknüpfen'),t('Organize','Organisieren'),t('Delete','Löschen')
+          t("Ticket"),t("Add and link"),t("Organize"),t("Delete")
         ][i]),...items.sort(byName));
       });
     }
@@ -519,7 +518,7 @@
       list.querySelectorAll('.sp-filter-heading').forEach(node => node.remove());
       for (const active of [true,false]) {
         const group = rows.filter(row => enabled(row) === active).sort(byName);
-        if (group.length) list.append(element('h6','sp-filter-heading',active ? t('Active','Aktiv') : t('Inactive','Inaktiv')),...group);
+        if (group.length) list.append(element('h6','sp-filter-heading',active ? t("Active") : t("Inactive")),...group);
       }
       if (focused) focused.focus({preventScroll:true});
     };

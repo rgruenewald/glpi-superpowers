@@ -1,6 +1,8 @@
 # Agentenbenachrichtigungen (Agent Notifications)
 
-[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-EN) · [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-DE) · [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE)
+[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-DE) · [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE)
+
+[English](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-EN) · [Français](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-FR) · [Español](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-ES) · [Italiano](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-IT) · [Português (Brasil)](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-PT-BR)
 
 Mit **Agentenbenachrichtigungen** entscheiden Support-Agenten selbst, bei welchen Ticket-Ereignissen sie einen kurzen E-Mail-Hinweis erhalten möchten — zum Beispiel bei neuen Tickets, Kundenantworten oder Zuweisungen.
 
@@ -49,6 +51,6 @@ Die Profilauswahl schaltet für diese Benutzer den Tab **Ticketbenachrichtigunge
 GLPI Superpowers legt vier GLPI-Ticketvorlagen an (eine pro Ereignis). Wählen Sie unter dem jeweiligen Ereignis eine Vorlage und klicken Sie auf **Vorlage bearbeiten**, um Betreff, Klartext und HTML direkt in GLPI anzupassen.
 
 - **Unterstützte Platzhalter:** `##ticket.id##` und `##ticket.url##` (oder keine). Ticketinhalte, Notizen und Anhänge werden bewusst nie an diese Vorlagen übergeben.
-- **Sprach-Fallback:** Deutschsprachige Empfänger erhalten die deutsche Übersetzung, sofern vorhanden; sonst greift die englische Standardübersetzung. Fehlt eine nutzbare Übersetzung, wird ein kurzer Hinweis mit Ticketlink versendet.
+- **Sprache:** Maßgeblich ist die GLPI-Sprache des Empfängers. Die mitgelieferten Vorlagen enthalten Deutsch, Englisch, Französisch, Italienisch, Portugiesisch (Brasilien) und Spanisch. Eine eigene regionale Übersetzung hat Vorrang, etwa Französisch (Kanada) vor Französisch (Frankreich). Fehlt eine passende Übersetzung, gilt die Standardfassung der Vorlage, ab Werk Englisch. Ohne nutzbare Vorlage erhalten Sie einen kurzen Hinweis mit Ticketlink.
 - **Geteilte Vorlagen:** Änderungen an einer Vorlage, die auch von nativen GLPI-Regeln genutzt wird, wirken sich auf beide aus. Kopieren Sie die Vorlage vorab, wenn Sie nur ein Ereignis anpassen möchten.
 - **Updates & Deinstallation:** Updates bewahren Vorlagenänderungen. Deaktivieren behält Einstellungen und Präferenzen; Deinstallieren entfernt Plugin-Einstellungen und Benutzerpräferenzen (GLPI-Vorlagen und bereits eingereihte Mails bleiben erhalten).

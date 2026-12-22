@@ -3,9 +3,8 @@
   'use strict';
   const root = window.CFG_GLPI?.root_doc || '';
   const front = root + '/front/';
-  const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang);
-  const t = (en, de) => german ? de : en;
-  const alphabet = new Intl.Collator(document.documentElement.lang || undefined);
+  const t = window.SuperpowersTranslate || (text => text);
+  const alphabet = new Intl.Collator((window.SuperpowersLocale || 'en'));
 
   function element(tag, classes, text) {
     const node = document.createElement(tag);
@@ -18,7 +17,7 @@
     const search = element('div', 'dropdown');
     const toggle = element('button', 'btn btn-sm btn-icon sp-global-toggle');
     toggle.type = 'button';
-    toggle.title = t('Global search', 'Globale Suche');
+    toggle.title = t("Global search");
     toggle.setAttribute('aria-label', toggle.title);
     toggle.setAttribute('aria-expanded', 'false');
     toggle.dataset.bsToggle = 'dropdown';
@@ -28,10 +27,10 @@
     panel.append(form);
     search.append(toggle, panel);
     const input = form.querySelector('input[name="globalsearch"]');
-    input.placeholder = t('Search GLPI …', 'GLPI durchsuchen …');
+    input.placeholder = t("Search GLPI …");
     input.setAttribute('aria-label', input.placeholder);
     input.setAttribute('aria-keyshortcuts', 'Control+K Meta+K');
-    const hint = /Mac/.test(navigator.platform) ? '⌘K' : t('Ctrl+K', 'Strg+K');
+    const hint = /Mac/.test(navigator.platform) ? '⌘K' : t("Ctrl+K");
     toggle.title += ' (' + hint + ')';
     input.title = toggle.title;
     toggle.addEventListener('shown.bs.dropdown', () => input.focus());
@@ -51,9 +50,9 @@
   function primaryAction(links, config) {
     const section = location.pathname.replace('.form.php', '.php');
     const labels = new Map([
-      ['ticket', t('New ticket', 'Neues Ticket')], ['knowbaseitem', t('New article', 'Neuer Artikel')],
-      ['problem', t('New problem', 'Neues Problem')], ['change', t('New change', 'Neue Änderung')],
-      ['computer', t('New computer', 'Neuer Computer')],
+      ['ticket', t("New ticket")], ['knowbaseitem', t("New article")],
+      ['problem', t("New problem")], ['change', t("New change")],
+      ['computer', t("New computer")],
     ]);
     const key = [...labels.keys()].find(name => section === front + name + '.php');
     if (!key || (key === 'ticket' && config.content !== 'create')) return;
@@ -62,7 +61,7 @@
     if (key === 'ticket' && config.dataset.mail) {
       const mail = element('a','btn btn-sm btn-primary sp-new');
       mail.href = config.dataset.mail;
-      mail.title = t('New email','Neue E-Mail');
+      mail.title = t("New email");
       mail.setAttribute('aria-label',mail.title);
       mail.append(element('i','ti ti-mail-plus'),element('strong','',mail.title));
       const original = native || links.find(a => a.href === mail.href);
@@ -73,7 +72,7 @@
       more.type = 'button';
       more.dataset.bsToggle = 'dropdown';
       more.setAttribute('aria-expanded','false');
-      more.setAttribute('aria-label',t('Other creation options','Weitere Erstellungsoptionen'));
+      more.setAttribute('aria-label',t("Other creation options"));
       const menu = element('div','dropdown-menu dropdown-menu-end');
       const ticket = element('a','dropdown-item');
       ticket.href = native.href;
@@ -142,7 +141,7 @@
         for (const link of links) {
           const create = link.pathname === front + 'knowbaseitem.form.php';
           group.append(shortcut(link, 'btn btn-sm ' + (create ? 'btn-primary' : 'btn-outline-secondary'),
-            create ? t('New article', 'Neuer Artikel') : null));
+            create ? t("New article") : null));
         }
         target.prepend(group);
       }

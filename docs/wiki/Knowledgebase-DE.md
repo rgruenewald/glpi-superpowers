@@ -1,6 +1,8 @@
 # Wissensdatenbank (Knowledge Base)
 
-[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-EN) · [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE)
+[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE)
+
+[English](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-EN) · [Français](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-FR) · [Español](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-ES) · [Italiano](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-IT) · [Português (Brasil)](https://github.com/rgruenewald/glpi-superpowers/wiki/Knowledgebase-PT-BR)
 
 Das Modul **Wissensdatenbank** sorgt für eine ruhigere Leseansicht bei Artikeln und FAQs, ohne Inhalte, Bearbeitung oder Berechtigungen zu verändern.
 

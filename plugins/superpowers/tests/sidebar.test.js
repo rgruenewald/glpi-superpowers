@@ -346,6 +346,7 @@ test('shared header respects create permission and keeps unknown page actions av
         if (expanded) await page.locator('meta[name="superpowers-header"]').evaluate(node => node.dataset.mode = 'expanded');
         await page.evaluate(() => { window.bootstrap = {Dropdown: {}}; });
         await page.addStyleTag({path: require.resolve('../public/css/header.css')});
+        await page.addScriptTag({path: require.resolve('../public/js/locales/de.js')});
         await page.addScriptTag({path: require.resolve('../public/js/header.js')});
         assert.equal(await page.locator('.sp-new').count(), 0);
         assert.equal(await page.locator('.topbar input').count(), 1);

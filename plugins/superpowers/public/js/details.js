@@ -2,8 +2,7 @@
 (() => {
   'use strict';
 
-  const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang);
-  const t = (en, de) => german ? de : en;
+  const t = window.SuperpowersTranslate || (text => text);
   function element(tag, className, text) {
     const node = document.createElement(tag);
     node.className = className;
@@ -64,7 +63,7 @@
     rail.tabIndex = 0;
     rail.setAttribute('role','separator');
     rail.setAttribute('aria-orientation',vertical ? 'vertical' : 'horizontal');
-    rail.setAttribute('aria-label',vertical ? t('Sidebar width','Seitenleistenbreite') : t('Editor height','Editorhöhe'));
+    rail.setAttribute('aria-label',vertical ? t("Sidebar width") : t("Editor height"));
     let value, drag;
     const set = n => {
       value = Math.max(min, Math.min(max, n));
@@ -95,7 +94,7 @@
 
   function ask(message, action, tone = 'danger') {
     const dialog = element('dialog','sp-question sp-glass-tile');
-    const cancel = button(t('Cancel','Abbrechen'),'btn');
+    const cancel = button(t("Cancel"),'btn');
     const accept = button(action,'btn btn-'+tone);
     const footer = element('div','d-flex justify-content-end gap-2');
     footer.append(cancel,accept);
@@ -113,14 +112,14 @@
   }
 
   function protectDrafts(card,header,signal) {
-    const discard = t('Discard draft','Entwurf verwerfen');
+    const discard = t("Discard draft");
     card.addEventListener('click',async event => {
       const target = event.target.closest('[data-discard]');
       const delivery = target?.closest('[data-superpowers-delivery]');
       if (!delivery?.superpowersDirty?.()) return;
       event.preventDefault();
       event.stopPropagation();
-      if (await ask(t('Discard unsaved changes in the email and note editors?', 'Ungespeicherte Eingaben in E-Mail und Notiz verwerfen?'),discard) && target.isConnected) {
+      if (await ask(t("Discard unsaved changes in the email and note editors?"),discard) && target.isConnected) {
         delivery.dispatchEvent(new CustomEvent('superpowers:discard',{bubbles:true}));
       }
     },true);
@@ -130,7 +129,7 @@
       const delivery = card.querySelector('[data-superpowers-delivery]');
       if (!delivery?.superpowersDirty?.()) return;
       event.preventDefault();
-      if (await ask(t('Switch tickets and discard unsaved drafts?', 'Ticket verlassen und ungespeicherte Entwürfe verwerfen?'),discard) && link.isConnected) {
+      if (await ask(t("Switch tickets and discard unsaved drafts?"),discard) && link.isConnected) {
         delivery.dispatchEvent(new CustomEvent('superpowers:discard',{bubbles:true}));
         location.assign(link.href);
       }
@@ -178,10 +177,10 @@
     if (data.features?.worklist !== false) worklist(card,header,data,storage);
     protectDrafts(card,header,signal);
     const link = header.querySelector('a:has(.ti-list-search)');
-    if (link) { link.href = overview(data); link.title = t('Back to tickets','Zur Ticketübersicht'); link.replaceChildren(icon('arrow-left')); }
+    if (link) { link.href = overview(data); link.title = t("Back to tickets"); link.replaceChildren(icon('arrow-left')); }
     header.querySelectorAll('.sp-focus,.sp-save-state').forEach(el=>el.remove());
     const status = element('span','sp-save-state'); status.setAttribute('role','status');
-    const focus = small(t('Ticket details','Ticketdetails'),'layout-sidebar-right');
+    const focus = small(t("Ticket details"),'layout-sidebar-right');
     focus.classList.add('sp-focus');
     focus.classList.remove('btn-icon');
     header.querySelector('.sp-readmark')?.remove();
@@ -194,8 +193,7 @@
       const hint = answered => {
         sidebar.querySelector('.sp-task-reply')?.remove();
         if (answered) sidebar.querySelector('#itil-data')?.prepend(element('p','sp-task-reply alert alert-info mb-1',
-          t('A customer replied since you scheduled a task. Check whether it is still needed.',
-            'Seit der Aufgabenplanung kam eine Kundenantwort. Prüfen Sie, ob die Aufgabe noch nötig ist.')));
+          t("A customer replied since you scheduled a task. Check whether it is still needed.")));
       };
       let revision = 0;
       const refreshHint = async () => {
@@ -215,18 +213,18 @@
       });
       tasks.observe(card.querySelector('#itil-timeline'),{subtree:true,attributes:true,attributeFilter:['class','aria-label']});
       signal.addEventListener('abort', () => tasks.disconnect());
-      const mark = small(t('Read status','Lesestatus'), 'mail');
+      const mark = small(t("Read status"), 'mail');
       mark.classList.add('sp-readmark');
       mounted.updateMark = () => {
         mark.disabled = marking;
         const unread = data.activity.unread;
-        mark.title = unread ? t('Mark as read','Als gelesen markieren') : t('Mark as unread','Als ungelesen markieren');
+        mark.title = unread ? t("Mark as read") : t("Mark as unread");
         mark.setAttribute('aria-label',mark.title);
         mark.classList.toggle('btn-ghost-secondary',!unread);
         mark.classList.toggle('btn-secondary',unread);
         mark.replaceChildren(icon(unread ? 'mail-filled' : 'mail-opened'));
         mark.classList.toggle('btn-icon',!unread);
-        if (unread) mark.append(element('span','ms-1 d-none d-xl-inline',t('Unread','Ungelesen')));
+        if (unread) mark.append(element('span','ms-1 d-none d-xl-inline',t("Unread")));
         card.querySelectorAll('.ITILFollowup[data-items-id]').forEach(item => {
           item.classList.toggle('border-start',unread && item.dataset.itemsId === String(data.activity.event));
           item.classList.toggle('border-primary',unread && item.dataset.itemsId === String(data.activity.event));
@@ -241,13 +239,13 @@
         try {
           const result = await request(automatic ? 'auto' : data.activity.unread ? '1' : '0');
           if (result.event !== displayedEvent) {
-            if (!automatic) window.alert(t('New activity. Reload the ticket before marking it read.', 'Neue Nachricht. Laden Sie das Ticket neu, bevor Sie es als gelesen markieren.'));
+            if (!automatic) window.alert(t("New activity. Reload the ticket before marking it read."));
           } else {
             data.activity.unread = result.unread;
             data.activity.cursor = result.cursor;
           }
         } catch {
-          if (!automatic) window.alert(t('Could not save read status.', 'Lesestatus konnte nicht gespeichert werden.'));
+          if (!automatic) window.alert(t("Could not save read status."));
         } finally {
           marking = false;
           // Refresh the current card, not the one that started the request.
@@ -312,9 +310,9 @@
       card.classList.toggle('sp-focus-mode',hidden);
 
       focus.setAttribute('aria-expanded', !hidden);
-      focus.title = hidden ? t('Show sidebar','Seitenleiste einblenden') : t('Hide sidebar','Seitenleiste ausblenden');
+      focus.title = hidden ? t("Show sidebar") : t("Hide sidebar");
       focus.setAttribute('aria-label',focus.title);
-      focus.replaceChildren(icon('layout-sidebar-right'),t('Details','Details'));
+      focus.replaceChildren(icon('layout-sidebar-right'),t("Details"));
     };
     collapse(storage.get('hidden') === '1');
     focus.onclick = () => {
@@ -344,32 +342,26 @@
   // Keep GLPI's tab handlers, form targets and access checks on the original controls.
   function quickGuide(toggle) {
     const topics = [
-      [t('Find a ticket','Ticket finden'), t('Start a search in the overview. Quick filters narrow the results. The worklist only filters the current page.',
-        'Starten Sie eine Suche in der Übersicht. Schnellfilter grenzen die Treffer ein. Die Arbeitsliste filtert nur die aktuelle Seite.')],
-      [t('Email or internal note?','E-Mail oder interne Notiz?'), t('Check the recipients before sending an email. Use an internal note for the team. The two texts stay separate in this tab. Reloading can lose them.',
-        'Prüfen Sie vor dem Senden die Empfänger. Für das Team nutzen Sie eine interne Notiz. Beide Texte bleiben in diesem Tab getrennt. Beim Neuladen können sie verloren gehen.')],
-      [t('Hand over a ticket','Ticket weitergeben'), t('Check who is assigned in the ticket details. Changing the entity can change who can see the ticket.',
-        'Prüfen Sie in den Ticketdetails, wer zuständig ist. Wenn Sie die Einheit ändern, kann sich ändern, wer das Ticket sieht.')],
-      [t('Waiting or solved?','Wartend oder gelöst?'), t('Use Waiting if you need more information. Choose Solved only when the issue is resolved.',
-        'Wählen Sie Wartend, wenn Ihnen noch Informationen fehlen. Wählen Sie Gelöst erst, wenn das Anliegen erledigt ist.')],
-      [t('Follow up later','Später nachsehen'), t('Plan a task with a date and check who is responsible. Mark the task done when you finish.',
-        'Planen Sie eine Aufgabe mit Datum und prüfen Sie die Zuständigkeit. Markieren Sie die Aufgabe anschließend als erledigt.')],
-      [t('Email alerts','E-Mail-Hinweise'), t('If available, open Preferences → Ticket notifications. Choose which events you want to hear about for each entity.',
-        'Falls verfügbar, öffnen Sie Einstellungen → Ticketbenachrichtigungen. Wählen Sie je Einheit, worüber Sie informiert werden möchten.')],
+      [t("Find a ticket"), t("Start a search in the overview. Quick filters narrow the results. The worklist only filters the current page.")],
+      [t("Email or internal note?"), t("Check the recipients before sending an email. Use an internal note for the team. The two texts stay separate in this tab. Reloading can lose them.")],
+      [t("Hand over a ticket"), t("Check who is assigned in the ticket details. Changing the entity can change who can see the ticket.")],
+      [t("Waiting or solved?"), t("Use Waiting if you need more information. Choose Solved only when the issue is resolved.")],
+      [t("Follow up later"), t("Plan a task with a date and check who is responsible. Mark the task done when you finish.")],
+      [t("Email alerts"), t("If available, open Preferences → Ticket notifications. Choose which events you want to hear about for each entity.")],
     ];
     const dialog = element('dialog','sp-question sp-glass-tile');
-    dialog.setAttribute('aria-label',t('Getting started','Kurze Einführung'));
+    dialog.setAttribute('aria-label',t("Getting started"));
     const topic = element('select','form-select mb-3');
-    topic.setAttribute('aria-label',t('Topic','Thema'));
+    topic.setAttribute('aria-label',t("Topic"));
     topics.forEach(([title], index) => topic.add(new Option((index + 1) + '. ' + title, index)));
     const body = element('p','');
     body.setAttribute('aria-live','polite');
     const actions = element('div','d-flex flex-wrap justify-content-end gap-2');
-    const close = button(t('Close','Schließen'),'btn');
+    const close = button(t("Close"),'btn');
     const next = button('', 'btn btn-primary');
     function show() {
       body.textContent = topics[topic.selectedIndex][1];
-      next.textContent = topic.selectedIndex === topics.length - 1 ? t('Done','Fertig') : t('Next','Weiter');
+      next.textContent = topic.selectedIndex === topics.length - 1 ? t("Done") : t("Next");
     }
     topic.onchange = show;
     next.onclick = () => {
@@ -383,7 +375,7 @@
     actions.append(close,next);
     dialog.append(topic,body,actions);
     if (ticket.guide && URL.canParse(ticket.guide) && new URL(ticket.guide).protocol === 'https:') {
-      const link = element('a','d-inline-block mt-2',t('Open handbook','Handbuch öffnen'));
+      const link = element('a','d-inline-block mt-2',t("Open handbook"));
       link.href = ticket.guide;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
@@ -417,7 +409,7 @@
     // With only the main tab, keep its native navigation and still offer help.
     if (!available(main) || !supported(main) || !links().every(supported)) return;
     const wrapper = element('div', 'dropdown sp-options');
-    const toggle = small(t('Ticket options', 'Ticketoptionen'),'layout-grid');
+    const toggle = small(t("Ticket options"),'layout-grid');
     toggle.classList.remove('btn-icon');
     toggle.append(element('span','d-none d-xl-inline',toggle.title));
     toggle.dataset.bsToggle = 'dropdown';
@@ -425,7 +417,7 @@
     const list = element('div', 'dropdown-menu dropdown-menu-end');
     wrapper.append(toggle, list);
     header.append(wrapper);
-    const back = button(t('Back to ticket', 'Zum Ticket'), 'btn btn-sm btn-outline-secondary sp-back');
+    const back = button(t("Back to ticket"), 'btn btn-sm btn-outline-secondary sp-back');
     back.prepend(icon('arrow-left'));
     back.addEventListener('click', () => main.click());
     wrapper.before(back);
@@ -461,12 +453,12 @@
       const room = Math.min(innerHeight, footerTop) - toggle.getBoundingClientRect().bottom - 12;
       list.style.setProperty('--sp-room', Math.max(130, room) + 'px');
       const groups = [
-        [t('Overview','Überblick'), ['Ticket_4','Log_1','PluginSuperpowersLogTab_1']],
-        [t('Workflow','Bearbeitung'), ['TicketValidation_1','Problem_Ticket_1','Change_Ticket_1']],
-        [t('Related items','Verknüpfungen'), []],
-        [t('Costs and contracts','Kosten und Verträge'), ['TicketCost_1','Ticket_Contract_1']],
+        [t("Overview"), ['Ticket_4','Log_1','PluginSuperpowersLogTab_1']],
+        [t("Workflow"), ['TicketValidation_1','Problem_Ticket_1','Change_Ticket_1']],
+        [t("Related items"), []],
+        [t("Costs and contracts"), ['TicketCost_1','Ticket_Contract_1']],
       ].map(([label,ids]) => ({label,ids,items:[]}));
-      for (const link of (canCompact() ? links() : []).sort((a,b) => name(a).localeCompare(name(b)))) {
+      for (const link of (canCompact() ? links() : []).sort((a,b) => name(a).localeCompare(name(b), (window.SuperpowersLocale || 'en')))) {
         if (link === main || link.classList.contains('active')) continue;
         const entry = button(name(link), 'dropdown-item');
         const glyph = link.querySelector('i.ti'); if (glyph) entry.prepend(glyph.cloneNode(true));
@@ -483,17 +475,17 @@
       }
       const shortcuts = element('div','sp-ticket-shortcuts');
       shortcuts.hidden = true;
-      list.append(heading(t('View and help','Ansicht und Hilfe')),shortcuts);
-      const guide = button(t('Getting started','Kurze Einführung'),'btn btn-ghost-secondary w-100 justify-content-start');
+      list.append(heading(t("View and help")),shortcuts);
+      const guide = button(t("Getting started"),'btn btn-ghost-secondary w-100 justify-content-start');
       guide.prepend(icon('help'));
       guide.onclick = () => quickGuide(toggle);
       list.append(guide);
       if (mounted?.card.isConnected && current()) {
-        const style = element('label','d-block px-3 py-2',t('Ticket display','Ticketdarstellung'));
+        const style = element('label','d-block px-3 py-2',t("Ticket display"));
         const select = element('select','form-select mt-1');
-        select.add(new Option(t('Compact','Kompakt'),'compact'));
+        select.add(new Option(t("Compact"),'compact'));
         select.add(new Option('Standard','standard'));
-        select.add(new Option(t('Large','Groß'),'large'));
+        select.add(new Option(t("Large"),'large'));
         select.value = mounted.card.dataset.readingSize;
         select.onchange = () => mounted?.setSize(select.value);
         style.append(select);

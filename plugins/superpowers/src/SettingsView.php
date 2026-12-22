@@ -15,7 +15,7 @@ final class SettingsView
     public function __construct(private readonly ?array $submission)
     {
         $this->audience = new Audience();
-        $this->locale = str_starts_with($_SESSION['glpilanguage'] ?? '', 'de') ? 'de' : 'en';
+        $this->locale = Language::current();
     }
 
     public static function hiddenFields(array $values, string $prefix = ''): array
@@ -102,7 +102,7 @@ final class SettingsView
         return $data + [
             'profiles' => $profiles,
             'transfer' => self::checkedProfiles($profiles, $transfer),
-            'guides' => ['de' => $this->value('guide_de'), 'en' => $this->value('guide_en')],
+            'guides' => array_map(fn(string $locale) => $this->value('guide_' . substr($locale, 0, 2)), Language::CATALOGS),
             'detailSettings' => self::capture(function (): void {
                 $posted = $this->submission !== null;
                 $escape = static fn(string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -161,16 +161,18 @@ final class SettingsView
 
     private function branding(array $brand): array
     {
-        $de = $this->locale === 'de';
         $demoTickets = [
-            [1084, $de ? 'VPN-Zugang einrichten' : 'Set up VPN access', 'Mia Berger', 'new', '09:42'],
-            [1083, $de ? 'Drucker im Empfangsbereich offline' : 'Reception printer offline', 'Alex Roth', 'active', '09:28'],
-            [1082, $de ? 'Zugriff auf Projektordner' : 'Project folder access', 'Kim Weber', 'waiting', '09:15'],
-            [1081, $de ? 'Notebook für neuen Arbeitsplatz' : 'Laptop for new workstation', 'Sam Koch', 'active', '08:53'],
-            [1080, $de ? 'Kalender synchronisiert nicht' : 'Calendar not syncing', 'Robin Wolf', 'new', '08:36'],
+            [1084, __('Set up VPN access', 'superpowers'), 'Mia Berger', 'new', '09:42'],
+            [1083, __('Reception printer offline', 'superpowers'), 'Alex Roth', 'active', '09:28'],
+            [1082, __('Project folder access', 'superpowers'), 'Kim Weber', 'waiting', '09:15'],
+            [1081, __('Laptop for new workstation', 'superpowers'), 'Sam Koch', 'active', '08:53'],
+            [1080, __('Calendar not syncing', 'superpowers'), 'Robin Wolf', 'new', '08:36'],
         ];
-        $demoStatus = $de ? ['new' => 'Neu', 'active' => 'In Bearbeitung', 'waiting' => 'Wartend']
-            : ['new' => 'New', 'active' => 'In progress', 'waiting' => 'Pending'];
+        $demoStatus = [
+            'new' => __('New', 'superpowers'),
+            'active' => __('In progress', 'superpowers'),
+            'waiting' => __('Pending', 'superpowers'),
+        ];
         $defaults = [
             'light' => ['#2f3f64', '#f4f6fa', '#fec95c', '#fec95c', '#f5f7fb'],
             'dark' => ['#162236', '#f4f6fa', '#fec95c', '#fec95c', '#111827'],
@@ -192,7 +194,7 @@ final class SettingsView
                 }
             }
         }
-        return compact('brand', 'de', 'demoTickets', 'demoStatus', 'colorNames', 'colors', 'palettes', 'presets') + [
+        return compact('brand', 'demoTickets', 'demoStatus', 'colorNames', 'colors', 'palettes', 'presets') + [
             'shapes' => Branding::SHAPES,
             'colorKeys' => Branding::COLORS,
             'standardLogo' => $GLOBALS['CFG_GLPI']['root_doc'] . '/pics/logos/logo-GLPI-100-white.png',
@@ -203,7 +205,7 @@ final class SettingsView
     {
         $searches = WorkspaceSettings::sharedSearches();
         $landing = is_string($this->submission['landing_id'] ?? null) ? $this->submission['landing_id'] : Navigation::landingChoice();
-        $groups = Navigation::landingGroups($searches, $this->locale === 'de' ? 'Weitere Suchen' : 'Other searches');
+        $groups = Navigation::landingGroups($searches, __('Other searches', 'superpowers'));
         $base = [0 => __('Ticket overview', 'superpowers')];
         $selection = $base[$landing] ?? null;
         foreach ($groups as $group) {

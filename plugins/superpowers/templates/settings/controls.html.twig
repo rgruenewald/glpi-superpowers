@@ -2,7 +2,7 @@
     <div class="sp-pictures">
         {% for key, choice in choices %}
             {% set title = choice[0] %}
-            {% set src = imageBase ~ choice[1] ~ '-' ~ locale ~ '.png' %}
+            {% set src = imageBase ~ choice[1] ~ '-' ~ (locale == 'de' ? 'de' : 'en') ~ '.png' %}
             <div class="sp-picture">
                 <label>
                     <input type="radio" name="{{ name }}" value="{{ key }}" {{ (key ~ '') is same as (selected) ? 'checked' : '' }}>

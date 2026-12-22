@@ -52,6 +52,7 @@ function plugin_init_superpowers(): void
 {
     global $PLUGIN_HOOKS;
 
+    GlpiPlugin\Superpowers\Language::register();
     $PLUGIN_HOOKS['csrf_compliant']['superpowers'] = true;
     $path = rawurldecode(explode('?', $_SERVER['REQUEST_URI'] ?? '', 2)[0]);
     $layoutEditor = PageAssets::administration($path);

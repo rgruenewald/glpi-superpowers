@@ -8,16 +8,16 @@
   function groupNavigation(group, field, native) {
     const {trigger, menu, list: fields} = group;
     const panel = element('div', 'sp-group-values');
-    const back = choice(panel, 'arrow-left', t('Change grouping', 'Gruppierung ändern'), () => {
+    const back = choice(panel, 'arrow-left', t("Change grouping"), () => {
       panel.hidden = true;
       fields.hidden = false;
       fields.querySelector('[aria-current]')?.focus();
       window.bootstrap.Dropdown.getInstance(trigger)?.update();
     });
-    const list = element('div', 'sp-preset-list', t('Loading …', 'Laden …'));
+    const list = element('div', 'sp-preset-list', t("Loading …"));
     panel.append(list);
     menu.append(panel);
-    const filter = menuSearch({trigger, list}, t('Search …', 'Suchen …'));
+    const filter = menuSearch({trigger, list}, t("Search …"));
     const input = panel.querySelector('input');
     const show = () => {
       fields.hidden = true;
@@ -26,7 +26,7 @@
       filter();
       if (trigger.getAttribute('aria-expanded') === 'true') input.focus();
     };
-    choice(panel, 'list', t('Show all groups', 'Alle Gruppen anzeigen'), () => {
+    choice(panel, 'list', t("Show all groups"), () => {
       window.bootstrap.Dropdown.getInstance(trigger)?.hide();
       const url = listUrl(native);
       if (Number(new URL(native.action).searchParams.get('start') || new URL(location.href).searchParams.get('start'))) {
@@ -45,7 +45,7 @@
       window.bootstrap.Dropdown.getOrCreateInstance(trigger).show();
     }
     return {trigger, list, filter, show, unavailable: () => {
-      list.textContent = t('Groups unavailable', 'Gruppen nicht verfügbar');
+      list.textContent = t("Groups unavailable");
       if (document.activeElement === input) back.focus();
       input.disabled = true;
     }};
@@ -130,7 +130,7 @@
       const toggle = button('', '');
       toggle.id = 'sp-group-' + group.start;
       const token = field + ':' + key;
-      const count = items.length === group.count ? String(group.count) : items.length + t(' of ', ' von ') + group.count;
+      const count = items.length === group.count ? String(group.count) : items.length + t(" of ") + group.count;
       toggle.append(element('i', 'ti ti-chevron-down'), element('strong', '', groupName(field, group)), element('span', '', count));
       const expand = open => {
         if (!open && items.some(row => row.querySelector('.massive_action_checkbox:checked'))) open = true;
@@ -167,7 +167,7 @@
     const field = preference('groupBy') ?? (preference('groupStatus') === '1' ? '12' : '');
     const selected = dimensions.has(field) ? field : '';
     const first = new URL(native.action).searchParams.get('sort[0]');
-    const title = t('Group', 'Gruppieren');
+    const title = t("Group");
     const group = listMenu(sort, 'group-label', 'list-details', shortField(selected) || title, title);
     group.wrapper.dataset.field = selected;
     let jump;
@@ -182,7 +182,7 @@
     for (const [id, name] of [...dimensions].sort((a, b) => alphabet.compare(a[1], b[1]))) {
       choice(group.list, fieldIcons[id], name, () => change(id), selected === id ? 'check' : '');
     }
-    if (selected) clearChoice(group, t('Reset grouping', 'Gruppierung zurücksetzen'), () => change(''));
+    if (selected) clearChoice(group, t("Reset grouping"), () => change(''));
     quickSort(card, native, selected);
     if (!selected || !rows.length) return;
     // GLPI sorts the entire result before pagination. Keep the user's other sort fields.

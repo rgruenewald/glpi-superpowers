@@ -4,8 +4,8 @@ window.SuperpowersSidebar = function (output, options) {
   const {context, root, storagePrefix, t, alphabet, element, button, criteriaKey, changeEntity, searchGroups} = options;
   const sections = Array.isArray(context.groups) ? context.groups.filter(group =>
     typeof group?.label === 'string' && group.label.trim() && Array.isArray(group.ids)) : [];
-  sections.push({label: t('Other searches', 'Weitere Suchen'), ids: []},
-    {label: t('My searches', 'Eigene Suchen'), ids: []});
+  sections.push({label: t("Other searches"), ids: []},
+    {label: t("My searches"), ids: []});
 
   // Batch only the rows actually exposed by the sidebar, its sections and the viewport.
   function observeCounts(rows) {
@@ -89,12 +89,12 @@ window.SuperpowersSidebar = function (output, options) {
   function privateTrash(row, name) {
     const id = Number(row.dataset.id);
     const trash = button('', 'sp-delete-private');
-    trash.title = t('Delete private search', 'Eigene Suche löschen');
+    trash.title = t("Delete private search");
     trash.setAttribute('aria-label', trash.title + ': ' + name);
     trash.append(element('i', 'ti ti-trash'));
     trash.addEventListener('click', async event => {
       event.stopPropagation();
-      if (!window.confirm(t('Permanently delete this private search?', 'Diese eigene Suche endgültig löschen?') + '\n\n' + name)) return;
+      if (!window.confirm(t("Permanently delete this private search?") + '\n\n' + name)) return;
       trash.disabled = true;
       try {
         const response = await fetch(root + '/plugins/superpowers/front/remove_private_search.php', {
@@ -109,7 +109,7 @@ window.SuperpowersSidebar = function (output, options) {
         } else location.reload();
       } catch {
         trash.disabled = false;
-        window.alert(t('Deletion not confirmed. Reload the list to check.', 'Löschen nicht bestätigt. Bitte die Liste neu laden und prüfen.'));
+        window.alert(t("Deletion not confirmed. Reload the list to check."));
       }
     });
     row.append(trash);
@@ -188,7 +188,7 @@ window.SuperpowersSidebar = function (output, options) {
   }
 
   const sidebar = context.sidebar || {};
-  const savedFilters = t('Saved filters', 'Suchfilter');
+  const savedFilters = t("Search filters");
 
   function sidebarHeader(panel) {
     const header = panel.querySelector('.card-header');
@@ -206,19 +206,19 @@ window.SuperpowersSidebar = function (output, options) {
     title.textContent = savedFilters;
     const menu = element('div', 'dropdown-menu dropdown-menu-end');
     const more = button('', 'btn btn-sm btn-icon btn-ghost-secondary');
-    more.setAttribute('aria-label', t('Filter options', 'Filteroptionen'));
+    more.setAttribute('aria-label', t("Filter options"));
     more.setAttribute('aria-expanded', 'false');
     more.dataset.bsToggle = 'dropdown';
     more.append(element('i', 'ti ti-dots'));
     const dropdown = element('div', 'dropdown');
     dropdown.append(more, menu);
     manage.replaceWith(dropdown);
-    const link = element('a', 'dropdown-item', t('Manage saved searches', 'Gespeicherte Suchen verwalten'));
+    const link = element('a', 'dropdown-item', t("Manage saved searches"));
     link.href = manage.href;
     menu.append(link);
 
     if (compact) {
-      const label = t('Collapse sidebar', 'Seitenleiste einklappen');
+      const label = t("Collapse sidebar");
       close.setAttribute('aria-label', label);
       close.title = close.dataset.bsOriginalTitle = label;
       close.replaceChildren(element('i', 'ti ti-layout-sidebar-left-collapse'));
@@ -230,9 +230,9 @@ window.SuperpowersSidebar = function (output, options) {
       const switchArea = button('', 'dropdown-item');
       const update = () => {
         const other = others.classList.contains('active');
-        title.textContent = other ? t('Other areas', 'Andere Bereiche') : savedFilters;
-        switchArea.textContent = other ? t('Back to ticket filters', 'Zurück zu den Ticketfiltern')
-          : t('Searches in other areas', 'Suchen anderer Bereiche');
+        title.textContent = other ? t("Other areas") : savedFilters;
+        switchArea.textContent = other ? t("Back to ticket filters")
+          : t("Searches in other areas");
       };
       switchArea.addEventListener('click', () => {
         (others.classList.contains('active') ? tickets : others).click();
@@ -243,7 +243,7 @@ window.SuperpowersSidebar = function (output, options) {
       update();
     }
     if (context.manageGroups) {
-      const groups = element('a', 'dropdown-item sp-manage-groups', t('Set up filters for everyone', 'Suchfilter für alle einrichten'));
+      const groups = element('a', 'dropdown-item sp-manage-groups', t("Set up filters for everyone"));
       groups.href = root + '/plugins/superpowers/front/config.php?section=workspace#sp-groups';
       menu.append(element('div', 'dropdown-divider'), groups);
     }
@@ -333,8 +333,7 @@ window.SuperpowersSidebar = function (output, options) {
       const toggle = trigger();
       if (!toggle) return;
       const label = savedFilters;
-      rail.title = open ? t('Drag or use arrow keys to resize. Double-click or Home to reset.',
-        'Breite mit Maus oder Pfeiltasten ändern. Doppelklick oder Pos1 zum Zurücksetzen.') : label;
+      rail.title = open ? t("Drag or use arrow keys to resize. Double-click or Home to reset.") : label;
       rail.setAttribute('aria-label', rail.title);
       rail.setAttribute('aria-expanded', String(open));
       if (open) {
@@ -389,7 +388,7 @@ window.SuperpowersSidebar = function (output, options) {
     });
     const filter = panel.querySelector('.filter_savedsearch input');
     if (filter) {
-      filter.placeholder = t('Find a filter', 'Filter finden');
+      filter.placeholder = t("Find a filter");
       filter.setAttribute('aria-label', filter.placeholder);
       const revealMatches = () => {
         for (const section of panel.querySelectorAll('details.sp-search-group')) {

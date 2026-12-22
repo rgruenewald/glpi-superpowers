@@ -258,7 +258,8 @@ final class WorkspaceSettings
 
     private static function saveDetails(array &$values, array $input): void
     {
-        foreach (['guide_de', 'guide_en'] as $name) {
+        foreach (Language::CATALOGS as $code => $_) {
+            $name = 'guide_' . $code;
             if (!array_key_exists($name, $input)) {
                 continue;
             }

@@ -280,6 +280,9 @@ final class AcceptanceTest extends TestCase
             'superpowers.de.po',
             'en_GB.mo',
             'de_DE.mo',
+            'superpowers.fr.po',
+            'superpowers.fr.mo',
+            'fr_FR.mo',
         ] as $file) {
             $this->assertFileExists(
                 self::REPO_ROOT . '/locales/' . $file,
@@ -316,6 +319,7 @@ final class AcceptanceTest extends TestCase
             'superpowers.pot' => false,
             'superpowers.en.po' => true,
             'superpowers.de.po' => true,
+            'superpowers.fr.po' => true,
         ] as $file => $mustTranslate) {
             $contents = (string) file_get_contents(self::REPO_ROOT . '/locales/' . $file);
             $pattern = '/^msgid "' . preg_quote($msgid, '/') . '"\nmsgstr "([^"]*)"/m';

@@ -1,6 +1,8 @@
 # Installation and Upgrades
 
-[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE) · [Administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN) · [Troubleshooting](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-EN)
+[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN) · [Troubleshooting](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-EN)
+
+[Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE) · [Français](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-FR) · [Español](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-ES) · [Italiano](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-IT) · [Português (Brasil)](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-PT-BR)
 
 This guide is intended for GLPI administrators installing, upgrading, or removing **GLPI Superpowers 3.x**.
 

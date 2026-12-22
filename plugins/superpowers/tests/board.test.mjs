@@ -48,7 +48,9 @@ function render({lang = 'en', deleted = '0', saved, storage, view, sidebar, user
       };
     },
   };
-  runInNewContext(source, {
+  const locale = lang.split(/[-_]/)[0];
+  const dictionary = ['de', 'fr', 'es', 'pt', 'it'].includes(locale) ? scripts(['js/locales/' + locale + '.js']) : '';
+  runInNewContext(dictionary + source, {
     document, location, window: {jQuery: () => ({data: () => ({getView: () => view})})}, URL, URLSearchParams,
     navigator: {onLine: true}, Date: {now: () => now}, clearTimeout,
     setInterval(callback) { tick = callback; }, clearInterval() { tick = null; },
@@ -81,6 +83,15 @@ test('global ID search includes all statuses and excludes deleted tickets', () =
   assert.equal(params.get('criteria[1][value]'), '456');
   assert.equal(params.get('is_deleted'), '0');
   assert.equal(params.has('start'), false);
+});
+
+test('search follows GLPI French variants and defaults to English for other locales', () => {
+  for (const lang of ['fr', 'fr-FR', 'fr_CA', 'fr-BE']) {
+    assert.equal(render({lang}).search.children[1].textContent, 'Rechercher');
+  }
+  for (const [lang, text] of Object.entries({pt_BR:'Pesquisar', es_ES:'Buscar', it_IT:'Cerca', nl_NL:'Search'})) {
+    assert.equal(render({lang}).search.children[1].textContent, text);
+  }
 });
 
 test('filter preserves criteria and sort; reset works without storage', () => {

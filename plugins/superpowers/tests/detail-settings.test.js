@@ -14,6 +14,7 @@ test('edit sidebar cards and fields in place without losing hidden entries', asy
         <details id="sp-profiles"><summary>Profiles</summary><p>Support</p></details></form>`);
     await page.evaluate(() => { location.hash = 'sp-workspace-options'; });
     await page.addStyleTag({path:require.resolve('../public/css/detail-settings.css')});
+    await page.addScriptTag({path:require.resolve('../public/js/locales/de.js')});
     await page.addScriptTag({path:require.resolve('../public/js/detail-settings.js')});
     const value = async () => JSON.parse(await page.locator('input').inputValue());
     const click = name => page.getByRole('button',{name,exact:true}).click({timeout:2000});

@@ -1,7 +1,7 @@
 // Shortcuts are references to the current user's GLPI menu, never stored URLs.
 (() => {
   'use strict';
-  const t = (en, de) => /^de(?:[-_]|$)/i.test(document.documentElement.lang) ? de : en;
+  const t = window.SuperpowersTranslate || (text => text);
   const root = window.CFG_GLPI?.root_doc || '';
   const defaults = ['tickets', 'knowledge', 'overview', 'help'];
   function element(tag, classes, text) {
@@ -36,9 +36,9 @@
     }
     const overview = element('a', 'nav-link');
     overview.href = root + '/front/central.php?ticketworkspace=overview';
-    entries.set('overview', {section: 'GLPI', label: t('Overview', 'Übersicht'), icon: 'ti ti-dashboard', link: overview});
+    entries.set('overview', {section: 'GLPI', label: t("Overview"), icon: 'ti ti-dashboard', link: overview});
     const help = document.querySelector('.user-menu a:has(.ti-help)');
-    if (help) entries.set('help', {section: 'GLPI', label: t('Help', 'Hilfe'), icon: 'ti ti-help', link: help});
+    if (help) entries.set('help', {section: 'GLPI', label: t("Help"), icon: 'ti ti-help', link: help});
     return entries;
   }
 
@@ -62,7 +62,7 @@
     const more = element('li', 'nav-item');
     const open = element('button', 'nav-link');
     open.type = 'button';
-    open.title = t('GLPI menu', 'GLPI-Menü');
+    open.title = t("GLPI menu");
     open.setAttribute('aria-label', open.title);
     open.append(element('i', 'ti ti-apps'));
     more.append(open);

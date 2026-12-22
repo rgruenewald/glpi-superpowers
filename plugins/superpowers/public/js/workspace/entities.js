@@ -16,26 +16,26 @@
       if (target) location.assign(target);
       else location.reload();
     } catch {
-      window.glpi_toast_error?.(t('Could not change entity.', 'Einheit konnte nicht gewechselt werden.'));
+      window.glpi_toast_error?.(t("Could not change entity."));
     }
   }
 
   function entityMenu(wrapper) {
     const original = wrapper.querySelector('.entity-dropdown-toggle');
     if (!original || !window.bootstrap?.Dropdown) return;
-    const all = t('All entities', 'Alle Einheiten');
-    const controls = listMenu(wrapper, 'entities', 'stack', context.entity, t('Entity', 'Einheit'));
+    const all = t("All entities");
+    const controls = listMenu(wrapper, 'entities', 'stack', context.entity, t("Entity"));
     const {trigger, list} = controls;
-    const filter = menuSearch(controls, t('Find entity', 'Einheit finden'));
+    const filter = menuSearch(controls, t("Find entity"));
     trigger.title = context.entityTitle || context.entity;
     wrapper.classList.add('sp-entity-native');
-    if (!context.all) clearChoice(controls, t('Reset entity', 'Einheit zurücksetzen'), () => changeEntity(null));
-    advancedRules(controls, original, t('Advanced entity selection', 'Erweiterte Einheitenauswahl'));
+    if (!context.all) clearChoice(controls, t("Reset entity"), () => changeEntity(null));
+    advancedRules(controls, original, t("Advanced entity selection"));
     let loading = false;
     trigger.addEventListener('show.bs.dropdown', async () => {
       if (loading || list.querySelector('button')) return;
       loading = true;
-      list.textContent = t('Loading …', 'Laden …');
+      list.textContent = t("Loading …");
       try {
         const response = await fetch(root + '/ajax/entitytreesons.php', {headers: {'X-Requested-With': 'XMLHttpRequest'}});
         if (!response.ok) throw new Error('Entity list unavailable');
@@ -59,7 +59,7 @@
         list.append(branch(tree, []));
         filter();
       } catch {
-        list.textContent = t('Use advanced entity selection.', 'Bitte erweiterte Einheitenauswahl verwenden.');
+        list.textContent = t("Use advanced entity selection.");
       } finally {
         loading = false;
       }

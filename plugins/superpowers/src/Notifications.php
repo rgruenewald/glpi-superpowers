@@ -248,6 +248,7 @@ final class Notifications
         global $TRANSLATE;
         $previous = $TRANSLATE->getLocale();
         try {
+            $language = Language::catalog($language);
             Plugin::loadLang('superpowers', $language);
             $TRANSLATE->setLocale($language);
             return match ($event) {

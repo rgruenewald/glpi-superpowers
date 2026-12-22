@@ -1,6 +1,8 @@
 # Agent Notifications
 
-[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-DE) · [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-EN) · [Administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN)
+[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-EN) · [Administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN)
+
+[Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-DE) · [Français](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-FR) · [Español](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-ES) · [Italiano](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-IT) · [Português (Brasil)](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-PT-BR)
 
 **Agent Notifications** lets support agents choose for themselves when they want a short email alert about ticket activity — such as a new ticket, a customer reply, or a new assignment.
 
@@ -49,6 +51,6 @@ Selecting a profile makes the **Ticket notifications** tab available in those us
 GLPI Superpowers creates four GLPI ticket notification templates (one per event). Under each event, choose a template and click **Edit template** to customize its subject, plain text, and HTML translations in GLPI.
 
 - **Supported placeholders:** `##ticket.id##` and `##ticket.url##` (or none). Ticket body text, notes, and attachments are intentionally never passed to these templates.
-- **Language fallback:** German recipients receive the German translation when present; otherwise the default (English) translation is used. If no usable translation exists, a short fallback notice with the ticket link is sent.
+- **Language:** Alerts follow each recipient’s GLPI language. The supplied templates include English, French, German, Italian, Brazilian Portuguese and Spanish. A custom regional translation takes precedence, for example Canadian French before French (France). If no translation matches, the template default applies (English as supplied). Without a usable template, recipients get a short notice with a ticket link.
 - **Shared templates:** Editing a template shared with native GLPI rules affects both. Clone the template first if you only want to customize one event.
 - **Upgrades & uninstall:** Updates preserve template edits. Deactivating retains settings and preferences; uninstalling removes plugin settings and user preferences (GLPI templates and already-queued messages remain intact).

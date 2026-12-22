@@ -1,6 +1,8 @@
 # Fehlerbehebung
 
-[Start](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-EN) · [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE)
+[Start](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE)
+
+[English](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-EN) · [Français](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-FR) · [Español](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-ES) · [Italiano](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-IT) · [Português (Brasil)](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-PT-BR)
 
 ## Zuerst den Versandstatus klären
 

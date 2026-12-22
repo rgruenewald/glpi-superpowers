@@ -1,0 +1,3577 @@
+# locales/superpowers.fr.po — French translations.
+# Every msgid in the .pot file has a corresponding msgstr
+# here (A16: i18n completeness).
+msgid ""
+msgstr ""
+"Project-Id-Version: superpowers 1.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-07-02 15:00+0000\n"
+"PO-Revision-Date: 2026-07-02 15:00+0000\n"
+"Last-Translator: superpowers contributors\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: inc/log_tab.class.php
+msgid "Sent email"
+msgid_plural "Sent emails"
+msgstr[0] "Courriel envoyé"
+msgstr[1] "Courriels envoyés"
+
+#: setup.php inc/plugin.class.php front/config.form.php inc/timeline.class.php
+msgid "Ticket Email Client"
+msgid_plural "Ticket Email Clients"
+msgstr[0] "Client de messagerie des tickets"
+msgstr[1] "Clients de messagerie des tickets"
+
+#: front/compose.php templates/compose.html.twig
+msgid "Compose email"
+msgstr "Rédiger un courriel"
+
+#: front/log.php templates/log_entry.html.twig
+msgid "Ticket Email Client log"
+msgstr "Journal du client de messagerie des tickets"
+
+#: templates/log_entry.html.twig
+msgid "Sent at"
+msgstr "Envoyé le"
+
+#: templates/log_entry.html.twig
+msgid "Subject"
+msgstr "Objet"
+
+#: templates/log_entry.html.twig
+msgid "Recipients"
+msgstr "Destinataires"
+
+#: templates/log_entry.html.twig
+msgid "Status"
+msgstr "Statut"
+
+#: templates/log_entry.html.twig
+msgid "Sent"
+msgstr "Envoyé"
+
+#: templates/log_entry.html.twig
+msgid "Failed"
+msgstr "Échec"
+
+#: templates/compose.html.twig
+msgid "To"
+msgstr "À"
+
+#: templates/compose.html.twig
+msgid "CC"
+msgstr "Cc"
+
+#: templates/compose.html.twig
+msgid "BCC"
+msgstr "Cci"
+
+#: templates/compose.html.twig
+msgid "Message"
+msgstr "Message"
+
+#: templates/compose.html.twig
+msgid "Send"
+msgstr "Envoyer"
+
+#: templates/compose.html.twig
+msgid "Cancel"
+msgstr "Annuler"
+
+#: templates/compose.html.twig
+msgid "Attachments"
+msgstr "Pièces jointes"
+
+#: inc/timeline.class.php templates/compose.html.twig
+#: templates/log_entry.html.twig
+msgid "Open attachment"
+msgstr "Ouvrir la pièce jointe"
+
+#: templates/log_entry.html.twig
+msgid "Inline images"
+msgstr "Images intégrées"
+
+#: templates/log_entry.html.twig
+msgid "Error"
+msgstr "Erreur"
+
+#: templates/log_entry.html.twig
+msgid "Plain-text alternative"
+msgstr "Version en texte brut"
+
+#: front/send.php
+msgid "Subject is required."
+msgstr "L’objet est obligatoire."
+
+#: front/send.php
+msgid "Body is required."
+msgstr "Le corps du message est obligatoire."
+
+#: front/send.php
+msgid "Choose either waiting or solved, not both."
+msgstr "Choisissez un seul statut : « En attente » ou « Résolu »."
+
+#: inc/composer.class.php
+msgid "Ticket could not be loaded."
+msgstr "Impossible de charger le ticket."
+
+#: inc/composer.class.php
+msgid "No valid sender is configured for the ticket entity."
+msgstr "Aucun expéditeur valide n’est configuré pour l’entité du ticket."
+
+#: front/send.php
+msgid "At least one recipient is required (To, CC, or BCC)."
+msgstr "Indiquez au moins un destinataire (À, Cc ou Cci)."
+
+#: front/send.php
+msgid "Field \"%s\" contains an invalid address."
+msgstr "Le champ « %s » contient une adresse non valide."
+
+#: templates/compose.html.twig
+msgid "Separate addresses with comma, semicolon, or Enter."
+msgstr "Séparez les adresses par une virgule, un point-virgule ou la touche Entrée."
+
+#: templates/log_entry.html.twig
+msgid "%count hidden recipient(s)"
+msgstr "Destinataires masqués : %count"
+
+msgid "E-Mail antworten"
+msgstr "Répondre par courriel"
+
+#: templates/compose.html.twig
+msgid "Reply mode"
+msgstr "Mode de réponse"
+
+#: templates/compose.html.twig
+msgid "Email"
+msgstr "Courriel"
+
+#: templates/compose.html.twig
+msgid "Internal note"
+msgstr "Note interne"
+
+#: templates/compose.html.twig
+msgid "Knowledge base"
+msgstr "Base de connaissances"
+
+#: templates/compose.html.twig
+msgid "Could not copy the knowledge base article to the clipboard."
+msgstr "Impossible de copier l’article de la base de connaissances dans le presse-papiers."
+
+#: templates/compose.html.twig
+msgid "Could not copy the template to the clipboard."
+msgstr "Impossible de copier le modèle dans le presse-papiers."
+
+#: templates/compose.html.twig
+msgid "Text copied"
+msgstr "Texte copié"
+
+#: front/send.php
+msgid "Unsupported delivery mode."
+msgstr "Mode d’envoi non pris en charge."
+
+msgid "Email reply"
+msgstr "Réponse par courriel"
+
+msgid ""
+"One or more recipients match an active incoming mailbox login. Aliases, "
+"forwarding, and non-email logins are not detected."
+msgstr "Au moins une adresse de destinataire correspond à l’identifiant d’un collecteur actif. Les alias, les transferts et les identifiants qui ne sont pas des adresses électroniques ne sont pas détectés."
+
+msgid "I understand and want to send anyway"
+msgstr "Je comprends et souhaite envoyer le message malgré tout"
+
+msgid "Incomplete send (timeline failed)"
+msgstr "Envoi incomplet (échec de l’enregistrement dans l’historique)"
+
+msgid "Pending"
+msgstr "En cours de traitement"
+
+msgid "Mailbox override"
+msgstr "Envoi forcé vers un collecteur"
+
+msgid "Sender confirmed send despite matching active mailbox login(s)."
+msgstr "L’expéditeur a confirmé l’envoi malgré la correspondance avec un ou plusieurs identifiants de collecteurs actifs."
+
+msgid "Timeline error"
+msgstr "Erreur dans l’historique"
+
+msgid "From"
+msgstr "De"
+
+msgid "Field \"%1$s\" contains an invalid address: %2$s"
+msgstr "Le champ « %1$s » contient une adresse non valide : %2$s"
+
+msgid ""
+"Recipient(s) match an active incoming mailbox login: %s. Confirm the "
+"override to send anyway. Aliases, forwarding, and non-email logins are not "
+"detected."
+msgstr "Des adresses de destinataires correspondent à des identifiants de collecteurs actifs : %s. Confirmez l’envoi forcé pour continuer. Les alias, les transferts et les identifiants qui ne sont pas des adresses électroniques ne sont pas détectés."
+
+msgid ""
+"Match is best-effort against active collector logins that look like emails. "
+"Aliases, forwarding, and non-email logins are not detected."
+msgstr "La vérification est indicative et ne porte que sur les identifiants de collecteurs actifs qui ressemblent à des adresses électroniques. Les alias, les transferts et les autres types d’identifiants ne sont pas détectés."
+
+msgid "Drop or paste images into the message to embed them inline."
+msgstr "Déposez ou collez des images dans le message pour les intégrer au texte."
+
+#: templates/compose.html.twig
+msgid "Drag & drop your file here, or choose files."
+msgstr "Glissez-déposez votre fichier ici ou sélectionnez des fichiers."
+
+#: front/config.form.php
+msgid "E-mail signature"
+msgstr "Signature des courriels"
+
+#: front/config.form.php
+msgid "The plain-text signature is generated automatically from this HTML."
+msgstr "La signature en texte brut est générée automatiquement à partir de ce code HTML."
+
+#: front/config.form.php
+msgid "Set ticket status to waiting after a successful e-mail send."
+msgstr "Passer le ticket au statut « En attente » après l’envoi réussi d’un courriel."
+
+#: front/send.php
+msgid "Selected follow-up source is unavailable."
+msgstr "La source de suivi sélectionnée n’est pas disponible."
+
+#: inc/timelineaction.class.php
+msgid "Reply"
+msgstr "Répondre"
+
+#: templates/compose.html.twig
+msgid "Clear"
+msgstr "Effacer"
+
+#: inc/timelineaction.class.php
+msgid "Answer templates"
+msgstr "Modèles de réponse"
+
+#: inc/timelineaction.class.php
+msgid "Solution templates"
+msgstr "Modèles de solution"
+
+#: templates/compose.html.twig
+msgid "Source"
+msgstr "Source"
+
+#: front/config.form.php
+msgid "Show newest timeline entries first."
+msgstr "Afficher les éléments les plus récents de l’historique en premier."
+
+#: front/config.form.php
+msgid "Hide GLPI native Answer action."
+msgstr "Masquer l’action « Répondre » de GLPI."
+
+#: templates/compose.html.twig
+msgid "Attach public ticket history"
+msgstr "Joindre l’historique public du ticket"
+
+#: templates/compose.html.twig
+msgid "No public ticket attachments are available."
+msgstr "Aucune pièce jointe publique n’est disponible pour ce ticket."
+
+#: templates/compose.html.twig
+msgid "Select the public ticket attachments to include."
+msgstr "Sélectionnez les pièces jointes publiques du ticket à inclure."
+
+#: front/send.php
+msgid "A selected history attachment is no longer available."
+msgstr "Une pièce jointe sélectionnée dans l’historique n’est plus disponible."
+
+#: inc/history.class.php
+msgid "Ticket #%1$d: %2$s"
+msgstr "Ticket n° %1$d : %2$s"
+
+#: inc/history.class.php
+msgid "On %1$s, %2$s wrote:"
+msgstr "Le %1$s, %2$s a écrit :"
+
+#: inc/history.class.php
+msgid "Attachment"
+msgstr "Pièce jointe"
+
+#: inc/history.class.php
+msgid "Unknown"
+msgstr "Inconnu"
+
+#: templates/compose.html.twig public/js/composer.js
+msgid "Remove %s"
+msgstr "Retirer %s"
+
+#: templates/compose.html.twig public/js/composer.js
+msgid "bytes"
+msgstr "octets"
+
+#: templates/compose.html.twig public/js/composer.js
+msgid "Upload failed."
+msgstr "Échec du téléversement."
+
+#: templates/compose.html.twig
+msgid "Start a new conversation"
+msgstr "Démarrer une nouvelle conversation"
+
+#: templates/compose.html.twig
+msgid "Replies may create a new ticket."
+msgstr "Les réponses peuvent créer un nouveau ticket."
+
+#: inc/timeline.class.php
+msgid "Routing"
+msgstr "Routage"
+
+#: inc/timeline.class.php templates/log_entry.html.twig
+msgid "New conversation; replies may create a new ticket."
+msgstr "Nouvelle conversation : les réponses peuvent créer un nouveau ticket."
+
+#: templates/compose.html.twig
+msgid "Choose files"
+msgstr "Choisir des fichiers"
+
+#: ajax/upload.php ajax/upload_image.php
+msgid "A ticket is required."
+msgstr "Un ticket est requis."
+
+#: ajax/upload.php ajax/upload_image.php
+msgid "You are not allowed to add attachments to this ticket."
+msgstr "Vous n’avez pas le droit d’ajouter des pièces jointes à ce ticket."
+
+#: ajax/upload.php ajax/upload_image.php
+msgid "File upload failed."
+msgstr "Échec du téléversement du fichier."
+
+#: ajax/upload.php ajax/upload_image.php
+msgid "File is too large."
+msgstr "Le fichier est trop volumineux."
+
+#: ajax/upload.php ajax/upload_image.php
+msgid "Could not store uploaded file."
+msgstr "Impossible de stocker le fichier téléversé."
+
+#: ajax/upload_image.php
+msgid "Only image files can be embedded inline."
+msgstr "Seules les images peuvent être intégrées au texte."
+
+msgid ""
+"The intended recipient may not receive the message because GLPI uses the "
+"ticket number to assign it to this ticket instead of creating a new ticket."
+msgstr "Le destinataire prévu risque de ne pas recevoir le message, car GLPI utilise le numéro du ticket pour rattacher le message à ce ticket au lieu d’en créer un autre."
+
+msgid "Affected addresses:"
+msgstr "Adresses concernées :"
+
+msgid "Aliases, forwarding, and non-email logins are not detected."
+msgstr "Les alias, les transferts et les identifiants qui ne sont pas des adresses électroniques ne sont pas détectés."
+
+msgid ""
+"This address may not receive the message because GLPI uses the ticket number"
+" to assign it to this ticket instead of creating a new ticket."
+msgstr "Le message risque de ne pas parvenir à cette adresse, car GLPI utilise le numéro du ticket pour rattacher le message à ce ticket au lieu d’en créer un autre."
+
+#: front/config.form.php
+msgid "Notification template assignments by entity"
+msgstr "Affectation des modèles de notification par entité"
+
+#: front/config.form.php
+msgid "The selected template provides the initial subject and signature."
+msgstr "Le modèle sélectionné fournit l’objet initial et la signature."
+
+#: front/config.form.php
+msgid "Assigned template"
+msgstr "Modèle affecté"
+
+#: front/config.form.php
+msgid "Effective template"
+msgstr "Modèle utilisé"
+
+#: front/config.form.php
+msgid "Template #%d"
+msgstr "Modèle n° %d"
+
+#: front/config.form.php
+msgid "inherited from %s"
+msgstr "hérité de %s"
+
+#: front/config.form.php
+msgid "No accessible entities."
+msgstr "Aucune entité accessible."
+
+#: front/config.form.php
+msgid "Outbound email"
+msgstr "Courriels sortants"
+
+#: front/config.form.php
+msgid "Global settings"
+msgstr "Paramètres généraux"
+
+#: front/send.php
+msgid "Subject contains invalid characters."
+msgstr "L’objet contient des caractères non valides."
+
+#: front/config.form.php
+msgid "Preselect \"Set ticket status to waiting\" in the e-mail form."
+msgstr "Présélectionner « Passer le ticket au statut En attente » dans le formulaire d’envoi."
+
+#: inc/config.class.php
+msgid "Available variables"
+msgstr "Variables disponibles"
+
+#: inc/config.class.php
+msgid "Ticket"
+msgstr "Ticket"
+
+#: inc/config.class.php
+msgid "Agent"
+msgstr "Agent"
+
+#: inc/config.class.php front/config.form.php
+msgid "Entity"
+msgstr "Entité"
+
+#: templates/compose.html.twig
+msgid "Set ticket status to waiting after sending."
+msgstr "Passer le ticket au statut « En attente » après l’envoi."
+
+#: templates/compose.html.twig
+msgid "Set ticket status to solved after sending."
+msgstr "Passer le ticket au statut « Résolu » après l’envoi."
+
+#: front/new.php inc/proactive.class.php front/send.php
+msgid "New email"
+msgstr "Nouveau courriel"
+
+#: front/new.php inc/proactive.class.php front/send.php
+msgid "Sending creates a new ticket."
+msgstr "L’envoi crée un nouveau ticket."
+
+#: front/new.php inc/proactive.class.php front/send.php
+msgid "Change the active GLPI entity before opening a new email."
+msgstr "Changez d’entité active dans GLPI avant d’ouvrir un nouveau courriel."
+
+#: front/new.php inc/proactive.class.php front/send.php
+msgid "To recipients become requesters; CC recipients become observers."
+msgstr "Les destinataires du champ « À » deviennent demandeurs et ceux du champ « Cc » deviennent observateurs."
+
+#: front/new.php inc/proactive.class.php front/send.php
+msgid ""
+"BCC recipients are visible to ticket readers but do not become ticket "
+"observers."
+msgstr "Les destinataires en Cci sont visibles par les personnes qui peuvent consulter le ticket, mais ne deviennent pas observateurs."
+
+#: front/new.php inc/proactive.class.php front/send.php
+msgid "Not allowed."
+msgstr "Action non autorisée."
+
+#: front/new.php inc/proactive.class.php front/send.php
+msgid "This message has already been submitted."
+msgstr "Ce message a déjà été soumis."
+
+#: front/new.php inc/proactive.class.php front/send.php
+msgid ""
+"This message has already been submitted. Check the ticket before sending "
+"again."
+msgstr "Ce message a déjà été soumis. Vérifiez le ticket avant tout nouvel envoi."
+
+#: front/new.php inc/proactive.class.php front/send.php
+msgid "Could not create the ticket. No email was sent."
+msgstr "Impossible de créer le ticket. Aucun courriel n’a été envoyé."
+
+#: front/new.php inc/proactive.class.php front/send.php
+msgid ""
+"Ticket created, but its entity or permissions changed. No email was sent."
+msgstr "Le ticket a été créé, mais son entité ou ses droits d’accès ont changé. Aucun courriel n’a été envoyé."
+
+#: front/new.php inc/proactive.class.php front/send.php
+msgid "An uploaded file is unavailable. Please attach it again."
+msgstr "Un fichier téléversé n’est plus disponible. Veuillez le joindre à nouveau."
+
+#: front/send.php
+msgid "At least one To recipient is required."
+msgstr "Indiquez au moins un destinataire dans le champ « À »."
+
+msgid "Show Answer button"
+msgstr "Afficher le bouton « Répondre »"
+
+msgid "Show Task button"
+msgstr "Afficher le bouton « Tâche »"
+
+msgid "Show Document button"
+msgstr "Afficher le bouton « Document »"
+
+msgid "Show Internal note button"
+msgstr "Afficher le bouton « Note interne »"
+
+msgid "Show answer templates"
+msgstr "Afficher les modèles de réponse"
+
+msgid "Show solution templates"
+msgstr "Afficher les modèles de solution"
+
+msgid "Show followup source"
+msgstr "Afficher la source du suivi"
+
+msgid "Hide replaced native actions."
+msgstr "Masquer les actions de GLPI remplacées."
+
+msgid "Create a task"
+msgstr "Créer une tâche"
+
+msgid "Document"
+msgstr "Document"
+
+msgid "Ticket actions"
+msgstr "Actions sur le ticket"
+
+msgid "More ticket actions"
+msgstr "Autres actions sur le ticket"
+
+msgid "Answer"
+msgstr "Répondre"
+
+msgid "Task"
+msgstr "Tâche"
+
+msgid "Behavior"
+msgstr "Comportement"
+
+msgid ""
+"Enabled actions replace their native equivalents. Disabled actions remain "
+"available in the native menu."
+msgstr "Les actions activées remplacent celles de GLPI. Les actions désactivées restent disponibles dans le menu de GLPI."
+
+msgid "Default ticket status and timeline order."
+msgstr "Statut par défaut du ticket et ordre d’affichage de l’historique."
+
+msgid "Followup source"
+msgstr "Source du suivi"
+
+msgid "Sender"
+msgstr "Expéditeur"
+
+#: inc/timeline.class.php inc/timelineaction.class.php hook.php
+#: templates/compose.html.twig
+msgid "Solved"
+msgstr "Résolu"
+
+#: inc/timeline.class.php inc/timelineaction.class.php hook.php
+#: templates/compose.html.twig
+msgid ""
+"This ticket is solved or closed. Replies and internal notes keep its status "
+"unchanged. Use GLPI to reopen it explicitly."
+msgstr "Ce ticket est résolu ou clos. Les réponses et les notes internes ne modifient pas son statut. Pour le rouvrir, utilisez l’action prévue dans GLPI."
+
+#: inc/timeline.class.php inc/timelineaction.class.php hook.php
+#: templates/compose.html.twig inc/timeline.class.php
+#: inc/timelineaction.class.php hook.php templates/compose.html.twig
+msgid "GLPI does not allow adding a followup to this ticket."
+msgstr "GLPI n’autorise pas l’ajout d’un suivi à ce ticket."
+
+#: inc/timeline.class.php inc/timelineaction.class.php hook.php
+#: templates/compose.html.twig
+msgid ""
+"The ticket status has changed. Reopen the dialog and check the status before"
+" submitting."
+msgstr "Le statut du ticket a changé. Rouvrez la boîte de dialogue et vérifiez le statut avant de valider."
+
+#: inc/timeline.class.php inc/timelineaction.class.php hook.php
+#: templates/compose.html.twig
+msgid "GLPI does not allow the selected ticket status change."
+msgstr "GLPI n’autorise pas le changement de statut sélectionné pour ce ticket."
+
+#: inc/timeline.class.php inc/timelineaction.class.php hook.php
+#: templates/compose.html.twig
+msgid ""
+"The email was sent, but the ticket status could not be changed. Check the "
+"current ticket status. Do not send the email again."
+msgstr "Le courriel a été envoyé, mais le statut du ticket n’a pas pu être modifié. Vérifiez le statut actuel du ticket. Ne renvoyez pas le courriel."
+
+#: inc/timeline.class.php inc/timelineaction.class.php hook.php
+#: templates/compose.html.twig
+msgid ""
+"The internal note was added, but the ticket status could not be changed. "
+"Check the current ticket status."
+msgstr "La note interne a été ajoutée, mais le statut du ticket n’a pas pu être modifié. Vérifiez le statut actuel du ticket."
+
+#: inc/recipients.class.php
+#, php-format
+msgid "A message can have at most %d recipients across To, CC, and BCC."
+msgstr "Un message peut avoir au maximum %d destinataires au total dans les champs À, Cc et Cci."
+
+#: templates/compose.html.twig
+msgid "How would you like to reply?"
+msgstr "Comment souhaitez-vous répondre ?"
+
+#: templates/compose.html.twig
+msgid "Ticket only"
+msgstr "Dans le ticket uniquement"
+
+#: templates/compose.html.twig
+msgid "Visible to everyone with ticket access. No email will be sent."
+msgstr "Visible par toute personne ayant accès au ticket. Aucun courriel ne sera envoyé."
+
+#: templates/compose.html.twig
+msgid "Visible in the ticket:"
+msgstr "Visible dans le ticket :"
+
+#: templates/compose.html.twig
+msgid "Everyone with ticket access can see BCC addresses. Other email recipients cannot."
+msgstr "Toute personne ayant accès au ticket peut voir les adresses en Cci. Les autres destinataires du courriel ne les voient pas."
+
+#: templates/compose.html.twig
+msgid "Remove embedded images before posting in the ticket."
+msgstr "Retirez les images intégrées avant de publier le message dans le ticket."
+
+#: inc/mailer.class.php templates/log_entry.html.twig
+msgid "Unable to send email."
+msgstr "Impossible d’envoyer le courriel."
+
+#: templates/compose_entry.html.twig
+msgid "Timeline"
+msgstr "Historique"
+
+#: templates/compose_entry.html.twig
+msgid "Draft"
+msgstr "Brouillon"
+
+msgid "Only authorized users of the ticket system can see this note."
+msgstr "Seuls les utilisateurs autorisés du système de gestion des tickets peuvent voir cette note."
+
+msgid "Add internal note"
+msgstr "Ajouter une note interne"
+
+msgid "Hide editor"
+msgstr "Masquer l’éditeur"
+
+msgid "Discard changes"
+msgstr "Abandonner les modifications"
+
+msgid "Discard unsaved changes in this editor?"
+msgstr "Abandonner les modifications non enregistrées dans cet éditeur ?"
+
+msgid "Status afterwards"
+msgstr "Statut après l’action"
+
+msgid "Unchanged"
+msgstr "Inchangé"
+
+msgid "Waiting"
+msgstr "En attente"
+
+msgid "Send email"
+msgstr "Envoyer le courriel"
+
+msgid "Create ticket and send"
+msgstr "Créer le ticket et envoyer"
+
+msgid "GLPI creates a ticket first, then sends the email."
+msgstr "GLPI crée d’abord un ticket, puis envoie le courriel."
+
+msgid "Templates"
+msgstr "Modèles"
+
+#: templates/compose.html.twig
+msgid "Include history"
+msgstr "Inclure l’historique"
+
+msgid "Sending options"
+msgstr "Options d’envoi"
+
+msgid "Include public history as text"
+msgstr "Inclure l’historique public sous forme de texte"
+
+msgid "Private notes are excluded. Select files separately."
+msgstr "Les notes privées sont exclues. Sélectionnez les fichiers séparément."
+
+msgid "Preview public history"
+msgstr "Aperçu de l’historique public"
+
+msgid "Preview unavailable. Try again."
+msgstr "Aperçu indisponible. Réessayez."
+
+msgid "Ticket files"
+msgstr "Fichiers du ticket"
+
+msgid "Filter files"
+msgstr "Filtrer les fichiers"
+
+msgid "Public followup"
+msgstr "Suivi public"
+
+msgid "Attach files"
+msgstr "Joindre des fichiers"
+
+msgid "Remove attachment"
+msgstr "Retirer la pièce jointe"
+
+msgid "Ticket #%d created. Email sent."
+msgstr "Ticket n° %d créé. Courriel envoyé."
+
+msgid "Ticket #%d created. Email could not be sent."
+msgstr "Ticket n° %d créé. Impossible d’envoyer le courriel."
+
+msgid ""
+"Ticket #%d created. Email sent, but the timeline is incomplete. Do not send "
+"again."
+msgstr "Ticket n° %d créé. Courriel envoyé, mais l’historique est incomplet. Ne renvoyez pas le courriel."
+
+msgid "Email delivery log"
+msgstr "Journal des envois de courriels"
+
+msgid "Date and time"
+msgstr "Date et heure"
+
+msgid "Delivery (SMTP)"
+msgstr "Envoi (SMTP)"
+
+msgid "Recorded"
+msgstr "Enregistré"
+
+msgid "Not recorded"
+msgstr "Non enregistré"
+
+msgid "Unconfirmed"
+msgstr "Non confirmé"
+
+msgid "The mail server accepted the email. The timeline entry was recorded."
+msgstr "Le serveur de messagerie a accepté le courriel. L’envoi a été enregistré dans l’historique."
+
+msgid ""
+"The mail server accepted the email, but the timeline entry is incomplete. Do"
+" not send again. Check the ticket timeline."
+msgstr "Le serveur de messagerie a accepté le courriel, mais l’enregistrement dans l’historique est incomplet. Ne renvoyez pas le courriel. Vérifiez l’historique du ticket."
+
+msgid ""
+"The mail server accepted the email. The timeline entry is still pending. Do "
+"not send again."
+msgstr "Le serveur de messagerie a accepté le courriel. L’enregistrement dans l’historique est encore en attente. Ne renvoyez pas le courriel."
+
+msgid "Sending is not confirmed. Check the log before trying again."
+msgstr "L’envoi n’est pas confirmé. Consultez le journal avant de réessayer."
+
+msgid "No delivery attempts for this ticket."
+msgstr "Aucune tentative d’envoi pour ce ticket."
+
+msgid "Technical details"
+msgstr "Détails techniques"
+
+msgid "Log entry"
+msgstr "Entrée du journal"
+
+msgid "Followup ID"
+msgstr "Identifiant du suivi"
+
+msgid "Message-ID"
+msgstr "Message-ID"
+
+msgid "The followup was created. Check the ticket documents."
+msgstr "Le suivi a été créé. Vérifiez les documents du ticket."
+
+msgid "Followup creation failed."
+msgstr "Échec de la création du suivi."
+
+msgid "Template assignment saved."
+msgstr "Affectation du modèle enregistrée."
+
+msgid "Could not save this template. Check your selection."
+msgstr "Impossible d’enregistrer ce modèle. Vérifiez votre sélection."
+
+msgid "Global settings saved."
+msgstr "Paramètres généraux enregistrés."
+
+msgid ""
+"Saving this section will discard unsaved changes in other sections. "
+"Continue?"
+msgstr "L’enregistrement de cette section annulera les modifications non enregistrées dans les autres sections. Continuer ?"
+
+msgid "Replies and timeline"
+msgstr "Réponses et historique"
+
+msgid "Save global settings"
+msgstr "Enregistrer les paramètres généraux"
+
+msgid "Template by entity"
+msgstr "Modèle par entité"
+
+msgid ""
+"Without its own template, an entity can inherit one from a parent entity."
+msgstr "Une entité sans modèle propre peut hériter du modèle d’une entité parente."
+
+msgid "No template"
+msgstr "Aucun modèle"
+
+msgid "Inherited from %s"
+msgstr "Hérité de %s"
+
+msgid "Inherit from parent"
+msgstr "Hériter de l’entité parente"
+
+msgid "Save for %s"
+msgstr "Enregistrer pour %s"
+
+msgid ""
+"Resize timeline and draft. Use arrow keys or drag. Double-click or press "
+"Enter to reset."
+msgstr "Redimensionnez l’historique et le brouillon à l’aide des touches fléchées ou en faisant glisser le séparateur. Double-cliquez ou appuyez sur Entrée pour réinitialiser."
+
+msgid "Ticket details"
+msgstr "Détails du ticket"
+
+msgid "Could not refresh ticket details. Check your selection."
+msgstr "Impossible d’actualiser les détails du ticket. Vérifiez votre sélection."
+
+msgid "Ticket creation"
+msgstr "Création de tickets"
+
+msgid "Entity default"
+msgstr "Valeur par défaut de l’entité"
+
+msgid "GLPI standard"
+msgstr "Fonctionnement standard de GLPI"
+
+msgid "Ticketmailer only"
+msgstr "Ticketmailer uniquement"
+
+msgid ""
+"Linked creation is not supported. Create a ticket separately in "
+"Ticketmailer."
+msgstr "La création de tickets liés n’est pas prise en charge. Créez un ticket séparément dans Ticketmailer."
+
+msgid "Use Ticketmailer to create tickets."
+msgstr "Utiliser Ticketmailer pour créer des tickets."
+
+msgid "Invalid ticket details."
+msgstr "Les informations du ticket ne sont pas valides."
+
+msgid "Required field"
+msgstr "Champ obligatoire"
+
+msgid "This ticket template requires fields that Ticketmailer cannot apply."
+msgstr "Ce modèle de ticket impose des champs que Ticketmailer ne peut pas renseigner."
+
+msgid "Technician"
+msgstr "Technicien"
+
+msgid "Ticket creation settings saved."
+msgstr "Paramètres de création des tickets enregistrés."
+
+msgid "In progress"
+msgstr "En cours"
+
+#, php-format
+msgid "This plugin requires GLPI %1$s through %2$s (you have %3$s)."
+msgstr "Ce plugin nécessite une version de GLPI comprise entre %1$s et %2$s (version installée : %3$s)."
+
+msgid "Settings saved."
+msgstr "Paramètres enregistrés."
+
+msgid "Check the search groups and agent profiles."
+msgstr "Vérifiez les groupes de recherches et les profils des agents."
+
+msgid "Navigation: ticket logo link and agent shortcuts"
+msgstr "Navigation : lien du logo vers les tickets et raccourcis des agents"
+
+msgid "Ticket overview: search groups, filters and refresh"
+msgstr "Vue d’ensemble des tickets : groupes de recherches, filtres et actualisation"
+
+msgid "Ticket details: agent actions"
+msgstr "Détails du ticket : actions des agents"
+
+msgid ""
+"Open tickets instead of the central dashboard for agents (requires "
+"navigation)"
+msgstr "Ouvrir les tickets à la place du tableau de bord central pour les agents (nécessite le module Navigation)"
+
+msgid "Modules"
+msgstr "Modules"
+
+msgid "Agent profiles"
+msgstr "Profils des agents"
+
+msgid "Saved ticket searches (JSON)"
+msgstr "Recherches de tickets sauvegardées (JSON)"
+
+msgid "Use local search IDs, each in one group only. Example:"
+msgstr "Utilisez les identifiants locaux des recherches. Chaque identifiant ne peut figurer que dans un seul groupe. Exemple :"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "All entities (%d)"
+msgstr "Toutes les entités (%d)"
+
+msgid "Child entities"
+msgstr "Entités enfants"
+
+msgid ""
+"Knowledge base: avoid duplicate headings and move update information below "
+"the article"
+msgstr "Base de connaissances : éviter les titres en double et placer les informations de mise à jour sous l’article"
+
+msgid "Select at least one agent profile for notifications."
+msgstr "Sélectionnez au moins un profil d’agent pour les notifications."
+
+msgid "Agent notifications via the GLPI queue"
+msgstr "Notifications des agents via la file d’attente de GLPI"
+
+msgid "Ticket notification preferences saved."
+msgstr "Préférences de notification des tickets enregistrées."
+
+msgid "New ticket"
+msgstr "Nouveau ticket"
+
+msgid "Ticket assigned to you"
+msgstr "Ticket qui vous est attribué"
+
+msgid "New reply to a ticket"
+msgstr "Nouvelle réponse à un ticket"
+
+msgid "Ticket notifications"
+msgstr "Notifications des tickets"
+
+msgid "Replies to unassigned tickets"
+msgstr "Réponses aux tickets non attribués"
+
+msgid "Replies to my tickets"
+msgstr "Réponses à mes tickets"
+
+msgid "Assignments to me"
+msgstr "Tickets qui me sont attribués"
+
+msgid "Restore inheritance"
+msgstr "Rétablir l’héritage"
+
+msgid "Inherited or default"
+msgstr "Valeur héritée ou par défaut"
+
+msgid "Save preferences"
+msgstr "Enregistrer les préférences"
+
+msgid "GLPI Superpowers"
+msgstr "GLPI Superpowers"
+
+msgid "Navigation"
+msgstr "Navigation"
+
+msgid "Knowledge base: reading view"
+msgstr "Base de connaissances : mode lecture"
+
+msgid "Deactivate the predecessor plugins before using Superpowers."
+msgstr "Désactivez les anciens plugins avant d’utiliser Superpowers."
+
+msgid "Logo destination"
+msgstr "Destination du logo"
+
+msgid "Ticket list"
+msgstr "Liste des tickets"
+
+msgid "Customize menu bar"
+msgstr "Personnaliser la barre de menus"
+
+msgid "Open tickets at sign-in for agents"
+msgstr "Ouvrir les tickets à la connexion des agents"
+
+msgid "Agent profiles for navigation and workspace"
+msgstr "Profils des agents pour la navigation et l’espace de travail"
+
+msgid "Recipient profiles"
+msgstr "Profils des destinataires"
+
+msgid "Check the JSON format, start view and search groups."
+msgstr "Vérifiez le format JSON, la vue initiale et les groupes de recherches."
+
+msgid "Each group needs a name and at least one search."
+msgstr "Chaque groupe doit avoir un nom et contenir au moins une recherche."
+
+msgid "Use positive search IDs, each in one group only."
+msgstr "Utilisez des identifiants de recherche positifs. Chaque identifiant ne peut figurer que dans un seul groupe."
+
+msgid "Choose at least one recipient profile."
+msgstr "Choisissez au moins un profil de destinataire."
+
+msgid "Show more rows in central search results."
+msgstr "Afficher davantage de lignes dans les résultats de la recherche centrale."
+
+msgid "Logo destination, agent shortcuts and start view."
+msgstr "Destination du logo, raccourcis des agents et vue initiale."
+
+msgid "Ticket overview for ticket readers, detail actions for agent profiles."
+msgstr "Vue d’ensemble pour les personnes qui peuvent consulter les tickets, actions dans la vue détaillée pour les profils d’agents."
+
+msgid "Send email directly from tickets and add private notes."
+msgstr "Envoyer des courriels directement depuis les tickets et ajouter des notes privées."
+
+msgid "Notify the selected recipient profiles about ticket activity."
+msgstr "Notifier les profils sélectionnés de l’activité sur les tickets."
+
+msgid "Improve readability of articles and FAQs without changing access."
+msgstr "Améliorer la lisibilité des articles et des FAQ sans modifier les droits d’accès."
+
+msgid "Enable and save Ticketmailer to configure outbound email."
+msgstr "Activez Ticketmailer et enregistrez les modifications pour configurer les courriels sortants."
+
+msgid ""
+"No visible effect. Enable the overview or select detail actions and agent "
+"profiles."
+msgstr "Aucun effet visible. Activez la vue d’ensemble ou sélectionnez des actions dans la vue détaillée et des profils d’agents."
+
+msgid "Ticket views"
+msgstr "Vues des tickets"
+
+msgid ""
+"Group names are visible to all central ticket readers. Only shared ticket "
+"searches are listed."
+msgstr "Les noms des groupes sont visibles par toute personne pouvant consulter les tickets dans l’interface centrale. Seules les recherches de tickets partagées sont répertoriées."
+
+msgid "Discard changes to both the email and the internal note?"
+msgstr "Abandonner les modifications du courriel et de la note interne ?"
+
+msgid "The sender determines the ticket entity and signature."
+msgstr "L’expéditeur détermine l’entité du ticket et la signature."
+
+msgid "To recipients become ticket requesters."
+msgstr "Les destinataires du champ « À » deviennent demandeurs du ticket."
+
+msgid "CC recipients become ticket observers."
+msgstr "Les destinataires en Cc deviennent observateurs du ticket."
+
+msgid "BCC recipients are not added as ticket participants."
+msgstr "Les destinataires en Cci ne sont pas ajoutés aux acteurs du ticket."
+
+msgid "Send and solve"
+msgstr "Envoyer et résoudre"
+
+msgid "After sending, GLPI also saves the email text as the ticket solution."
+msgstr "Après l’envoi, GLPI enregistre également le texte du courriel comme solution du ticket."
+
+msgid "Default"
+msgstr "Par défaut"
+
+msgid "Undo reset"
+msgstr "Annuler la réinitialisation"
+
+msgid "Reset on save"
+msgstr "Réinitialiser à l’enregistrement"
+
+msgid "Reset removes your own setting when you save."
+msgstr "La réinitialisation supprimera votre réglage personnel lorsque vous enregistrerez les modifications."
+
+msgid "Invalid JSON. Check quotes, commas and brackets."
+msgstr "JSON non valide. Vérifiez les guillemets, les virgules et les crochets."
+
+msgid "Use an object with optional landing and groups fields."
+msgstr "Utilisez un objet avec les champs facultatifs landing et groups."
+
+msgid "Use integer IDs without decimals or exponents."
+msgstr "Utilisez des identifiants entiers sans décimales ni exposants."
+
+msgid "Set landing to 0 or a positive search ID."
+msgstr "Définissez landing sur 0 ou sur un identifiant de recherche positif."
+
+msgid "Expected label (text) and ids (list) in group "
+msgstr "Champs attendus : label (texte) et ids (liste) dans le groupe "
+
+msgid "Use positive integer IDs in group "
+msgstr "Utilisez des identifiants entiers positifs dans le groupe "
+
+msgid "Assign each search only once: #"
+msgstr "N’affectez chaque recherche qu’une seule fois : #"
+
+msgid "Remove duplicate JSON keys."
+msgstr "Supprimez les clés JSON en double."
+
+msgid "Shorten the JSON to 12,000 bytes or less."
+msgstr "Réduisez la taille du JSON à 12 000 octets maximum."
+
+msgid "Start view"
+msgstr "Vue initiale"
+
+msgid "Move up"
+msgstr "Monter"
+
+msgid "Move down"
+msgstr "Descendre"
+
+msgid "Remove"
+msgstr "Retirer"
+
+msgid "Group "
+msgstr "Groupe "
+
+msgid "Group name"
+msgstr "Nom du groupe"
+
+msgid "Remove group and its assignments?"
+msgstr "Supprimer le groupe et ses affectations ?"
+
+msgid "Enter a group name."
+msgstr "Saisissez un nom de groupe."
+
+msgid "Choose a search"
+msgstr "Choisir une recherche"
+
+msgid " · Group "
+msgstr " · Groupe "
+
+msgid "Assign"
+msgstr "Affecter"
+
+msgid "Move here"
+msgstr "Déplacer ici"
+
+msgid "Assign a search or remove this group."
+msgstr "Affectez une recherche à ce groupe ou supprimez-le."
+
+msgid "Currently in group "
+msgstr "Actuellement dans le groupe "
+
+msgid "Saved search"
+msgstr "Recherche sauvegardée"
+
+msgid "No shared ticket searches available."
+msgstr "Aucune recherche de tickets partagée n’est disponible."
+
+msgid "Add group"
+msgstr "Ajouter un groupe"
+
+msgid "Overview"
+msgstr "Vue d’ensemble"
+
+msgid "Details: "
+msgstr "Détails : "
+
+msgid "No agent profiles"
+msgstr "Aucun profil d’agent"
+
+msgid "No recipients"
+msgstr "Aucun destinataire"
+
+msgid "On"
+msgstr "Activé"
+
+msgid "Off"
+msgstr "Désactivé"
+
+msgid "Saved searches"
+msgstr "Recherches sauvegardées"
+
+msgid "Logo and shortcuts"
+msgstr "Logo et raccourcis"
+
+msgid "Unsaved changes"
+msgstr "Modifications non enregistrées"
+
+msgid "Logo: ticket list"
+msgstr "Logo : liste des tickets"
+
+msgid "No destination or shortcuts selected"
+msgstr "Aucune destination ni aucun raccourci sélectionné"
+
+msgid "Appearance"
+msgstr "Apparence"
+
+msgid "Agent notifications"
+msgstr "Notifications des agents"
+
+msgid "Settings"
+msgstr "Paramètres"
+
+msgid "Notify selected profiles about ticket activity via the GLPI queue."
+msgstr "Notifier les profils sélectionnés de l’activité sur les tickets via la file d’attente de GLPI."
+
+msgid "Back to modules"
+msgstr "Retour aux modules"
+
+msgid "Save could not be confirmed. Check the settings before trying again."
+msgstr "Impossible de confirmer l’enregistrement. Vérifiez les paramètres avant de réessayer."
+
+msgid "Refresh after saving all changes to see the effective template."
+msgstr "Actualisez la page après avoir enregistré toutes les modifications pour voir le modèle utilisé."
+
+msgid "Clear To"
+msgstr "Vider le champ « À »"
+
+msgid "Clear CC"
+msgstr "Vider le champ « Cc »"
+
+msgid "Clear BCC"
+msgstr "Vider le champ « Cci »"
+
+msgid "Select agent profiles"
+msgstr "Sélectionner les profils des agents"
+
+msgid "Shortcuts"
+msgstr "Raccourcis"
+
+msgid "Tickets at sign-in"
+msgstr "Tickets à la connexion"
+
+msgid "Choose a destination or shortcuts"
+msgstr "Choisissez une destination ou des raccourcis"
+
+msgid "Select a ticket view"
+msgstr "Sélectionnez une vue des tickets"
+
+msgid "Select recipient profiles"
+msgstr "Sélectionnez les profils des destinataires"
+
+msgid "Setup required"
+msgstr "Configuration requise"
+
+msgid "Active"
+msgstr "Actif"
+
+msgid "Discard unsaved changes?"
+msgstr "Abandonner les modifications non enregistrées ?"
+
+msgid ""
+"Choose the page agents see after sign-in, where the GLPI logo takes them and"
+" whether they see shortcuts."
+msgstr "Choisissez la page que les agents voient à la connexion, la destination du logo GLPI et les raccourcis à afficher ou non."
+
+msgid ""
+"Group saved ticket searches in the sidebar. Agents can reply, create tasks "
+"and add documents directly in the ticket timeline."
+msgstr "Regroupez les recherches de tickets sauvegardées dans la barre latérale. Les agents peuvent répondre, créer des tâches et ajouter des documents directement dans l’historique du ticket."
+
+msgid ""
+"Write emails and replies directly in a ticket. Sent messages appear in the "
+"timeline. Use private notes for internal discussions."
+msgstr "Rédigez des courriels et des réponses directement dans un ticket. Les messages envoyés apparaissent dans l’historique. Utilisez les notes privées pour les échanges internes."
+
+msgid "Choose which profiles can enable emails about new tickets, external replies and assignments in their personal settings."
+msgstr "Choisissez les profils qui peuvent activer dans leurs préférences les courriels relatifs aux nouveaux tickets, aux réponses externes et aux attributions."
+
+msgid ""
+"Articles and FAQs that start with a main heading no longer show an extra "
+"title. Update details appear below the text."
+msgstr "Les articles et les FAQ qui commencent par un titre principal n’affichent plus de titre supplémentaire. Les informations de mise à jour apparaissent sous le texte."
+
+msgid "Inactive"
+msgstr "Inactif"
+
+msgid "%1$d of %2$d switched on · %3$d need attention"
+msgstr "%1$d sur %2$d activés · %3$d à vérifier"
+
+msgid "Shared settings"
+msgstr "Paramètres communs"
+
+msgid "No additional settings. Use the switch on the module overview."
+msgstr "Aucun paramètre supplémentaire. Utilisez l’interrupteur dans la vue d’ensemble des modules."
+
+msgid ""
+"Enable Ticketmailer on the module overview to configure outbound email."
+msgstr "Activez Ticketmailer dans la vue d’ensemble des modules pour configurer les courriels sortants."
+
+msgid "Choose a logo destination, shortcuts or a start page."
+msgstr "Choisissez une destination pour le logo, des raccourcis ou une page d’accueil."
+
+msgid "Select a ticket view."
+msgstr "Sélectionnez une vue des tickets."
+
+msgid "Select shared agent profiles for these options."
+msgstr "Sélectionnez les profils d’agents communs à ces options."
+
+msgid "Settings were not saved."
+msgstr "Les paramètres n’ont pas été enregistrés."
+
+msgid "For Navigation and Ticket Workspace"
+msgstr "Pour la navigation et l’espace de travail des tickets"
+
+msgid "Navigation & Appearance"
+msgstr "Navigation et apparence"
+
+msgid "Choose the menu position, shortcuts and start page for agents."
+msgstr "Choisissez la position du menu, les raccourcis et la page d’accueil des agents."
+
+msgid "Ticket overview"
+msgstr "Vue d’ensemble des tickets"
+
+msgid "Menu & layout"
+msgstr "Menu et mise en page"
+
+msgid "Start page & logo"
+msgstr "Page d’accueil et logo"
+
+msgid "Check the GLPI default. Reload if it was changed elsewhere."
+msgstr "Vérifiez la valeur par défaut de GLPI. Rechargez la page si cette valeur a été modifiée ailleurs."
+
+msgid "Keep unavailable searches in their original group."
+msgstr "Conservez les recherches indisponibles dans leur groupe d’origine."
+
+msgid "Select at least one feature."
+msgstr "Sélectionnez au moins une fonctionnalité."
+
+msgid "System-wide GLPI default. Personal preferences take priority."
+msgstr "Valeur par défaut pour l’ensemble de GLPI. Les préférences personnelles sont prioritaires."
+
+msgid "Saving this change will disable the entire %s module."
+msgstr "L’enregistrement de cette modification désactivera entièrement le module %s."
+
+msgid "Save and disable"
+msgstr "Enregistrer et désactiver"
+
+msgid "Disable module?"
+msgstr "Désactiver le module ?"
+
+msgid "Use the enhanced ticket list"
+msgstr "Utiliser la liste de tickets améliorée"
+
+msgid ""
+"Anyone with ticket read access can open saved searches in the sidebar, "
+"filter the list and refresh it automatically when idle."
+msgstr "Toute personne ayant le droit de consulter les tickets peut ouvrir les recherches sauvegardées dans la barre latérale, filtrer la liste et activer son actualisation automatique en cas d’inactivité."
+
+msgid "Search groups in the sidebar"
+msgstr "Groupes de recherches dans la barre latérale"
+
+msgid ""
+"Drag groups and searches into place or use the arrows and selection lists. "
+"Each shared search can belong to one group."
+msgstr "Faites glisser les groupes et les recherches à l’emplacement voulu ou utilisez les flèches et les listes de sélection. Chaque recherche partagée ne peut appartenir qu’à un seul groupe."
+
+msgid ""
+"My searches are private. Only the owner sees them. Group names are visible "
+"to everyone with ticket read access."
+msgstr "Les recherches de la rubrique « Mes recherches » sont privées. Seul leur propriétaire les voit. Les noms des groupes sont visibles par toute personne ayant le droit de consulter les tickets."
+
+msgid "Sidebar preview"
+msgstr "Aperçu de la barre latérale"
+
+msgid "Show mini dashboard"
+msgstr "Afficher le mini tableau de bord"
+
+msgid "Displays the colored status bar above the ticket list."
+msgstr "Affiche la barre colorée des statuts au-dessus de la liste des tickets."
+
+msgid "Ticket dashboard"
+msgstr "Tableau de bord des tickets"
+
+msgid "Keep current selection"
+msgstr "Conserver la sélection actuelle"
+
+msgid "Select a dashboard"
+msgstr "Sélectionner un tableau de bord"
+
+msgid "Use enhanced ticket details"
+msgstr "Utiliser la vue détaillée améliorée des tickets"
+
+msgid ""
+"Agents can reply, create tasks and add documents in the ticket timeline "
+"without switching tabs. GLPI permissions still apply."
+msgstr "Les agents peuvent répondre, créer des tâches et ajouter des documents dans l’historique du ticket sans changer d’onglet. Les droits GLPI continuent de s’appliquer."
+
+msgid "Who can use these actions?"
+msgstr "Qui peut utiliser ces actions ?"
+
+msgid "Edit agent profiles"
+msgstr "Modifier les profils des agents"
+
+msgid "Example ticket: Printer not responding"
+msgstr "Exemple de ticket : l’imprimante ne répond pas"
+
+msgid "The print queue has stopped again."
+msgstr "La file d’impression s’est de nouveau arrêtée."
+
+msgid "Shared agent profiles"
+msgstr "Profils d’agents communs"
+
+msgid ""
+"This selection controls ticket details in Ticket Workspace and the shortcuts"
+" and start page in Navigation & Appearance. It does not restrict the ticket "
+"list or change notification recipients."
+msgstr "Cette sélection détermine l’accès à la vue détaillée dans l’espace de travail des tickets ainsi qu’aux raccourcis et à la page d’accueil dans « Navigation et apparence ». Elle ne limite pas l’accès à la liste des tickets et ne modifie pas les destinataires des notifications."
+
+msgid "Main menu position"
+msgstr "Position du menu principal"
+
+msgid "Left"
+msgstr "À gauche"
+
+msgid "Top"
+msgstr "En haut"
+
+msgid ""
+"Selected profiles get direct links to tickets, the knowledge base and the "
+"dashboard. Other menu entries remain under More sections."
+msgstr "Les profils sélectionnés disposent de liens directs vers les tickets, la base de connaissances et le tableau de bord. Les autres entrées du menu restent accessibles sous « Autres rubriques »."
+
+msgid ""
+"Smaller row spacing fits more search results on screen, independently of "
+"shortcuts."
+msgstr "Un interligne réduit permet d’afficher davantage de résultats de recherche à l’écran, indépendamment des raccourcis."
+
+msgid "Table preview"
+msgstr "Aperçu du tableau"
+
+msgid "Compact"
+msgstr "Compact"
+
+msgid "Agents without access to the selected search start on the ticket list."
+msgstr "Les agents qui n’ont pas accès à la recherche sélectionnée arrivent sur la liste des tickets."
+
+msgid ""
+"Choose who may receive ticket links by email. This selection is independent "
+"of the shared agent profiles."
+msgstr "Choisissez qui peut recevoir des liens vers les tickets par courriel. Cette sélection est indépendante des profils d’agents communs."
+
+msgid "Which emails can agents subscribe to?"
+msgstr "À quels courriels les agents peuvent-ils s’abonner ?"
+
+msgid "Someone else creates a ticket in your entity."
+msgstr "Une autre personne crée un ticket dans votre entité."
+
+msgid "Someone outside the support team posts a public reply before the ticket is assigned to a user."
+msgstr "Une personne extérieure à l’équipe d’assistance publie une réponse publique avant que le ticket ne soit attribué à un utilisateur."
+
+msgid "Someone outside the support team posts a public reply to a ticket assigned to you."
+msgstr "Une personne extérieure à l’équipe d’assistance publie une réponse publique à un ticket qui vous est attribué."
+
+msgid "Someone else assigns a ticket to you."
+msgstr "Une autre personne vous attribue un ticket."
+
+msgid "All four options are off by default. Each agent chooses which emails to receive per entity under Preferences → Ticket notifications."
+msgstr "Les quatre options sont désactivées par défaut. Chaque agent choisit les courriels à recevoir pour chaque entité dans Préférences → Notifications des tickets."
+
+msgid "Last updated"
+msgstr "Dernière mise à jour"
+
+msgid "Open the VPN client and select Connect."
+msgstr "Ouvrez le client VPN et sélectionnez « Se connecter »."
+
+msgid "Save %s"
+msgstr "Enregistrer %s"
+
+msgid "Sidebar with search groups"
+msgstr "Barre latérale avec groupes de recherches"
+
+msgid "Quick search and filters"
+msgstr "Recherche rapide et filtres"
+
+msgid "Compact toolbar"
+msgstr "Barre d’outils compacte"
+
+msgid "Quick entity switching"
+msgstr "Changement rapide d’entité"
+
+msgid "Automatic refresh"
+msgstr "Actualisation automatique"
+
+msgid "Ticket options menu"
+msgstr "Menu des options du ticket"
+
+msgid "Ticket fields at a glance"
+msgstr "Champs du ticket en un coup d’œil"
+
+msgid "Replies in the timeline"
+msgstr "Réponses dans l’historique"
+
+msgid "Tasks and documents"
+msgstr "Tâches et documents"
+
+msgid "Which ticket list should GLPI show?"
+msgstr "Quelle liste de tickets GLPI doit-il afficher ?"
+
+msgid "How should agents work on tickets?"
+msgstr "Comment les agents doivent-ils traiter les tickets ?"
+
+msgid "For everyone with ticket read access in the central interface."
+msgstr "Pour toute personne ayant le droit de consulter les tickets dans l’interface centrale."
+
+msgid ""
+"For selected agent profiles only. Everyone else uses the GLPI standard view."
+msgstr "Uniquement pour les profils d’agents sélectionnés. Les autres utilisateurs conservent la vue standard de GLPI."
+
+msgid "Use all the features listed below together."
+msgstr "Utiliser ensemble toutes les fonctionnalités ci-dessous."
+
+msgid "Without the additional Ticket Workspace features."
+msgstr "Sans les fonctionnalités supplémentaires de l’espace de travail des tickets."
+
+msgid "Enabled together"
+msgstr "Activées ensemble"
+
+msgid "Disabled together"
+msgstr "Désactivées ensemble"
+
+msgid "Saved search groups are kept."
+msgstr "Les groupes de recherches sauvegardées sont conservés."
+
+msgid "Selected agent profiles are kept."
+msgstr "Les profils d’agents sélectionnés sont conservés."
+
+msgid "GLPI system default · Independent of the selected view"
+msgstr "Valeur par défaut de GLPI · Indépendante de la vue sélectionnée"
+
+msgid "Sidebar with search filters"
+msgstr "Barre latérale avec filtres de recherche"
+
+msgid "Custom toolbar"
+msgstr "Barre d’outils personnalisée"
+
+msgid "Automatic background refresh of the ticket list"
+msgstr "Actualisation automatique de la liste des tickets en arrière-plan"
+
+msgid "Ticket Workspace features"
+msgstr "Fonctionnalités de l’espace de travail des tickets"
+
+msgid "Saved filters"
+msgstr "Filtres sauvegardés"
+
+msgid "Open a saved search in the left sidebar to see matching tickets."
+msgstr "Ouvrez une recherche sauvegardée dans la barre latérale gauche pour voir les tickets correspondants."
+
+msgid "Search or filter"
+msgstr "Rechercher ou filtrer"
+
+msgid ""
+"Enter a term above the results. Search covers all tickets in the active "
+"entities. Filter narrows the current results."
+msgstr "Saisissez un terme au-dessus des résultats. « Rechercher » porte sur tous les tickets des entités actives. « Filtrer » affine les résultats actuels."
+
+msgid ""
+"Above the results, open More to choose columns, export tickets or open the "
+"trash."
+msgstr "Au-dessus des résultats, ouvrez le menu « Plus » pour choisir les colonnes, exporter les tickets ou ouvrir la corbeille."
+
+msgid "Entity selector above results"
+msgstr "Sélecteur d’entité au-dessus des résultats"
+
+msgid ""
+"If you have access to several entities, switch above the results instead of "
+"opening your profile menu."
+msgstr "Si vous avez accès à plusieurs entités, changez d’entité au-dessus des résultats sans ouvrir le menu de votre profil."
+
+msgid ""
+"The visible overview refreshes every 15 seconds when idle. Editing filters "
+"or selecting tickets pauses updates."
+msgstr "La vue d’ensemble s’actualise toutes les 15 secondes lorsqu’elle est visible et que vous êtes inactif. La modification des filtres ou la sélection de tickets suspend l’actualisation."
+
+msgid "Which ticket overview should GLPI show?"
+msgstr "Quelle vue d’ensemble des tickets GLPI doit-il afficher ?"
+
+msgid ""
+"Turn off the colored status bar above the ticket overview. Turning it back "
+"on uses the GLPI default dashboard. Choose a different dashboard in GLPI "
+"settings."
+msgstr "Masquez la barre colorée des statuts au-dessus de la vue d’ensemble des tickets. Si vous la réactivez, GLPI utilisera son tableau de bord par défaut. Vous pouvez choisir un autre tableau de bord dans les paramètres de GLPI."
+
+msgid "My team"
+msgstr "Mon équipe"
+
+msgid "Open tickets"
+msgstr "Tickets ouverts"
+
+msgid "Assigned to me"
+msgstr "Tickets qui me sont attribués"
+
+msgid "My searches"
+msgstr "Mes recherches"
+
+msgid "Printer"
+msgstr "Imprimante"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Filter"
+msgstr "Filtrer"
+
+msgid "More"
+msgstr "Plus"
+
+msgid "Title"
+msgstr "Titre"
+
+msgid "Updated"
+msgstr "Mis à jour"
+
+msgid "Reception printer offline"
+msgstr "Imprimante de l’accueil hors ligne"
+
+msgid "Print job stuck"
+msgstr "Impression bloquée"
+
+msgid "Replace toner"
+msgstr "Remplacer le toner"
+
+msgid "Open"
+msgstr "Ouvert"
+
+msgid "Just updated"
+msgstr "À l’instant"
+
+msgid "Sidebar"
+msgstr "Barre latérale"
+
+msgid "Simplified sidebar"
+msgstr "Barre latérale simplifiée"
+
+msgid "Tabs for tickets and other areas"
+msgstr "Onglets pour les tickets et les autres rubriques"
+
+msgid "Show result counts per filter"
+msgstr "Afficher le nombre de résultats par filtre"
+
+msgid "Remember sidebar width"
+msgstr "Mémoriser la largeur de la barre latérale"
+
+msgid "Remember whether the sidebar is open"
+msgstr "Mémoriser l’état ouvert ou fermé de la barre latérale"
+
+msgid "Show search field"
+msgstr "Afficher le champ de recherche"
+
+msgid "From 8 filters"
+msgstr "À partir de 8 filtres"
+
+msgid "Always"
+msgstr "Toujours"
+
+msgid "Never"
+msgstr "Jamais"
+
+msgid "Other areas"
+msgstr "Autres rubriques"
+
+msgid "Filter saved searches"
+msgstr "Filtrer les recherches sauvegardées"
+
+msgid "Search groups"
+msgstr "Groupes de recherches"
+
+msgid "Search filters"
+msgstr "Filtres de recherche"
+
+msgid ""
+"Drag filters into groups. Use + to add a group or assign a saved filter."
+msgstr "Faites glisser les filtres dans les groupes. Utilisez le bouton + pour ajouter un groupe ou affecter un filtre sauvegardé."
+
+msgid "Where does this selection apply?"
+msgstr "Où cette sélection s’applique-t-elle ?"
+
+msgid ""
+"When Ticket Workspace is enabled for ticket details, only the selected "
+"profiles use it. Other profiles keep the GLPI standard view."
+msgstr "Lorsque l’espace de travail des tickets est activé pour la vue détaillée, seuls les profils sélectionnés l’utilisent. Les autres profils conservent la vue standard de GLPI."
+
+msgid ""
+"The same profiles use the configured shortcuts and start page when those "
+"options are enabled."
+msgstr "Ces mêmes profils utilisent les raccourcis et la page d’accueil configurés lorsque ces options sont activées."
+
+msgid ""
+"The ticket overview, GLPI permissions and notification recipients stay "
+"unchanged."
+msgstr "La vue d’ensemble des tickets, les droits GLPI et les destinataires des notifications restent inchangés."
+
+msgid "Search filters (JSON)"
+msgstr "Filtres de recherche (JSON)"
+
+msgid ""
+"Open Ticket options at the top right to switch tabs without leaving the "
+"ticket."
+msgstr "Ouvrez les options du ticket en haut à droite pour changer d’onglet sans quitter le ticket."
+
+msgid ""
+"Type, category and priority stay visible. Open More details to see the other"
+" fields."
+msgstr "Le type, la catégorie et la priorité restent visibles. Ouvrez « Plus de détails » pour voir les autres champs."
+
+msgid "Use Reply below the timeline to respond in the ticket."
+msgstr "Utilisez « Répondre » sous l’historique pour répondre dans le ticket."
+
+msgid "Use Task or Document below the timeline to add a task or attach a document."
+msgstr "Utilisez « Tâche » ou « Document » sous l’historique pour ajouter une tâche ou joindre un document."
+
+msgid "More sections"
+msgstr "Autres rubriques"
+
+msgid "Help"
+msgstr "Aide"
+
+msgid "Profiles for %s"
+msgstr "Profils pour %s"
+
+msgid "Start page"
+msgstr "Page d’accueil"
+
+msgid "Settings changed elsewhere. Reload the page before editing."
+msgstr "Les paramètres ont été modifiés ailleurs. Rechargez la page avant de les modifier."
+
+msgid "Choose which profiles let users turn on ticket notifications."
+msgstr "Choisissez les profils qui permettent aux utilisateurs d’activer les notifications des tickets."
+
+msgid "Search filter sidebar"
+msgstr "Barre latérale des filtres de recherche"
+
+msgid "Before"
+msgstr "Avant"
+
+msgid "After"
+msgstr "Après"
+
+msgid "Compact header"
+msgstr "En-tête compact"
+
+msgid ""
+"With the menu at the top, the compact header keeps global search in the main"
+" bar across pages."
+msgstr "Lorsque le menu est en haut, l’en-tête compact conserve la recherche globale dans la barre principale sur toutes les pages."
+
+msgid "Enlarge preview"
+msgstr "Agrandir l’aperçu"
+
+msgid "Header"
+msgstr "En-tête"
+
+msgid "Mini dashboard"
+msgstr "Mini tableau de bord"
+
+msgid "With mini dashboard"
+msgstr "Avec le mini tableau de bord"
+
+msgid "Without mini dashboard"
+msgstr "Sans le mini tableau de bord"
+
+msgid "Article view"
+msgstr "Affichage des articles"
+
+msgid "Logo & colors"
+msgstr "Logo et couleurs"
+
+msgid "Start page & links"
+msgstr "Page d’accueil et liens"
+
+msgid "Check the shape, color values and palette."
+msgstr "Vérifiez la forme, les valeurs des couleurs et la palette."
+
+msgid "Choose a valid PNG, JPEG or WebP image up to 2 MB."
+msgstr "Choisissez une image PNG, JPEG ou WebP valide de 2 Mo maximum."
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Text and icons"
+msgstr "Texte et icônes"
+
+msgid "Buttons"
+msgstr "Boutons"
+
+msgid "Active items"
+msgstr "Éléments actifs"
+
+msgid "Workspace background"
+msgstr "Arrière-plan de l’espace de travail"
+
+msgid "Logo"
+msgstr "Logo"
+
+msgid "Choose logo"
+msgstr "Choisir un logo"
+
+msgid "Use GLPI logo"
+msgstr "Utiliser le logo GLPI"
+
+msgid "Rectangular"
+msgstr "Rectangulaire"
+
+msgid "Rounded"
+msgstr "Arrondi"
+
+msgid "Circular"
+msgstr "Circulaire"
+
+msgid "Color scheme"
+msgstr "Jeu de couleurs"
+
+msgid ""
+"Choose a palette for each mode. GLPI keeps each user’s light or dark mode."
+msgstr "Choisissez une palette pour chaque mode. GLPI conserve le mode clair ou sombre de chaque utilisateur."
+
+msgid "Light mode"
+msgstr "Mode clair"
+
+msgid "Dark mode"
+msgstr "Mode sombre"
+
+msgid "Follow GLPI preferences"
+msgstr "Suivre les préférences de GLPI"
+
+msgid "Custom colors"
+msgstr "Couleurs personnalisées"
+
+msgid "Low contrast. Adjust the menu, text or accent color."
+msgstr "Contraste faible. Ajustez la couleur du menu, du texte ou la couleur d’accentuation."
+
+msgid ""
+"Saving applies the preview to the central interface, self-service and sign-"
+"in page."
+msgstr "L’enregistrement applique les réglages de l’aperçu à l’interface centrale, au libre-service et à la page de connexion."
+
+msgid "Restore GLPI defaults"
+msgstr "Rétablir les valeurs par défaut de GLPI"
+
+msgid "Header & navigation"
+msgstr "En-tête et navigation"
+
+msgid "Expanded"
+msgstr "Développé"
+
+msgid "Email template"
+msgstr "Modèle de courriel"
+
+msgid "Edit template"
+msgstr "Modifier le modèle"
+
+msgid "Choose a compatible template"
+msgstr "Choisir un modèle compatible"
+
+msgid "Choose a valid ticket template for each event."
+msgstr "Choisissez un modèle de ticket valide pour chaque événement."
+
+msgid "Use ticket templates with a default translation. Only ##ticket.id## and ##ticket.url## are supported."
+msgstr "Utilisez des modèles de ticket avec une traduction par défaut. Seules les balises ##ticket.id## et ##ticket.url## sont prises en charge."
+
+#: templates/compose.html.twig
+msgid "Send without the ticket ID"
+msgstr "Envoyer sans l’identifiant du ticket"
+
+msgid "All entities"
+msgstr "Toutes les entités"
+
+msgid "Use simplified sidebar"
+msgstr "Utiliser la barre latérale simplifiée"
+
+msgid "Show tabs for tickets and other areas"
+msgstr "Afficher les onglets des tickets et des autres rubriques"
+
+msgid "Show result counts"
+msgstr "Afficher le nombre de résultats"
+
+msgid "Filter field in the sidebar"
+msgstr "Champ de filtrage dans la barre latérale"
+
+msgid "Automatic (8 or more filters)"
+msgstr "Automatique (à partir de 8 filtres)"
+
+msgid "Manage saved searches"
+msgstr "Gérer les recherches sauvegardées"
+
+msgid "Set up filters for everyone"
+msgstr "Configurer les filtres pour tous"
+
+msgid "Filter options"
+msgstr "Options de filtrage"
+
+msgid "Collapse sidebar"
+msgstr "Réduire la barre latérale"
+
+msgid "Find a filter"
+msgstr "Rechercher un filtre"
+
+msgid "Back to ticket filters"
+msgstr "Retour aux filtres des tickets"
+
+msgid "Searches in other areas"
+msgstr "Recherches dans les autres rubriques"
+
+msgid "Drag or use arrow keys to resize. Double-click or Home to reset."
+msgstr "Faites glisser le séparateur ou utilisez les touches fléchées pour redimensionner. Double-cliquez ou appuyez sur la touche Début pour réinitialiser."
+
+msgid "Assignee"
+msgstr "Attribué à"
+
+msgid "Requester"
+msgstr "Demandeur"
+
+msgid "Last update"
+msgstr "Dernière modification"
+
+msgid "Creation date"
+msgstr "Date de création"
+
+msgid "Priority"
+msgstr "Priorité"
+
+msgid "Category"
+msgstr "Catégorie"
+
+msgid "Today"
+msgstr "Aujourd’hui"
+
+msgid "Yesterday"
+msgstr "Hier"
+
+msgid "Earlier this week"
+msgstr "En début de semaine"
+
+msgid "Older"
+msgstr "Plus ancien"
+
+msgid "Future"
+msgstr "À venir"
+
+msgid "Status display"
+msgstr "Affichage du statut"
+
+msgid "Icon and text"
+msgstr "Icône et texte"
+
+msgid "Icon only"
+msgstr "Icône seule"
+
+msgid "Text only"
+msgstr "Texte seul"
+
+msgid "Unassigned"
+msgstr "Non attribué"
+
+msgid "Not specified"
+msgstr "Non précisé"
+
+msgid "Quick filters"
+msgstr "Filtres rapides"
+
+msgid "Advanced filters"
+msgstr "Filtres avancés"
+
+msgid "Filters"
+msgstr "Filtres"
+
+msgid "Filter by"
+msgstr "Filtrer par"
+
+msgid "Filter by …"
+msgstr "Filtrer par…"
+
+msgid "Remove last filter"
+msgstr "Retirer le dernier filtre"
+
+msgid "Last 7 days"
+msgstr "7 derniers jours"
+
+msgid "Last 30 days"
+msgstr "30 derniers jours"
+
+msgid "Loading …"
+msgstr "Chargement…"
+
+msgid "No matches"
+msgstr "Aucun résultat"
+
+msgid "Use advanced filters."
+msgstr "Utilisez les filtres avancés."
+
+msgid " of "
+msgstr " sur "
+
+msgid "Group by"
+msgstr "Regrouper par"
+
+msgid "No grouping"
+msgstr "Aucun regroupement"
+
+msgid "Group: "
+msgstr "Groupe : "
+
+msgid "Group"
+msgstr "Groupe"
+
+msgid "Go to group"
+msgstr "Aller au groupe"
+
+msgid "Go to …"
+msgstr "Aller à…"
+
+msgid "Groups unavailable"
+msgstr "Groupes indisponibles"
+
+msgid "Created"
+msgstr "Créé"
+
+msgid "Ticket number"
+msgstr "Numéro du ticket"
+
+msgid "Sort"
+msgstr "Trier"
+
+msgid "Sort ascending"
+msgstr "Trier par ordre croissant"
+
+msgid "Sort descending"
+msgstr "Trier par ordre décroissant"
+
+msgid "Advanced sorting"
+msgstr "Tri avancé"
+
+msgid "New tickets"
+msgstr "Nouveaux tickets"
+
+msgid "Could not change entity."
+msgstr "Impossible de changer d’entité."
+
+msgid "Reset entity"
+msgstr "Réinitialiser l’entité"
+
+msgid "Advanced entity selection"
+msgstr "Sélection avancée d’entité"
+
+msgid "Use advanced entity selection."
+msgstr "Utilisez la sélection avancée d’entité."
+
+msgid "Reset sorting"
+msgstr "Réinitialiser le tri"
+
+msgid "Reset filter"
+msgstr "Réinitialiser le filtre"
+
+msgid "Reset grouping"
+msgstr "Réinitialiser le regroupement"
+
+msgid "Find entity"
+msgstr "Rechercher une entité"
+
+msgid "Go to"
+msgstr "Aller à"
+
+msgid "Find group"
+msgstr "Rechercher un groupe"
+
+msgid "Below subject"
+msgstr "Sous l’objet"
+
+msgid "Icon before subject"
+msgstr "Icône avant l’objet"
+
+msgid "Change grouping"
+msgstr "Modifier le regroupement"
+
+msgid "Show all groups"
+msgstr "Afficher tous les groupes"
+
+msgid "Active filters"
+msgstr "Filtres actifs"
+
+msgid "Remove filter: "
+msgstr "Retirer le filtre : "
+
+msgid "Clear all quick filters"
+msgstr "Effacer tous les filtres rapides"
+
+msgid "Search …"
+msgstr "Rechercher…"
+
+msgid "Use the same top bar across sections. Keep page actions in the workspace or in the original toolbar."
+msgstr "Utilisez la même barre supérieure dans toutes les rubriques. Conservez les actions de la page dans l’espace de travail ou dans la barre d’outils d’origine."
+
+msgid "Search GLPI …"
+msgstr "Rechercher dans GLPI…"
+
+msgid "Ctrl+K"
+msgstr "Ctrl+K"
+
+msgid "Global search"
+msgstr "Recherche globale"
+
+msgid "per page"
+msgstr "par page"
+
+msgid "Open ticket"
+msgstr "Ouvrir le ticket"
+
+msgid "Sign in again in GLPI to view contact details."
+msgstr "Reconnectez-vous à GLPI pour consulter les coordonnées."
+
+msgid "Phone"
+msgstr "Téléphone"
+
+msgid "Mobile"
+msgstr "Téléphone mobile"
+
+msgid "Open profile in GLPI"
+msgstr "Ouvrir le profil dans GLPI"
+
+msgid "No access to contact details."
+msgstr "Vous n’avez pas accès aux coordonnées."
+
+msgid "City"
+msgstr "Ville"
+
+msgid "Preview unavailable."
+msgstr "Aperçu indisponible."
+
+msgid "New article"
+msgstr "Nouvel article"
+
+msgid "New problem"
+msgstr "Nouveau problème"
+
+msgid "New change"
+msgstr "Nouveau changement"
+
+msgid "New computer"
+msgstr "Nouvel ordinateur"
+
+msgid "Standard filters"
+msgstr "Filtres standard"
+
+msgid "Check standard filter names and day limits."
+msgstr "Vérifiez les noms des filtres standard et les limites en jours."
+
+#: public/js/overview.js
+msgid "Save as private filter"
+msgstr "Enregistrer comme filtre privé"
+
+#: public/js/overview.js
+msgid "Apply or clear your search first."
+msgstr "Appliquez ou effacez d’abord votre recherche."
+
+#: public/js/overview.js
+msgid "Filter name"
+msgstr "Nom du filtre"
+
+#: public/js/overview.js
+msgid "Save not confirmed. Check your filters before retrying."
+msgstr "Enregistrement non confirmé. Vérifiez vos filtres avant de réessayer."
+
+#: public/js/overview.js
+msgid "Delete private search"
+msgstr "Supprimer la recherche privée"
+
+#: public/js/overview.js
+msgid "Permanently delete this private search?"
+msgstr "Supprimer définitivement cette recherche privée ?"
+
+#: public/js/overview.js
+msgid "Deletion not confirmed. Reload the list to check."
+msgstr "Suppression non confirmée. Rechargez la liste pour vérifier."
+
+#: public/js/overview.js
+msgid "Saving …"
+msgstr "Enregistrement…"
+
+#: public/js/overview.js
+msgid "Saved"
+msgstr "Enregistré"
+
+#: public/js/overview.js
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Ticket transfer"
+msgstr "Transfert de tickets"
+
+msgid "Ticket #%d transferred."
+msgstr "Ticket n° %d transféré."
+
+msgid "Selected agent profiles can transfer editable tickets to any entity, even without access to the destination. This does not grant read access."
+msgstr "Les profils d’agents sélectionnés peuvent transférer les tickets qu’ils ont le droit de modifier vers n’importe quelle entité, même sans accès à l’entité de destination. Ce transfert ne confère aucun droit de lecture."
+
+#: front/config.php
+msgid "Project page"
+msgstr "Page du projet"
+
+#: front/config.php
+msgid "Documentation"
+msgstr "Documentation"
+
+#: inc/detailsettings.php
+msgid "Worklist"
+msgstr "Liste de travail"
+
+#: inc/detailsettings.php
+msgid "Offer the worklist"
+msgstr "Proposer la liste de travail"
+
+#: inc/detailsettings.php
+msgid "Switch between tickets on the current results page from the ticket header."
+msgstr "Passez d’un ticket à l’autre sur la page de résultats actuelle depuis l’en-tête du ticket."
+
+#: inc/detailsettings.php
+msgid "Recently opened"
+msgstr "Ouverts récemment"
+
+#: inc/detailsettings.php
+msgid "Show up to ten tickets from this session without duplicates."
+msgstr "Afficher jusqu’à dix tickets de cette session, sans doublons."
+
+#: inc/detailsettings.php
+msgid "Search box"
+msgstr "Champ de recherche"
+
+#: inc/detailsettings.php
+msgid "Find tickets by number or subject in the worklist."
+msgstr "Recherchez des tickets par numéro ou par objet dans la liste de travail."
+
+#: inc/detailsettings.php
+msgid "Filters, grouping and sorting"
+msgstr "Filtres, regroupement et tri"
+
+#: inc/detailsettings.php
+msgid "Adjust the worklist without changing the ticket overview."
+msgstr "Adaptez la liste de travail sans modifier la vue d’ensemble des tickets."
+
+#: inc/detailsettings.php
+msgid "Search group heading"
+msgstr "Titre du groupe de recherches"
+
+#: inc/detailsettings.php
+msgid "Example: “All tickets · 19”. Without a group, show “Search results”."
+msgstr "Exemple : « Tous les tickets · 19 ». En l’absence de groupe, afficher « Résultats de recherche »."
+
+#: inc/detailsettings.php
+msgid "Show actions on entries"
+msgstr "Afficher les actions sur chaque entrée"
+
+#: inc/detailsettings.php
+msgid "Show edit and conversion icons instead of using the … menu."
+msgstr "Afficher les icônes de modification et de conversion au lieu du menu « … »."
+
+#: inc/detailsettings.php
+msgid "Compact timestamps"
+msgstr "Horodatage compact"
+
+#: inc/detailsettings.php
+msgid "Show creation and update icons with times instead of GLPI’s default dates."
+msgstr "Afficher les icônes de création et de mise à jour avec les heures à la place des dates par défaut de GLPI."
+
+#: inc/detailsettings.php
+msgid "Compact delivery records"
+msgstr "Enregistrements d’envoi compacts"
+
+#: inc/detailsettings.php
+msgid "Hide empty copy fields. Keep recipients and subject visible."
+msgstr "Masquer les champs de copie vides. Garder les destinataires et l’objet visibles."
+
+#: inc/detailsettings.php
+msgid "Show changes on opening"
+msgstr "Afficher les modifications à l’ouverture"
+
+#: inc/detailsettings.php
+msgid "Show status changes and other edits immediately. The timeline filter remains available."
+msgstr "Afficher immédiatement les changements de statut et les autres modifications. Le filtre de l’historique reste disponible."
+
+#: inc/detailsettings.php
+msgid "Tasks"
+msgstr "Tâches"
+
+#: inc/detailsettings.php
+msgid "Show open tasks on the right"
+msgstr "Afficher les tâches ouvertes à droite"
+
+#: inc/detailsettings.php
+msgid "Show tasks, assignees and scheduled dates in a card without removing timeline entries."
+msgstr "Afficher les tâches, les personnes affectées et les dates prévues dans un encadré sans supprimer les entrées de l’historique."
+
+#: inc/detailsettings.php
+msgid "Expand tasks on opening"
+msgstr "Développer les tâches à l’ouverture"
+
+#: inc/detailsettings.php
+msgid "When off, initially show only the heading and count."
+msgstr "Si cette option est désactivée, seuls le titre et le nombre de tâches s’affichent à l’ouverture."
+
+#: inc/detailsettings.php
+msgid "Show start time and duration"
+msgstr "Afficher l’heure de début et la durée"
+
+#: inc/detailsettings.php
+msgid "In both views: 14:00 +00:30 instead of 14:00 to 14:30."
+msgstr "Dans les deux vues : 14:00 +00:30 au lieu de 14:00 à 14:30."
+
+#: inc/detailsettings.php
+msgid "Default new tasks to private"
+msgstr "Rendre les nouvelles tâches privées par défaut"
+
+#: inc/detailsettings.php
+msgid "When off, use the GLPI default. Existing tasks do not change."
+msgstr "Si cette option est désactivée, la valeur par défaut de GLPI s’applique. Les tâches existantes ne changent pas."
+
+#: inc/detailsettings.php
+msgid "Expand more options"
+msgstr "Développer les options supplémentaires"
+
+#: inc/detailsettings.php
+msgid "Show task date, category, status and group immediately."
+msgstr "Afficher immédiatement la date, la catégorie, le statut et le groupe de la tâche."
+
+#: inc/detailsettings.php
+msgid "Editing"
+msgstr "Modification"
+
+#: inc/detailsettings.php
+msgid "Edit title on click"
+msgstr "Modifier le titre d’un clic"
+
+#: inc/detailsettings.php
+msgid "Enter or leaving the field saves. Escape cancels the edit."
+msgstr "Appuyez sur Entrée ou quittez le champ pour enregistrer. Appuyez sur Échap pour annuler la modification."
+
+#: inc/detailsettings.php
+msgid "Highlight active editor"
+msgstr "Mettre en évidence l’éditeur actif"
+
+#: inc/detailsettings.php
+msgid "A blue outline marks the active editor, for example an internal note."
+msgstr "Un cadre bleu indique l’éditeur actif, par exemple celui d’une note interne."
+
+#: inc/detailsettings.php
+msgid "Ticketmailer article preview"
+msgstr "Aperçu des articles dans Ticketmailer"
+
+#: inc/detailsettings.php
+msgid "Hover over an article to read its text before selecting it."
+msgstr "Survolez un article pour lire son contenu avant de le sélectionner."
+
+#: inc/detailsettings.php
+msgid "Remember layout in browser"
+msgstr "Mémoriser la disposition dans le navigateur"
+
+#: inc/detailsettings.php
+msgid "Reuse sidebar visibility, width and editor height on the next ticket."
+msgstr "Conserver la visibilité et la largeur de la barre latérale ainsi que la hauteur de l’éditeur pour le ticket suivant."
+
+#: front/config.php
+msgid "Working with tickets"
+msgstr "Traitement des tickets"
+
+#: front/config.php
+msgid "Searching and organizing"
+msgstr "Recherche et organisation"
+
+#: front/config.php
+msgid "Communication"
+msgstr "Communication"
+
+#: front/config.php
+msgid "Display"
+msgstr "Affichage"
+
+#: front/config.php
+msgid "Permissions and policies"
+msgstr "Droits et règles"
+
+#: front/config.php
+msgid "Manage shared GLPI searches"
+msgstr "Gérer les recherches partagées de GLPI"
+
+#: front/config.php
+msgid "Deleting a search affects everyone. To hide it in the sidebar, use the switch in its search group."
+msgstr "La suppression d’une recherche concerne tous les utilisateurs. Pour la masquer dans la barre latérale, utilisez l’interrupteur de son groupe de recherches."
+
+
+msgid "Removing the last profile will reset %s to the GLPI standard. Other module settings remain unchanged."
+msgstr "La suppression du dernier profil rétablira le fonctionnement standard de GLPI pour %s. Les autres paramètres du module resteront inchangés."
+
+msgid "Reset %s?"
+msgstr "Réinitialiser %s ?"
+
+msgid "Reset"
+msgstr "Réinitialiser"
+
+msgid "Actions & fields"
+msgstr "Actions et champs"
+
+msgid "Email replies"
+msgstr "Réponses par courriel"
+
+msgid "Preselect “Waiting” for replies"
+msgstr "Présélectionner « En attente » pour les réponses"
+
+msgid "Ticket timeline"
+msgstr "Historique du ticket"
+
+msgid "Show the newest entries first in all tickets"
+msgstr "Afficher les entrées les plus récentes en premier dans tous les tickets"
+
+msgid "Visible email fields"
+msgstr "Champs visibles du courriel"
+
+msgid "Parent entities in sender list"
+msgstr "Entités parentes dans la liste des expéditeurs"
+
+msgid "Solution"
+msgstr "Solution"
+
+msgid "Request approval"
+msgstr "Demander une validation"
+
+msgid "Search entities"
+msgstr "Rechercher des entités"
+
+msgid "Show all"
+msgstr "Tout afficher"
+
+msgid "Entities: %d"
+msgstr "Entités : %d"
+
+msgid "Previous"
+msgstr "Précédent"
+
+msgid "Next"
+msgstr "Suivant"
+
+msgid "Which form opens for new tickets?"
+msgstr "Quel formulaire ouvrir pour les nouveaux tickets ?"
+
+msgid "Global default"
+msgstr "Valeur globale par défaut"
+
+msgid "The global default applies to existing and new entities. Entity and profile overrides take precedence."
+msgstr "La valeur globale par défaut s’applique aux entités existantes et nouvelles. Les paramètres propres aux entités et aux profils sont prioritaires."
+
+msgid "Use the usual GLPI ticket form."
+msgstr "Utiliser le formulaire habituel de GLPI pour les tickets."
+
+msgid "Write an email to create a ticket. This replaces the GLPI form and Kanban quick creation. Users need permission to create, read and update tickets."
+msgstr "Rédigez un courriel pour créer un ticket. Cette option remplace le formulaire de GLPI et la création rapide du Kanban. Les utilisateurs doivent avoir le droit de créer, de consulter et de modifier les tickets."
+
+msgid "With Ticketmailer only, you cannot create a ticket directly from an asset, followup or task. Create it separately instead."
+msgstr "En mode « Ticketmailer uniquement », vous ne pouvez pas créer de ticket directement à partir d’un actif, d’un suivi ou d’une tâche. Créez-le séparément."
+
+msgid "user@example.org, …"
+msgstr "utilisateur@example.org, …"
+
+msgid "Could not refresh the list. Try again."
+msgstr "Impossible d’actualiser la liste. Réessayez."
+
+msgid "Select available entities and a preset."
+msgstr "Sélectionnez des entités disponibles et une préconfiguration."
+
+msgid "Change notifications for several entities"
+msgstr "Modifier les notifications de plusieurs entités"
+
+msgid "A preset replaces all four switches. Child entities inherit changes unless they have their own settings."
+msgstr "La préconfiguration remplace les réglages des quatre interrupteurs. Les entités enfants héritent des modifications, sauf si elles ont leurs propres paramètres."
+
+msgid "Select entities"
+msgstr "Sélectionner des entités"
+
+msgid "Preset"
+msgstr "Préconfiguration"
+
+msgid "Only assignments to me and replies to my tickets"
+msgstr "Uniquement les tickets qui me sont attribués et les réponses à mes tickets"
+
+msgid "Only new tickets and replies to unassigned tickets"
+msgstr "Uniquement les nouveaux tickets et les réponses aux tickets non attribués"
+
+msgid "Use inherited settings (off if none)"
+msgstr "Utiliser les paramètres hérités (désactivé en l’absence de paramètres)"
+
+msgid "Turn off for selected entities"
+msgstr "Désactiver pour les entités sélectionnées"
+
+msgid "Turn off for ALL listed entities, regardless of selection"
+msgstr "Désactiver pour TOUTES les entités de la liste, quelle que soit la sélection"
+
+msgid "Apply preset"
+msgstr "Appliquer la préconfiguration"
+
+msgid "Custom settings"
+msgstr "Paramètres personnalisés"
+
+msgid "Drafts stay in this tab only. Reloading can erase them."
+msgstr "Les brouillons restent dans cet onglet uniquement. Le rechargement de la page peut les effacer."
+
+msgid "Handbook links for the quick guide"
+msgstr "Liens vers le manuel pour le guide rapide"
+
+msgid "Public reply without email"
+msgstr "Réponse publique sans courriel"
+
+msgid "Post publicly without email"
+msgstr "Publier une réponse publique sans courriel"
+
+msgid "Save public solution without email"
+msgstr "Enregistrer la solution publique sans envoyer de courriel"
+
+msgid "Check the ticket before trying again. No email was sent."
+msgstr "Vérifiez le ticket avant de réessayer. Aucun courriel n’a été envoyé."
+
+msgid "Before posting publicly, remove all recipients and embedded images, deselect all files under “Ticket files” and turn off “Include history” and “Send without the ticket ID”."
+msgstr "Avant de publier une réponse publique, retirez tous les destinataires et toutes les images intégrées, désélectionnez tous les fichiers sous « Fichiers du ticket » et désactivez « Inclure l’historique » et « Envoyer sans l’identifiant du ticket »."
+
+msgid "Post publicly and discard the unsaved internal note?"
+msgstr "Publier une réponse publique et abandonner la note interne non enregistrée ?"
+
+msgid "Preview unavailable"
+msgstr "Aperçu indisponible"
+
+msgid "Answer template"
+msgstr "Modèle de réponse"
+
+msgid "Solution template"
+msgstr "Modèle de solution"
+
+msgid "Knowledge article"
+msgstr "Article de la base de connaissances"
+
+msgid "Report an error"
+msgstr "Signaler une erreur"
+
+msgid "New"
+msgstr "Nouveau"
+
+msgid "Discard your changes?"
+msgstr "Abandonner vos modifications ?"
+
+msgid "New: "
+msgstr "Nouveau : "
+
+msgid "Saved as an article comment, visible to readers with comment access."
+msgstr "Enregistré sous forme de commentaire sur l’article, visible par les lecteurs ayant accès aux commentaires."
+
+msgid "Unpublished, without a target audience. Not an FAQ."
+msgstr "Non publié, sans public cible. Ne fait pas partie de la FAQ."
+
+msgid "Text"
+msgstr "Texte"
+
+msgid "Back to search"
+msgstr "Retour à la recherche"
+
+msgid "Save comment"
+msgstr "Enregistrer le commentaire"
+
+msgid "Save unpublished"
+msgstr "Enregistrer sans publier"
+
+msgid "Save and insert"
+msgstr "Enregistrer et insérer"
+
+msgid "Use private text? Check for confidential information before saving."
+msgstr "Utiliser du texte privé ? Vérifiez qu’il ne contient pas d’informations confidentielles avant de l’enregistrer."
+
+msgid "Editor unavailable"
+msgstr "Éditeur indisponible"
+
+msgid "Complete all fields."
+msgstr "Remplissez tous les champs."
+
+msgid "Save not confirmed. Check GLPI before trying again."
+msgstr "Enregistrement non confirmé. Vérifiez dans GLPI avant de réessayer."
+
+msgid "Not saved. Check title and text."
+msgstr "Échec de l’enregistrement. Vérifiez le titre et le texte."
+
+msgid "Saved but not inserted. Check your reply."
+msgstr "Enregistrement effectué, mais insertion impossible. Vérifiez votre réponse."
+
+msgid "Comment saved."
+msgstr "Commentaire enregistré."
+
+msgid "Template saved."
+msgstr "Modèle enregistré."
+
+msgid "Saved unpublished."
+msgstr "Enregistré sans publication."
+
+msgid "Open article"
+msgstr "Ouvrir l’article"
+
+msgid "Edit article ↗"
+msgstr "Modifier l’article ↗"
+
+msgid "Templates & knowledge"
+msgstr "Modèles et base de connaissances"
+
+msgid "Editor not ready."
+msgstr "L’éditeur n’est pas prêt."
+
+msgid "Search templates and articles"
+msgstr "Rechercher des modèles et des articles"
+
+msgid "Insert"
+msgstr "Insérer"
+
+msgid "Loading…"
+msgstr "Chargement…"
+
+msgid "No results"
+msgstr "Aucun résultat"
+
+msgid "Article preview disabled"
+msgstr "Aperçu des articles désactivé"
+
+msgid "All"
+msgstr "Tous"
+
+msgid "Unavailable: "
+msgstr "Indisponible : "
+
+msgid "Retry"
+msgstr "Réessayer"
+
+msgid "Show more"
+msgstr "Afficher plus"
+
+msgid "Could not insert. Reopen the picker."
+msgstr "Insertion impossible. Rouvrez la fenêtre de sélection."
+
+msgid "From current private note"
+msgstr "À partir de la note privée en cours"
+
+msgid "From current reply"
+msgstr "À partir de la réponse en cours"
+
+msgid "Selection"
+msgstr "Sélection"
+
+msgid "Entire private note"
+msgstr "Note privée entière"
+
+msgid "Entire reply"
+msgstr "Réponse entière"
+
+#: src/KnowledgeSettings.php
+msgid "What do you need help with?"
+msgstr "De quoi avez-vous besoin ?"
+
+#: src/KnowledgeSettings.php
+msgid "Search for a problem, term or error message"
+msgstr "Rechercher un problème, un terme ou un message d’erreur"
+
+#: src/KnowledgeSettings.php
+msgid "My favorites"
+msgstr "Mes favoris"
+
+#: src/KnowledgeSettings.php
+msgid "Browse articles"
+msgstr "Parcourir les articles"
+
+#: src/KnowledgeSettings.php
+msgid "Article tree"
+msgstr "Arborescence des articles"
+
+#: src/KnowledgeSettings.php
+msgid "Back to results"
+msgstr "Retour aux résultats"
+
+#: src/KnowledgeSettings.php
+msgid "Article preview"
+msgstr "Aperçu de l’article"
+
+#: src/KnowledgeSettings.php
+msgid "No results. Try a shorter search term."
+msgstr "Aucun résultat. Essayez un terme plus court."
+
+#: src/KnowledgeSettings.php
+msgid "Search unavailable. Try again."
+msgstr "Recherche indisponible. Réessayez."
+
+#: src/KnowledgeSettings.php
+msgid "Enlarge image"
+msgstr "Agrandir l’image"
+
+#: src/KnowledgeSettings.php
+msgid "Documents and linked items"
+msgstr "Documents et éléments liés"
+
+#: src/KnowledgeSettings.php
+msgid "Search results"
+msgstr "Résultats de recherche"
+
+#: templates/settings/knowledge.html.twig
+msgid "Recently opened shows up to six articles from this browser tab."
+msgstr "La rubrique « Ouverts récemment » affiche jusqu’à six articles consultés dans cet onglet du navigateur."
+
+#: templates/settings/knowledge.html.twig
+msgid "Search and navigation"
+msgstr "Recherche et navigation"
+
+#: templates/settings/knowledge.html.twig
+msgid "Search above the article with preview"
+msgstr "Recherche avec aperçu au-dessus de l’article"
+
+#: templates/settings/knowledge.html.twig
+msgid "Remember the search term in this tab"
+msgstr "Mémoriser le terme de recherche dans cet onglet"
+
+#: templates/settings/knowledge.html.twig
+msgid "Show the article tree button"
+msgstr "Afficher le bouton d’accès à l’arborescence des articles"
+
+#: templates/settings/knowledge.html.twig
+msgid "When search with preview is off, use the GLPI search in the sidebar."
+msgstr "Lorsque la recherche avec aperçu est désactivée, utilisez la recherche de GLPI dans la barre latérale."
+
+#: templates/settings/knowledge.html.twig
+msgid "Reading articles"
+msgstr "Lecture des articles"
+
+#: templates/settings/knowledge.html.twig
+msgid "Collapse empty documents and linked items"
+msgstr "Replier les sections « Documents » et « Éléments liés » lorsqu’elles sont vides"
+
+#: templates/settings/knowledge.html.twig
+msgid "Enlarge images on click"
+msgstr "Agrandir les images d’un clic"
+
+#: src/KnowledgeSettings.php
+msgid "Article options"
+msgstr "Options de l’article"
+
+#: src/KnowledgeSettings.php
+msgid "Show home article"
+msgstr "Afficher l’article d’accueil"
+
+#: src/KnowledgeSettings.php
+msgid "Article management"
+msgstr "Gestion des articles"
+
+#: src/KnowledgeSettings.php
+msgid "Article filters"
+msgstr "Filtres des articles"
+
+#: src/KnowledgeSettings.php
+msgid "Article type"
+msgstr "Type d’article"
+
+#: src/KnowledgeSettings.php
+msgid "Internal"
+msgstr "Interne"
+
+#: src/KnowledgeSettings.php
+msgid "FAQ"
+msgstr "FAQ"
+
+#: src/KnowledgeSettings.php
+msgid "Include sub-entities"
+msgstr "Inclure les sous-entités"
+
+#: src/KnowledgeSettings.php
+msgid "Favorites only"
+msgstr "Favoris uniquement"
+
+#: src/KnowledgeSettings.php
+msgid "Reset filters"
+msgstr "Réinitialiser les filtres"
+
+#: src/KnowledgeSettings.php
+msgid "No articles match these filters."
+msgstr "Aucun article ne correspond à ces filtres."
+
+#: src/KnowledgeSettings.php
+msgid "Filters unavailable. Try again."
+msgstr "Filtres indisponibles. Réessayez."
+
+#: src/KnowledgeSettings.php
+msgid "Remove filter"
+msgstr "Retirer le filtre"
+
+#: src/KnowledgeSettings.php
+msgid "Actions"
+msgstr "Actions"
+
+#: src/KnowledgeSettings.php
+msgid "Visibility"
+msgstr "Visibilité"
+
+#: src/KnowledgeSettings.php
+msgid "All articles"
+msgstr "Tous les articles"
+
+#: src/KnowledgeSettings.php
+msgid "Activity"
+msgstr "Activité"
+
+#: src/KnowledgeSettings.php
+msgid "Access and publishing"
+msgstr "Accès et publication"
+
+#: src/KnowledgeSettings.php
+msgid "Management"
+msgstr "Gestion"
+
+#: src/KnowledgeSettings.php
+msgid "Favorite article"
+msgstr "Article favori"
+
+msgid "Save failed."
+msgstr "Échec de l’enregistrement."
+
+msgid "Saving…"
+msgstr "Enregistrement…"
+
+msgid "Save JSON separately."
+msgstr "Enregistrez le JSON séparément."
+
+msgid "Complete the search group."
+msgstr "Complétez le groupe de recherches."
+
+msgid "✓ Saved"
+msgstr "✓ Enregistré"
+
+msgid "Select a profile"
+msgstr "Sélectionnez un profil"
+
+msgid "Medium"
+msgstr "Moyenne"
+
+msgid "Request"
+msgstr "Demande"
+
+msgid "Hamburg"
+msgstr "Hambourg"
+
+msgid "Low"
+msgstr "Faible"
+
+msgid "Helpdesk"
+msgstr "Assistance"
+
+msgid "12/18/2026 10:00"
+msgstr "18/12/2026 10:00"
+
+msgid "Office"
+msgstr "Bureau"
+
+msgid "Show directly"
+msgstr "Afficher directement"
+
+msgid "Move to more details"
+msgstr "Déplacer vers « Plus de détails »"
+
+msgid "Hide"
+msgstr "Masquer"
+
+msgid "Add card"
+msgstr "Ajouter une carte"
+
+msgid "Add field"
+msgstr "Ajouter un champ"
+
+msgid "More details"
+msgstr "Plus de détails"
+
+msgid "Alex Example"
+msgstr "Alex Exemple"
+
+msgid "Observer"
+msgstr "Observateur"
+
+msgid "Service Desk"
+msgstr "Centre de services"
+
+msgid "Laptop"
+msgstr "Ordinateur portable"
+
+msgid "Approval request"
+msgstr "Demande de validation"
+
+msgid "Additional reply method"
+msgstr "Autre mode de réponse"
+
+msgid "Action bar"
+msgstr "Barre d’actions"
+
+msgid "More (…)"
+msgstr "Plus (…)"
+
+msgid "Hidden"
+msgstr "Masqué"
+
+msgid "Sidebar width"
+msgstr "Largeur du volet latéral"
+
+msgid "Editor height"
+msgstr "Hauteur de l’éditeur"
+
+msgid "Discard draft"
+msgstr "Abandonner le brouillon"
+
+msgid "Discard unsaved changes in the email and note editors?"
+msgstr "Abandonner les modifications non enregistrées du courriel et de la note ?"
+
+msgid "Switch tickets and discard unsaved drafts?"
+msgstr "Changer de ticket et abandonner les brouillons non enregistrés ?"
+
+msgid "Back to tickets"
+msgstr "Retour aux tickets"
+
+msgid "A customer replied since you scheduled a task. Check whether it is still needed."
+msgstr "Un client a répondu depuis la planification d’une tâche. Vérifiez si elle est toujours nécessaire."
+
+msgid "Read status"
+msgstr "État de lecture"
+
+msgid "Mark as read"
+msgstr "Marquer comme lu"
+
+msgid "Mark as unread"
+msgstr "Marquer comme non lu"
+
+msgid "Unread"
+msgstr "Non lu"
+
+msgid "New activity. Reload the ticket before marking it read."
+msgstr "Nouvelle activité. Rechargez le ticket avant de le marquer comme lu."
+
+msgid "Could not save read status."
+msgstr "Impossible d’enregistrer l’état de lecture."
+
+msgid "Show sidebar"
+msgstr "Afficher le volet latéral"
+
+msgid "Hide sidebar"
+msgstr "Masquer le volet latéral"
+
+msgid "Details"
+msgstr "Détails"
+
+msgid "Find a ticket"
+msgstr "Trouver un ticket"
+
+msgid "Start a search in the overview. Quick filters narrow the results. The worklist only filters the current page."
+msgstr "Lancez une recherche dans la vue d’ensemble. Les filtres rapides affinent les résultats. La liste de travail ne filtre que la page en cours."
+
+msgid "Email or internal note?"
+msgstr "Courriel ou note interne ?"
+
+msgid "Check the recipients before sending an email. Use an internal note for the team. The two texts stay separate in this tab. Reloading can lose them."
+msgstr "Vérifiez les destinataires avant d’envoyer un courriel. Utilisez une note interne pour l’équipe. Les deux textes restent séparés dans cet onglet. Vous risquez de les perdre en rechargeant la page."
+
+msgid "Hand over a ticket"
+msgstr "Transmettre un ticket"
+
+msgid "Check who is assigned in the ticket details. Changing the entity can change who can see the ticket."
+msgstr "Vérifiez à qui le ticket est attribué dans les détails. Un changement d’entité peut modifier les droits d’accès au ticket."
+
+msgid "Waiting or solved?"
+msgstr "En attente ou résolu ?"
+
+msgid "Use Waiting if you need more information. Choose Solved only when the issue is resolved."
+msgstr "Choisissez « En attente » si vous avez besoin de précisions. Ne choisissez « Résolu » qu’une fois le problème réglé."
+
+msgid "Follow up later"
+msgstr "Assurer le suivi"
+
+msgid "Plan a task with a date and check who is responsible. Mark the task done when you finish."
+msgstr "Planifiez une tâche à une date précise et vérifiez qui en est responsable. Marquez-la comme terminée une fois le travail effectué."
+
+msgid "Email alerts"
+msgstr "Alertes par courriel"
+
+msgid "If available, open Preferences → Ticket notifications. Choose which events you want to hear about for each entity."
+msgstr "Si l’option est disponible, ouvrez Préférences → Notifications de tickets. Pour chaque entité, choisissez les événements dont vous souhaitez être informé."
+
+msgid "Getting started"
+msgstr "Premiers pas"
+
+msgid "Topic"
+msgstr "Sujet"
+
+msgid "Done"
+msgstr "Terminer"
+
+msgid "Open handbook"
+msgstr "Ouvrir le manuel"
+
+msgid "Ticket options"
+msgstr "Options du ticket"
+
+msgid "Back to ticket"
+msgstr "Retour au ticket"
+
+msgid "Workflow"
+msgstr "Flux de travail"
+
+msgid "Related items"
+msgstr "Éléments liés"
+
+msgid "Costs and contracts"
+msgstr "Coûts et contrats"
+
+msgid "View and help"
+msgstr "Affichage et aide"
+
+msgid "Ticket display"
+msgstr "Affichage du ticket"
+
+msgid "Large"
+msgstr "Grand"
+
+msgid "Other creation options"
+msgstr "Autres options de création"
+
+msgid "Issue Tracker"
+msgstr "Suivi des problèmes"
+
+msgid "Add menu item"
+msgstr "Ajouter un élément au menu"
+
+msgid "GLPI menu"
+msgstr "Menu GLPI"
+
+msgid "+ New ticket"
+msgstr "+ Nouveau ticket"
+
+msgid "Home   /   Helpdesk   /   Tickets"
+msgstr "Accueil   /   Assistance   /   Tickets"
+
+msgid "Search menu …"
+msgstr "Rechercher dans le menu…"
+
+msgid "No more matches"
+msgstr "Aucun autre résultat"
+
+msgid "Unavailable"
+msgstr "Indisponible"
+
+msgid "Move: Alt + arrow keys"
+msgstr "Déplacer : Alt + flèches"
+
+msgid "Remove "
+msgstr "Retirer "
+
+msgid "Other searches"
+msgstr "Autres recherches"
+
+msgid "Filtered by:"
+msgstr "Filtré par :"
+
+msgid "Search: "
+msgstr "Recherche : "
+
+msgid "Edit in GLPI"
+msgstr "Modifier dans GLPI"
+
+msgid "Delete permanently: "
+msgstr "Supprimer définitivement : "
+
+msgid "Delete permanently"
+msgstr "Supprimer définitivement"
+
+msgid "Save your changes first."
+msgstr "Enregistrez d’abord vos modifications."
+
+msgid "Delete this shared search for everyone?"
+msgstr "Supprimer définitivement cette recherche partagée pour tout le monde ?"
+
+msgid "Assignments, alerts and empty custom groups will also be removed. Tickets are kept."
+msgstr "Les affectations, les alertes et les groupes personnalisés devenus vides seront également supprimés. Les tickets seront conservés."
+
+msgid "Deletion not confirmed. Reload to check."
+msgstr "Suppression non confirmée. Rechargez la page pour vérifier."
+
+msgid "width"
+msgstr "largeur"
+
+msgid "open or closed state"
+msgstr "état ouvert ou fermé"
+
+msgid "Example counts. "
+msgstr "Chiffres donnés à titre d’exemple. "
+
+msgid "Remembered: "
+msgstr "Paramètres mémorisés : "
+
+msgid "No layout saved."
+msgstr "Aucune disposition enregistrée."
+
+msgid "Change the start view under Start page."
+msgstr "Modifiez la vue initiale dans « Page d’accueil »."
+
+msgid "Enter a single-line name for group "
+msgstr "Saisissez un nom sur une seule ligne pour le groupe "
+
+msgid "Add a filter to group "
+msgstr "Ajoutez un filtre au groupe "
+
+msgid "Already in a standard group: #"
+msgstr "Déjà dans un groupe standard : #"
+
+msgid "Ticket filter not available for this group: #"
+msgstr "Filtre de tickets indisponible pour ce groupe : #"
+
+msgid "Keep unavailable filter in its original group: #"
+msgstr "Conservez le filtre indisponible dans son groupe d’origine : #"
+
+msgid "Move the last filter and remove the empty group?"
+msgstr "Déplacer le dernier filtre et supprimer le groupe vide ?"
+
+msgid "Drag or use Alt + Up/Down"
+msgstr "Faire glisser ou utiliser Alt + ↑/↓"
+
+msgid "Choose a search: "
+msgstr "Choisir une recherche : "
+
+msgid "Add filter: "
+msgstr "Ajouter un filtre : "
+
+msgid "Unassign: "
+msgstr "Dissocier : "
+
+msgid "Add filter"
+msgstr "Ajouter un filtre"
+
+msgid "Save a shared ticket search in GLPI to group it here."
+msgstr "Enregistrez une recherche de tickets partagée dans GLPI pour la classer ici."
+
+msgid "Find a template"
+msgstr "Rechercher un modèle"
+
+msgid "Task templates"
+msgstr "Modèles de tâche"
+
+msgid "Unable to load templates. Try searching again."
+msgstr "Impossible de charger les modèles. Relancez la recherche."
+
+msgid "Status afterwards: "
+msgstr "Statut après l’action : "
+
+msgid "Minimize editor"
+msgstr "Réduire l’éditeur"
+
+msgid "Close and discard"
+msgstr "Fermer sans enregistrer"
+
+msgid "Minimize"
+msgstr "Réduire"
+
+msgid "Discard task draft?"
+msgstr "Abandonner le brouillon de la tâche ?"
+
+msgid "Discard document selection?"
+msgstr "Annuler la sélection de documents ?"
+
+msgid "Discard"
+msgstr "Abandonner"
+
+msgid "Remove remaining attachments before closing."
+msgstr "Retirez les pièces jointes restantes avant de fermer."
+
+msgid "More actions"
+msgstr "Autres actions"
+
+msgid "GLPI reply"
+msgstr "Réponse GLPI"
+
+msgid "Reply by email"
+msgstr "Répondre par courriel"
+
+msgid "Filter timeline"
+msgstr "Filtrer l’historique"
+
+msgid "To-do list"
+msgstr "Liste des tâches"
+
+msgid "Schedule task"
+msgstr "Planifier la tâche"
+
+msgid "Choose a date below or use a shortcut"
+msgstr "Choisissez une date ci-dessous ou utilisez un raccourci"
+
+msgid "Today at 3 pm"
+msgstr "Aujourd’hui à 15 h"
+
+msgid "Tomorrow"
+msgstr "Demain"
+
+msgid "In 3 days"
+msgstr "Dans 3 jours"
+
+msgid "In 1 week"
+msgstr "Dans 1 semaine"
+
+msgid "In 2 weeks"
+msgstr "Dans 2 semaines"
+
+msgid "In 1 month"
+msgstr "Dans 1 mois"
+
+msgid "Keep current status"
+msgstr "Conserver le statut actuel"
+
+msgid "What needs to be done?"
+msgstr "Que faut-il faire ?"
+
+msgid "Upload document"
+msgstr "Importer un document"
+
+msgid "Remove schedule"
+msgstr "Supprimer la planification"
+
+msgid "Remove the start time and duration? The task will be kept."
+msgstr "Supprimer l’heure de début et la durée ? La tâche sera conservée."
+
+msgid "Schedule a date"
+msgstr "Fixer une date"
+
+msgid "More options"
+msgstr "Plus d’options"
+
+msgid "Add to knowledge base"
+msgstr "Ajouter à la base de connaissances"
+
+msgid "Task date"
+msgstr "Date de la tâche"
+
+msgid "Add task"
+msgstr "Ajouter une tâche"
+
+msgid "Add document"
+msgstr "Ajouter un document"
+
+msgid "Delete ticket"
+msgstr "Supprimer le ticket"
+
+msgid "Delete this ticket?"
+msgstr "Supprimer ce ticket ?"
+
+msgid "Pin editor"
+msgstr "Épingler l’éditeur"
+
+msgid "Unpin editor"
+msgstr "Détacher l’éditeur"
+
+msgid "Screenshot"
+msgstr "Capture d’écran"
+
+msgid "Screenshot failed."
+msgstr "Échec de la capture d’écran."
+
+msgid "Add and link"
+msgstr "Ajouter et lier"
+
+msgid "Organize"
+msgstr "Organiser"
+
+msgid "Delete"
+msgstr "Supprimer"
+
+msgid "Move ticket to another entity"
+msgstr "Transférer le ticket vers une autre entité"
+
+msgid "Entity details: "
+msgstr "Détails de l’entité : "
+
+msgid " (current)"
+msgstr " (actuelle)"
+
+msgid "Internal note (optional)"
+msgstr "Note interne (facultative)"
+
+msgid "You may lose access to this ticket with your current profile."
+msgstr "Avec votre profil actuel, vous risquez de perdre l’accès à ce ticket."
+
+msgid "To: "
+msgstr "Destination : "
+
+msgid "From: "
+msgstr "Origine : "
+
+msgid "Transferring …"
+msgstr "Transfert en cours…"
+
+msgid "Check linked items, agreements and suppliers."
+msgstr "Vérifiez les éléments liés, les accords de niveau de service et les fournisseurs."
+
+msgid "A valid category is required."
+msgstr "Une catégorie valide est requise."
+
+msgid "Check permissions and reload the ticket."
+msgstr "Vérifiez vos droits et rechargez le ticket."
+
+msgid "Transfer not confirmed. Check the ticket before trying again."
+msgstr "Transfert non confirmé. Vérifiez le ticket avant de réessayer."
+
+msgid "Edit title"
+msgstr "Modifier le titre"
+
+msgid "Assign to me"
+msgstr "Me l’attribuer"
+
+msgid "Assigned to you"
+msgstr "Ce ticket vous est attribué"
+
+msgid "Ticket changed. Reload before editing."
+msgstr "Le ticket a changé. Rechargez-le avant de le modifier."
+
+msgid "Save not confirmed. Check fields and permissions."
+msgstr "Enregistrement non confirmé. Vérifiez les champs et vos droits."
+
+msgid "Add"
+msgstr "Ajouter"
+
+msgid "Quick filters narrow this search on every page."
+msgstr "Les filtres rapides affinent cette recherche sur toutes les pages."
+
+msgid "No."
+msgstr "N°"
+
+msgid " Tickets"
+msgstr " tickets"
+
+msgid "Tickets per page"
+msgstr "Tickets par page"
+
+msgid "Sorted by "
+msgstr "Tri par "
+
+msgid "No results found"
+msgstr "Aucun résultat trouvé"
+
+msgid "No matching tickets. Check the filters or choose a different list."
+msgstr "Aucun ticket correspondant. Vérifiez les filtres ou choisissez une autre liste."
+
+msgid "No matching tickets in the selected entity."
+msgstr "Aucun ticket correspondant dans l’entité sélectionnée."
+
+msgid "Show all entities"
+msgstr "Afficher toutes les entités"
+
+msgid "Clear search term"
+msgstr "Effacer la recherche"
+
+msgid "Ticket number or search term …"
+msgstr "Numéro de ticket ou terme de recherche…"
+
+msgid "Ticket number or search term"
+msgstr "Numéro de ticket ou terme de recherche"
+
+msgid "Search all non-deleted tickets in active entities"
+msgstr "Rechercher parmi tous les tickets non supprimés des entités actives"
+
+msgid "Apply filter"
+msgstr "Filtrer"
+
+msgid "Filter the current view across all pages"
+msgstr "Filtrer la vue actuelle sur toutes les pages"
+
+msgid "Cannot read the current view. Reload the list and try again."
+msgstr "Impossible de lire la vue actuelle. Rechargez la liste et réessayez."
+
+msgid "Saved. Reload for history."
+msgstr "Enregistré. Rechargez la page pour voir l’historique."
+
+msgid "Open tasks"
+msgstr "Tâches en cours"
+
+msgid "Edit task"
+msgstr "Modifier la tâche"
+
+msgid "Show task"
+msgstr "Afficher la tâche"
+
+msgid "Reminder"
+msgstr "Rappel"
+
+msgid "Ticket reply"
+msgstr "Réponse au ticket"
+
+msgid "Approval"
+msgstr "Validation"
+
+msgid "Event"
+msgstr "Événement"
+
+msgid "Refresh"
+msgstr "Actualiser"
+
+msgid "Select columns"
+msgstr "Sélectionner les colonnes"
+
+msgid "Leave trash"
+msgstr "Quitter la corbeille"
+
+msgid "Show trash"
+msgstr "Afficher la corbeille"
+
+msgid "Export"
+msgstr "Exporter"
+
+msgid "Search this page"
+msgstr "Rechercher sur cette page"
+
+msgid "Number or title"
+msgstr "Numéro ou titre"
+
+msgid "All tickets"
+msgstr "Tous les tickets"
+
+msgid "High priority or higher"
+msgstr "Priorité haute ou supérieure"
+
+msgid "Overview order"
+msgstr "Ordre de la vue d’ensemble"
+
+msgid "Reverse order"
+msgstr "Inverser l’ordre"
+
+msgid "Clear "
+msgstr "Effacer "
+
+msgid "All matches are listed above."
+msgstr "Tous les résultats figurent ci-dessus."
+
+msgid "No matches on this page."
+msgstr "Aucun résultat sur cette page."
+
+msgid "Search in ticket overview"
+msgstr "Rechercher dans la vue d’ensemble des tickets"
+
+msgid "Open a ticket from the ticket list first."
+msgstr "Ouvrez d’abord un ticket depuis la liste des tickets."
+
+msgid "My tickets"
+msgstr "Mes tickets"
+
+msgid "Needs attention"
+msgstr "À surveiller"
+
+msgid "Archive"
+msgstr "Archives"
+
+msgid "No followups or tasks"
+msgstr "Sans suivi ni tâche"
+
+msgid "Received today"
+msgstr "Reçus aujourd’hui"
+
+msgid "Updated today"
+msgstr "Modifiés aujourd’hui"
+
+msgid "Reply required"
+msgstr "Réponse requise"
+
+msgid "No public reply yet"
+msgstr "Aucune réponse publique"
+
+msgid "Waiting for a reply"
+msgstr "En attente d’une réponse"
+
+msgid "Unread customer replies"
+msgstr "Réponses non lues des clients"
+
+msgid "Due today"
+msgstr "Échéance aujourd’hui"
+
+msgid "My tasks due today"
+msgstr "Mes tâches à terminer aujourd’hui"
+
+msgid "My overdue tasks"
+msgstr "Mes tâches en retard"
+
+msgid "Unchanged for %d days"
+msgstr "Inchangés depuis %d jours"
+
+msgid "Open for %d days"
+msgstr "Ouverts depuis %d jours"
+
+msgid "Overdue"
+msgstr "En retard"
+
+msgid "Closed"
+msgstr "Clos"
+
+msgid "Drop logo here"
+msgstr "Déposez le logo ici"
+
+msgid "max. 2 MB"
+msgstr "2 Mo max."
+
+msgid "From URL"
+msgstr "Depuis une URL"
+
+msgid "Image URL"
+msgstr "URL de l’image"
+
+msgid "Import logo"
+msgstr "Importer le logo"
+
+msgid "Cannot load image. Check the direct HTTPS image URL or drop the file here."
+msgstr "Impossible de charger l’image. Vérifiez le lien HTTPS direct vers l’image ou déposez le fichier ici."
+
+msgid "Find filters"
+msgstr "Rechercher un filtre"
+
+msgid "ID"
+msgstr "N°"
+
+msgid "Assigned to"
+msgstr "Attribué à"
+
+msgid "Set up VPN access"
+msgstr "Configurer l’accès VPN"
+
+msgid "Project folder access"
+msgstr "Accès au dossier du projet"
+
+msgid "Laptop for new workstation"
+msgstr "Ordinateur portable pour le nouveau poste"
+
+msgid "Calendar not syncing"
+msgstr "Le calendrier ne se synchronise pas"
+
+msgid "IT Support"
+msgstr "Assistance informatique"
+
+msgid "VPN Test"
+msgstr "Test VPN"
+
+msgid "System Settings"
+msgstr "Réglages Système"
+
+msgid "Connect"
+msgstr "Se connecter"
+
+msgid "People"
+msgstr "Personnes"
+
+msgid "Devices and items"
+msgstr "Matériels et éléments"
+
+msgid "Links"
+msgstr "Liens"
+
+msgid "Service levels"
+msgstr "Niveaux de service"
+
+msgid "Type"
+msgstr "Type"
+
+msgid "Urgency"
+msgstr "Urgence"
+
+msgid "Impact"
+msgstr "Impact"
+
+msgid "Request source"
+msgstr "Source de la demande"
+
+msgid "Location"
+msgstr "Lieu"
+
+msgid "Duration"
+msgstr "Durée"
+
+msgid "External ID"
+msgstr "ID externe"
+
+msgid "Right sidebar"
+msgstr "Barre latérale droite"
+
+msgid "Drag cards and fields or use the arrows. Cards use this initial state when opening a ticket. Required fields and errors stay accessible."
+msgstr "Faites glisser les cartes et les champs ou utilisez les flèches pour les déplacer. L’état choisi pour chaque carte s’applique à l’ouverture du ticket. Les champs obligatoires et les erreurs restent accessibles."
+
+msgid "Only available actions are shown. Permissions and delivery policies still apply."
+msgstr "Seules les actions disponibles sont affichées. Les droits et les règles d’envoi restent inchangés."
+
+msgid "Reply to an unassigned ticket"
+msgstr "Réponse à un ticket non attribué"
+
+msgid "Ticket subject"
+msgstr "Objet du ticket"
+
+msgid "Tickets assigned to me"
+msgstr "Tickets qui me sont attribués"
+
+msgid "Reply to your ticket"
+msgstr "Réponse à votre ticket"

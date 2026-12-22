@@ -10,9 +10,9 @@
     const index = grouped ? 1 : 0;
     const current = params.get('sort[' + index + ']');
     const order = params.get('order[' + index + ']');
-    const fields = new Map([...dimensions, ['1', t('Subject', 'Anliegen')], ['2', t('Ticket number', 'Ticketnummer')]]);
+    const fields = new Map([...dimensions, ['1', t("Subject")], ['2', t("Ticket number")]]);
     const allowed = new Set([...original.nextElementSibling.querySelectorAll('select[name="sort[]"] option')].map(option => option.value));
-    const title = t('Sort', 'Sortieren');
+    const title = t("Sort");
     const caption = shortField(current) || fields.get(current) || original.querySelector('span')?.textContent.trim() || title;
     const controls = listMenu(original, 'quick-sort', current ? (order === 'ASC' ? 'arrow-up' : 'arrow-down') : 'arrows-sort', caption, title);
     const choose = (id, direction) => {
@@ -31,17 +31,17 @@
       location.assign(url);
     };
     if (current && (current !== '19' || order !== 'DESC' || params.has('sort[' + (index + 1) + ']'))) {
-      clearChoice(controls, t('Reset sorting', 'Sortierung zurücksetzen'), () => choose('19', 'DESC'));
+      clearChoice(controls, t("Reset sorting"), () => choose('19', 'DESC'));
     }
     for (const [id, name] of [...fields].sort((a, b) => alphabet.compare(a[1], b[1]))) {
       if (id === grouped || (allowed.size && !allowed.has(id))) continue;
       const direction = current === id ? (order === 'ASC' ? 'DESC' : 'ASC') : ['2', '3', '15', '19'].includes(id) ? 'DESC' : 'ASC';
       const item = choice(controls.list, fieldIcons[id], name, () => choose(id, direction),
         current === id ? (order === 'ASC' ? 'arrow-up' : 'arrow-down') : '');
-      item.title = direction === 'ASC' ? t('Sort ascending', 'Aufsteigend sortieren') : t('Sort descending', 'Absteigend sortieren');
+      item.title = direction === 'ASC' ? t("Sort ascending") : t("Sort descending");
       if (current === id) item.setAttribute('aria-current', 'true');
     }
-    advancedRules(controls, original, t('Advanced sorting', 'Erweiterte Sortierung'));
+    advancedRules(controls, original, t("Advanced sorting"));
   }
 
   function statusIcon(value) {
@@ -94,14 +94,14 @@
   }
 
   function activeFilters(controls, layers, remove) {
-    const title = t('Active filters', 'Aktive Filter');
+    const title = t("Active filters");
     const box = element('div', 'sp-active-filters');
     box.append(element('strong', '', title));
     for (const layer of layers) {
       const chip = element('div', 'sp-filter-chip');
       if (layer.field === '12') chip.append(statusIcon(layer.value));
       const clear = button('', '');
-      clear.title = t('Remove filter: ', 'Filter entfernen: ') + layer.label;
+      clear.title = t("Remove filter: ") + layer.label;
       clear.setAttribute('aria-label', clear.title);
       clear.append(element('i', 'ti ti-x'));
       clear.addEventListener('click', () => remove(layer));
@@ -109,7 +109,7 @@
       box.append(chip);
     }
     controls.menu.prepend(box);
-    clearChoice(controls, t('Clear all quick filters', 'Alle Schnellfilter entfernen'), () => remove());
+    clearChoice(controls, t("Clear all quick filters"), () => remove());
   }
 
   function quickFilters(card, native) {
@@ -120,19 +120,19 @@
     const params = new URL(native.action).searchParams;
     const standard = params.get('criteria[0][field]') === '12' && params.get('criteria[0][value]') === 'notold'
       && !params.has('criteria[1][field]') && !params.has('criteria[1][criteria][0][field]');
-    const labels = {mine: t('Assigned to me', 'Mir zugeteilt'), new: t('New tickets', 'Neue Tickets'),
-      free: t('Unassigned', 'Nicht zugeteilt')};
+    const labels = {mine: t("Tickets assigned to me"), new: t("New tickets"),
+      free: t("Unassigned")};
     const shortcuts = Object.entries(context.shortcuts || {}).map(([key, rule]) => [key, labels[key], ...rule]);
     for (const [key,id] of Object.entries(context.activity || {})) {
       shortcuts.push([key,context.activityLabels[key],String(id),'1']);
     }
-    const dates = [['TODAY', t('Today', 'Heute')], ['-7DAY', t('Last 7 days', 'Letzte 7 Tage')], ['-30DAY', t('Last 30 days', 'Letzte 30 Tage')]];
+    const dates = [['TODAY', t("Today")], ['-7DAY', t("Last 7 days")], ['-30DAY', t("Last 30 days")]];
     const {layers, remove} = quickLayers(native, params, shortcuts, dates);
-    const base = name && name !== t('Search', 'Suchen') && !(standard && name === 'Status') ? name : t('Filters', 'Filter');
-    const caption = layers.length > 1 ? t('Filters', 'Filter') : layers[0]?.label || base;
-    const controls = listMenu(advanced, 'quick-filters', 'filter', caption, t('Filters', 'Filter'));
+    const base = name && name !== t("Search") && !(standard && name === t("Status")) ? name : t("Filters");
+    const caption = layers.length > 1 ? t("Filters") : layers[0]?.label || base;
+    const controls = listMenu(advanced, 'quick-filters', 'filter', caption, t("Filters"));
     const {trigger, menu, list} = controls;
-    trigger.classList.toggle('sp-chosen', layers.length > 0 || caption !== t('Filters', 'Filter'));
+    trigger.classList.toggle('sp-chosen', layers.length > 0 || caption !== t("Filters"));
     if (layers.length) {
       trigger.append(element('span', 'sp-count', String(layers.length)));
       trigger.title += ' (' + layers.length + ')';
@@ -141,14 +141,13 @@
     const options = element('div', 'sp-filter-values sp-preset-list');
     options.hidden = true;
     menu.append(options);
-    advancedRules(controls, advanced, t('Advanced filters', 'Erweiterte Filter'));
-    list.prepend(element('p','px-3 py-1 mb-1 text-wrap',t('Quick filters narrow this search on every page.',
-      'Schnellfilter grenzen diese Suche auf allen Seiten ein.')));
+    advancedRules(controls, advanced, t("Advanced filters"));
+    list.prepend(element('p','px-3 py-1 mb-1 text-wrap',t("Quick filters narrow this search on every page.")));
     if (layers.length) {
       activeFilters(controls, layers, remove);
     } else if (!standard && !appliedSearch(params) && params.has('criteria[0][field]')
       && !(params.get('criteria[0][value]') === 'all' && !params.has('criteria[1][field]'))) {
-      clearChoice(controls, t('Reset filter', 'Filter zurücksetzen'), () => {
+      clearChoice(controls, t("Reset filter"), () => {
         const url = listUrl(native);
         for (const key of [...url.searchParams.keys()]) {
           if (key.startsWith('criteria[') || key.startsWith('metacriteria[')) url.searchParams.delete(key);
@@ -222,7 +221,7 @@
           }
           return;
         }
-        values.textContent = t('Loading …', 'Laden …');
+        values.textContent = t("Loading …");
         try {
           const {groups, people} = await summary(native, id);
           if (active !== id) return;
@@ -234,9 +233,9 @@
             if (id === '12') item.firstElementChild.replaceWith(statusIcon(value));
             item.append(element('small', 'ms-auto text-muted', String(group.count)));
           }
-          if (!values.childElementCount) values.textContent = t('No matches', 'Keine Treffer');
+          if (!values.childElementCount) values.textContent = t("No matches");
         } catch {
-          if (active === id) values.textContent = t('Use advanced filters.', 'Bitte erweiterte Filter verwenden.');
+          if (active === id) values.textContent = t("Use advanced filters.");
         }
         window.bootstrap.Dropdown.getInstance(trigger)?.update();
       }, 'chevron-right');

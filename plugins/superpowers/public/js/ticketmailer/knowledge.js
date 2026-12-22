@@ -184,12 +184,13 @@ window.superpowersKnowledge = function (showCopySuccess) {
 		copySucceededMessage,
 	) {
 		bindKnowledgeActionIcons(knowledgeModal);
+
 		knowledgeModal.superpowersCopyFailedMessage =
 			copyFailedMessage || knowledgeModal.superpowersCopyFailedMessage;
 		knowledgeModal.superpowersCopySucceededMessage =
 			copySucceededMessage ||
 			knowledgeModal.superpowersCopySucceededMessage ||
-			"Text copied";
+			(window.SuperpowersTranslate || (text => text))("Text copied");
 		knowledgeModal.superpowersParentModal = parentModal;
 		knowledgeModal.superpowersKnowledgeRequestId =
 			(knowledgeModal.superpowersKnowledgeRequestId || 0) + 1;

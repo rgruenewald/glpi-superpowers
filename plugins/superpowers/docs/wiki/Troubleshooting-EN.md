@@ -1,6 +1,8 @@
 # Troubleshooting
 
-[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Fehlerbehebung-DE) · [Administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN)
+[Home](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Administrator guide](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN)
+
+[Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Fehlerbehebung-DE) · [Français](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-FR) · [Español](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-ES) · [Italiano](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-IT) · [Português (Brasil)](https://github.com/rgruenewald/glpi-superpowers/wiki/Troubleshooting-PT-BR)
 
 ## First: establish the delivery outcome
 

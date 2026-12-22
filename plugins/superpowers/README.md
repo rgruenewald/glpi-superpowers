@@ -48,7 +48,7 @@ Open a ticket and select **Email reply** or **Answer**. Write beside the timelin
 - **Email or internal note:** the same dock keeps the two texts separate while the page stays open. Email requires a recipient. On existing tickets, the optional **Post publicly without email** action records a public entry or solution without sending. Clear all recipients first. Internal notes use GLPI's native private followup and its configured notifications.
 - **Ticket status:** keep the current status or choose a permitted transition separately. To send a solution, choose **Solved** in Email mode. Ticketmailer records the email before adding the native solution.
 - **Ticket-aware subjects:** keep the ticket routing marker, or explicitly start a new conversation with a warning that replies may create a new ticket.
-- **Fit your team's workflow:** entity-specific ticket templates, entity/profile reply policies, and English and German interfaces.
+- **Fit your team's workflow:** entity-specific ticket templates, entity/profile reply policies, and a localized interface that follows each GLPI user’s preferences (English fallback).
 - **Visible delivery outcomes:** a durable audit intent before SMTP, one send attempt, and distinct SMTP and timeline outcomes. No automatic resend.
 
 ## Before you install: security and privacy
@@ -89,7 +89,7 @@ The bootstrap chooses free loopback ports and prints the GLPI and Mailpit URLs. 
 
 ## Documentation
 
-- [English user guide](docs/wiki/User-Guide-EN.md) · [Deutsches Handbuch](docs/wiki/Benutzerhandbuch-DE.md)
+- [English](docs/wiki/User-Guide-EN.md) · [Deutsch](docs/wiki/Benutzerhandbuch-DE.md) · [Français](docs/wiki/User-Guide-FR.md) · [Español](docs/wiki/User-Guide-ES.md) · [Italiano](docs/wiki/User-Guide-IT.md) · [Português (Brasil)](docs/wiki/User-Guide-PT-BR.md)
 - [Installation and administration](docs/INSTALLATION.md)
 - [Local development and end-to-end verification](../../docs/verification/docker-e2e.md)
 

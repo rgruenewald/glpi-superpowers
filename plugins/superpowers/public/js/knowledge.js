@@ -7,6 +7,7 @@ function initKnowledgeReader() {
     const tree = document.querySelector('[data-glpi-kb-aside-tree]');
     const id = article?.dataset.glpiKbItemId;
     if (!meta || document.querySelector('.sp-kb')) return;
+    const language = window.SuperpowersLocale || 'en';
     if (!tree || !body) {
         // GLPI loads the main aside asynchronously.
         const observer = new MutationObserver(() => {
@@ -201,7 +202,7 @@ function initKnowledgeReader() {
                     if (open) {
                         if (native) {
                             if (manage) native.append(manage);
-                            const collator = new Intl.Collator(document.documentElement.lang || undefined, { sensitivity: 'base' });
+                            const collator = new Intl.Collator(language, { sensitivity: 'base' });
                             const items = [...native.children];
                             native.append(...items.sort((a, b) => collator.compare(a.textContent.trim(), b.textContent.trim())));
                         }
@@ -290,7 +291,7 @@ function initKnowledgeReader() {
         const names = new Map([['', labels.anyEntity]]);
         function buildChoices(entities) {
             const byId = new Map(entities.map(item => [item.id, item]));
-            const alphabet = new Intl.Collator(document.documentElement.lang || undefined, { numeric: true });
+            const alphabet = new Intl.Collator(language, { numeric: true });
             function choice(id, name, depth, icon) {
                 names.set(id, name);
                 const row = button('', () => {
@@ -658,7 +659,7 @@ function initKnowledgeReader() {
                 row.classList.remove('border-top');
                 groups.get(group).push(row);
             }
-            const alphabet = new Intl.Collator(document.documentElement.lang || undefined, { sensitivity: 'base' });
+            const alphabet = new Intl.Collator(language, { sensitivity: 'base' });
             for (const [label, rows] of groups) {
                 if (!rows.length) continue;
                 rows.sort((a, b) => alphabet.compare(a.textContent.trim(), b.textContent.trim()));

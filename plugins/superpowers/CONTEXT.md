@@ -58,7 +58,7 @@ Ticket-context reply client with a proactive **New email** action: **Email** (de
 8. Mailbox match → warn + require override; aliases/forwarding/non-email logins **not** detected.
 9. GLPI 12 native Answer suppression uses `timeline_answer_actions`; the disabled-by-default global setting replaces the `answer` descriptor with `hide_in_menu=true` — never hide via DOM/CSS.
 10. No plugin SMTP config UI; read GLPI core `smtp_*` only. No new editor library (GLPI-bundled rich text).
-11. i18n: English + German catalogs must stay complete for UI strings.
+11. i18n: Keep the EN, DE, FR, ES, IT and PT-BR catalogs complete. Use gettext for PHP/Twig and literal t() keys in JS. Rebuild MO files and browser subsets with `python3 scripts/verify/translations.py --build` (Babel). Follow the GLPI user language with English fallback. Agent alerts follow the recipient’s language; keep existing template translations intact.
 
 ## Architecture (pointers)
 
@@ -69,7 +69,7 @@ front/*.php              compose, new, send, log, download
 ajax/*.php               validate, upload, forward_preview
 templates/*.html.twig    compose / log_entry UI
 sql/                     install + versioned updates
-locales/                 superpowers.{pot,en.po,de.po}
+locales/                 superpowers.pot, six PO catalogs and compiled MO files
 ../../docker/ + compose  GLPI 12 + MariaDB + Mailpit
 tests/                   PHPUnit acceptance
 ```
@@ -87,7 +87,7 @@ tests/                   PHPUnit acceptance
 
 ## Non-goals
 
-IMAP/inbound parse · drafts · queue/retry daemon · SMTP server/UI · core GLPI patches · notification-engine delivery of composed mail · guaranteed mailbox-loop detector · i18n beyond en/de as first-class.
+IMAP/inbound parse · drafts · queue/retry daemon · SMTP server/UI · core GLPI patches · notification-engine delivery of composed mail · guaranteed mailbox-loop detector · i18n beyond en/de/fr/es/it/pt-BR as first-class.
 
 ## Skills (repository root)
 

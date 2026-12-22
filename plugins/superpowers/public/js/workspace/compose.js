@@ -7,7 +7,7 @@
     template.innerHTML = html || '';
     template.content.querySelectorAll('script,style').forEach(node => node.remove());
     template.content.querySelectorAll('br,p,li,div,h1,h2,h3,h4,h5,h6,tr').forEach(node => node.after(String.fromCharCode(10)));
-    return template.content.textContent.trim() || t('Preview unavailable','Vorschau nicht verfügbar');
+    return template.content.textContent.trim() || t("Preview unavailable");
   }
 
   // Use GLPI's authorized sources; never render markup returned by a search.
@@ -66,19 +66,19 @@
       return response.json();
     };
     const names = {
-      answer:t('Answer template','Antwortvorlage'), solution:t('Solution template','Lösungsvorlage'),
-      kb:t('Knowledge article','Wissensartikel'), report:t('Report an error','Fehler melden'),
+      answer:t("Answer template"), solution:t("Solution template"),
+      kb:t("Knowledge article"), report:t("Report an error"),
     };
     const original = heading.firstChild.textContent;
     const tools = element('div','sp-new-tools');
-    const add = button(t('New','Neu'),'btn btn-sm');
+    const add = button(t("New"),'btn btn-sm');
     const privateNote = panel.dataset.superpowersPanel === 'internal_note';
-    const source = privateNote ? t('From current private note','Aus aktueller interner Notiz')
-      : t('From current reply','Aus aktueller Antwort');
+    const source = privateNote ? t("From current private note")
+      : t("From current reply");
     const reuse = button(source,'btn btn-sm');
     const drafts = [
-      [t('Selection','Markierung'),target.selection],
-      [privateNote ? t('Entire private note','Ganze interne Notiz') : t('Entire reply','Ganze Antwort'),target.draft],
+      [t("Selection"),target.selection],
+      [privateNote ? t("Entire private note") : t("Entire reply"),target.draft],
     ].filter(([,value]) => value);
     const menu = element('div','sp-new-menu');
     tools.hidden = menu.hidden = true;
@@ -136,7 +136,7 @@
         allowed = data.types.filter(kind => kind === 'kb' ? sources.some(s=>s.kind==='kb')
           : data.entities.length && sources.some(s=>s.kind===kind));
         tools.hidden = !allowed.length || !!editing;
-        configure(add,allowed.length === 1 ? names[allowed[0]] : t('New','Neu'),[['','']]);
+        configure(add,allowed.length === 1 ? names[allowed[0]] : t("New"),[['','']]);
         if (drafts.length) configure(reuse,source,drafts);
         return true;
       }).catch(()=>false);
@@ -145,7 +145,7 @@
     function leave(force = false) {
       if (pending) return;
       if (!force && editing && (editing.querySelector('input')?.value || editor?.getContent() !== initial)
-          && !confirm(t('Discard your changes?','Eingaben verwerfen?'))) return;
+          && !confirm(t("Discard your changes?"))) return;
       editor?.remove();
       editor = null;
       editing?.remove();
@@ -157,15 +157,14 @@
     }
     function start(kind, article, seed = '') {
       if (editing || !options) return;
-      if (seed && privateNote && !confirm(t('Use private text? Check for confidential information before saving.',
-        'Privaten Text übernehmen? Vor dem Speichern auf vertrauliche Angaben prüfen.'))) return;
+      if (seed && privateNote && !confirm(t("Use private text? Check for confidential information before saving."))) return;
       hideMenu();
       tools.hidden = true;
       const report = kind === 'report';
       const template = kind === 'answer' || kind === 'solution';
       const form = editing = element('div','sp-author');
       dialog.classList.add('sp-creating');
-      heading.firstChild.textContent = report ? names.report : t('New: ','Neu: ')+names[kind];
+      heading.firstChild.textContent = report ? names.report : t("New: ")+names[kind];
       const field = (label,control) => {
         const wrap = element('label','form-label',label);
         wrap.append(control);
@@ -175,25 +174,25 @@
       if (template) {
         for (const row of options.entities) entity.add(new Option(row.name,row.id));
         entity.value = String(options.entity);
-        field(t('Entity','Einheit'),entity);
+        field(t("Entity"),entity);
       }
       const title = element('input','form-control');
       title.maxLength = 200;
-      if (!report) field(t('Title','Titel'),title);
+      if (!report) field(t("Title"),title);
       else form.append(element('strong','',article.title));
       if (!template) form.append(element('div','text-secondary',report
-        ? t('Saved as an article comment, visible to readers with comment access.','Wird als Artikelkommentar gespeichert, sichtbar für Leser mit Kommentarrecht.')
-        : t('Unpublished, without a target audience. Not an FAQ.','Unveröffentlicht, ohne Zielgruppe. Kein FAQ-Eintrag.')));
+        ? t("Saved as an article comment, visible to readers with comment access.")
+        : t("Unpublished, without a target audience. Not an FAQ.")));
       const text = element('textarea','form-control');
-      text.setAttribute('aria-label',t('Text','Text'));
+      text.setAttribute('aria-label',t("Text"));
       const warning = element('div','text-danger');
       warning.setAttribute('role','alert');
       const actions = element('div','d-flex flex-wrap gap-2 justify-content-end');
-      const back = button(t('Back to search','Zurück zur Suche'),'btn me-auto');
+      const back = button(t("Back to search"),'btn me-auto');
       back.onclick = () => leave();
-      const save = button(report ? t('Save comment','Kommentar speichern') : template ? t('Save','Speichern')
-        : t('Save unpublished','Unveröffentlicht speichern'),'btn '+(template && !seed?'':'btn-primary'));
-      const apply = button(t('Save and insert','Speichern und einfügen'),'btn btn-primary');
+      const save = button(report ? t("Save comment") : template ? t("Save")
+        : t("Save unpublished"),'btn '+(template && !seed?'':'btn-primary'));
+      const apply = button(t("Save and insert"),'btn btn-primary');
       actions.append(back,save);
       if (template && !seed) actions.append(apply);
       form.append(text,warning,actions);
@@ -217,11 +216,11 @@
             if (report) editor.focus();
           });
         },
-      }).catch(()=>{ warning.textContent = t('Editor unavailable','Editor nicht verfügbar'); });
+      }).catch(()=>{ warning.textContent = t("Editor unavailable"); });
       async function submit(insert) {
         if (pending || !editor || save.disabled) return;
         if ((!report && !title.value.trim()) || (template && !entity.value) || !editor.getContent({format:'text'}).trim()) {
-          warning.textContent = t('Complete all fields.','Bitte alle Felder ausfüllen.');
+          warning.textContent = t("Complete all fields.");
           return;
         }
         pending = true;
@@ -233,15 +232,14 @@
           saved = await request({action:kind,key:options.key,title:title.value,entity:entity.value,
             article:article?.id || '',text:editor.getContent()});
         } catch {
-          warning.textContent = t('Save not confirmed. Check GLPI before trying again.',
-            'Speichern nicht bestätigt. Bitte zuerst in GLPI prüfen.');
+          warning.textContent = t("Save not confirmed. Check GLPI before trying again.");
         } finally {
           pending = false;
           close.disabled = form.inert = false;
         }
         if (!saved) return;
         if (!saved.saved) {
-          warning.textContent = t('Not saved. Check title and text.','Nicht gespeichert. Titel und Text prüfen.');
+          warning.textContent = t("Not saved. Check title and text.");
           refresh();
           if (await ready) lock(false);
           return;
@@ -256,13 +254,13 @@
           pending = form.inert = close.disabled = false;
           leave(true);
           if (inserted) { dialog.close(); return; }
-          status.textContent = t('Saved but not inserted. Check your reply.','Gespeichert, aber nicht eingefügt. Antwort prüfen.');
+          status.textContent = t("Saved but not inserted. Check your reply.");
         } else {
           leave(true);
           if (template) reset();
-          confirmation.textContent = report ? t('Comment saved.','Kommentar gespeichert.')
-            : template ? t('Template saved.','Vorlage gespeichert.') : t('Saved unpublished.','Unveröffentlicht gespeichert.');
-          if (saved.url) confirmation.append(' ',link(saved.url,t('Open article','Artikel öffnen')));
+          confirmation.textContent = report ? t("Comment saved.")
+            : template ? t("Template saved.") : t("Saved unpublished.");
+          if (saved.url) confirmation.append(' ',link(saved.url,t("Open article")));
         }
         refresh();
       }
@@ -283,7 +281,7 @@
       try {
         const data = await request({action:'article',article:item.id});
         if (!pane.isConnected) return;
-        if (data.edit) pane.append(link(data.edit,t('Edit article ↗','Artikel bearbeiten ↗')));
+        if (data.edit) pane.append(link(data.edit,t("Edit article ↗")));
         if (data.report && await ready) {
           const report = button(names.report,'btn btn-sm');
           report.onclick = () => start('report',item);
@@ -302,7 +300,7 @@
     const panel = tools.closest('[data-superpowers-panel]');
     if (!panel) return;
     const menu = tools.querySelector('.superpowers-tools');
-    const label = t('Templates & knowledge','Vorlagen & Wissen');
+    const label = t("Templates & knowledge");
     const trigger = button(label,'btn btn-sm sp-content-picker');
     trigger.prepend(icon('books'));
     trigger.setAttribute('aria-haspopup','dialog');
@@ -312,26 +310,26 @@
       if (menu.contains(select.closest('[hidden]'))) continue;
       const solution = select.name === 'solutiontemplates_id';
       if (!solution && select.name !== 'itilfollowuptemplates_id') continue;
-      sources.push({name:solution ? t('Solution templates','Lösungsvorlagen') : t('Answer templates','Antwortvorlagen'),
+      sources.push({name:solution ? t("Solution templates") : t("Answer templates"),
         kind:solution ? 'solution':'answer',
         first:1,query:(term,page,signal) => templatePage(select,term,page,signal)});
     }
-    if (kb && !kb.disabled && !kb.hidden) sources.push({name:t('Knowledge base','Wissensdatenbank'),kind:'kb',first:0,query:articles});
+    if (kb && !kb.disabled && !kb.hidden) sources.push({name:t("Knowledge base"),kind:'kb',first:0,query:articles});
     if (!sources.length) return;
     if (menu) menu.hidden = true;
     if (kb) kb.hidden = true;
     tools.prepend(trigger);
     trigger.onclick = () => {
       const target = mail.superpowersInsertionTarget?.(panel);
-      if (!target) { window.alert(t('Editor not ready.','Editor noch nicht bereit.')); return; }
+      if (!target) { window.alert(t("Editor not ready.")); return; }
       const dialog = element('dialog','sp-template-browser sp-library');
-      const close = small(t('Close','Schließen'),'x');
+      const close = small(t("Close"),'x');
       const heading = element('div','d-flex align-items-center gap-2');
       heading.append(element('strong','me-auto',label),close);
       dialog.setAttribute('aria-label',label);
       const search = element('input','form-control');
       search.type = 'search';
-      search.placeholder = t('Search templates and articles','Vorlagen und Artikel suchen');
+      search.placeholder = t("Search templates and articles");
       search.setAttribute('aria-label',search.placeholder);
       const filters = element('div','sp-sources');
       const body = element('div','sp-library-body');
@@ -341,7 +339,7 @@
       const footer = element('div','d-flex align-items-center gap-2 flex-wrap');
       const status = element('span','me-auto text-secondary');
       status.setAttribute('role','status');
-      const insert = button(t('Insert','Einfügen'),'btn btn-primary');
+      const insert = button(t("Insert"),'btn btn-primary');
       insert.disabled = true;
       body.append(list,preview);
       footer.append(status,insert);
@@ -349,8 +347,8 @@
       document.body.append(dialog);
       const author = authoring({dialog, heading, close, mail, panel, sources, target, status, search, reset});
       let timer, lookup, reading, filter, chosen, content;
-      const loading = t('Loading…','Laden…');
-      const empty = t('No results','Keine Treffer');
+      const loading = t("Loading…");
+      const empty = t("No results");
       const clear = () => {
         reading?.abort();
         chosen = content = null;
@@ -378,7 +376,7 @@
           if (controller.signal.aborted || !html) throw Error();
           content = html;
           text.textContent = item.source.kind === 'kb' && context().features?.knowledge === false
-            ? t('Article preview disabled','Artikelvorschau deaktiviert') : previewText(html);
+            ? t("Article preview disabled") : previewText(html);
           if (item.source.kind === 'kb' && author.articleTools) {
             const actions = element('div','d-flex flex-wrap gap-3 align-items-center mt-3');
             preview.append(actions);
@@ -386,7 +384,7 @@
           }
           insert.disabled = false;
         } catch {
-          if (!controller.signal.aborted) text.textContent = t('Preview unavailable','Vorschau nicht verfügbar');
+          if (!controller.signal.aborted) text.textContent = t("Preview unavailable");
         }
       }
       function render(previous) {
@@ -400,7 +398,7 @@
         const count = (n,more) => ' ('+n+(more?'+':'')+')';
         if (available.length > 1) for (const source of [null,...available]) {
           const group = source ? [source] : available;
-          const title = source?.name || t('All','Alle');
+          const title = source?.name || t("All");
           const tab = button(title + (group.some(s=>s.error) ? ' (!)': count(source ? source.items.length : results.length,group.some(s=>s.next))), 'btn btn-sm');
           tab.setAttribute('aria-pressed',String(filter === source));
           tab.onclick = () => { filter = source; render(); filters.querySelector('[aria-pressed=true]')?.focus(); };
@@ -413,7 +411,7 @@
         };
         const preferred = panel.querySelector('.superpowers-status select')?.value === 'solved' ? 'solution':'answer';
         const sorted = results.filter(r=>!filter || r.source === filter).sort((a,b)=>rank(a)-rank(b)
-          || Number(b.source.kind===preferred)-Number(a.source.kind===preferred) || a.title.localeCompare(b.title));
+          || Number(b.source.kind===preferred)-Number(a.source.kind===preferred) || a.title.localeCompare(b.title, (window.SuperpowersLocale || 'en')));
         const hits = new Map();
         for (const source of new Set(sorted.map(item=>item.source))) {
           if (!filter && available.length > 1) list.append(element('h4','sp-source-label',source.name));
@@ -434,11 +432,11 @@
           }
         }
         const errors = active.filter(s=>s.error).map(s=>s.name);
-        status.textContent = errors.length ? t('Unavailable: ','Nicht verfügbar: ')+errors.join(', ') : '';
+        status.textContent = errors.length ? t("Unavailable: ")+errors.join(', ') : '';
         if (!hits.size && !errors.length) list.append(element('p','text-secondary',empty));
         for (const source of active) {
           if (source.next || source.error) {
-            const more = button((source.error ? t('Retry','Erneut versuchen'):t('Show more','Mehr anzeigen'))+' · '+source.name,'btn btn-sm');
+            const more = button((source.error ? t("Retry"):t("Show more"))+' · '+source.name,'btn btn-sm');
             more.onclick = () => load([source]);
             list.append(more);
           }
@@ -495,7 +493,7 @@
         try {
           if (await target(content)) { dialog.close(); return; }
         } catch { /* Leave the draft untouched if the editor is no longer available. */ }
-        status.textContent = t('Could not insert. Reopen the picker.','Einfügen nicht möglich. Auswahl erneut öffnen.');
+        status.textContent = t("Could not insert. Reopen the picker.");
       };
       const dismiss = () => { if (!author.escape?.()) dialog.close(); };
       dialog.oncancel = e => { e.preventDefault(); dismiss(); };
@@ -533,16 +531,16 @@
       const dialog = element('dialog','sp-template-browser');
       const search = element('input','form-control');
       search.type = 'search';
-      search.placeholder = t('Find a template','Vorlage suchen');
+      search.placeholder = t("Find a template");
       search.setAttribute('aria-label',search.placeholder);
-      const close = small(t('Close','Schließen'),'x');
+      const close = small(t("Close"),'x');
       const head = element('div','d-flex align-items-center gap-2');
       head.append(element('strong','me-auto',summary.textContent),close);
       dialog.setAttribute('aria-label',summary.textContent);
       dialog.append(head,search);
       const columns = element('div','sp-template-lists');
       const queries = selects.map(select => {
-        const title = select.name === 'tasktemplates_id' ? t('Task templates','Aufgabenvorlagen') : select.name === 'solutiontemplates_id' ? t('Solution templates','Lösungsvorlagen') : t('Answer templates','Antwortvorlagen');
+        const title = select.name === 'tasktemplates_id' ? t("Task templates") : select.name === 'solutiontemplates_id' ? t("Solution templates") : t("Answer templates");
         const pane = element('section');
         const heading = element('div','d-flex align-items-center');
         heading.append(element('strong','me-auto',title));
@@ -577,11 +575,11 @@
         return function query(page = 1) {
           const current = ++revision;
           if (page === 1) list.replaceChildren();
-          const loading = element('small','',t('Loading…','Laden…'));
+          const loading = element('small','',t("Loading…"));
           list.append(loading);
           // Keep the configured entity, permissions and pagination of each GLPI picker.
           const timeout = setTimeout(() => {
-            if (dialog.open && current === revision) loading.textContent = t('Unable to load templates. Try searching again.','Vorlagen nicht geladen. Bitte erneut suchen.');
+            if (dialog.open && current === revision) loading.textContent = t("Unable to load templates. Try searching again.");
           },10000);
           native.dataAdapter.query({term:search.value,page},data => {
             clearTimeout(timeout);
@@ -589,11 +587,11 @@
             loading.remove();
             render(data.results || []);
             if (data.pagination?.more) {
-              const more = button(t('Show more','Mehr anzeigen'),'btn btn-sm');
+              const more = button(t("Show more"),'btn btn-sm');
               more.onclick = () => { more.remove(); query(page+1); };
               list.append(more);
             }
-            if (!list.childElementCount) list.textContent = t('No results','Keine Treffer');
+            if (!list.childElementCount) list.textContent = t("No results");
           });
         };
       });
@@ -620,7 +618,7 @@
     const selects = fields.filter(field => field.querySelector('select:not(:disabled)') && !field.hidden);
     if (selects.length) {
       const menu = element('details','superpowers-tools');
-      menu.append(element('summary','',t('Templates','Vorlagen')));
+      menu.append(element('summary','',t("Templates")));
       for (const field of selects) menu.append(field);
       tools.append(menu);
       if (!mail) templateBrowser(tools);
@@ -643,7 +641,7 @@
       trigger.onkeydown = e => { if (e.key === 'Escape' && menu.matches(':popover-open')) e.stopPropagation(); };
       select.hidden = true;
       select.after(trigger,menu);
-      trigger.setAttribute('aria-label',t('Status afterwards','Status danach'));
+      trigger.setAttribute('aria-label',t("Status afterwards"));
       const render = () => {
         const current = status?.value || dock.querySelector('[name=expected_status]')?.value;
         trigger.disabled = select.disabled;
@@ -655,7 +653,7 @@
           mark.dataset.state = state;
           if (option.selected) {
             trigger.replaceChildren(mark.cloneNode(),label,icon('chevron-down'));
-            trigger.setAttribute('aria-label',t('Status afterwards: ','Status danach: ')+label);
+            trigger.setAttribute('aria-label',t("Status afterwards: ")+label);
           }
           if (option.value && String(state) === current && !option.selected) continue;
           const item = button(label,'dropdown-item');
@@ -712,7 +710,7 @@
         observer.observe(card,{childList:true,subtree:true});
       }
       list.after(pane);
-      const text = element('div','',t('Loading…','Laden…'));
+      const text = element('div','',t("Loading…"));
       pane.replaceChildren(element('strong','',row.querySelector('.fs-2')?.textContent.trim()),text);
       const controller = new AbortController();
       request = controller;
@@ -726,7 +724,7 @@
           const html = await res.text();
           if (!controller.signal.aborted && row.isConnected) text.textContent = previewText(html);
         } catch {
-          if (!controller.signal.aborted) text.textContent = t('Preview unavailable','Vorschau nicht verfügbar');
+          if (!controller.signal.aborted) text.textContent = t("Preview unavailable");
         }
       },250);
     }
@@ -736,7 +734,7 @@
       const label = () => {
         for (const use of modal.querySelectorAll('.use-knowbaseitem:not(.sp-insert)')) {
           use.classList.add('sp-insert');
-          use.title = t('Insert','Einfügen');
+          use.title = t("Insert");
           use.setAttribute('aria-label',use.title);
           use.replaceChildren(use.title);
         }
@@ -763,10 +761,10 @@
       const form = dock?.querySelector('.superpowers-compose');
       if (!form || dock.querySelector('.sp-minimize')) return;
       const hide = dock.querySelector('.superpowers-dock-header .btn-close');
-      const minimize = small(t('Minimize editor','Editor minimieren'),'minus');
+      const minimize = small(t("Minimize editor"),'minus');
       minimize.classList.add('sp-minimize');
       minimize.onclick = () => hide.click();
-      const dismiss = small(t('Close and discard','Schließen und Eingaben verwerfen'),'x');
+      const dismiss = small(t("Close and discard"),'x');
       hide.before(minimize,dismiss);
       hide.hidden = true;
       dismiss.onclick = () => {
@@ -781,7 +779,7 @@
         tools.querySelector('.superpowers-options summary')?.prepend(icon('adjustments'));
       }
       const send = footer?.querySelector('button[type=submit] span:not([data-send-solved])');
-      if (send) send.textContent = t('Send','Senden');
+      if (send) send.textContent = t("Send");
       const files = form.querySelector('.superpowers-attach');
       const hint = files?.querySelector(':scope > .superpowers-help');
       if (hint) files.querySelector('.superpowers-choose-files')?.after(hint);
@@ -789,7 +787,7 @@
       queueMicrotask(() => {
         const note = dock.querySelector('[data-superpowers-panel=internal_note]');
         const attach = note?.querySelector('.superpowers-choose-files');
-        if (attach) attach.replaceChildren(icon('paperclip'),t('Attach files','Dateien anhängen'));
+        if (attach) attach.replaceChildren(icon('paperclip'),t("Attach files"));
         if (note) sharedTools(note.querySelector('.superpowers-note-actions'),
           [...note.querySelectorAll('.superpowers-note-template,.superpowers-note-solution-template')],
           note.querySelector('.superpowers-note-knowledge button'),form);

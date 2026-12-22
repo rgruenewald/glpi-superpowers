@@ -44,6 +44,7 @@ namespace {
     use GlpiPlugin\Superpowers\Board;
     use GlpiPlugin\Superpowers\StandardFilters;
     use GlpiPlugin\Superpowers\Navigation;
+    require __DIR__ . '/../src/Language.php';
     require __DIR__ . '/../src/Navigation.php';
     use GlpiPlugin\Superpowers\WorkspaceSettings;
 

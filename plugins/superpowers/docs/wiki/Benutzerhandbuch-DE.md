@@ -2,7 +2,9 @@
 
 # Benutzerhandbuch: E-Mails & interne Notizen (Ticketmailer)
 
-[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-EN) · [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-DE) · [Fehlerbehebung](https://github.com/rgruenewald/glpi-superpowers/wiki/Fehlerbehebung-DE)
+[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [Ticket Workspace](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-DE) · [Fehlerbehebung](https://github.com/rgruenewald/glpi-superpowers/wiki/Fehlerbehebung-DE)
+
+[English](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-EN) · [Français](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-FR) · [Español](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-ES) · [Italiano](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-IT) · [Português (Brasil)](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-PT-BR)
 
 Mit **Ticketmailer** antworten Sie Kunden direkt aus einem Ticket per E-Mail, starten neue E-Mail-Unterhaltungen oder schreiben interne Notizen für Ihr Team — ohne GLPI zu verlassen.
 

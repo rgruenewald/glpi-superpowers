@@ -95,7 +95,8 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 			return;
 		}
 		var recipients = [];
-		var removeRecipientLabel = form.dataset.i18nRemoveRecipient || "Remove %s";
+
+		var removeRecipientLabel = form.dataset.i18nRemoveRecipient || (window.SuperpowersTranslate || (text => text))("Remove %s");
 		var suggestions = [];
 		var activeSuggestion = -1;
 		var requestId = 0;

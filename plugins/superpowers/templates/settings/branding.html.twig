@@ -4,18 +4,18 @@
         <div id="sp-logo-drop" class="d-flex align-items-center flex-wrap gap-2 mb-3">
             <i class="ti ti-cloud-upload fs-1" aria-hidden="true"></i>
             <div class="me-2">
-                <strong>{{ de ? 'Logo hier ablegen' : 'Drop logo here' }}</strong>
-                <small class="d-block text-secondary">PNG, JPG, WebP · max. 2 MB</small>
+                <strong>{{ __('Drop logo here', 'superpowers') }}</strong>
+                <small class="d-block text-secondary">PNG, JPG, WebP · {{ __('max. 2 MB', 'superpowers') }}</small>
             </div>
             <button type="button" class="btn btn-outline-secondary" id="sp-choose"><i class="ti ti-folder me-2" aria-hidden="true"></i>{{ __('Choose logo', 'superpowers') }}</button>
-            <button type="button" class="btn btn-outline-secondary" id="sp-link-toggle" aria-expanded="false" aria-controls="sp-link-panel"><i class="ti ti-link me-2" aria-hidden="true"></i>{{ de ? 'Aus URL' : 'From URL' }}</button>
+            <button type="button" class="btn btn-outline-secondary" id="sp-link-toggle" aria-expanded="false" aria-controls="sp-link-panel"><i class="ti ti-link me-2" aria-hidden="true"></i>{{ __('From URL', 'superpowers') }}</button>
             <input hidden type="file" id="sp-upload" accept="image/png,image/jpeg,image/webp">
             <button type="button" class="btn btn-outline-secondary" id="sp-clear-logo">{{ __('Use GLPI logo', 'superpowers') }}</button>
             <div id="sp-link-panel" hidden>
-                <input type="url" class="form-control" id="sp-logo-url" placeholder="https://…/logo.png" aria-label="{{ de ? 'Bild-URL' : 'Image URL' }}" autocomplete="off" spellcheck="false">
-                <button type="button" class="btn btn-primary" id="sp-import-logo">{{ de ? 'Logo übernehmen' : 'Import logo' }}</button>
+                <input type="url" class="form-control" id="sp-logo-url" placeholder="https://…/logo.png" aria-label="{{ __('Image URL', 'superpowers') }}" autocomplete="off" spellcheck="false">
+                <button type="button" class="btn btn-primary" id="sp-import-logo">{{ __('Import logo', 'superpowers') }}</button>
             </div>
-            <div id="sp-url-error" class="text-danger w-100" role="alert" hidden>{{ de ? 'Bild nicht abrufbar. Direkten HTTPS-Bildlink prüfen oder Datei hier ablegen.' : 'Cannot load image. Check the direct HTTPS image URL or drop the file here.' }}</div>
+            <div id="sp-url-error" class="text-danger w-100" role="alert" hidden>{{ __('Cannot load image. Check the direct HTTPS image URL or drop the file here.', 'superpowers') }}</div>
             <input type="hidden" name="logo_action" value="keep">
             <input type="hidden" name="logo_png">
         </div>

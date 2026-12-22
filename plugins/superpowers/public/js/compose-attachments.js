@@ -28,8 +28,9 @@ window.superpowersAttachments = function (form, getAjaxCsrf, setAjaxCsrf, update
 	}
 	Array.from(list.children).forEach(allowRemoval);
 	var busy = false;
-	var bytesLabel = form.dataset.i18nBytes || "bytes";
-	var uploadFailedLabel = form.dataset.i18nUploadFailed || "Upload failed.";
+
+	var bytesLabel = form.dataset.i18nBytes || (window.SuperpowersTranslate || (text => text))("bytes");
+	var uploadFailedLabel = form.dataset.i18nUploadFailed || (window.SuperpowersTranslate || (text => text))("Upload failed.");
 
 	function refreshUploads() {
 		form.superpowersUploading = busy || queue.length > 0 || Boolean(list.querySelector('.superpowers-upload-error'));

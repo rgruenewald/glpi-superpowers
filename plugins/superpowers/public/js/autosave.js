@@ -1,7 +1,6 @@
 (() => {
     'use strict';
-    const de = /^de/i.test(document.documentElement.lang);
-    const t = (en, german) => de ? german : en;
+    const t = window.SuperpowersTranslate || (text => text);
     const pending = new Map();
     const failed = new Map();
     const setup = new Set();
@@ -29,23 +28,23 @@
         if (failed.size) {
             const [key, job] = failed.entries().next().value;
             notice.classList.add('bg-danger','text-white');
-            notice.textContent = job.error || t('Save failed.', 'Speichern fehlgeschlagen.');
+            notice.textContent = job.error || t("Save failed.");
             const retry = document.createElement('button');
             retry.type = 'button';
             retry.className = 'btn btn-sm ms-2';
-            retry.textContent = t('Retry', 'Erneut versuchen');
+            retry.textContent = t("Retry");
             retry.onclick = () => schedule(job.form, key, job.preference);
             notice.append(retry);
         } else if (setup.size && !busy) {
             notice.hidden = true; // The open profile selector shows what is missing.
         } else if (busy || pending.size || groupsChanged()) {
             notice.classList.add('bg-warning','text-dark');
-            notice.textContent = busy || pending.size ? t('Saving…', 'Wird gespeichert …')
-                : manual ? t('Save JSON separately.', 'JSON separat speichern.')
-                    : t('Complete the search group.', 'Suchgruppe vervollständigen.');
+            notice.textContent = busy || pending.size ? t("Saving…")
+                : manual ? t("Save JSON separately.")
+                    : t("Complete the search group.");
         } else {
             notice.classList.add('bg-success','text-white');
-            notice.textContent = t('✓ Saved', '✓ Gespeichert');
+            notice.textContent = t("✓ Saved");
             timer = setTimeout(() => { notice.hidden = true; }, 2100);
         }
     }
@@ -57,7 +56,7 @@
         const selected = [...checks].filter(c => c.checked).length;
         const missing = !selected;
         counter.classList.toggle('sp-profile-warning', missing);
-        counter.textContent = (missing ? t('Select a profile', 'Profil auswählen') + ' · ' : '') + selected + ' / ' + checks.length;
+        counter.textContent = (missing ? t("Select a profile") + ' · ' : '') + selected + ' / ' + checks.length;
     }
 
     function confirmDisable({message, confirmTitle, confirmAction}) {
@@ -70,10 +69,10 @@
             '<form method="dialog" class="d-flex justify-content-end flex-wrap gap-2">' +
             '<button class="btn" autofocus value="cancel"></button>' +
             '<button class="btn btn-warning" value="disable"></button></form>';
-        dialog.querySelector('h3').textContent = confirmTitle || t('Disable module?', 'Modul deaktivieren?');
+        dialog.querySelector('h3').textContent = confirmTitle || t("Disable module?");
         dialog.querySelector('p').textContent = message;
-        dialog.querySelector('[value=cancel]').textContent = t('Cancel', 'Abbrechen');
-        dialog.querySelector('[value=disable]').textContent = confirmAction || t('Save and disable', 'Speichern und deaktivieren');
+        dialog.querySelector('[value=cancel]').textContent = t("Cancel");
+        dialog.querySelector('[value=disable]').textContent = confirmAction || t("Save and disable");
         document.body.append(dialog);
         return new Promise(resolve => {
             dialog.onclose = () => {

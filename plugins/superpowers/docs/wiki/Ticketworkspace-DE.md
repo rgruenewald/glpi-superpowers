@@ -1,6 +1,8 @@
 # Ticket Workspace
 
-[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [English](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-EN) · [E-Mails & interne Notizen](https://github.com/rgruenewald/glpi-superpowers/wiki/Benutzerhandbuch-DE) · [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE)
+[Startseite](https://github.com/rgruenewald/glpi-superpowers/wiki/Home) · [E-Mails & interne Notizen](https://github.com/rgruenewald/glpi-superpowers/wiki/Benutzerhandbuch-DE) · [Administratorhandbuch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE)
+
+[English](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-EN) · [Français](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-FR) · [Español](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-ES) · [Italiano](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-IT) · [Português (Brasil)](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-PT-BR)
 
 **Ticket Workspace** macht das Finden, Sortieren und Bearbeiten von Tickets deutlich schneller und übersichtlicher — sowohl in der Ticketübersicht als auch im einzelnen Ticket.
 
@@ -43,7 +45,7 @@ Links neben der Ticketliste sind Filter übersichtlich in klappbare Gruppen gegl
 - **Ungelesene Kundenantworten** zeigt offene Tickets mit einer für Sie ungelesenen Kundenantwort, auch wenn das Team inzwischen geantwortet hat.
 - **Warte auf Rückmeldung** setzt den Status „Wartend“ und eine letzte öffentliche Teamantwort voraus. **Heute fällig** betrifft die Lösungsfrist. Die Aufgabenfilter prüfen stattdessen den geplanten Beginn eigener offener Aufgaben. Ein Hinweis macht auf Kundenantworten seit der letzten Aufgabenänderung aufmerksam.
 - **Ticket übernehmen** weist Ihnen ein bearbeitbares Ticket ohne zugeteilte Person, Gruppe oder Lieferanten zu. Hat jemand das Ticket zwischenzeitlich geändert, laden Sie es neu.
-- Unter **Ticketoptionen → Ticketdarstellung** verkleinert **Kompakt** die Abstände. **Groß** vergrößert Nachrichtentext und Feldbeschriftungen. **Standard** setzt die Ansicht zurück. Bei aktivierter Speicherung merkt sich der Browser die Wahl pro Benutzer. Die Administration kann unter **Ticketdetails** je einen HTTPS-Handbuchlink für Deutsch und Englisch eintragen.
+- Unter **Ticketoptionen → Ticketdarstellung** verkleinert **Kompakt** die Abstände. **Groß** vergrößert Nachrichtentext und Feldbeschriftungen. **Standard** setzt die Ansicht zurück. Bei aktivierter Speicherung merkt sich der Browser die Wahl pro Benutzer. Die Administration kann unter **Ticketdetails** je einen HTTPS-Handbuchlink für Deutsch, Englisch, Französisch, Italienisch, Portugiesisch (Brasilien) und Spanisch eintragen. Die Kurzeinführung öffnet den Link für Ihre GLPI-Sprache. Fehlt er, verwendet sie den englischen Link, sofern hinterlegt.
 
 Oben rechts finden Sie unter **Ticketoptionen** die Ticketansichten, verknüpfte Einträge und die Hilfe. Das Drei-Punkte-Menü unten enthält Aktionen für das Ticket.
 

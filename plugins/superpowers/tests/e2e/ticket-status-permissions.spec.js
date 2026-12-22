@@ -18,6 +18,22 @@ async function login(page,user,ticket) {
 function sendInput(token,ticket,extra={}) {
  return {_glpi_csrf_token:token,tickets_id:String(ticket),expected_status:'1',delivery_mode:'email',recipients_to:'status@example.test',subject:'Denied operation',body_html:'<p>Synthetic permissions test</p>',...extra};
 }
+for (const [locale, label, solved] of [
+ ['fr_CA', 'Statut après l’action', 'Résolu'],
+ ['pt_BR', 'Status após a ação', 'Solucionado'],
+ ['es_ES', 'Estado posterior', 'Resuelto'],
+ ['it_IT', 'Stato successivo', 'Risolto'],
+ ['nl_NL', 'Status afterwards', 'Solved'],
+]) {
+ test('Ticketmailer uses the GLPI user language: '+locale,async({page})=>{
+  const f=fixture();
+  sql("UPDATE glpi_users SET language='"+locale+"' WHERE name='"+f.users.writer.login+"'");
+  await login(page,f.users.writer.login,f.ownTicket);
+  const picker=(await openDock(page)).locator('form.superpowers-compose .superpowers-status select');
+  await expect(picker).toHaveAccessibleName(label);
+  await expect(picker.locator('option[value=solved]')).toHaveText(solved);
+ });
+}
 test('German solved option and unchanged status notice are translated',async({page})=>{
  const f=fixture();
  sql("UPDATE glpi_users SET language='de_DE' WHERE name='"+f.users.writer.login+"'");

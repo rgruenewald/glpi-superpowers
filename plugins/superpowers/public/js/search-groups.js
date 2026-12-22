@@ -1,8 +1,7 @@
 (() => {
   'use strict';
 
-  const german = /^de(?:[-_]|$)/i.test(document.documentElement.lang);
-  const t = (en, de) => german ? de : en;
+  const t = window.SuperpowersTranslate || (text => text);
 
   function element(tag, classes, text = '') {
     const node = document.createElement(tag);
@@ -24,40 +23,40 @@
     try {
       data = JSON.parse(raw);
     } catch {
-      throw new Error(t('Invalid JSON. Check quotes, commas and brackets.', 'Ungültiges JSON. Anführungszeichen, Kommas und Klammern prüfen.'));
+      throw new Error(t("Invalid JSON. Check quotes, commas and brackets."));
     }
     if (!data || typeof data !== 'object' || Array.isArray(data)
         || Object.keys(data).some(key => !['landing', 'groups'].includes(key))
         || ('groups' in data && !Array.isArray(data.groups))) {
-      throw new Error(t('Use an object with optional landing and groups fields.', 'Ein Objekt mit den optionalen Feldern landing und groups verwenden.'));
+      throw new Error(t("Use an object with optional landing and groups fields."));
     }
     // JSON.parse collapses duplicate keys and PHP rejects floating-point IDs (even 1.0).
     let keys = 0;
     for (const [token] of raw.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g)) {
       if (token.endsWith(':')) keys++;
       if (!token.startsWith('"') && /[.eE]/.test(token)) {
-        throw new Error(t('Use integer IDs without decimals or exponents.', 'Ganze IDs ohne Nachkommastellen oder Exponenten verwenden.'));
+        throw new Error(t("Use integer IDs without decimals or exponents."));
       }
     }
     if ('landing' in data && (!Number.isSafeInteger(data.landing) || data.landing < 0)) {
-      throw new Error(t('Set landing to 0 or a positive search ID.', 'Für landing 0 oder eine positive Such-ID angeben.'));
+      throw new Error(t("Set landing to 0 or a positive search ID."));
     }
     const seen = new Set();
     for (const [index, group] of (data.groups || []).entries()) {
       if (typeof group?.label !== 'string' || /[\uD800-\uDFFF]/u.test(group.label)
           || !Array.isArray(group.ids) || Object.keys(group).length !== 2) {
-        throw new Error(t('Expected label (text) and ids (list) in group ', 'Erwartet: label (Text) und ids (Liste) in Gruppe ') + (index + 1));
+        throw new Error(t("Expected label (text) and ids (list) in group ") + (index + 1));
       }
       for (const id of group.ids) {
         if (!Number.isSafeInteger(id) || id < 1) {
-          throw new Error(t('Use positive integer IDs in group ', 'Positive ganzzahlige IDs verwenden in Gruppe ') + (index + 1));
+          throw new Error(t("Use positive integer IDs in group ") + (index + 1));
         }
-        if (seen.has(id)) throw new Error(t('Assign each search only once: #', 'Jede Suche nur einmal zuordnen: #') + id);
+        if (seen.has(id)) throw new Error(t("Assign each search only once: #") + id);
         seen.add(id);
       }
     }
     if (keys !== Object.keys(data).length + 2 * (data.groups?.length || 0)) {
-      throw new Error(t('Remove duplicate JSON keys.', 'Doppelte JSON-Schlüssel entfernen.'));
+      throw new Error(t("Remove duplicate JSON keys."));
     }
     return data;
   }
@@ -100,20 +99,19 @@
         const leaf = element('div', 'd-flex flex-wrap gap-2 align-items-center border-top py-2');
         const link = element('a', 'text-break flex-grow-1', name(id));
         link.href = (window.CFG_GLPI?.root_doc || '') + '/front/savedsearch.form.php?id=' + id;
-        link.title = t('Edit in GLPI', 'In GLPI bearbeiten');
+        link.title = t("Edit in GLPI");
         leaf.append(link);
         if (config.deletable?.[id]) {
-          const label = t('Delete permanently: ', 'Endgültig löschen: ') + name(id);
-          const trash = button(t('Delete permanently', 'Endgültig löschen'), async event => {
+          const label = t("Delete permanently: ") + name(id);
+          const trash = button(t("Delete permanently"), async event => {
             event.stopPropagation();
             if (raw.form.dataset.saving || raw.form.querySelector('[data-unsaved]:not([hidden])')
                 || document.querySelector('#sp-save-status:is(.bg-warning,.bg-danger):not([hidden])')) {
-              window.alert(t('Save your changes first.', 'Bitte zuerst die Änderungen speichern.'));
+              window.alert(t("Save your changes first."));
               return;
             }
-            const warning = t('Delete this shared search for everyone?', 'Diese freigegebene Suche für alle endgültig löschen?');
-            const note = t('Assignments, alerts and empty custom groups will also be removed. Tickets are kept.',
-              'Zuordnungen, Benachrichtigungen und dadurch leere eigene Gruppen werden ebenfalls entfernt. Tickets bleiben erhalten.');
+            const warning = t("Delete this shared search for everyone?");
+            const note = t("Assignments, alerts and empty custom groups will also be removed. Tickets are kept.");
             if (!window.confirm(warning + '\n\n' + name(id) + '\n\n' + note)) return;
             raw.form.inert = true;
             try {
@@ -124,7 +122,7 @@
               window.location.reload();
             } catch {
               raw.form.inert = false;
-              window.alert(t('Deletion not confirmed. Reload to check.', 'Löschung nicht bestätigt. Bitte Seite neu laden und prüfen.'));
+              window.alert(t("Deletion not confirmed. Reload to check."));
             }
           }, 'btn btn-sm btn-outline-danger sp-delete-search');
           trash.setAttribute('aria-label', label);
@@ -166,10 +164,10 @@
       const mode = fields.sidebar_filter.value;
       demo.querySelector('[data-filter-sample]').hidden = mode === 'never' || (mode === 'auto' && demo.querySelectorAll('#sp-group-preview .ps-3').length < 8);
       const memory = [];
-      if (fields.sidebar_width.checked) memory.push(t('width', 'Breite'));
-      if (fields.sidebar_visibility.checked) memory.push(t('open or closed state', 'geöffneter Zustand'));
-      demo.querySelector('[data-memory]').textContent = t('Example counts. ', 'Beispielzahlen. ')
-        + (memory.length ? t('Remembered: ', 'Gespeichert: ') + memory.join(', ') : t('No layout saved.', 'Keine Speicherung der Ansicht.'));
+      if (fields.sidebar_width.checked) memory.push(t("width"));
+      if (fields.sidebar_visibility.checked) memory.push(t("open or closed state"));
+      demo.querySelector('[data-memory]').textContent = t("Example counts. ")
+        + (memory.length ? t("Remembered: ") + memory.join(', ') : t("No layout saved."));
     }
     if (demo) {
       raw.form.addEventListener('change', updateDemo);
@@ -179,7 +177,7 @@
     function validate(message = '') {
       // Textarea newlines are submitted as CRLF; WorkspaceSettings limits bytes, not characters.
       if (!message && new TextEncoder().encode(raw.value.replace(/\n/g, '\r\n')).length > 12000) {
-        message = t('Shorten the JSON to 12,000 bytes or less.', 'JSON auf höchstens 12.000 Byte kürzen.');
+        message = t("Shorten the JSON to 12,000 bytes or less.");
       }
       error.textContent = message;
       raw.setCustomValidity(message);
@@ -209,28 +207,28 @@
     function checkAssignments(config, initial) {
       if (initial) originalLanding = config.landing ?? 0;
       if (separateLanding && 'landing' in config && config.landing !== originalLanding) {
-        throw new Error(t('Change the start view under Start page.', 'Die Startansicht unter „Startseite“ ändern.'));
+        throw new Error(t("Change the start view under Start page."));
       }
       const remaining = new Set(unavailable.keys());
       for (const [index, group] of (config.groups || []).entries()) {
         if (initial) legacyLabels.add(group.label);
         if (!/[^\0\s]/.test(group.label) || (/[\r\n\v\f\u0085\u2028\u2029]/.test(group.label) && !legacyLabels.has(group.label))) {
-          throw new Error(t('Enter a single-line name for group ', 'Einzeiligen Namen eingeben für Gruppe ') + (index + 1));
+          throw new Error(t("Enter a single-line name for group ") + (index + 1));
         }
-        if (separateLanding && !group.ids.length) throw new Error(t('Add a filter to group ', 'Mindestens einen Filter hinzufügen zu Gruppe ') + (index + 1));
+        if (separateLanding && !group.ids.length) throw new Error(t("Add a filter to group ") + (index + 1));
         for (const id of group.ids) {
           if (Object.values(branches).some(branch => branch.ids.includes(id))) {
-            throw new Error(t('Already in a standard group: #', 'Bereits in einer Standardgruppe: #') + id);
+            throw new Error(t("Already in a standard group: #") + id);
           }
           if (!separateLanding || Object.hasOwn(searches, id)) continue;
           if (initial) unavailable.set(id, group.label);
           if (unavailable.get(id) !== group.label) {
-            throw new Error(t('Ticket filter not available for this group: #', 'Ticketfilter für diese Gruppe nicht verfügbar: #') + id);
+            throw new Error(t("Ticket filter not available for this group: #") + id);
           }
           remaining.delete(id);
         }
       }
-      if (remaining.size) throw new Error(t('Keep unavailable filter in its original group: #', 'Nicht verfügbaren Filter in seiner Gruppe belassen: #') + remaining.values().next().value);
+      if (remaining.size) throw new Error(t("Keep unavailable filter in its original group: #") + remaining.values().next().value);
     }
 
     function load(initial = false) {
@@ -259,14 +257,14 @@
         const landing = element('select', 'form-select mb-2');
         if (!field) for (const id of owners.keys()) ids.add(id);
         landing.id = 'sp-landing';
-        landing.setAttribute('aria-label', t('Start view', 'Startansicht'));
-        landing.add(new Option(t('Ticket list', 'Ticketliste'), '0'));
+        landing.setAttribute('aria-label', t("Start view"));
+        landing.add(new Option(t("Ticket list"), '0'));
         for (const id of new Set([...ids, ...owners.keys(), data.landing])) {
           if (id) landing.add(new Option(name(id), id));
         }
         landing.value = String(data.landing || 0);
         landing.addEventListener('change', () => { data.landing = Number(landing.value); sync('sp-landing'); });
-        const label = element('label', 'form-label', t('Start view', 'Startansicht'));
+        const label = element('label', 'form-label', t("Start view"));
         label.htmlFor = landing.id;
         root.append(label, landing);
       }
@@ -351,12 +349,12 @@
       function sourceName(owner) {
         if (!owner) return '';
         const key = Object.keys(branches).find(key => branches[key] === owner);
-        return ' · ' + (owner.label || config.groups[key] || t('Group', 'Gruppe'));
+        return ' · ' + (owner.label || config.groups[key] || t("Group"));
       }
       function assign(id, group, index) {
         const source = owners.get(id);
         if (source && source !== group && groups.includes(source) && source.ids.length === 1 && field) {
-          if (!window.confirm(t('Move the last filter and remove the empty group?', 'Letzten Filter verschieben und die leere Gruppe entfernen?'))) {
+          if (!window.confirm(t("Move the last filter and remove the empty group?"))) {
             render();
             return;
           }
@@ -376,7 +374,7 @@
       function grip(item, label, list, index, focus) {
         const node = element('span', 'sp-grip', '⠿');
         node.tabIndex = 0;
-        node.title = t('Drag or use Alt + Up/Down', 'Ziehen oder Alt + ↑/↓') + ': ' + label;
+        node.title = t("Drag or use Alt + Up/Down") + ': ' + label;
         node.setAttribute('aria-label', node.title);
         node.addEventListener('keydown', event => {
           if (!event.altKey || !['ArrowUp','ArrowDown'].includes(event.key)) return;
@@ -396,14 +394,14 @@
         return node;
       }
       const toolbar = element('div', 'sp-tree-heading');
-      const create = action('+', t('Add group', 'Gruppe hinzufügen'), () => {
+      const create = action('+', t("Add group"), () => {
         data.groups = groups;
         groups.push({label:'', ids:[]});
         sync('sp-label-' + (groups.length - 1));
       });
       create.id = 'sp-add-group';
       create.disabled = !ids.size;
-      toolbar.append(element('strong', '', t('Search filters', 'Suchfilter')), create);
+      toolbar.append(element('strong', '', t("Search filters")), create);
       root.append(toolbar);
       function toggle(label, enabled, change) {
         const wrap = element('label', 'form-check form-switch m-0');
@@ -474,15 +472,15 @@
         visibility.firstChild.id = 'sp-group-toggle-' + key;
         const picker = element('select', 'form-select');
         picker.id = 'sp-picker-' + key;
-        picker.setAttribute('aria-label', t('Choose a search: ', 'Suche auswählen: ') + title);
-        picker.add(new Option(t('Choose a search', 'Suche auswählen'), ''));
+        picker.setAttribute('aria-label', t("Choose a search: ") + title);
+        picker.add(new Option(t("Choose a search"), ''));
         for (const id of ids) {
           const owner = owners.get(id);
           if (owner !== branch) picker.add(new Option(name(id) + sourceName(owner), id));
         }
         const footer = element('div', 'sp-assignment');
         footer.hidden = true;
-        const plus = action('+', t('Add filter: ', 'Filter hinzufügen: ') + title, () => {
+        const plus = action('+', t("Add filter: ") + title, () => {
           footer.hidden = !footer.hidden;
           plus.setAttribute('aria-expanded', String(!footer.hidden));
           if (!footer.hidden) picker.focus();
@@ -507,7 +505,7 @@
             leaf.append(handle);
           }
           leaf.append(sharedTitle(id));
-          if (ids.has(id)) leaf.append(action('×', t('Unassign: ', 'Zuordnung aufheben: ') + name(id), () => assign(id, null)));
+          if (ids.has(id)) leaf.append(action('×', t("Unassign: ") + name(id), () => assign(id, null)));
           sharedToggle(leaf, id);
           target(leaf, 'search', source => assign(source, branch, index));
           block.append(leaf);
@@ -521,7 +519,7 @@
 
       groups.forEach((group, i) => {
         const block = element('fieldset', 'sp-branch');
-        const groupName = t('Group ', 'Gruppe ') + (i + 1);
+        const groupName = t("Group ") + (i + 1);
         const heading = sample(group.label || groupName, group.ids.filter(id => ids.has(id)));
         const header = element('div', 'sp-tree-heading');
         const handle = grip({kind:'group', value:i}, groupName, groups, i, n => 'sp-handle-' + n);
@@ -540,20 +538,20 @@
           }
         });
         label.id = 'sp-label-' + i;
-        label.placeholder = t('Group name', 'Gruppenname');
+        label.placeholder = t("Group name");
         label.setAttribute('aria-label', label.placeholder);
         label.value = group.label;
         // WorkspaceSettings::mergeGroups binds unavailable IDs to their stored label.
         label.readOnly = group.ids.some(id => unavailable.has(id));
-        const plus = action('+', t('Add filter', 'Filter hinzufügen') + ': ' + groupName, () => {
+        const plus = action('+', t("Add filter") + ': ' + groupName, () => {
           footer.hidden = !footer.hidden;
           plus.setAttribute('aria-expanded', String(!footer.hidden));
           if (!footer.hidden) picker.focus();
         });
         plus.id = 'sp-plus-' + i;
-        const remove = t('Remove', 'Entfernen') + ': ';
+        const remove = t("Remove") + ': ';
         const drop = action('×', remove + groupName, () => {
-          if (group.ids.length && !window.confirm(t('Remove group and its assignments?', 'Gruppe und ihre Zuordnungen entfernen?'))) return;
+          if (group.ids.length && !window.confirm(t("Remove group and its assignments?"))) return;
           groups.splice(i, 1);
           sync(groups.length ? 'sp-label-' + Math.min(i, groups.length - 1) : 'sp-add-group');
         });
@@ -561,7 +559,7 @@
         header.append(handle, element('i','ti ti-folder'), label, plus, drop);
         const hint = element('div', 'text-danger');
         function checkName() {
-          hint.textContent = /[^\s\0]/.test(group.label) ? '' : t('Enter a group name.', 'Gruppennamen eingeben.');
+          hint.textContent = /[^\s\0]/.test(group.label) ? '' : t("Enter a group name.");
           label.setCustomValidity(hint.textContent);
         }
         checkName();
@@ -596,14 +594,14 @@
           block.append(row);
         });
         const picker = element('select', 'form-select w-100');
-        picker.add(new Option(t('Choose a search', 'Suche auswählen'), ''));
+        picker.add(new Option(t("Choose a search"), ''));
         for (const id of ids) {
           const owner = owners.get(id);
           if (owner === group) continue;
           picker.add(new Option(name(id) + sourceName(owner), id));
         }
         picker.id = 'sp-picker-' + i;
-        picker.setAttribute('aria-label', t('Choose a search', 'Suche auswählen') + ': ' + groupName);
+        picker.setAttribute('aria-label', t("Choose a search") + ': ' + groupName);
         picker.options[0].disabled = true;
         picker.required = !group.ids.length;
         picker.addEventListener('change', () => {
@@ -622,19 +620,19 @@
         root.append(block);
 
       });
-      const other = t('Other searches', 'Weitere Suchen');
+      const other = t("Other searches");
       const available = [...ids].filter(id => !owners.has(id));
       if (available.length) sample(other, available);
       if (!field && demo && !preview.childElementCount) {
-        preview.append(element('div', 'fw-semibold', 'Service Desk'));
-        for (const text of [t('Open tickets', 'Offene Tickets'), t('Assigned to me', 'Mir zugewiesen')]) {
+        preview.append(element('div', 'fw-semibold', t("Service Desk")));
+        for (const text of [t("Open tickets"), t("Assigned to me")]) {
           const row = element('div', 'ps-3', text);
           row.append(element('em', '', String(preview.childElementCount * 4)));
           preview.append(row);
         }
       }
       if (!field && preview && !preview.childElementCount) {
-        preview.append(element('p', 'text-secondary mb-0', t('Save a shared ticket search in GLPI to group it here.', 'Speichern Sie in GLPI eine gemeinsame Ticketsuche, um sie hier zu gruppieren.')));
+        preview.append(element('p', 'text-secondary mb-0', t("Save a shared ticket search in GLPI to group it here.")));
       }
       const list = element('div', 'sp-branch');
       list.append(element('h4', 'mb-2', other));
@@ -653,7 +651,7 @@
       }
       if (available.length) root.append(list);
       updateDemo();
-      if (!field && !ids.size) root.append(element('p', 'form-hint', t('No shared ticket searches available.', 'Keine gemeinsamen Ticketsuchen verfügbar.')));
+      if (!field && !ids.size) root.append(element('p', 'form-hint', t("No shared ticket searches available.")));
     }
 
     raw.addEventListener('input', load);

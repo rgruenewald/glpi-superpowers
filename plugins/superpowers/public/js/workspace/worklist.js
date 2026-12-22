@@ -21,7 +21,7 @@
     const items = matched.filter(row => !shown.has(row.id));
     const descending = ['priority','updated','created','id'].includes(sort) !== reverse;
     if (sort !== 'none') {
-      items.sort((a,b) => (descending ? -1 : 1) * String(a[sort]).localeCompare(String(b[sort]),undefined,{numeric:true}));
+      items.sort((a,b) => (descending ? -1 : 1) * String(a[sort]).localeCompare(String(b[sort]),(window.SuperpowersLocale || 'en'),{numeric:true}));
     }
 
     const groups = new Map();
@@ -39,21 +39,21 @@
     const tools = element('div','sp-queue-tools');
     const search = element('input','form-control form-control-sm');
     search.type = 'search';
-    search.placeholder = t('Search this page','Auf dieser Seite suchen');
+    search.placeholder = t("Search this page");
     search.setAttribute('aria-label',search.placeholder);
     const controls = element('div','sp-queue-controls d-flex gap-1');
     const features = data.features || {};
     if (features.queue_search !== false) {
       const label = element('label','d-block mb-1',search.placeholder);
-      search.placeholder = t('Number or title','Nummer oder Titel');
+      search.placeholder = t("Number or title");
       label.append(search);
       tools.append(label);
     }
     if (features.queue_tools !== false) tools.append(controls);
     tools.hidden = !tools.childElementCount;
     list.before(tools);
-    const status = t('Status','Status'), priority = t('Priority','Priorität');
-    const fields = {state:status,priority,updated:t('Last update','Änderungsdatum'),created:t('Created','Erstellungsdatum')};
+    const status = t("Status"), priority = t("Priority");
+    const fields = {state:status,priority,updated:t("Last update"),created:t("Created")};
     function choice(key, label, glyph, options) {
       const trigger = button(label,'sp-queue-choice');
       trigger.prepend(icon(glyph));
@@ -98,7 +98,7 @@
       });
       return model;
     }
-    const filters = {all:t('All tickets','Alle Tickets'),mine:t('Assigned to me','Mir zugewiesen'),free:t('Unassigned','Nicht zugeteilt'),high:t('High priority or higher','Hohe Priorität oder höher')};
+    const filters = {all:t("All tickets"),mine:t("Assigned to me"),free:t("Unassigned"),high:t("High priority or higher")};
     function updateStatuses(selected) {
       // Keep an active filter clearable even when its last ticket changes status.
       for (const key of Object.keys(filters)) {
@@ -107,10 +107,10 @@
       for (const row of rows) filters['s'+row.state] = row.status;
     }
     updateStatuses();
-    const filter = choice('filter',t('Filter','Filter'),'filter',filters);
-    const group = choice('group',t('Group','Gruppieren'),'layout-list',{none:t('No grouping','Ohne Gruppierung'),...fields});
-    const sort = choice('sort',t('Sort','Sortieren'),'arrows-sort',{none:t('Overview order','Wie Übersicht'),...fields,title:t('Subject','Anliegen'),id:t('Ticket number','Ticketnummer')});
-    const direction = small(t('Reverse order','Reihenfolge umkehren'),'arrows-sort');
+    const filter = choice('filter',t("Filters"),'filter',filters);
+    const group = choice('group',t("Group"),'layout-list',{none:t("No grouping"),...fields});
+    const sort = choice('sort',t("Sort"),'arrows-sort',{none:t("Overview order"),...fields,title:t("Ticket subject"),id:t("Ticket number")});
+    const direction = small(t("Reverse order"),'arrows-sort');
     let reverse = storage.get('work.reverse') === '1';
     direction.onclick = () => { reverse = !reverse; storage.put('work.reverse',reverse ? '1':'0'); render(); };
     controls.append(direction);
@@ -169,7 +169,7 @@
         }
         const label = control.label+': '+control.options[control.value];
         const chip = clear || button('','sp-clear-choice');
-        chip.setAttribute('aria-label',t('Clear ','Zurücksetzen: ')+label);
+        chip.setAttribute('aria-label',t("Clear ")+label);
         if (clear) continue;
         chip.append(icon('x'));
         chip.onclick = () => control.set(control.fallback);
@@ -178,15 +178,15 @@
 
       list.replaceChildren();
       if (features.recent !== false) {
-        const last = section('recent',t('Recently opened','Zuletzt geöffnet'),recent.length);
+        const last = section('recent',t("Recently opened"),recent.length);
         recent.forEach(row => addRow(last,row));
       }
-      const page = section('page',groupHeading || t('Search results','Suchergebnis'),count);
+      const page = section('page',groupHeading || t("Search results"),count);
       for (const [name,entries] of groups) {
         let parent = page;
         if (name) {
           parent = element('details',''); parent.open = true;
-          const caption = /^\d{4}-/.test(name) ? new Date(name+'T12:00:00').toLocaleDateString(document.documentElement.lang.replace('_','-')) : name;
+          const caption = /^\d{4}-/.test(name) ? new Date(name+'T12:00:00').toLocaleDateString((window.SuperpowersLocale || 'en')) : name;
           const heading = element('summary','',caption+' · '+entries.length);
           heading.dataset.queueKey = 'group:'+name;
           parent.append(heading); page.append(parent);
@@ -194,13 +194,13 @@
         entries.forEach(row => addRow(parent,row));
       }
       if (!count) {
-        page.append(element('p','p-2 mb-0',hasMatches ? t('All matches are listed above.','Alle Treffer stehen oben.')
-          : t('No matches on this page.','Kein Treffer auf dieser Seite.')));
+        page.append(element('p','p-2 mb-0',hasMatches ? t("All matches are listed above.")
+          : t("No matches on this page.")));
         const term = search.value.trim();
         if (!hasMatches && term) {
           const params = new URLSearchParams({reset:'reset'});
           window.SuperpowersTicketSearch(params, term);
-          const link = element('a','p-2',t('Search in ticket overview','In der Ticketübersicht suchen'));
+          const link = element('a','p-2',t("Search in ticket overview"));
           link.dataset.queueKey = 'overview-search';
           link.href = data.root + '/front/ticket.php?' + params;
           link.target = '_blank';
@@ -236,7 +236,7 @@
   }
 
   function worklist(card, header, data, storage) {
-    const toggle = small(t('Worklist','Arbeitsliste'),'layout-sidebar-left');
+    const toggle = small(t("Worklist"),'layout-sidebar-left');
     toggle.classList.add('sp-queue-toggle');
     const nav = element('nav','card sp-glass-tile sp-queue');
     nav.setAttribute('aria-label',toggle.title);
@@ -244,7 +244,7 @@
     nav.append(list);
     card.prepend(nav);
     header.prepend(toggle);
-    toggle.append(t('Worklist','Arbeitsliste'));
+    toggle.append(t("Worklist"));
     toggle.classList.remove('btn-icon');
     toggle.firstChild.className = 'ti ti-list-details me-1';
     let started = false, refreshId = 0, update;
@@ -255,7 +255,7 @@
       header.classList.toggle('sp-queue-open',open);
       if (!open || started) return;
       started = true;
-      list.textContent = t('Loading…','Laden …');
+      list.textContent = t("Loading…");
       refresh();
     }
     async function refresh() {
@@ -271,7 +271,7 @@
       } catch {
         if (id !== refreshId || update) return;
         started = false;
-        list.textContent = t('Open a ticket from the ticket list first.','Öffne zuerst ein Ticket aus der Übersicht.');
+        list.textContent = t("Open a ticket from the ticket list first.");
       }
     }
     toggle.onclick = () => {
