@@ -3680,3 +3680,15 @@ msgstr "Tickets assigned to me"
 
 msgid "Reply to your ticket"
 msgstr "Reply to your ticket"
+
+msgid "Checking assignments …"
+msgstr "Checking assignments …"
+
+msgid "Assignees kept: %d of %d"
+msgstr "Assignees kept: %d of %d"
+
+msgid "Groups kept: %d of %d"
+msgstr "Groups kept: %d of %d"
+
+msgid "Status after transfer: "
+msgstr "Status after transfer: "

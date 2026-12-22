@@ -81,7 +81,7 @@ Abre un ticket desde la vista general y haz clic en **Lista de trabajo** en la p
 - **Respuesta y nota interna:** Redacta correos o notas privadas justo debajo de la cronología. Usa **−** para minimizar y **×** para descartar. Consulta la [guía de correo electrónico y notas internas](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-ES).
 - **Tarea:** Las tareas nuevas son privadas por defecto. Añade una descripción y, si quieres, elige **Programar una fecha** para indicar el inicio y la duración. Haz clic en una fila de **Tareas abiertas** para editarla.
 - **Documento:** Arrastra un archivo al área de carga, elige la visibilidad y la categoría y haz clic en **Añadir documento**.
-- **Transferir ticket (si tienes la opción activada):** Haz clic en **Entidad** en la barra lateral de detalles, elige una entidad de destino, añade si quieres una nota privada de traspaso y confirma. La transferencia elimina las asignaciones a personas y grupos y establece el estado **Nuevo** para el equipo receptor.
+- **Transferir ticket (si tienes la opción activada):** Haz clic en **Entidad** en la barra lateral de detalles, elige una entidad de destino, añade si quieres una nota privada de traspaso y confirma. La vista previa indica cuántas asignaciones se mantienen y el estado resultante. Se conservan los técnicos autorizados para asumir tickets en ambas entidades y los grupos asignables en el destino. El estado solo cambia a **Nuevo** si no queda ninguna asignación.
 
 ---
 

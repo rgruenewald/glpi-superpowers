@@ -81,7 +81,7 @@ Abra um chamado pela visão geral e clique em **Lista de trabalho** no canto sup
 - **Resposta e nota interna:** escreva e-mails ou notas privadas logo abaixo da linha do tempo. Use **−** para minimizar e **×** para descartar. Consulte o [guia de e-mails e notas internas](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-PT-BR).
 - **Tarefa:** novas tarefas são privadas por padrão. Adicione uma descrição e, se quiser, escolha **Agendar uma data** para definir o início e a duração. Clique em qualquer linha de **Tarefas em aberto** para editar a tarefa.
 - **Documento:** arraste e solte um arquivo na área de upload, escolha a visibilidade e a categoria e clique em **Adicionar documento**.
-- **Transferir chamado (se habilitado para você):** clique em **Entidade** na barra lateral Detalhes, escolha a entidade de destino, adicione uma nota privada de transferência se quiser e confirme. A transferência remove as atribuições a pessoas e grupos e define o status como **Novo** para a equipe que recebe o chamado.
+- **Transferir chamado (se habilitado para você):** clique em **Entidade** na barra lateral Detalhes, escolha a entidade de destino, adicione uma nota privada de transferência se quiser e confirme. A prévia mostra quantas atribuições serão mantidas e o status resultante. Permanecem os técnicos autorizados a assumir chamados nas duas entidades e os grupos disponíveis para atribuição no destino. O status só muda para **Novo** se não restar nenhuma atribuição.
 
 ---
 

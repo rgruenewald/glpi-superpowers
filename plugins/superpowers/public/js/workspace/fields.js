@@ -6,9 +6,9 @@
     if (!data.transfer) return;
     const label = t("Move ticket to another entity");
     const badge = host.querySelector('.glpi-badge');
-    const launch = button('', 'form-select sp-transfer');
-    launch.append(element('span', '', badge?.textContent.trim() || data.transfer.source));
-    launch.title = label;
+    const launch = button('', 'glpi-badge sp-transfer');
+    launch.append(element('span', '', data.transfer.source), icon('chevron-down'));
+    launch.title = label + ': ' + data.transfer.source;
     launch.setAttribute('aria-haspopup','dialog');
     launch.setAttribute('aria-expanded','false');
     if (badge) badge.replaceWith(launch); else host.append(launch);
@@ -102,18 +102,35 @@
       footer.append(cancel, confirm);
       const destination = element('strong','',t("To: ") + row.name);
       warning.hidden = !row.mayLoseAccess;
-      modal.append(title, element('div','text-secondary', t("From: ") + source), destination, reason, warning, error, footer);
+      const impact = element('div', 'sp-transfer-impact', t("Checking assignments …"));
+      impact.setAttribute('role', 'status');
+      confirm.disabled = true;
+      modal.append(title, element('div','text-secondary', t("From: ") + source), destination, impact, reason, warning, error, footer);
       cancel.onclick = () => modal.close();
       modal.oncancel = e => { if (cancel.disabled) e.preventDefault(); };
       modal.onclose = () => { modal.remove(); launch.focus(); };
       document.body.append(modal);
       modal.showModal();
       cancel.focus();
+      let confirmation;
+      post(data,'transfer',{action:'preview',target:row.id,revision}).then(plan => {
+        if (!plan.confirmation) throw Error();
+        confirmation = plan.confirmation;
+        impact.replaceChildren(
+          element('div', '', t("Assignees kept: %d of %d").replace('%d', plan.users).replace('%d', plan.totalUsers)),
+          element('div', '', t("Groups kept: %d of %d").replace('%d', plan.groups).replace('%d', plan.totalGroups)),
+          element('div', '', t("Status after transfer: ") + plan.status),
+        );
+        confirm.disabled = false;
+      }).catch(() => {
+        impact.remove();
+        error.textContent = t("Check permissions and reload the ticket.");
+      });
       confirm.onclick = async () => {
         cancel.disabled = confirm.disabled = reason.readOnly = true;
         confirm.textContent = t("Transferring …");
         try {
-          const result = await post(data,'transfer',{action:'move',target:row.id,note:reason.value,revision});
+          const result = await post(data,'transfer',{action:'move',target:row.id,note:reason.value,revision,confirmation});
           if (result.moved !== data.id) throw Error();
           // A draft's beforeunload prompt can keep the agent on this page.
           modal.close();
@@ -153,8 +170,9 @@
     for (const field of body.querySelectorAll('.form-field')) {
       const control = field.querySelector('[name]');
       // GLPI keeps the field identifier even when it renders only a read-only value.
-      const name = control?.name || field.dataset.testid?.match(/^form-field-(.+)$/)?.[1]
-        || (field.querySelector('.glpi-badge') ? 'entity' : '');
+      const badge = field.querySelector('.glpi-badge');
+      const name = badge && (!control || control.name === 'entities_id') ? 'entity'
+        : control?.name || field.dataset.testid?.match(/^form-field-(.+)$/)?.[1];
       if (!fields.includes(name)) continue;
       let wrapper = field;
       while (wrapper.parentElement !== body) wrapper = wrapper.parentElement;
@@ -162,7 +180,7 @@
       wrapper.style.order = fields.indexOf(name) + (state === 'more' ? 100 : 0);
       if (state === 'more') wrapper.classList.add('sp-secondary-field');
       if (state === 'hide') wrapper.classList.add('sp-optional-hidden');
-      if (name === 'entity') transfer(data,field.lastElementChild);
+      if (name === 'entity' && !sidebar.querySelector('.sp-transfer')) transfer(data, badge?.parentElement || field.lastElementChild);
     }
     if (body.querySelector('.sp-secondary-field')) { body.append(more); show(false); }
     if (!sidebar.querySelector('.sp-transfer') && data.layout.fields.entity !== 'hide') transfer(data,body);

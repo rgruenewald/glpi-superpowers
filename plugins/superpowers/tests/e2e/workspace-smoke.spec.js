@@ -75,17 +75,74 @@ test('Transfer warns about lost access and removes the ticket from recent items'
     await page.goto(ticket(fixture.ownTicket));
     const prior = await (await page.request.get(queue(fixture.ownTicket))).json();
     expect(prior.recent.map(row => row.id)).toContain(fixture.ownTicket);
+    const field = page.locator('.form-field').filter({has:page.locator('.sp-transfer')});
+    await expect(field.locator('.field-container button, .field-container .glpi-badge, .field-container select')).toHaveCount(1);
+    await expect(field.locator('button.glpi-badge')).toContainText(' > ');
     await page.locator('.sp-transfer').click();
     await page.locator('.sp-destination button').filter({hasText:fixture.foreignName}).click();
     const dialog = page.locator('.sp-transfer-dialog');
     await expect(dialog.locator('.alert-warning')).toBeVisible();
+    await expect(dialog).toContainText('Groups kept: 0 of 1');
     await dialog.locator('.btn-primary').click();
     await expect(page).toHaveURL(url => url.pathname === '/front/ticket.php');
     expect(sql('SELECT entities_id FROM glpi_tickets WHERE id=' + fixture.ownTicket)).toBe(String(fixture.foreign));
+    expect(sql('SELECT status FROM glpi_tickets WHERE id=' + fixture.ownTicket)).toBe('1');
     expect(sql('SELECT COUNT(*) FROM glpi_groups_tickets WHERE type=2 AND tickets_id=' + fixture.ownTicket)).toBe('0');
     expect((await page.request.get(queue(fixture.ownTicket))).status()).toBe(403);
     const remaining = await (await page.request.get(queue(fixture.assigned))).json();
     expect([...remaining.page, ...remaining.recent].map(row => row.id)).not.toContain(fixture.ownTicket);
+});
+
+test('Transfer preserves eligible actors and status, rechecking rights after preview', async ({page}) => {
+    const id = fixture.assigned;
+    const writer = sql('SELECT users_id FROM glpi_tickets_users WHERE type=2 AND tickets_id=' + id);
+    const scope = " WHERE name='ticket' AND profiles_id=" + fixture.users.writer.profile;
+    const rights = Number(sql('SELECT rights FROM glpi_profilerights' + scope));
+    const grant = () => sql('UPDATE glpi_profilerights SET rights=' + (rights | 32768) + scope); // Ticket::OWN
+    const revoke = () => sql('UPDATE glpi_profilerights SET rights=' + rights + scope);
+    const reader = sql('SELECT users_id FROM glpi_profiles_users WHERE profiles_id=' + fixture.users.reader.profile);
+    sql('INSERT INTO glpi_tickets_users(tickets_id,type,users_id) VALUES (' + id + ',2,' + reader + ')');
+    sql('INSERT INTO glpi_groups(name,entities_id,is_recursive,is_assign) VALUES ("Shared team",' + fixture.entity + ',1,1);'
+        + 'INSERT INTO glpi_groups_tickets(tickets_id,type,groups_id) VALUES (' + id + ',2,LAST_INSERT_ID())');
+    sql('UPDATE glpi_tickets SET status=2 WHERE id=' + id);
+    grant();
+    try {
+        await login(page);
+        const dialog = page.locator('.sp-transfer-dialog');
+        const choose = async () => {
+            await page.goto(ticket(id));
+            await page.locator('.sp-transfer').click();
+            await page.locator('.sp-destination button').filter({hasText:'E2E child'}).click();
+            await expect(dialog).toContainText('Assignees kept: 1 of 2');
+            await expect(dialog).toContainText('Groups kept: 1 of 1');
+        };
+        await choose();
+        revoke();
+        await dialog.locator('.btn-primary').click();
+        await expect(dialog.locator('[role=alert]')).toBeVisible();
+        expect(sql('SELECT entities_id FROM glpi_tickets WHERE id=' + id)).toBe(String(fixture.entity));
+        grant();
+        await choose();
+        await dialog.locator('.btn-primary').click();
+        await expect(page).toHaveURL(url => url.pathname === '/front/ticket.php');
+        expect(sql('SELECT entities_id,status FROM glpi_tickets WHERE id=' + id)).toBe(fixture.child + '\t2');
+        expect(sql('SELECT users_id FROM glpi_tickets_users WHERE type=2 AND tickets_id=' + id)).toBe(writer);
+        expect(sql('SELECT COUNT(*) FROM glpi_groups_tickets WHERE type=2 AND tickets_id=' + id)).toBe('1');
+
+        // The same person has no technician rights outside this subtree.
+        await page.goto(ticket(id));
+        await page.locator('.sp-transfer').click();
+        await page.locator('.sp-destination button').filter({hasText:fixture.foreignName}).click();
+        await expect(dialog).toContainText('Assignees kept: 0 of 1');
+        await expect(dialog).toContainText('Groups kept: 0 of 1');
+        await expect(dialog).toContainText('Status after transfer: New');
+        await dialog.locator('.btn-primary').click();
+        await expect(page).toHaveURL(url => url.pathname === '/front/ticket.php');
+        expect(sql('SELECT entities_id,status FROM glpi_tickets WHERE id=' + id)).toBe(fixture.foreign + '\t1');
+        expect(sql('SELECT COUNT(*) FROM glpi_tickets_users WHERE type=2 AND tickets_id=' + id)).toBe('0');
+    } finally {
+        revoke();
+    }
 });
 
 test('Native private note creates no mail or audit; accepted email survives a timeline failure', async ({page, request}) => {

@@ -79,7 +79,7 @@ Unter **Ticketoptionen → Ansicht und Hilfe → Kurze Einführung** können Sie
 - **Antworten & Interne Notiz:** Schreiben Sie E-Mails oder interne Notizen direkt unter dem Verlauf. Mit **−** minimieren Sie den Editor, mit **×** verwerfen Sie Änderungen. Details stehen im [Handbuch für E-Mails & interne Notizen](https://github.com/rgruenewald/glpi-superpowers/wiki/Benutzerhandbuch-DE).
 - **Aufgabe:** Neue Aufgaben sind standardmäßig privat. Beschreiben Sie die Aufgabe und legen Sie bei Bedarf über **Termin planen** Startzeit und Dauer fest. Ein Klick auf einen Eintrag unter **Offene Aufgaben** öffnet ihn zur Bearbeitung.
 - **Dokument:** Ziehen Sie eine Datei in das Upload-Feld, wählen Sie Sichtbarkeit und Kategorie und klicken Sie auf **Dokument hinzufügen**.
-- **Ticket weiterleiten (sofern für Sie freigegeben):** Klicken Sie in den Details auf **Einheit**, wählen Sie die Zieleinheit, ergänzen Sie optional eine interne Übergabenotiz und bestätigen Sie. Bei der Weiterleitung werden zugewiesene Personen und Gruppen entfernt und der Status auf **Neu** gesetzt, damit das Zielteam übernehmen kann.
+- **Ticket weiterleiten (sofern für Sie freigegeben):** Klicken Sie in den Details auf **Einheit**, wählen Sie die Zieleinheit, ergänzen Sie optional eine interne Übergabenotiz und bestätigen Sie. Die Vorschau zeigt, wie viele Zuweisungen erhalten bleiben und welchen Status das Ticket danach hat. Bearbeiter bleiben zugewiesen, wenn sie in beiden Einheiten Tickets übernehmen dürfen. Gruppen bleiben zugewiesen, wenn sie in der Zieleinheit zuweisbar sind. Der Status bleibt erhalten, außer wenn keine Zuweisung übrig bleibt. Dann wechselt er auf **Neu**.
 
 ---
 

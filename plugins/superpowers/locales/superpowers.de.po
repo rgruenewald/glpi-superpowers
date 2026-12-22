@@ -3738,3 +3738,15 @@ msgstr "Mir zugeteilt"
 
 msgid "Reply to your ticket"
 msgstr "Antwort auf Ihr Ticket"
+
+msgid "Checking assignments …"
+msgstr "Zuweisungen werden geprüft …"
+
+msgid "Assignees kept: %d of %d"
+msgstr "Bearbeiter bleiben zugewiesen: %d von %d"
+
+msgid "Groups kept: %d of %d"
+msgstr "Gruppen bleiben zugewiesen: %d von %d"
+
+msgid "Status after transfer: "
+msgstr "Status nach dem Transfer: "

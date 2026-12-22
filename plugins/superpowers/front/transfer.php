@@ -26,11 +26,18 @@ try {
         case 'choices':
             $result = TicketTransfer::choices($ticket);
             break;
-        case 'move':
-            if (isset($_POST['group']) || !is_string($_POST['revision'] ?? null) || !is_string($_POST['note'] ?? null)) {
+        case 'preview':
+            if (!is_string($_POST['revision'] ?? null)) {
                 throw new AccessDeniedHttpException();
             }
-            TicketTransfer::move($id, $number('target'), $_POST['revision'], trim($_POST['note']));
+            $result = TicketTransfer::preview($ticket, $number('target'), $_POST['revision']);
+            break;
+        case 'move':
+            if (isset($_POST['group']) || !is_string($_POST['confirmation'] ?? null)
+                || !is_string($_POST['revision'] ?? null) || !is_string($_POST['note'] ?? null)) {
+                throw new AccessDeniedHttpException();
+            }
+            TicketTransfer::move($id, $number('target'), $_POST['revision'], trim($_POST['note']), $_POST['confirmation']);
             $result = ['moved' => $id];
             Session::addMessageAfterRedirect(sprintf(__('Ticket #%d transferred.', 'superpowers'), $id), true, INFO);
             break;

@@ -81,7 +81,7 @@ Open a ticket from the overview and click **Worklist** in the top-left header.
 - **Reply & Internal note:** Compose emails or private notes directly below the timeline. Use **−** to minimize and **×** to discard. See the [Email & Internal Notes guide](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-EN).
 - **Task:** New tasks are private by default. Add a description and optionally choose **Schedule a date** for a start time and duration. Click any row in **Open tasks** to edit it.
 - **Document:** Drag and drop a file into the upload area, choose visibility/category, and click **Add document**.
-- **Transfer ticket (if enabled for you):** Click **Entity** in the Details sidebar, pick a destination entity, optionally add a private handover note, and confirm. Transferring clears individual/group assignments and sets the status to **New** for the receiving team.
+- **Transfer ticket (if enabled for you):** Click **Entity** in the Details sidebar, pick a destination entity, optionally add a private handover note, and confirm. The preview shows how many assignments will remain and the resulting status. Assignees must be allowed to take tickets in both entities. Groups must be assignable in the destination. The status stays the same unless no assignments remain, in which case it becomes **New**.
 
 ---
 

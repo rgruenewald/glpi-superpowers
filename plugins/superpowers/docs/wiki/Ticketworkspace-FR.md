@@ -87,7 +87,7 @@ Ouvrez un ticket depuis la vue d’ensemble et cliquez sur **Liste de travail** 
 - **Répondre et Note interne** : rédigez un courriel ou une note privée directement sous l’historique. Utilisez **−** pour réduire l’éditeur et **×** pour abandonner la saisie. Consultez le [guide des courriels et notes internes](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-FR).
 - **Tâche** : les nouvelles tâches sont privées par défaut. Ajoutez une description et, si nécessaire, choisissez **Planifier une date** pour définir le début et la durée. Cliquez sur une ligne dans **Tâches ouvertes** pour modifier la tâche.
 - **Document** : déposez un fichier dans la zone de téléversement, choisissez sa visibilité et sa catégorie, puis cliquez sur **Ajouter un document**.
-- **Transférer le ticket (si vous y êtes autorisé)** : cliquez sur **Entité** dans la barre latérale Détails, choisissez une entité de destination, ajoutez si nécessaire une note privée de transmission et confirmez. Le transfert retire les attributions aux personnes et aux groupes et rétablit le statut **Nouveau** pour l’équipe destinataire.
+- **Transférer le ticket (si vous y êtes autorisé)** : cliquez sur **Entité** dans la barre latérale Détails, choisissez une entité de destination, ajoutez si nécessaire une note privée de transmission et confirmez. L’aperçu indique le nombre d’attributions conservées et le statut final. Les techniciens autorisés à prendre en charge des tickets dans les deux entités et les groupes attribuables dans l’entité de destination restent affectés. Le statut ne passe à **Nouveau** que si aucune attribution ne subsiste.
 
 ---
 

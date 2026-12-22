@@ -81,7 +81,7 @@ Apri un ticket dalla panoramica e fai clic su **Elenco di lavoro** nell’intest
 - **Risposta e nota interna:** scrivi email o note private direttamente sotto la cronologia. Usa **−** per ridurre a icona e **×** per scartare. Consulta la [guida alle email e alle note interne](https://github.com/rgruenewald/glpi-superpowers/wiki/User-Guide-IT).
 - **Attività:** le nuove attività sono private per impostazione predefinita. Aggiungi una descrizione e, se vuoi, scegli **Pianifica una data** per impostare l’ora di inizio e la durata. Fai clic su una riga in **Attività aperte** per modificarla.
 - **Documento:** trascina un file nell’area di caricamento, scegli visibilità e categoria e fai clic su **Aggiungi documento**.
-- **Trasferisci ticket (se abilitato per te):** fai clic su **Entità** nella barra laterale Dettagli, scegli l’entità di destinazione, aggiungi eventualmente una nota privata per il passaggio di consegne e conferma. Il trasferimento rimuove le assegnazioni a persone e gruppi e imposta lo stato su **Nuovo** per il gruppo ricevente.
+- **Trasferisci ticket (se abilitato per te):** fai clic su **Entità** nella barra laterale Dettagli, scegli l’entità di destinazione, aggiungi eventualmente una nota privata per il passaggio di consegne e conferma. L’anteprima mostra quante assegnazioni rimangono e lo stato risultante. Restano i tecnici autorizzati a prendere in carico ticket in entrambe le entità e i gruppi assegnabili nella destinazione. Lo stato passa a **Nuovo** solo se non rimangono assegnazioni.
 
 ---
 

@@ -3573,3 +3573,15 @@ msgstr ""
 
 msgid "Reply to your ticket"
 msgstr ""
+
+msgid "Checking assignments …"
+msgstr ""
+
+msgid "Assignees kept: %d of %d"
+msgstr ""
+
+msgid "Groups kept: %d of %d"
+msgstr ""
+
+msgid "Status after transfer: "
+msgstr ""

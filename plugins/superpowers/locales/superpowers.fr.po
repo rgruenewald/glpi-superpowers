@@ -3575,3 +3575,15 @@ msgstr "Tickets qui me sont attribués"
 
 msgid "Reply to your ticket"
 msgstr "Réponse à votre ticket"
+
+msgid "Checking assignments …"
+msgstr "Vérification des attributions …"
+
+msgid "Assignees kept: %d of %d"
+msgstr "Techniciens conservés : %d sur %d"
+
+msgid "Groups kept: %d of %d"
+msgstr "Groupes conservés : %d sur %d"
+
+msgid "Status after transfer: "
+msgstr "Statut après transfert : "

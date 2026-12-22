@@ -148,7 +148,7 @@ body:has(.sp-work) .card:has(> .card-tabs),body:has(.sp-work) .card-tabs,body:ha
 .sp-work .timeline-header .todo-list-state { margin:0!important; padding:0; order:0!important; display:flex; align-items:center; }
 .sp-work .timeline-header .task-state-checkbox { margin:0!important; cursor:pointer; }
 
-.sp-work #itil-data .sp-transfer { flex:1; min-width:0; text-align:start; cursor:pointer; }
+.sp-work #itil-data .sp-transfer { display:inline-flex; align-items:center; gap:.35rem; min-width:0; max-width:100%; min-height:28px; border:0; cursor:pointer; }
 .sp-transfer span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .sp-entity-choices:popover-open { display:flex; flex-direction:column; position:fixed; inset:auto; margin:0; padding:8px; gap:6px; width:min(360px,calc(100vw - 16px)); border-radius:12px; }
 .sp-entity-choices .sp-destination:not([hidden]) { display:flex; align-items:center; }
@@ -186,7 +186,7 @@ body:has(.sp-work) .card:has(> .card-tabs),body:has(.sp-work) .card-tabs,body:ha
 .sp-work #item-main .form-field:has(select[name=itilcategories_id]) .btn-group:has(.select2) { width:100%; }
 .sp-work #item-main .form-field:has(select[name=itilcategories_id]) :is(.dropdown_tooltip,button[data-bs-toggle=modal]) { display:none!important; }
 .sp-work #item-main .form-field .select2-container { width:100%!important; min-width:0; }
-.sp-work #item-main .form-field :is(.select2-selection--single,.sp-transfer) { border-radius:8px!important; height:40px; border:1px solid var(--tblr-border-color); background-color:var(--tblr-bg-surface); }
+.sp-work #item-main .form-field .select2-selection--single { border-radius:8px!important; height:40px; border:1px solid var(--tblr-border-color); background-color:var(--tblr-bg-surface); }
 .sp-work #item-main .select2-selection__arrow b { border:solid var(--tblr-secondary)!important; border-width:0 1.5px 1.5px 0!important; width:7px; height:7px; transform:rotate(45deg); margin:-5px 0 0 -7px; }
 .sp-field-menu.select2-dropdown { border-radius:12px!important; padding:6px; box-shadow:0 4px 14px #20365620; }
 .sp-field-menu .select2-results__option[role=option] { border-radius:6px; padding:7px 8px; }
@@ -462,7 +462,7 @@ dialog.sp-question::backdrop { background:#172a4940; backdrop-filter:blur(3px); 
 .sp-work #itil-data #actors .field-container { display:flex; align-items:center; }
 .sp-work #itil-data #actors .field-container > .select2 { flex:1; min-width:0; }
 .sp-work #actors .select2-selection__choice { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
-.sp-work #itil-data .form-field .sp-transfer { margin:0!important; width:100%; padding-inline-start:8px; }
+.sp-work #itil-data .form-field .sp-transfer { margin:0!important; }
 .sp-work .sp-task-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-block:8px; }
 .sp-work .sp-task-meta > .form-field { display:flex; align-items:center; width:auto; padding:0; margin:0!important; flex-wrap:nowrap; gap:6px; --tblr-gutter-x:0; }
 .sp-work .sp-task-meta > .form-field:has([name=users_id_tech]) { flex:1 1 190px; min-width:0; }

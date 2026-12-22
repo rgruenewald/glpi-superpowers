@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace GlpiPlugin\Superpowers;
 
+use Group;
+use Profile;
 use Profile_User;
+use User;
 use DomainException;
 use Item_Ticket;
 use Ticket_Contract;
@@ -64,7 +67,7 @@ final class TicketTransfer
         $accessible = array_map('intval', Profile_User::getEntitiesForProfileByUser(
             (int) Session::getLoginUserID(), (int) ($_SESSION['glpiactiveprofile']['id'] ?? 0), true,
         ));
-        // A transfer clears assignments, so entity access alone cannot guarantee ticket visibility.
+        // Entity access alone cannot guarantee ticket visibility after a move.
         $readsAll = Session::haveRight(Ticket::$rightname, Ticket::READALL);
         $targets = [];
         $source = null;
@@ -87,7 +90,48 @@ final class TicketTransfer
         ];
     }
 
-    public static function move(int $id, int $to, string $revision, string $note): void
+    /** Compute the same outcome for confirmation and for the locked write. */
+    private static function plan(Ticket $ticket, array $actors, int $to, string $revision): array
+    {
+        $from = (int) $ticket->getEntityID();
+        if ($to === $from || !(new Entity())->getFromDB($to)
+            || !hash_equals(self::revision($ticket, $actors), $revision)) {
+            throw new AccessDeniedHttpException();
+        }
+        $users = array_filter($actors[Ticket_User::class], static function (array $row) use ($from, $to): bool {
+            $user = (int) $row['users_id'];
+            return $user > 0 && User::isValidUserForEntity($user, $to)
+                && Profile::haveUserRight($user, Ticket::$rightname, Ticket::OWN, $from)
+                && Profile::haveUserRight($user, Ticket::$rightname, Ticket::OWN, $to);
+        });
+        $groups = array_filter($actors[Group_Ticket::class], static function (array $row) use ($to): bool {
+            return (new Group())->getFromDBByCrit(['id' => (int) $row['groups_id'], 'is_assign' => 1]
+                + getEntitiesRestrictCriteria(Group::getTable(), '', $to, true));
+        });
+        $kept = [Ticket_User::class => $users, Group_Ticket::class => $groups];
+        $current = (int) $ticket->fields['status'];
+        $status = $users || $groups ? $current : Ticket::INCOMING;
+        if ($current !== $status && !Ticket::isAllowedStatus($current, $status)) {
+            throw new AccessDeniedHttpException();
+        }
+        return [
+            'kept' => $kept, 'status' => $status,
+            'confirmation' => hash('sha256', serialize([$revision, $to, $kept, $status])),
+        ];
+    }
+
+    public static function preview(Ticket $ticket, int $to, string $revision): array
+    {
+        $actors = self::assignments((int) $ticket->getID());
+        $plan = self::plan($ticket, $actors, $to, $revision);
+        return [
+            'confirmation' => $plan['confirmation'], 'status' => Ticket::getStatus($plan['status']),
+            'users' => count($plan['kept'][Ticket_User::class]), 'totalUsers' => count($actors[Ticket_User::class]),
+            'groups' => count($plan['kept'][Group_Ticket::class]), 'totalGroups' => count($actors[Group_Ticket::class]),
+        ];
+    }
+
+    public static function move(int $id, int $to, string $revision, string $note, string $confirmation): void
     {
         global $DB;
         self::source($id);
@@ -98,12 +142,9 @@ final class TicketTransfer
             $DB->doQuery('SELECT id FROM glpi_groups_tickets WHERE tickets_id = ' . $id . ' FOR UPDATE');
             $ticket = self::source($id);
             $actors = self::assignments($id);
-            $status = Ticket::INCOMING;
-            if ($to === (int) $ticket->getEntityID() || !(new Entity())->getFromDB($to)) {
-                throw new AccessDeniedHttpException();
-            }
-            if (!hash_equals(self::revision($ticket, $actors), $revision)
-                || ((int) $ticket->fields['status'] !== $status && !Ticket::isAllowedStatus($ticket->fields['status'], $status))
+            $plan = self::plan($ticket, $actors, $to, $revision);
+            $status = $plan['status'];
+            if (!hash_equals($plan['confirmation'], $confirmation)
                 || mb_strlen($note) > 4000 || ($note !== '' && !self::canNote($ticket))) {
                 throw new AccessDeniedHttpException();
             }
@@ -127,7 +168,7 @@ final class TicketTransfer
                 }
             }
             foreach ($actors as $class => $rows) {
-                foreach ($rows as $row) {
+                foreach (array_diff_key($rows, $plan['kept'][$class]) as $row) {
                     if (!(new $class())->delete(['id' => $row['id'], '_do_not_compute_status' => true, '_disablenotif' => true], true)) {
                         throw new RuntimeException('assignment');
                     }
@@ -150,7 +191,7 @@ final class TicketTransfer
             // Business rules and timeline hooks may have changed the requested outcome.
             $after = self::assignments($id);
             if (!$ticket->getFromDB($id) || (int) $ticket->getEntityID() !== $to || (int) $ticket->fields['status'] !== $status
-                || $after[Ticket_User::class] || $after[Group_Ticket::class]) {
+                || $after !== $plan['kept']) {
                 throw new DomainException('update');
             }
             $DB->commit();

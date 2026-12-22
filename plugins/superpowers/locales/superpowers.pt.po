@@ -3575,3 +3575,15 @@ msgstr "Chamados atribuídos a mim"
 
 msgid "Reply to your ticket"
 msgstr "Resposta ao seu chamado"
+
+msgid "Checking assignments …"
+msgstr "Verificando atribuições …"
+
+msgid "Assignees kept: %d of %d"
+msgstr "Técnicos mantidos: %d de %d"
+
+msgid "Groups kept: %d of %d"
+msgstr "Grupos mantidos: %d de %d"
+
+msgid "Status after transfer: "
+msgstr "Status após a transferência: "

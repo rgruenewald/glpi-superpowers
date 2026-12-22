@@ -24,7 +24,8 @@ test('staying for an unsaved draft after transfer leaves the ticket usable witho
         window.bootstrap = {Dropdown:class {},Tab:class {}};
         window.moves = [];
         window.fetch = async (url, {body}) => {
-            if (url.endsWith('/transfer.php')) window.moves.push(body.get('target'));
+            if (body.get('action') === 'preview') return Response.json({confirmation:'ok', users:0, totalUsers:1, groups:0, totalGroups:0, status:'New'});
+            if (url.endsWith('/transfer.php') && body.get('confirmation') === 'ok') window.moves.push(body.get('target'));
             return Response.json({moved:1});
         };
         window.addEventListener('beforeunload', event => event.preventDefault());
