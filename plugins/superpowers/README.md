@@ -60,7 +60,7 @@ Open a ticket and select **Email reply** or **Answer**. Write beside the timelin
 
 ## Get started
 
-**Supported:** GLPI Superpowers 3.x requires GLPI 12.0.x and PHP 8.3 or later within the range supported by GLPI. The packaged integration target is GLPI 12.0.3. Marketplace listing and acceptance have not been verified.
+**Supported:** GLPI Superpowers 3.x requires GLPI 12.0.x and PHP 8.3 or later within the range supported by GLPI. The packaged integration target is GLPI 12.0.3. Marketplace listing has been submitted and is pending review; availability and acceptance have not been verified yet.
 
 For existing standalone installations, follow the [offline migration guide](docs/migration.md) first. Do not uninstall or simply rename the old directory.
 
