@@ -83,7 +83,7 @@ lifecycle active
 timed "$prefix-schema-snapshot" compose exec -T --user www-data glpi php /usr/local/bin/release-migration.php --snapshot
 compose exec -T db mariadb -uglpi -pglpi glpi < scripts/release/legacy-schema.sql
 timed "$prefix-migration" compose exec -T --user www-data glpi php /usr/local/bin/release-migration.php
-timed "$prefix-migration-repeat" compose exec -T --user www-data glpi php /usr/local/bin/release-migration.php
+timed "$prefix-migration-repeat" compose exec -T --user www-data glpi php /usr/local/bin/release-migration.php --cleanup
 if [ "${RELEASE_DEPS_READY:-0}" != 1 ]; then
   timed "$prefix-npm-install" npm ci --ignore-scripts
   timed "$prefix-browser-install" npx playwright install chromium

@@ -24,10 +24,11 @@ class PluginSuperpowersHook
         $logs = 'glpi_plugin_superpowers_logs';
         $configs = 'glpi_plugin_superpowers_configs';
         $migration = new Migration(PLUGIN_SUPERPOWERS_VERSION);
+        self::upgradeColumnTypes($migration);
         if (!$DB->fieldExists($logs, 'followups_id')) {
             $migration->changeField($logs, 'status', 'status', "ENUM('pending','sent','failed') NOT NULL", ['nodefault' => true]);
         }
-        $migration->addField($logs, 'followups_id', 'INT NULL');
+        $migration->addField($logs, 'followups_id', 'INT UNSIGNED NULL');
         $migration->addField($logs, 'timeline_error', 'TEXT NULL');
         $migration->addField($logs, 'mailbox_override', 'bool');
         $migration->addField($logs, 'mailbox_matches', 'MEDIUMTEXT NULL');
@@ -38,13 +39,69 @@ class PluginSuperpowersHook
         $migration->addField($configs, 'timeline_newest_first', 'bool', ['value' => 1]);
         $migration->addField($configs, 'open_reply_on_ticket', 'bool', ['value' => 1]);
         $migration->addField($configs, 'recipient_autocomplete_show_email', 'bool', ['value' => 1]);
-        $migration->addField($configs, 'notificationtemplates_id', 'INT NULL');
+        $migration->addField($configs, 'notificationtemplates_id', 'INT UNSIGNED NULL');
         $migration->addField($configs, 'hide_native_answer', 'bool');
         $migration->executeMigration();
         if ($backfill) {
             return $DB->update($logs, ['timeline_status' => 'recorded'], ['status' => ['sent', 'failed']]);
         }
         return true;
+    }
+
+    /** Only change legacy columns. GLPI may already have converted some of them. */
+    private static function upgradeColumnTypes(Migration $migration): void
+    {
+        global $DB;
+        $definitions = [
+            'glpi_plugin_superpowers_logs' => [
+                'id' => 'BIGINT UNSIGNED NOT NULL AUTO_INCREMENT',
+                'tickets_id' => 'INT UNSIGNED NOT NULL',
+                'users_id' => 'INT UNSIGNED NOT NULL',
+                'followups_id' => 'INT UNSIGNED NULL',
+                'sent_at' => 'TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP',
+            ],
+            'glpi_plugin_superpowers_configs' => [
+                'entities_id' => 'INT UNSIGNED NOT NULL',
+                'notificationtemplates_id' => 'INT UNSIGNED NULL',
+            ],
+            'glpi_plugin_superpowers_reply_policies' => [
+                'id' => 'INT UNSIGNED NOT NULL AUTO_INCREMENT',
+                'entities_id' => 'INT UNSIGNED NOT NULL DEFAULT 0',
+                'profiles_id' => 'INT UNSIGNED NULL',
+            ],
+        ];
+        foreach ($definitions as $table => $columns) {
+            $fields = $DB->listFields($table, false);
+            $invalid = [];
+            foreach ($columns as $name => $definition) {
+                // Older installations may still need addField() below.
+                if (!isset($fields[$name])) {
+                    continue;
+                }
+                $type = strtolower($fields[$name]['Type']);
+                if ($name === 'sent_at') {
+                    if ($type !== 'datetime') {
+                        continue;
+                    }
+                    // Validate in the same DB session/time zone as the ALTER.
+                    $invalid[] = 'UNIX_TIMESTAMP(sent_at) IS NULL OR UNIX_TIMESTAMP(sent_at) = 0'
+                        . ' OR FROM_UNIXTIME(UNIX_TIMESTAMP(sent_at)) <> sent_at';
+                } else {
+                    if (str_contains($type, 'unsigned')) {
+                        continue;
+                    }
+                    $invalid[] = $name . ' < 0';
+                }
+                $migration->changeField($table, $name, $name, $definition, ['nodefault' => true]);
+            }
+            // Fail before executing any queued ALTER, even in non-strict SQL mode.
+            if ($invalid !== []) {
+                $result = $DB->doQuery('SELECT 1 FROM ' . $table . ' WHERE ' . implode(' OR ', $invalid) . ' LIMIT 1');
+                if ($DB->numrows($result) !== 0) {
+                    throw new RuntimeException("Unsafe key or timestamp in $table; review data before upgrading");
+                }
+            }
+        }
     }
 
     public static function uninstallSchema(): bool

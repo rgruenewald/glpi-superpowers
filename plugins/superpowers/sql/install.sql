@@ -2,10 +2,10 @@
 -- Idempotent: CREATE TABLE IF NOT EXISTS.
 
 CREATE TABLE IF NOT EXISTS glpi_plugin_superpowers_logs (
-    id                BIGINT       NOT NULL AUTO_INCREMENT,
-    tickets_id        INT          NOT NULL,
-    users_id          INT          NOT NULL,
-    sent_at           DATETIME     NOT NULL,
+    id                        BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    tickets_id                INT UNSIGNED NOT NULL,
+    users_id                  INT UNSIGNED NOT NULL,
+    sent_at                   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     subject           VARCHAR(255) NOT NULL,
     body_html         MEDIUMTEXT,
     body_text         MEDIUMTEXT,
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS glpi_plugin_superpowers_logs (
     status            ENUM('pending','sent','failed') NOT NULL,
     error_message     TEXT,
     remote_msg_id     VARCHAR(255),
-    followups_id      INT          NULL,
+    followups_id              INT UNSIGNED NULL,
     timeline_status   ENUM('pending','recorded','failed') NOT NULL DEFAULT 'pending',
     timeline_error    TEXT         NULL,
     mailbox_override  TINYINT      NOT NULL DEFAULT 0,
@@ -32,9 +32,9 @@ CREATE TABLE IF NOT EXISTS glpi_plugin_superpowers_logs (
 
 -- Minimal reply policy: entity + optional profile → mode.
 CREATE TABLE IF NOT EXISTS glpi_plugin_superpowers_reply_policies (
-    id           INT          NOT NULL AUTO_INCREMENT,
-    entities_id  INT          NOT NULL DEFAULT 0,
-    profiles_id  INT          NULL,
+    id                        INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    entities_id               INT UNSIGNED NOT NULL DEFAULT 0,
+    profiles_id               INT UNSIGNED NULL,
     mode         ENUM('available','promoted','hide_native') NOT NULL DEFAULT 'available',
     PRIMARY KEY (id),
     UNIQUE KEY uq_entity_profile (entities_id, profiles_id)
@@ -51,9 +51,9 @@ CREATE TABLE IF NOT EXISTS glpi_plugin_superpowers_readmarks (
 
 -- Per-entity compose preferences. Global defaults use entities_id = 0.
 CREATE TABLE IF NOT EXISTS glpi_plugin_superpowers_configs (
-    entities_id              INT          NOT NULL,
+    entities_id               INT UNSIGNED NOT NULL,
     subject_prefix           VARCHAR(255) NOT NULL DEFAULT '[##ticket.id##]',
-    notificationtemplates_id INT          NULL,
+    notificationtemplates_id  INT UNSIGNED NULL,
     signature_html           MEDIUMTEXT   NULL,
     set_waiting              TINYINT      NOT NULL DEFAULT 1,
     timeline_newest_first    TINYINT      NOT NULL DEFAULT 1,

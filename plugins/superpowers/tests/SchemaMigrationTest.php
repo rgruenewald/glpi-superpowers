@@ -38,6 +38,11 @@ final class Migration
 final class SchemaMigrationDatabase
 {
     public array $updates = [];
+    public array $fields = [];
+    public bool $invalid = false;
+    public function listFields(string $table, bool $usecache): array { return $this->fields[$table] ?? []; }
+    public function doQuery(string $query): string { return $query; }
+    public function numrows(string $query): int { return (int) $this->invalid; }
     public function fieldExists(string $table, string $field): bool { return Migration::$current; }
     public function update(string $table, array $values, array $where): bool
     {
@@ -58,6 +63,31 @@ final class SchemaMigrationTest extends TestCase
     public function does_not_backfill_again_when_the_current_schema_is_present(): void
     {
         $this->verifyMigration(true);
+    }
+
+    #[Test]
+    public function upgrades_only_remaining_legacy_columns_and_rejects_unsafe_values(): void
+    {
+        global $DB;
+        $previous = $DB ?? null;
+        $DB = new SchemaMigrationDatabase();
+        Migration::$current = true;
+        Migration::$changes = [];
+        $DB->fields['glpi_plugin_superpowers_logs'] = [
+            'id' => ['Type' => 'bigint(20) unsigned'],
+            'users_id' => ['Type' => 'int(11)'],
+            'sent_at' => ['Type' => 'datetime'],
+        ];
+        try {
+            self::assertTrue(PluginSuperpowersHook::migrateSchema());
+            self::assertSame(['glpi_plugin_superpowers_logs.users_id', 'glpi_plugin_superpowers_logs.sent_at'], Migration::$changes);
+            $DB->invalid = true;
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('Unsafe key or timestamp');
+            PluginSuperpowersHook::migrateSchema();
+        } finally {
+            $DB = $previous;
+        }
     }
 
     #[Test]

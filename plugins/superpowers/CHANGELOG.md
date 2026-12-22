@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1]
+
+### Fixes
+
+* New installations and upgrades now use a timestamp for the mail audit date and unsigned keys in the mail log, settings and reply policies. This resolves the corresponding GLPI dashboard warnings for Superpowers.
+* Back up the database, plugin files and documents together, stop writers and run the usual GLPI plugin update. Keep the database session time zone consistent with existing mail dates. No global migration commands or legacy import are required for an upgrade from 3.0.0. Negative keys or dates that cannot round-trip in the database time zone block conversion rather than silently changing the data.
+
 ## [3.0.0]
 
 ### Breaking change
