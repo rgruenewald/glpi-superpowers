@@ -11,7 +11,7 @@ PLUGIN = Path(__file__).resolve().parents[2] / 'plugins/superpowers'
 LOCALES = PLUGIN / 'locales'
 JS = PLUGIN / 'public/js'
 LANGUAGES = ('en_GB', 'de_DE', 'fr_FR', 'es_ES', 'it_IT', 'pt_BR')
-PLACEHOLDER = re.compile(r'%(?:\d+\$)?[sduf]|##[\w.]+##|\{\{[^}]+}}')
+PLACEHOLDER = re.compile(r'%count\b|%(?:\d+\$)?[sduf]|##[\w.]+##|\{\{[^}]+}}')
 
 
 def browser_keys():

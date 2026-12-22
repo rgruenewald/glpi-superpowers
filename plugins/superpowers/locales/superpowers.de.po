@@ -3680,10 +3680,10 @@ msgid "VPN Test"
 msgstr "VPN Test"
 
 msgid "System Settings"
-msgstr "System Settings"
+msgstr "Systemeinstellungen"
 
 msgid "Connect"
-msgstr "Connect"
+msgstr "Verbinden"
 
 msgid "People"
 msgstr "Personen"

@@ -27,6 +27,11 @@ def messages(path):
 
 
 class TranslationsTest(unittest.TestCase):
+    def test_missing_count_placeholder_is_detected(self):
+        expected = i18n.PLACEHOLDER.findall('%count hidden recipient(s)')
+        self.assertEqual(expected, ['%count'])
+        self.assertNotEqual(expected, i18n.PLACEHOLDER.findall('Versteckte Empfänger'))
+
     def test_browser_subsets_and_runtime_aliases(self):
         i18n.verify()
 
