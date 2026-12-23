@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.2.0]
+
+### Ticket Workspace
+
+* See who wrote a reply beside its timestamp. Outgoing Ticketmailer messages show the sending address alongside the agent. Older replies without a recorded author remain unattributed rather than assuming the requester wrote them.
+* With Workspace ticket details enabled, new mail imports retain the From address per ticket or reply. The header does not prove identity. Current requester and profile addresses are labeled separately.
+
+### Upgrade from 3.1.2
+
+* Back up GLPI and run the plugin update to create the sender table. No backfill or permission changes are required. Purging a reply or ticket removes its stored sender data. Disabling Workspace stops collection without deleting existing records.
+
 ## [3.1.2]
 
 ### Ticket Workspace and Ticketmailer

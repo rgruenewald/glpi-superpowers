@@ -8,7 +8,7 @@ One GLPI plugin for daily ticket work. All five modules are independently select
 - **Type:** GLPI 12 plugin
 - **Runtime:** GLPI 12.0.x only, PHP ≥ 8.3 within the GLPI host range. Packaged gate: 12.0.3. Actual verification requires run evidence. GLPI is the external host, not a Composer dependency.
 - **License:** GPL-3.0-or-later
-- **Version constant:** `PLUGIN_SUPERPOWERS_VERSION` in `setup.php` (currently 3.1.2) <!-- x-release-please-version -->
+- **Version constant:** `PLUGIN_SUPERPOWERS_VERSION` in `setup.php` (currently 3.2.0) <!-- x-release-please-version -->
 
 ## Module boundaries
 
