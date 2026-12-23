@@ -46,7 +46,7 @@ async function settings(page, enable) {
     await saved(page);
     await expect(form.locator('[role=alert].alert-danger:visible')).toHaveCount(0);
     await form.locator('a[href^="config.php#sp-"]').click();
-    await expect(root.locator('article')).toHaveCount(5);
+    await expect(root.locator('article')).toHaveCount(6);
   };
   if (enable) {
     await expect(root.locator('[aria-checked=true]')).toHaveCount(0);
@@ -58,7 +58,8 @@ async function settings(page, enable) {
     await page.reload();
     await expect(root.locator('[aria-checked=true]')).toHaveCount(0);
     const tiles = root.locator('article');
-    await expect(tiles).toHaveCount(5);
+    await expect(tiles).toHaveCount(6);
+    await expect(root.locator('article#sp-rules')).toBeVisible();
     for (const [width, columns] of [[1440,3], [390,1], [1440,3]]) {
       await page.setViewportSize({width, height:900});
       const boxes = await tiles.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()));
@@ -209,7 +210,8 @@ async function settings(page, enable) {
   await expect(form.locator('.sp-view [data-feature=details]')).toHaveCount(1);
   if (enable) {
     const options = form.locator('#sp-workspace-options');
-    await expect(options.locator('section.sp-card')).toHaveCount(7);
+    await expect(options.locator('section.sp-card')).toHaveCount(8);
+    await expect(options.locator('section.sp-card [name=forwarded_requester]')).not.toBeChecked();
     await expect(options.locator('section.sp-card > .sp-layout-canvas')).toHaveCount(1);
     await expect(options.locator('section.sp-card > .sp-action-settings .sp-ticket-example')).toHaveCount(7);
     await expect(options.locator('#sp-transfer [name="transfer_profiles[]"]').first()).toBeVisible();
