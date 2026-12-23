@@ -1043,9 +1043,6 @@ msgstr ""
 msgid "Send and solve"
 msgstr ""
 
-msgid "After sending, GLPI also saves the email text as the ticket solution."
-msgstr ""
-
 msgid "Default"
 msgstr ""
 

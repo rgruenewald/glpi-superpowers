@@ -39,15 +39,12 @@
     const tools = element('div','sp-queue-tools');
     const search = element('input','form-control form-control-sm');
     search.type = 'search';
-    search.placeholder = t("Search this page");
-    search.setAttribute('aria-label',search.placeholder);
     const controls = element('div','sp-queue-controls d-flex gap-1');
     const features = data.features || {};
     if (features.queue_search !== false) {
-      const label = element('label','d-block mb-1',search.placeholder);
+      search.setAttribute('aria-label',t("Search this page"));
       search.placeholder = t("Number or title");
-      label.append(search);
-      tools.append(label);
+      tools.append(search);
     }
     if (features.queue_tools !== false) tools.append(controls);
     tools.hidden = !tools.childElementCount;

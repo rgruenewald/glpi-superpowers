@@ -703,11 +703,12 @@ test('solution uses the shared status picker', async ({ page }) => {
   await dock.locator('.superpowers-compose .superpowers-status select').selectOption('solved');
   await expect(dock.locator('[name=set_solved]')).toBeChecked();
   const solve = dock.getByRole('button', { name: 'Send and solve' });
-  await expect(solve).toHaveAccessibleDescription(/saves the email text as the ticket solution/);
-  await expect(dock.locator('[data-solution-help]')).toBeVisible();
+  await expect(solve).toBeVisible();
+  await expect(solve).toHaveAccessibleDescription('');
+  await expect(dock.locator('[data-solution-help]')).toHaveCount(0);
   await dock.locator('.superpowers-compose .superpowers-status select').selectOption('');
   await expect(dock.getByRole('button', { name: 'Send email' })).toBeVisible();
-  await expect(dock.locator('[data-solution-help]')).toBeHidden();
+  await expect(dock.locator('[name=set_solved]')).not.toBeChecked();
   await expect(dock.locator('[data-delivery-mode][value=email]')).toBeChecked();
   await expect(page.locator('#tabspanel')).toBeHidden();
   await expect(page.locator('.itil-right-side')).toBeHidden();

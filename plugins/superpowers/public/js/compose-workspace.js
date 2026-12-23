@@ -14,15 +14,12 @@
         const picker = template.content.firstElementChild.cloneNode(true);
         const select = picker.querySelector('select');
         const submit = footer.querySelector('[type=submit], [name=add]');
-        const solution = footer.querySelector('[data-solution-help]');
+        const sendSolved = submit?.querySelector('[data-send-solved]');
         const updateAction = () => {
-            if (!solution) return;
+            if (!sendSolved) return;
             const solved = select.value === 'solved';
             submit.querySelector('span').hidden = solved;
-            submit.querySelector('[data-send-solved]').hidden = !solved;
-            solution.hidden = !solved;
-            if (solved) submit.setAttribute('aria-describedby', solution.id);
-            else submit.removeAttribute('aria-describedby');
+            sendSolved.hidden = !solved;
         };
         for (const [value, field] of Object.entries(fields)) {
             if (!field) {

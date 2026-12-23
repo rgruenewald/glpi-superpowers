@@ -1045,9 +1045,6 @@ msgstr "Les destinataires en Cci ne sont pas ajoutés aux acteurs du ticket."
 msgid "Send and solve"
 msgstr "Envoyer et résoudre"
 
-msgid "After sending, GLPI also saves the email text as the ticket solution."
-msgstr "Après l’envoi, GLPI enregistre également le texte du courriel comme solution du ticket."
-
 msgid "Default"
 msgstr "Par défaut"
 

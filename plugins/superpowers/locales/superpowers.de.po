@@ -1126,11 +1126,6 @@ msgstr "BCC-Empfänger werden nicht als Ticketbeteiligte hinzugefügt."
 msgid "Send and solve"
 msgstr "Senden und lösen"
 
-msgid "After sending, GLPI also saves the email text as the ticket solution."
-msgstr ""
-"Nach dem Versand speichert GLPI den E-Mail-Text zusätzlich als Lösung im "
-"Ticket."
-
 msgid "Default"
 msgstr "Standard"
 

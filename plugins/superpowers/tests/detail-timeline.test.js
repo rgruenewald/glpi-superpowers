@@ -3,6 +3,35 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {chromium} = require('playwright');
 
+test('long plain requests keep rendered lines without thousands of break elements', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    const lines = '  A &amp; B   123<br>\n'.repeat(3125) + '<br>\n&lt;em&gt;<br>\nEnd';
+    await page.setContent('<main><div class="timeline-item ITILContent"><div class="timeline-content">' +
+        '<div class="timeline-header"></div><div class="read-only-content"><div class="rich_text_container">' +
+        '<div class="long_text"><p>' + lines + '</p><p class="read_more">More</p></div>' +
+        '<p>Short<br>text</p><p><a href="#link">Link</a>' + lines + '</p>' +
+        '<p><br class="special">' + lines + '</p></div></div></div></div></main>');
+    await page.addScriptTag({path: require.resolve('../public/js/workspace/timeline.js')});
+    const request = page.locator('.long_text p').first();
+    const snapshot = () => request.evaluate(p => [p.innerText, p.offsetHeight]);
+    const before = await snapshot();
+    const others = page.locator('p:not(.long_text p:first-child)');
+    const markup = () => others.evaluateAll(nodes => nodes.map(node => node.innerHTML));
+    const unchanged = await markup();
+    await page.evaluate(() => {
+        const main = document.querySelector('main');
+        const {renderTimeline} = window.SuperpowersDetails.timeline({
+            element: tag => document.createElement(tag), icon: () => document.createElement('i'), t: s => s,
+        });
+        renderTimeline(main, main, {}, {agenda:false});
+    });
+    assert.deepEqual(await snapshot(), before);
+    assert.deepEqual(await markup(), unchanged);
+    assert.equal(await request.locator('*').count(), 0);
+});
+
 test('sidebar layout also applies to the GLPI read-only status without a named control', async t => {
     const browser = await chromium.launch();
     t.after(() => browser.close());

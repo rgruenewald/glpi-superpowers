@@ -42,6 +42,8 @@ test('100 tickets: compact and full worklists preserve order and lookup; only fu
         await page.getByText('Suchergebnis · 100').waitFor();
         assert.deepEqual(await ids.allTextContents(), Array.from({length:100}, (_,i) => '#'+(i+1)));
         const search = page.getByRole('searchbox',{name:'Auf dieser Seite suchen'});
+        assert.equal(await page.getByText('Auf dieser Seite suchen', {exact:true}).count(), 0);
+        assert.equal(await search.getAttribute('placeholder'), 'Nummer oder Titel');
         await search.fill('#83');
         assert.deepEqual(await ids.allTextContents(), ['#83']);
         await search.fill('');
