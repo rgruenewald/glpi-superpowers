@@ -1043,9 +1043,6 @@ msgstr "I destinatari in Ccn non vengono aggiunti ai partecipanti al ticket."
 msgid "Send and solve"
 msgstr "Invia e risolvi"
 
-msgid "After sending, GLPI also saves the email text as the ticket solution."
-msgstr "Dopo l’invio, GLPI salva il testo dell’email anche come soluzione del ticket."
-
 msgid "Default"
 msgstr "Predefinito"
 

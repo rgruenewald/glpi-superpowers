@@ -1045,9 +1045,6 @@ msgstr "Os destinatários em Cco não são adicionados como participantes do cha
 msgid "Send and solve"
 msgstr "Enviar e solucionar"
 
-msgid "After sending, GLPI also saves the email text as the ticket solution."
-msgstr "Após o envio, o GLPI também salva o texto do e-mail como solução do chamado."
-
 msgid "Default"
 msgstr "Padrão"
 

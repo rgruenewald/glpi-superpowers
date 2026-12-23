@@ -1095,9 +1095,6 @@ msgstr "BCC recipients are not added as ticket participants."
 msgid "Send and solve"
 msgstr "Send and solve"
 
-msgid "After sending, GLPI also saves the email text as the ticket solution."
-msgstr "After sending, GLPI also saves the email text as the ticket solution."
-
 msgid "Default"
 msgstr "Default"
 

@@ -1059,7 +1059,7 @@ body.superpowers-compose-active .superpowers-timeline-action {
 .superpowers-reply-target label:has(:checked) { font-weight: 600; }
 .superpowers-ticket-only :is(.superpowers-mail-row:has([data-recipient-control], [name=subject]),
     .superpowers-options, .superpowers-mailbox, [data-history-attachments], label:has([name=include_history]),
-    .superpowers-history, [data-missing-recipient], [data-solution-help]) { display: none !important; }
+    .superpowers-history, [data-missing-recipient]) { display: none !important; }
 
 .superpowers-delivery-mode {
     display: flex;

@@ -1045,9 +1045,6 @@ msgstr "Los destinatarios de «CCO» no se añaden como participantes del ticket
 msgid "Send and solve"
 msgstr "Enviar y resolver"
 
-msgid "After sending, GLPI also saves the email text as the ticket solution."
-msgstr "Tras el envío, GLPI también guarda el texto del correo como solución del ticket."
-
 msgid "Default"
 msgstr "Predeterminado"
 

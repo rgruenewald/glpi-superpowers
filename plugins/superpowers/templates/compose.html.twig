@@ -404,9 +404,6 @@
             </button>
             <p class="w-100 text-danger" role="alert" data-public-error hidden></p>
         {% endif %}
-        {% if not proactive and can_set_solved|default(false) %}
-            <small class="w-100 text-end" role="status" id="{{ form_id }}-solution-help" data-solution-help hidden>{{ __('After sending, GLPI also saves the email text as the ticket solution.', 'superpowers') }}</small>
-        {% endif %}
     </div>
 </form>
 </div>
