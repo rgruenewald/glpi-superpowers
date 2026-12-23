@@ -38,6 +38,8 @@ Links neben der Ticketliste sind Filter übersichtlich in klappbare Gruppen gegl
 
 ### 2. Im Ticket arbeiten
 
+Im Verlauf steht der Verfasser neben dem Datum. Bei aktiven Workspace-Ticketdetails speichert Superpowers für neue E-Mail-Importe die Absenderadresse aus dem Feld „Von“ pro Eintrag, bis der Eintrag oder das Ticket endgültig gelöscht wird. Die Adresse ist kein Identitätsnachweis. „Anforderer“ bezeichnet die aktuelle Ticketzuordnung, „E-Mail“ die Profiladresse. Fehlt bei früheren Antworten ein Beleg, bleibt der Absender unbekannt.
+
 **Ungelesen** und **Antwort erforderlich** in der Seitenleiste durchsuchen alle für Sie sichtbaren Tickets der gewählten Einheiten. Die Schnellfilter grenzen dagegen die aktuelle Suche ein, auch auf späteren Seiten. Fehlt eine Zahl, ist das nicht gleichbedeutend mit null Treffern.
 
 - Wenn Sie ein Ticket öffnen und die letzte relevante Nachricht im aktiven Tab sichtbar wird, gilt es für Sie als gelesen. Mit dem Briefumschlag können Sie es wieder ungelesen markieren. Eine Vorschau, die Übernahme eines Tickets oder das Neuladen der Seite ändert daran nichts. Öffnen Sie das Ticket erneut, kann es wieder als gelesen gelten. Eine neue öffentliche Nachricht eines anderen erkannten Beteiligten macht es wieder ungelesen. Ohne Zugriff auf die angepassten Ticketdetails entfallen die persönlichen Lesefilter. Gespeichert werden nur Benutzer-, Ticket- und Ereignisnummer, kein Text.

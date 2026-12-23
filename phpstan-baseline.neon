@@ -1647,8 +1647,86 @@ parameters:
 		-
 			message: '#^Class ITILFollowup not found\.$#'
 			identifier: class.notFound
-			count: 5
+			count: 6
 			path: plugins/superpowers/setup.php
+
+		-
+			message: '#^Access to constant REQUESTER on an unknown class CommonITILActor\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
+			message: '#^Call to static method logInFile\(\) on an unknown class Toolbox\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
+			message: '#^Class ITILFollowup not found\.$#'
+			identifier: class.notFound
+			count: 3
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
+			message: '#^Class MailCollector not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
+			message: '#^Class Ticket not found\.$#'
+			identifier: class.notFound
+			count: 7
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
+			message: '#^Function htmlescape not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
+			message: '#^Instantiated class User not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
+			message: '#^Parameter \$item of method GlpiPlugin\\Superpowers\\TimelineAuthors\:\:capture\(\) has invalid type ITILFollowup\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
+			message: '#^Parameter \$item of method GlpiPlugin\\Superpowers\\TimelineAuthors\:\:capture\(\) has invalid type Ticket\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
+			message: '#^Parameter \$item of method GlpiPlugin\\Superpowers\\TimelineAuthors\:\:purge\(\) has invalid type ITILFollowup\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
+			message: '#^Parameter \$item of method GlpiPlugin\\Superpowers\\TimelineAuthors\:\:purge\(\) has invalid type Ticket\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
+			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TimelineAuthors\:\:addresses\(\) has invalid type Ticket\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
+			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TimelineAuthors\:\:request\(\) has invalid type Ticket\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TimelineAuthors.php
 
 		-
 			message: '#^Class ITILSolution not found\.$#'

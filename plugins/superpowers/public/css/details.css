@@ -89,7 +89,9 @@ body:has(.sp-work) .card:has(> .card-tabs),body:has(.sp-work) .card-tabs,body:ha
 .sp-work .timeline-header { gap:8px; flex-wrap:wrap; align-items:center; }
 .sp-work .timeline-header .creator { flex-wrap:wrap; min-width:0; }
 .sp-work .timeline-header .creator .badge { background:none!important; color:var(--tblr-secondary)!important; padding:0; font-size:12px; }
-.sp-work .timeline-header .creator .badge:first-child { display:flex!important; }
+.sp-work .timeline-header .creator .badge:first-child { display:flex!important; min-width:0; max-width:100%; }
+.sp-work .timeline-header .sp-sender { white-space:normal; overflow-wrap:anywhere; font-weight:500; }
+.sp-work .timeline-header .sp-sender::before { content:'· '; }
 .sp-work .sp-kind,.sp-note-label { display:inline-flex; align-items:center; gap:5px; font-weight:600; font-size:12px; color:var(--tblr-primary); }
 .sp-work .sp-kind-task { color:var(--tblr-orange); }
 .sp-work .sp-kind-solution { color:var(--tblr-green); }

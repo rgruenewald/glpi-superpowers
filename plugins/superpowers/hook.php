@@ -185,6 +185,7 @@ function plugin_superpowers_item_purge(Ticket $ticket): void
 {
     global $DB;
     GlpiPlugin\Superpowers\TicketActivity::purge($ticket);
+    GlpiPlugin\Superpowers\TimelineAuthors::purge($ticket);
     if ($DB->tableExists('glpi_plugin_superpowers_logs')) {
         $DB->delete('glpi_plugin_superpowers_logs', ['tickets_id' => (int) $ticket->getID()]);
     }

@@ -56,7 +56,7 @@ namespace {
     function getEntitiesRestrictCriteria(...$args): array { return []; }
     require __DIR__ . '/../setup.php';
     require __DIR__ . '/../hook.php';
-    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'TicketActivity', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'Preferences', 'NotificationSettings', 'AgentTemplates', 'KnowledgeSettings'] as $class) {
+    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'TimelineAuthors', 'TicketActivity', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'Preferences', 'NotificationSettings', 'AgentTemplates', 'KnowledgeSettings'] as $class) {
         require __DIR__ . '/../src/' . $class . '.php';
     }
     class PluginSuperpowersProactive {
@@ -186,11 +186,12 @@ namespace {
     plugin_init_superpowers();
     $base = $PLUGIN_HOOKS;
     check(array_keys($base) === ['csrf_compliant', 'config_page', 'item_purge']
-        && array_keys($base['item_purge']['superpowers']) === [Ticket::class, User::class, Entity::class],
+        && array_keys($base['item_purge']['superpowers']) === [Ticket::class, User::class, ITILFollowup::class, Entity::class],
         'only administration and purge hooks on a clean install');
     $base['item_purge']['superpowers'][Ticket::class](new Ticket());
     check($DB->deletes === [
         ['glpi_plugin_superpowers_readmarks', ['tickets_id' => 7]],
+        ['glpi_plugin_superpowers_senders', ['tickets_id' => 7]],
         ['glpi_plugin_superpowers_logs', ['tickets_id' => 7]],
     ], 'Ticket purge must clean up both read marks and audit rows with mailer disabled');
     $_SERVER['REQUEST_URI'] = '/plugins/superpowers/front/config.php?section=navigation';
@@ -246,7 +247,14 @@ namespace {
         check(!in_array('css/compact.css', $css, true), 'legacy appearance never overrides native table spacing');
         check(in_array('public/js/compose-dock.js', $scripts, true) === $active['mailer'], 'mailer');
         check(!in_array('css/knowledge.css', $css, true), 'no article CSS on tickets');
-        check(isset($PLUGIN_HOOKS['item_add']['superpowers'][Ticket::class]) === $active['notifications'], 'queue');
+        $callbacks = $PLUGIN_HOOKS['item_add']['superpowers'] ?? [];
+        foreach ([Ticket::class, ITILFollowup::class] as $type) {
+            check((($callbacks[$type] ?? null) instanceof Closure) === $active['workspace'], 'sender capture');
+            if ($active['workspace']) {
+                $callbacks[$type] = (new ReflectionFunction($callbacks[$type]))->getStaticVariables()['previous'];
+            }
+        }
+        check(isset($callbacks[Ticket::class]) === $active['notifications'], 'queue');
         $guard = $PLUGIN_HOOKS['pre_item_add']['superpowers'][ITILFollowup::class] ?? null;
         if (!$active['mailer']) {
             $note = new ITILFollowup();
@@ -263,7 +271,7 @@ namespace {
         }
         if ($active['mailer'] && $active['notifications']) {
             check($PLUGIN_HOOKS['pre_item_update']['superpowers'][Ticket::class] === 'plugin_superpowers_before_update', 'update collision');
-            check($PLUGIN_HOOKS['item_add']['superpowers'][ITILFollowup::class] === 'plugin_superpowers_followup_added', 'followup collision');
+            check($callbacks[ITILFollowup::class] === 'plugin_superpowers_followup_added', 'followup collision');
         }
     }
     $_POST = [];

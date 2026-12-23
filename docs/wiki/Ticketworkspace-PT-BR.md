@@ -40,6 +40,8 @@ A **Área de trabalho de chamados** facilita a busca, a organização e o atendi
 
 ### 2. Trabalhar em um chamado
 
+O autor aparece ao lado da data. Com os detalhes do chamado do Workspace ativos, o Superpowers armazena o endereço do campo “De” de cada novo e-mail importado até a exclusão definitiva da entrada ou do chamado. Isso não comprova a identidade. O solicitante atual e o endereço do perfil são indicados separadamente. Sem dados confiáveis, o remetente das respostas antigas permanece desconhecido.
+
 As visualizações **Não lidos** e **Resposta necessária** da barra lateral abrangem todos os chamados que você pode ver nas entidades selecionadas. Os filtros rápidos restringem a pesquisa atual em todas as páginas. A ausência de uma contagem não significa que não haja resultados.
 
 - Quando você abre um chamado e a mensagem relevante mais recente fica visível na aba ativa, o chamado é marcado como lido para você. Use o envelope para marcá-lo novamente como não lido. Ver a prévia, assumir o chamado ou recarregar a página não o marca como lido. Abri-lo de novo pode marcá-lo como lido. Os filtros pessoais de leitura exigem acesso aos detalhes personalizados do chamado. Uma nova mensagem pública de outro participante reconhecido volta a marcar o chamado como não lido. Só são armazenados os IDs do usuário, do chamado e do evento, não o conteúdo da mensagem.

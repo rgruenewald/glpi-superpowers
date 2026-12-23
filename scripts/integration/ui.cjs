@@ -769,6 +769,13 @@ async function check(browser) {
     expect(await y('[data-testid=last-update]')).toBeGreaterThan(await y('[data-glpi-kb-content]'));
   }
   await page.goto('/front/ticket.form.php?id=' + ticket);
+  await expect(page.locator('.sp-work .ITILContent .creator .sp-sender')).toHaveText('Sender: request@example.org');
+  const replySender = page.locator('.sp-work .ITILFollowup .creator .sp-sender').filter({hasText:'reply@example.org'});
+  await expect(replySender).toBeVisible();
+  await expect(replySender).toHaveText('Sender: reply@example.org');
+  const outgoing = page.locator('.sp-work .ITILFollowup .creator .badge').filter({hasText:'service@example.org'});
+  await expect(outgoing).toBeVisible();
+  await expect(outgoing.locator('[id^="user_"]')).toContainText(/glpi/i);
   const options = page.locator('.sp-options');
   await expect(options).toBeVisible();
   await options.getByRole('button', {name:'Ticket options'}).click();

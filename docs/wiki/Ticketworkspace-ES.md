@@ -40,6 +40,8 @@ A la izquierda de la lista de tickets, los filtros se agrupan en secciones despl
 
 ### 2. Trabajar en un ticket
 
+El autor aparece junto a la fecha. Con los detalles de Workspace activos, Superpowers guarda la dirección del campo «De» de cada correo nuevo importado hasta que se elimina definitivamente la entrada o el ticket. No acredita la identidad. El solicitante actual y la dirección del perfil se indican por separado. Sin datos fiables, el remitente de las respuestas antiguas sigue siendo desconocido.
+
 Las vistas **No leídos** y **Requieren respuesta** de la barra lateral abarcan todos los tickets que puedes ver en las entidades seleccionadas. Los filtros rápidos limitan la búsqueda actual en todas las páginas. La ausencia de contador no significa que no haya resultados.
 
 - Cuando abres un ticket y el último mensaje relevante queda visible en la pestaña activa, el ticket se marca como leído para ti. Usa el sobre para volver a marcarlo como no leído. Ver una vista previa, asignarte un ticket o recargar la página no lo marca como leído. Volver a abrirlo sí puede hacerlo. Los filtros personales de lectura requieren acceso a los detalles personalizados del ticket. Un nuevo mensaje público de otro participante reconocido vuelve a marcarlo como no leído. Solo se guardan los ID de usuario, ticket y evento, no el contenido del mensaje.

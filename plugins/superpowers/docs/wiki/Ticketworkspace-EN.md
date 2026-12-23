@@ -40,6 +40,8 @@ On the left side of the ticket list, filters are grouped into collapsible sectio
 
 ### 2. Working inside a ticket
 
+The timeline shows the author beside the date. With Workspace ticket details enabled, Superpowers stores the From address of each newly imported email until the entry or ticket is purged. This address is not proof of identity. Requester refers to the current ticket requester; Email indicates a profile address. Older replies without attribution keep an unknown sender.
+
 The **Unread** and **Reply required** sidebar views cover all tickets you can see in the selected entities. Quick filters narrow the current search across all pages. A missing count does not mean zero results.
 
 - When you open a ticket and the latest relevant message becomes visible in the active tab, it is marked read for you. Use the envelope to mark it unread again. Previewing a ticket, claiming it or reloading the page does not mark it read. Opening it again can mark it read. Personal read filters require access to the customized ticket details. A new public message from another recognized participant marks it unread again. Only user, ticket and event IDs are stored, not message content.

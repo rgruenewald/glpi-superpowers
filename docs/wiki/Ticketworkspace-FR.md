@@ -43,6 +43,8 @@ L’**Espace de travail des tickets** facilite la recherche, le tri et le traite
 
 ### 2. Travailler dans un ticket
 
+Le nom de l’auteur figure à côté de la date. Si la vue détaillée de Workspace est active, Superpowers conserve l’adresse du champ « De » de chaque nouveau courriel importé jusqu’à la suppression définitive de l’entrée ou du ticket. Elle ne prouve pas l’identité. Le demandeur actuel et l’adresse du profil sont indiqués séparément. Sans indication fiable, l’expéditeur des anciennes réponses reste inconnu.
+
 Les vues **Non lus** et **Réponse requise** de la barre latérale couvrent tous les tickets que vous pouvez consulter dans les entités sélectionnées. Les filtres rapides restreignent la recherche en cours sur toutes les pages. L’absence de compteur ne signifie pas qu’il n’y a aucun résultat.
 
 - Lorsque vous ouvrez un ticket et que le dernier message pertinent devient visible dans l’onglet actif, le ticket est marqué comme lu pour vous. Utilisez l’enveloppe pour le marquer à nouveau comme non lu. Afficher un aperçu, vous attribuer le ticket ou recharger la page ne le marque pas comme lu. Le rouvrir peut le marquer comme lu. Les filtres de lecture personnels nécessitent l’accès à la vue personnalisée des détails du ticket. Un nouveau message public d’un autre participant identifié marque à nouveau le ticket comme non lu. Seuls les identifiants de l’utilisateur, du ticket et de l’événement sont enregistrés, pas le contenu du message.
