@@ -95,6 +95,25 @@
     return start.replace(/(\d{2}:\d{2}):\d{2}$/, '$1')+' +'+pad(Math.floor(duration/60))+':'+pad(duration%60);
   }
 
+  // GLPI's nl2br renders one element per line. Avoid restyling thousands of
+  // breaks whenever the reply dock changes the layout of the ticket.
+  function compactRequest(view) {
+    const body = view.querySelector(':scope > .rich_text_container');
+    if (!body) return;
+    for (const paragraph of body.querySelectorAll(':scope > p, :scope > .long_text > p')) {
+      if (paragraph.childElementCount < 500 || paragraph.hasAttributes()) continue;
+      const lines = [];
+      for (const node of paragraph.childNodes) {
+        if (node.nodeType === Node.TEXT_NODE) lines.push(node.data.replace(/[\r\n]/g, ' '));
+        else if (node.nodeName === 'BR' && !node.hasAttributes()) lines.push('\n');
+        else break;
+      }
+      if (lines.length !== paragraph.childNodes.length || getComputedStyle(paragraph).whiteSpace !== 'normal') continue;
+      paragraph.style.whiteSpace = 'pre-line';
+      paragraph.textContent = lines.join('');
+    }
+  }
+
   function entryMetadata(item,content,header,features,dateFormat) {
     if (features.compact_dates !== false) compactDates(header);
     // Keep the original GLPI actions, including their permissions and handlers.
@@ -114,6 +133,7 @@
     }
     const view = content.querySelector('.read-only-content');
     if (!view) return;
+    if (item.classList.contains('ITILContent')) compactRequest(view);
     const badges = view.querySelector(':scope > .timeline-badges');
     if (badges) {
       const plan = badges.querySelector('.planification');
