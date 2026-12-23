@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.1.2]
+
+### Ticket Workspace and Ticketmailer
+
+* Opening a reply takes less browser work on tickets with thousands of plain-text lines. The workspace keeps the line breaks without changing the saved description.
+* The worklist search keeps its placeholder and accessible name without a separate visible label. It still searches only the current results page.
+* Selecting Solved still changes the action to Send and solve. The extra explanation below the button is gone. GLPI still records the email text as the solution after sending.
+
+### Upgrade from 3.1.1
+
+* Back up GLPI and update the plugin as usual. No configuration, permission or schema changes are required.
+
 ## [3.1.1]
 
 ### Knowledge Base
