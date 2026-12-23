@@ -3,6 +3,7 @@
 function __(string $str, string $domain = 'glpi'): string {}
 
 const READ = 1;
+const CREATE = 4;
 class Migration
 {
     public function __construct($version) {}
@@ -15,6 +16,7 @@ class Migration
 }
 class Session
 {
+    public static function isCron(): bool {}
     public static function checkLoginUser() {}
     public static function checkRight($module, $right) {}
     public static function haveRight(string $module, int $right): bool {}
@@ -44,6 +46,60 @@ class CommonGLPI
     public static function createTabEntry(string $text, int $count = 0, ?string $itemtype = null, ?string $icon = null): array|string {}
 }
 class CommonDBTM extends CommonGLPI {}
+class CommonITILObject_CommonITILObject
+{
+    public static function manageLinksOnChange($itemtype, $items_id, $changes): void {}
+}
+class Ticket extends CommonDBTM
+{
+    public const INCOMING = 1, ASSIGNED = 2, PLANNED = 3, WAITING = 4, SOLVED = 5, CLOSED = 6;
+    public const INCIDENT_TYPE = 1, ASSIGN = 8192, OWN = 32768, CHANGEPRIORITY = 65536, READMY = 1, READALL = 1024;
+    public static function isAllowedStatus($old, $new) {}
+    public static function canView(): bool {}
+    public static function canCreate(): bool {}
+    public static function computePriority($urgency, $impact) {}
+    public static function getDefaultSearchRequest(): array {}
+    public static function getDefaultValues($entity = 0) {}
+    public static function getFormURLWithID($id = 0, $full = true) {}
+    public static function getImpactName($value) {}
+    public static function getMergedTickets(int $id): array {}
+    public static function getPriorityName($value) {}
+    public static function getSearchURL($full = true) {}
+    public static function getSeveralFromDBByCrit(array $where = [], array $order = [], ?int $limit = null): iterable {}
+    public static function getStatus($value) {}
+    public static function getTemplateFormFieldName() {}
+    public static function getTypes() {}
+    public static function getUrgencyName($value) {}
+    public static function isCategoryValid(array $input): bool {}
+}
+class Profile extends CommonDBTM
+{
+    public static function getTable($classname = null) {}
+    public static function haveUserRight($user_id, $rightname, $rightvalue, $entity_id) {}
+}
+class SolutionType extends CommonDBTM {}
+class User extends CommonDBTM
+{
+    public static function isUserReauthenticationNeeded(): bool {}
+    public static function canView(): bool {}
+    public static function getSqlSearchResult($count = true, $right = 'all', $entity_restrict = -1, $value = 0, array $used = [], $search = '', $start = 0, $limit = -1, $inactive_deleted = false, $with_no_right = false) {}
+    public static function getUsersIdByEmails(string $email, array $condition = []): array {}
+    public static function isValidUserForEntity(int $user_id, int|array $entity_restrict): bool {}
+}
+class CommonITILActor { public const REQUESTER = 1, ASSIGN = 2, OBSERVER = 3; }
+class CommonITILValidation { public const WAITING = 2, ACCEPTED = 3, REFUSED = 4; }
+class Group_User extends CommonDBTM { public static function getUserGroups($users_id, $condition = []): array {} }
+class RequestType extends CommonDBTM
+{
+    public static function getDefault($source) {}
+    public static function dropdown($options = []) {}
+}
+class ITILFollowup extends CommonDBTM
+{
+    public const SEEPUBLIC = 1, SEEPRIVATE = 8192;
+    public static function getIcon() {}
+}
+class ITILSolution extends CommonDBTM { public static function getTable($classname = null) {} }
 class Plugin extends CommonDBTM
 {
     public const ACTIVATED = 1;

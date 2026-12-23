@@ -38,6 +38,16 @@ On the left side of the ticket list, filters are grouped into collapsible sectio
 
 ---
 
+#### Quick actions in the ticket list
+
+Select tickets to show the action bar. The **three-dot menu** and field pencil affect only their row, even when other tickets are selected. Check the count and ticket numbers before confirming. **More** also offers access to other GLPI actions.
+
+![Two selected tickets and the separate menu for ticket 7](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/quick-actions-en.png)
+
+Superpowers checks each ticket for self-assignment, private notes and entity transfers. Transfers preview the resulting status and retained assignments. Check unconfirmed changes before retrying. GLPI reports the results of other actions. The preview also warns if the ticket will lose its category.
+
+Under **Ticket Workspace → Ticket overview**, administrators can enable the bar, row menu and field editing separately, restrict profiles and reorder, move or hide actions. All three options default to off. GLPI permissions and transfer restrictions still apply.
+
 ### 2. Working inside a ticket
 
 The **Unread** and **Reply required** sidebar views cover all tickets you can see in the selected entities. Quick filters narrow the current search across all pages. A missing count does not mean zero results.
@@ -84,6 +94,10 @@ Open a ticket from the overview and click **Worklist** in the top-left header.
 - **Transfer ticket (if enabled for you):** Click **Entity** in the Details sidebar, pick a destination entity, optionally add a private handover note, and confirm. The preview shows how many assignments will remain and the resulting status. Assignees must be allowed to take tickets in both entities. Groups must be assignable in the destination. The status stays the same unless no assignments remain, in which case it becomes **New**.
 
 ---
+
+**Forwarded emails:** Enable suggestions in Ticket details (off by default). With a clear forwarded header, authorized agents can ignore the address or confirm it as an additional requester. Text is not proof of identity. Check the address and history first: notifications are enabled and a linked account may gain access. Without a unique, readable and eligible account, only the email address is added. Existing requesters stay in place.
+
+**Transfers:** Star destinations to pin them. With preference storage enabled, this browser remembers favorites and the last five successful destinations per user. Only currently available destinations appear, once each. Preview is still required.
 
 ## For administrators
 

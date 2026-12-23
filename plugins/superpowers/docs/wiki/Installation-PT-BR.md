@@ -21,7 +21,7 @@ Confira se o Marketplace oferece o **GLPI Superpowers** para a sua versão do GL
 1. Entre no GLPI como administrador e acesse **Configurar → Plugins → Marketplace**.
 2. Procure **GLPI Superpowers**.
 3. Clique em **Baixar / Instalar** e depois em **Ativar**.
-4. Acesse **Configurar → Plugins → GLPI Superpowers**. Os cinco módulos começam **desativados**. Ative apenas os módulos e perfis necessários no seu ambiente e recarregue as páginas abertas.
+4. Acesse **Configurar → Plugins → GLPI Superpowers**. Os seis módulos começam **desativados**. Ative apenas os módulos e perfis necessários no seu ambiente e recarregue as páginas abertas.
 
 ---
 

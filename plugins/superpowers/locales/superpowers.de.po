@@ -3750,3 +3750,132 @@ msgstr "Gruppen bleiben zugewiesen: %d von %d"
 
 msgid "Status after transfer: "
 msgstr "Status nach dem Transfer: "
+
+msgid "Ticket rules"
+msgstr "Ticketregeln"
+
+msgid "Protect opening dates and control status changes after replies and solutions."
+msgstr "Schützen Sie das Eröffnungsdatum und legen Sie fest, wie Antworten und Lösungen den Ticketstatus ändern."
+
+msgid "Suggest the original sender of forwarded emails as a requester"
+msgstr "Ursprünglichen Absender weitergeleiteter E-Mails als Antragsteller vorschlagen"
+
+msgid "Protect the ticket opening date"
+msgstr "Eröffnungsdatum des Tickets schützen"
+
+msgid "Exempt profiles"
+msgstr "Ausgenommene Profile"
+
+msgid "Observer replies on pending tickets"
+msgstr "Antworten von Beobachtern bei wartenden Tickets"
+
+msgid "Keep pending"
+msgstr "Auf „Wartend“ belassen"
+
+msgid "Resume processing"
+msgstr "Bearbeitung fortsetzen"
+
+msgid "Close immediately for these solution types"
+msgstr "Bei diesen Lösungstypen sofort schließen"
+
+msgid "When a solution is explicitly rejected"
+msgstr "Bei ausdrücklicher Ablehnung einer Lösung"
+
+msgid "Reopen as new"
+msgstr "Mit Status „Neu“ wiedereröffnen"
+
+msgid "Close ticket"
+msgstr "Ticket schließen"
+
+msgid "Apply only to these solution types"
+msgstr "Nur auf diese Lösungstypen anwenden"
+
+msgid "Possible original sender"
+msgstr "Möglicher ursprünglicher Absender"
+
+msgid "Add as requester"
+msgstr "Als Antragsteller hinzufügen"
+
+msgid "Ignore"
+msgstr "Ignorieren"
+
+msgid "Verify the address first. Adding this requester may grant access to the ticket and its history and enables notifications. The page will reload."
+msgstr "Prüfen Sie zuerst die Adresse. Als weiterer Antragsteller kann diese Person Zugriff auf das Ticket und seinen Verlauf erhalten. Benachrichtigungen werden aktiviert. Die Seite wird neu geladen."
+
+msgid "Favorite destinations"
+msgstr "Bevorzugte Ziele"
+
+msgid "Recent destinations"
+msgstr "Zuletzt verwendete Ziele"
+
+msgid "Other destinations"
+msgstr "Weitere Ziele"
+
+msgid "Favorite destination: %s"
+msgstr "Favorit: %s"
+
+msgid "Ticket list quick actions"
+msgstr "Schnellaktionen in der Ticketliste"
+
+msgid "Show the action bar for selected tickets"
+msgstr "Aktionsleiste für ausgewählte Tickets anzeigen"
+
+msgid "Show an action menu in each row"
+msgstr "Aktionsmenü in jeder Zeile anzeigen"
+
+msgid "Edit fields directly in the ticket list"
+msgstr "Felder direkt in der Ticketliste bearbeiten"
+
+msgid "Restrict quick actions to selected profiles"
+msgstr "Schnellaktionen auf ausgewählte Profile beschränken"
+
+msgid "Ticket overview access and GLPI permissions still apply."
+msgstr "Der Zugriff auf die Ticketübersicht und die GLPI-Rechte gelten weiterhin."
+
+msgid "Action order and placement"
+msgstr "Reihenfolge und Platzierung der Aktionen"
+
+msgid "Lower numbers come first."
+msgstr "Kleinere Zahlen stehen weiter vorne."
+
+msgid "Sort order"
+msgstr "Sortierung"
+
+msgid "Placement"
+msgstr "Platzierung"
+
+msgid "Link tickets"
+msgstr "Tickets verknüpfen"
+
+msgid "Merge tickets"
+msgstr "Tickets zusammenführen"
+
+msgid "Move to trash"
+msgstr "In den Papierkorb verschieben"
+
+msgid "Affected tickets"
+msgstr "Betroffene Tickets"
+
+msgid "GLPI could not load this action for the selected tickets."
+msgstr "GLPI konnte diese Aktion für die ausgewählten Tickets nicht laden."
+
+msgid "Selected: %d"
+msgstr "Ausgewählt: %d"
+
+msgid "Checking permissions …"
+msgstr "Berechtigungen werden geprüft …"
+
+msgid "Clear selection"
+msgstr "Auswahl aufheben"
+
+msgid "Other GLPI actions"
+msgstr "Weitere GLPI-Aktionen"
+
+msgid "Ticket #%d"
+msgstr "Ticket #%d"
+
+msgid "Not confirmed"
+msgstr "Nicht bestätigt"
+
+msgid "The current category will be removed."
+msgstr "Die bisherige Kategorie wird entfernt."

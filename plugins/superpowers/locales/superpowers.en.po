@@ -3692,3 +3692,132 @@ msgstr "Groups kept: %d of %d"
 
 msgid "Status after transfer: "
 msgstr "Status after transfer: "
+
+msgid "Ticket rules"
+msgstr "Ticket rules"
+
+msgid "Protect opening dates and control status changes after replies and solutions."
+msgstr "Protect opening dates and control status changes after replies and solutions."
+
+msgid "Suggest the original sender of forwarded emails as a requester"
+msgstr "Suggest the original sender of forwarded emails as a requester"
+
+msgid "Protect the ticket opening date"
+msgstr "Protect the ticket opening date"
+
+msgid "Exempt profiles"
+msgstr "Exempt profiles"
+
+msgid "Observer replies on pending tickets"
+msgstr "Observer replies on pending tickets"
+
+msgid "Keep pending"
+msgstr "Keep pending"
+
+msgid "Resume processing"
+msgstr "Resume processing"
+
+msgid "Close immediately for these solution types"
+msgstr "Close immediately for these solution types"
+
+msgid "When a solution is explicitly rejected"
+msgstr "When a solution is explicitly rejected"
+
+msgid "Reopen as new"
+msgstr "Reopen as new"
+
+msgid "Close ticket"
+msgstr "Close ticket"
+
+msgid "Apply only to these solution types"
+msgstr "Apply only to these solution types"
+
+msgid "Possible original sender"
+msgstr "Possible original sender"
+
+msgid "Add as requester"
+msgstr "Add as requester"
+
+msgid "Ignore"
+msgstr "Ignore"
+
+msgid "Verify the address first. Adding this requester may grant access to the ticket and its history and enables notifications. The page will reload."
+msgstr "Verify the address first. Adding this requester may grant access to the ticket and its history and enables notifications. The page will reload."
+
+msgid "Favorite destinations"
+msgstr "Favorite destinations"
+
+msgid "Recent destinations"
+msgstr "Recent destinations"
+
+msgid "Other destinations"
+msgstr "Other destinations"
+
+msgid "Favorite destination: %s"
+msgstr "Favorite destination: %s"
+
+msgid "Ticket list quick actions"
+msgstr "Ticket list quick actions"
+
+msgid "Show the action bar for selected tickets"
+msgstr "Show the action bar for selected tickets"
+
+msgid "Show an action menu in each row"
+msgstr "Show an action menu in each row"
+
+msgid "Edit fields directly in the ticket list"
+msgstr "Edit fields directly in the ticket list"
+
+msgid "Restrict quick actions to selected profiles"
+msgstr "Restrict quick actions to selected profiles"
+
+msgid "Ticket overview access and GLPI permissions still apply."
+msgstr "Ticket overview access and GLPI permissions still apply."
+
+msgid "Action order and placement"
+msgstr "Action order and placement"
+
+msgid "Lower numbers come first."
+msgstr "Lower numbers come first."
+
+msgid "Sort order"
+msgstr "Sort order"
+
+msgid "Placement"
+msgstr "Placement"
+
+msgid "Link tickets"
+msgstr "Link tickets"
+
+msgid "Merge tickets"
+msgstr "Merge tickets"
+
+msgid "Move to trash"
+msgstr "Move to trash"
+
+msgid "Affected tickets"
+msgstr "Affected tickets"
+
+msgid "GLPI could not load this action for the selected tickets."
+msgstr "GLPI could not load this action for the selected tickets."
+
+msgid "Selected: %d"
+msgstr "Selected: %d"
+
+msgid "Checking permissions …"
+msgstr "Checking permissions …"
+
+msgid "Clear selection"
+msgstr "Clear selection"
+
+msgid "Other GLPI actions"
+msgstr "Other GLPI actions"
+
+msgid "Ticket #%d"
+msgstr "Ticket #%d"
+
+msgid "Not confirmed"
+msgstr "Not confirmed"
+
+msgid "The current category will be removed."
+msgstr "The current category will be removed."

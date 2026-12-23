@@ -38,6 +38,16 @@ A sinistra dell’elenco dei ticket, i filtri sono raggruppati in sezioni compri
 
 ---
 
+#### Azioni rapide nell’elenco dei ticket
+
+Selezionare i ticket per visualizzare la barra delle azioni. Il **menu a tre puntini** e la matita riguardano solo la propria riga, anche se sono selezionati altri ticket. Controllare il conteggio e i numeri prima di confermare. **Altro** consente di accedere anche alle altre azioni di GLPI.
+
+![Due ticket selezionati e menu separato del ticket 7](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/quick-actions-en.png)
+
+Superpowers verifica ogni ticket per l’autoassegnazione, le note interne e i trasferimenti. L’anteprima mostra lo stato finale e le assegnazioni mantenute. Controllare le modifiche non confermate prima di riprovare. GLPI comunica l’esito delle altre azioni. L’anteprima avvisa anche se il ticket perderà la categoria.
+
+In **Ticket Workspace → Panoramica ticket** è possibile attivare separatamente barra, menu e modifica dei campi, limitare i profili e riordinare o nascondere le azioni. Le tre opzioni sono disattivate per impostazione predefinita. Restano validi i permessi GLPI e i limiti di trasferimento.
+
 ### 2. Lavorare all’interno di un ticket
 
 Le viste **Non letti** e **Richiedono risposta** nella barra laterale coprono tutti i ticket che puoi vedere nelle entità selezionate. I filtri rapidi restringono la ricerca corrente su tutte le pagine. Se manca un conteggio non significa che i risultati siano zero.
@@ -84,6 +94,10 @@ Apri un ticket dalla panoramica e fai clic su **Elenco di lavoro** nell’intest
 - **Trasferisci ticket (se abilitato per te):** fai clic su **Entità** nella barra laterale Dettagli, scegli l’entità di destinazione, aggiungi eventualmente una nota privata per il passaggio di consegne e conferma. L’anteprima mostra quante assegnazioni rimangono e lo stato risultante. Restano i tecnici autorizzati a prendere in carico ticket in entrambe le entità e i gruppi assegnabili nella destinazione. Lo stato passa a **Nuovo** solo se non rimangono assegnazioni.
 
 ---
+
+**Email inoltrate:** attiva il suggerimento nei dettagli del ticket (disattivato per impostazione predefinita). Con un’intestazione chiara gli agenti autorizzati possono ignorare l’indirizzo o confermare un richiedente aggiuntivo. Il testo non prova l’identità. Verifica indirizzo e cronologia: si attivano le notifiche e l’account collegato può ottenere accesso. Senza un account univoco, visibile e valido si aggiunge solo l’indirizzo. I richiedenti esistenti restano invariati.
+
+**Trasferimenti:** usa la stella per i preferiti. Se il salvataggio è attivo, il browser ricorda per utente i preferiti e le ultime cinque destinazioni usate con successo. Compaiono solo destinazioni disponibili, senza duplicati. L’anteprima resta obbligatoria.
 
 ## Per gli amministratori
 

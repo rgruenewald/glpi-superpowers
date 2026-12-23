@@ -14,9 +14,11 @@ namespace Glpi\Plugin {
 }
 
 namespace GlpiPlugin\Superpowers {
+    final class QuickSettings { public static function context(): array { return []; } }
     final class Modules
     {
         public static function enabled(string $key): bool { return false; }
+        public static function active(string $key): bool { return false; }
     }
 
     final class WorkspaceSettings

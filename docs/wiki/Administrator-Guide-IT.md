@@ -12,9 +12,9 @@ Il plugin segue la lingua delle preferenze utente di GLPI. Supporta inglese (EN)
 
 ## Configurare i moduli
 
-Apri **Configurazione → Plugin → GLPI Superpowers** (`front/config.php`) con il permesso `UPDATE` sulla configurazione. Nelle nuove installazioni tutti e **cinque i moduli** sono inizialmente **disattivati**.
+Apri **Configurazione → Plugin → GLPI Superpowers** (`front/config.php`) con il permesso `UPDATE` sulla configurazione. Nelle nuove installazioni tutti e **sei i moduli** sono inizialmente **disattivati**.
 
-![Panoramica dei moduli di GLPI Superpowers con interruttori attivi per Navigazione e aspetto, Area di lavoro dei ticket, Ticketmailer, Notifiche agli operatori e Base di conoscenza](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
+![Sei moduli, solo Ticket Workspace attivo](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
 
 - Fai clic su un riquadro per configurarne le opzioni. Usa l’interruttore del riquadro per attivare o disattivare subito il modulo.
 - Disattivando un modulo ne sospendi gli hook e l’interfaccia, ma conservi tutte le impostazioni. Dopo le modifiche ai moduli, ricarica le pagine aperte nel browser.
@@ -32,6 +32,17 @@ Apri **Configurazione → Plugin → GLPI Superpowers** (`front/config.php`) con
   - Fissa o riordina i collegamenti del menu principale di GLPI con **+** o trascinandoli (`Alt + ←/→`). Compaiono solo le voci consentite dal profilo dell’utente. **Menu GLPI** permette sempre di accedere al menu nativo.
 - **Logo e colori:** carica un logo PNG, JPG o WebP (fino a 2 MB) oppure importalo una volta tramite un URL HTTPS diretto. Viene salvata solo una copia PNG locale ridimensionata. Scegli una cornice rettangolare, arrotondata o circolare e configura i colori per **Modalità chiara** e **Modalità scura** con avvisi integrati sul contrasto.
 - **Pagina iniziale e collegamenti:** imposta separatamente per ogni profilo la destinazione del logo e la pagina iniziale dell’operatore, aperta una volta per sessione (`Panoramica dei ticket` o `GLPI standard`). Per **Panoramica dei ticket**, GLPI Superpowers usa la prima opzione disponibile: la ricerca personale predefinita dell’operatore, la ricerca condivisa configurata, il filtro preimpostato configurato o l’elenco standard dei ticket. I collegamenti diretti ai ticket continuano ad aprire il ticket.
+
+### Regole dei ticket
+
+Salva le regole e attiva il modulo separatamente. Le regole valgono sul server per tutte le entità, indipendentemente da Ticket Workspace. Per impostazione predefinita GLPI non cambia.
+![Regole per data di apertura, risposte degli osservatori, chiusura e rifiuto](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/ticket-rules-en.png)
+
+
+- Proteggi la data di apertura dopo la creazione. Le eccezioni seguono il profilo attivo senza concedere diritti.
+- Le risposte pubbliche degli osservatori senza altri ruoli possono mantenere il ticket in attesa o riprendere la lavorazione (Nuovo senza assegnazione). Le note private sono escluse.
+- Seleziona i tipi di soluzione per la chiusura immediata senza cambiare il termine dell’entità.
+- Per un rifiuto esplicito nel modulo GLPI, seleziona i tipi di soluzione e lo stato: Nuovo, In lavorazione o Chiuso. Le assegnazioni restano invariate. Senza selezione o per risposte normali decide GLPI. Dopo la chiusura non è possibile rifiutare.
 
 ### Guide degli altri moduli
 

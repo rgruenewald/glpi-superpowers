@@ -38,6 +38,16 @@ A **Área de trabalho de chamados** facilita a busca, a organização e o atendi
 
 ---
 
+#### Ações rápidas na lista de chamados
+
+Selecione chamados para exibir a barra de ações. O **menu de três pontos** e o lápis afetam apenas a própria linha, mesmo com outros chamados selecionados. Confira a quantidade e os números antes de confirmar. **Mais** também dá acesso às outras ações do GLPI.
+
+![Dois chamados selecionados e o menu separado do chamado 7](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/quick-actions-en.png)
+
+O Superpowers verifica cada chamado ao assumir, adicionar notas internas ou transferir para outra entidade. A prévia mostra o status final e as atribuições mantidas. Verifique alterações não confirmadas antes de tentar novamente. O GLPI informa o resultado das outras ações. A prévia também avisa se o chamado perderá a categoria.
+
+Em **Ticket Workspace → Visão geral dos chamados**, ative separadamente a barra, o menu e a edição de campos, restrinja perfis e reordene ou oculte ações. As três opções vêm desativadas. As permissões do GLPI e as restrições de transferência continuam em vigor.
+
 ### 2. Trabalhar em um chamado
 
 As visualizações **Não lidos** e **Resposta necessária** da barra lateral abrangem todos os chamados que você pode ver nas entidades selecionadas. Os filtros rápidos restringem a pesquisa atual em todas as páginas. A ausência de uma contagem não significa que não haja resultados.
@@ -84,6 +94,10 @@ Abra um chamado pela visão geral e clique em **Lista de trabalho** no canto sup
 - **Transferir chamado (se habilitado para você):** clique em **Entidade** na barra lateral Detalhes, escolha a entidade de destino, adicione uma nota privada de transferência se quiser e confirme. A prévia mostra quantas atribuições serão mantidas e o status resultante. Permanecem os técnicos autorizados a assumir chamados nas duas entidades e os grupos disponíveis para atribuição no destino. O status só muda para **Novo** se não restar nenhuma atribuição.
 
 ---
+
+**E-mails encaminhados:** ative a sugestão nos detalhes do chamado (desativada por padrão). Com um cabeçalho claro, agentes autorizados podem ignorar o endereço ou confirmar um requerente adicional. O texto não comprova identidade. Confira endereço e histórico: as notificações são ativadas e a conta vinculada pode obter acesso. Sem uma conta única, visível e válida, só o endereço é adicionado. Os requerentes existentes permanecem.
+
+**Transferências:** marque destinos com a estrela. Se o armazenamento estiver ativo, o navegador lembra por usuário os favoritos e os cinco últimos destinos usados com sucesso. Só aparecem destinos disponíveis, sem duplicação. A prévia continua obrigatória.
 
 ## Para administradores
 

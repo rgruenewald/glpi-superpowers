@@ -6,6 +6,10 @@
 
 Estas notas explican los cambios relevantes para usuarios y administradores desde la wiki anterior, que describía la versión 2.4.0. No sustituyen a los archivos de cada versión ni al historial completo de cambios. Comprueba la versión instalada antes de dar por disponible una función aún no publicada.
 
+## Sin publicar: reglas de tickets y Ticket Workspace
+
+El módulo opcional protege la fecha de apertura y gestiona las respuestas de observadores, el cierre y el rechazo de soluciones. Ticket Workspace añade acciones rápidas opcionales, destinos favoritos y sugerencias de solicitantes que requieren confirmación.
+
 ## Sin publicar: respuestas en el panel del ticket
 
 El correo electrónico y las notas privadas nativas comparten el panel, pero mantienen los textos separados. La importación directa sin conexión desde Ticketmailer 2.11.0 conserva la opción de publicar sin enviar correo. Selecciona **Solo ticket** en lugar de **Correo electrónico** y confirma la respuesta pública o la solución. Elige el estado por separado. Para enviar una solución, selecciona **Resuelto** en el modo de correo en vez de buscar un botón de solución de Ticketmailer.

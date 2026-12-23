@@ -1,0 +1,129 @@
+const assert = require('node:assert/strict');
+const {test} = require('node:test');
+const {chromium} = require('playwright');
+
+test('bulk, row, inline and private note actions keep separate targets across list replacements', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(3000);
+  const writes = [];
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route('https://glpi.test/**', route => {
+    if (route.request().method() === 'GET') return route.fulfill({contentType:'text/html',body:'<main></main>'});
+    const data = Object.fromEntries(new URLSearchParams(route.request().postData()));
+    if (data.action === 'choices') return route.fulfill({json:{revision:'v1',source:'A',targets:[{id:0,name:'Root'},{id:2,name:'B'}]}});
+    if (data.action === 'preview') return route.fulfill({json:{confirmation:'to'+data.target,status:'New'}});
+    if (!data.revision) return route.fulfill({json:{revision:'r'+data.id}});
+    writes.push(data);
+    if (data.action === 'claim') return route.fulfill({json:{revision:'new'}});
+    return route.fulfill(data.id === '11' ? {status:409,json:{error:'conflict'}} : {json:{noted:Number(data.id)}});
+  });
+  await page.goto('https://glpi.test/front/ticket.php');
+  for (const script of ['quick-write','quick-actions']) {
+    await page.addScriptTag({path:require.resolve('../public/js/workspace/'+script+'.js')});
+  }
+  await page.addStyleTag({path:require.resolve('../public/css/quick-actions.css')});
+  await page.evaluate(() => {
+    window.nativeCalls = [];
+    window.SuperpowersOverview.nativeActions = () => ({ids,action}) => nativeCalls.push({ids,action});
+    const element = (tag,className,textContent='') => Object.assign(document.createElement(tag),{className,textContent});
+    const button = (text,css) => Object.assign(element('button',css,text),{type:'button'});
+    const context = {quick:{bulk:true,row:true,inline:true,primary:['status','note'],more:['trash','claim','transfer']}};
+    const mount = SuperpowersOverview.quickActions({context,element,button,t:s=>s,root:''});
+    window.draw = ids => {
+      const output = document.querySelector('main');
+      output.innerHTML = '<div class="search-card"><div class="search-controls"></div>'
+        + '<div class="massiveactions-control"><a class="btn">GLPI</a></div>'
+        + '<table class="sp-tickets"><thead><tr><th><input type="checkbox" class="massive_action_checkbox"></th><th>Status</th></tr></thead><tbody>'
+        + ids.map(id=>'<tr class="sp-open-ticket"><td><input type="checkbox" class="massive_action_checkbox" name="item[Ticket]['+id+']"></td>'
+          + '<td data-searchopt-content-id="12">New</td></tr>').join('') + '</tbody></table></div>';
+      output.querySelector('thead input').onclick = event => {
+        for (const box of output.querySelectorAll('tbody input')) box.checked = event.target.checked;
+      };
+      mount(output);
+      mount(output);
+    };
+    draw([11,12,13]);
+  });
+  assert.equal(await page.locator('.sp-selection').isVisible(),false);
+  const boxes = page.locator('tbody input');
+  await boxes.nth(0).check();
+  await boxes.nth(1).check();
+  await page.locator('.sp-selection [data-action=status]').click();
+  await page.locator('.sp-actions-column button').nth(2).click();
+  await page.locator('.sp-actions-pop [data-action=trash]').click();
+  await page.locator('.sp-cell-edit').nth(2).click();
+  assert.deepEqual(await page.evaluate(()=>nativeCalls),[
+    {ids:[11,12],action:'status'},{ids:[13],action:'trash'},{ids:[13],action:'status'},
+  ]);
+  const header = page.locator('thead input');
+  await header.check();
+  await page.locator('.sp-selection [data-action=note]').click();
+  await page.locator('textarea').fill('Private');
+  const canLeave = () => page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
+  assert.equal(await canLeave(),false);
+  page.once('dialog',dialog=>dialog.dismiss());
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('textarea').inputValue(),'Private');
+  await page.locator('dialog .btn-primary').click();
+  await page.getByText('Close',{exact:true}).waitFor();
+  assert.equal(await canLeave(),false);
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByText('Close',{exact:true}).click();
+  await page.locator('dialog').waitFor({state:'detached'});
+  assert.equal(await canLeave(),true);
+  assert.deepEqual(writes,['11','12','13'].map(id=>({id,revision:'r'+id,note:'Private',action:'note'})));
+  assert.equal(await boxes.first().isChecked(),true);
+  assert.equal(await boxes.nth(1).isChecked(),false);
+  assert.deepEqual(await header.evaluate(el=>[el.checked,el.indeterminate]),[false,true]);
+  await header.click();
+  assert.equal(await page.locator('tbody input:checked').count(),3);
+  await page.getByLabel('Clear selection').click();
+  assert.equal(await page.locator('.sp-selection').isVisible(),false);
+  await page.evaluate(()=>draw([15]));
+  await boxes.first().check();
+  await page.locator('.sp-selection [data-action=status]').click();
+  assert.deepEqual(await page.evaluate(()=>nativeCalls.at(-1)),{ids:[15],action:'status'});
+  await page.locator('.sp-selection [data-action=note]').click();
+  await page.locator('textarea').fill('Complete');
+  await page.locator('dialog .btn-primary').click();
+  await page.getByText('Close',{exact:true}).waitFor();
+  assert.equal(await canLeave(),true);
+  await page.getByText('Close',{exact:true}).click();
+  assert.equal(writes.at(-1).id,'15');
+  await page.locator('dialog').waitFor({state:'detached'});
+  await page.evaluate(()=>{
+    document.querySelector('main').className='search-display-data';
+    window.jQuery = () => ({data:()=>({getView:()=>({refreshResults(){draw([22,21]);}})})});
+    draw([21,22]);
+  });
+  await boxes.first().check();
+  await page.locator('.sp-actions-column button').nth(1).click();
+  await page.locator('.sp-actions-pop [data-action=claim]').click();
+  await page.locator('dialog .btn-primary').click();
+  await page.getByText('Close',{exact:true}).click();
+  await page.locator('dialog').waitFor({state:'detached'});
+  assert.equal(await boxes.first().getAttribute('name'),'item[Ticket][22]');
+  assert.equal(await boxes.first().isChecked(),false);
+  assert.equal(await boxes.nth(1).isChecked(),true);
+  assert.equal(await page.locator('.sp-selection strong').textContent(),'Selected: 1');
+  await page.locator('.sp-actions-column button').first().click();
+  await page.locator('.sp-actions-pop [data-action=transfer]').click();
+  const target = page.locator('dialog select');
+  await target.selectOption('0');
+  const move = page.locator('dialog .btn-primary');
+  await page.locator('dialog .btn-primary:enabled').waitFor();
+  await target.evaluate(node=>node.value='2');
+  await move.click();
+  assert.equal(await page.locator('dialog .sp-impact').textContent(),'');
+  assert.equal(await move.isDisabled(),true);
+  assert.equal(writes.some(row=>row.action==='move'),false);
+  await target.selectOption('0');
+  await page.locator('dialog .btn-primary:enabled').click();
+  await page.getByText('Close',{exact:true}).waitFor();
+  assert.equal(writes.at(-1).target,'0');
+  assert.equal(writes.at(-1).confirmation,'to0');
+  assert.deepEqual(errors,[]);
+});

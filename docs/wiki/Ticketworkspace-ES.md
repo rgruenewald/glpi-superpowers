@@ -38,6 +38,16 @@ A la izquierda de la lista de tickets, los filtros se agrupan en secciones despl
 
 ---
 
+#### Acciones rápidas en la lista de tickets
+
+Marque tickets para mostrar la barra de acciones. El **menú de tres puntos** y el lápiz solo afectan a su fila, aunque haya otros tickets marcados. Compruebe la cantidad y los números antes de confirmar. **Más** también permite acceder a otras acciones de GLPI.
+
+![Dos tickets seleccionados y el menú independiente del ticket 7](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/quick-actions-en.png)
+
+Superpowers comprueba cada ticket para la autoasignación, las notas internas y los traslados. La vista previa muestra el estado final y las asignaciones que se conservan. Revise los cambios sin confirmar antes de volver a intentarlo. GLPI indica el resultado de las demás acciones. La vista previa también avisa si el ticket perderá su categoría.
+
+En **Ticket Workspace → Vista general de tickets**, active por separado la barra, el menú y la edición de campos, limite los perfiles y reordene u oculte acciones. Las tres opciones están desactivadas por defecto. Se mantienen los permisos de GLPI y las restricciones de traslado.
+
 ### 2. Trabajar en un ticket
 
 Las vistas **No leídos** y **Requieren respuesta** de la barra lateral abarcan todos los tickets que puedes ver en las entidades seleccionadas. Los filtros rápidos limitan la búsqueda actual en todas las páginas. La ausencia de contador no significa que no haya resultados.
@@ -84,6 +94,10 @@ Abre un ticket desde la vista general y haz clic en **Lista de trabajo** en la p
 - **Transferir ticket (si tienes la opción activada):** Haz clic en **Entidad** en la barra lateral de detalles, elige una entidad de destino, añade si quieres una nota privada de traspaso y confirma. La vista previa indica cuántas asignaciones se mantienen y el estado resultante. Se conservan los técnicos autorizados para asumir tickets en ambas entidades y los grupos asignables en el destino. El estado solo cambia a **Nuevo** si no queda ninguna asignación.
 
 ---
+
+**Correos reenviados:** active la sugerencia en los detalles del ticket (desactivada por defecto). Con una cabecera clara, los agentes autorizados pueden ignorar la dirección o confirmar un solicitante adicional. El texto no prueba la identidad. Revise dirección e historial: se activan notificaciones y la cuenta vinculada puede obtener acceso. Sin una cuenta única, visible y válida se añade solo la dirección. Se conservan los solicitantes existentes.
+
+**Transferencias:** marque destinos con la estrella. Si se guardan las preferencias, el navegador recuerda los favoritos y los cinco últimos destinos correctos por usuario. Solo aparecen destinos disponibles, sin duplicados. La vista previa sigue siendo obligatoria.
 
 ## Para administradores
 

@@ -96,7 +96,7 @@
       if (!output.isConnected) return clearInterval(timer);
       const $ = window.jQuery;
       if (typeof $ !== 'function' || $.active || filtersDirty || document.hidden || !navigator.onLine || Date.now() - lastChange < interval) return;
-      if (document.querySelector('.sp-save-dialog[open], .sp-ticket-peek, .modal.show, .dropdown-menu.show, .select2-container--open, .offcanvas.show')) return;
+      if (document.querySelector('.sp-quick-dialog[open], .sp-actions-pop:popover-open, .sp-save-dialog[open], .sp-ticket-peek, .modal.show, .dropdown-menu.show, .select2-container--open, .offcanvas.show')) return;
       if (output.querySelector('input:focus, textarea:focus, select:focus, .sp-query:focus-within, .massive_action_checkbox:checked, .search-form-container .collapse.show')) return;
       if (!output.querySelector('table.search-results')) return;
       // GLPI 12 schreibt sonst bei jeder Aktualisierung einen Browser-Verlaufseintrag.

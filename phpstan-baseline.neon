@@ -1,28 +1,10 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Call to static method canView\(\) on an unknown class User\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/autocomplete_users.php
-
-		-
 			message: '#^Function getEntitiesRestrictCriteria not found\.$#'
 			identifier: function.notFound
 			count: 1
 			path: plugins/superpowers/ajax/autocomplete_users.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/forward_preview.php
-
-		-
-			message: '#^Call to static method canView\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/standard_counts.php
 
 		-
 			message: '#^Call to static method getInstance\(\) on an unknown class Glpi\\Application\\View\\TemplateRenderer\.$#'
@@ -31,19 +13,7 @@ parameters:
 			path: plugins/superpowers/ajax/ticket_details.php
 
 		-
-			message: '#^Call to static method canView\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/ticket_groups.php
-
-		-
 			message: '#^Call to static method getCleanedOptions\(\) on an unknown class Search\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/ticket_groups.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/ajax/ticket_groups.php
@@ -53,24 +23,6 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/ajax/ticket_groups.php
-
-		-
-			message: '#^Access to constant ASSIGN on an unknown class CommonITILActor\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/ticket_preview.php
-
-		-
-			message: '#^Access to constant REQUESTER on an unknown class CommonITILActor\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/ticket_preview.php
-
-		-
-			message: '#^Call to static method canView\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/ticket_preview.php
 
 		-
 			message: '#^Call to static method convDateTime\(\) on an unknown class Html\.$#'
@@ -85,25 +37,7 @@ parameters:
 			path: plugins/superpowers/ajax/ticket_preview.php
 
 		-
-			message: '#^Call to static method getPriorityName\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/ticket_preview.php
-
-		-
-			message: '#^Call to static method getStatus\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/ticket_preview.php
-
-		-
 			message: '#^Call to static method getTextFromHtml\(\) on an unknown class Glpi\\RichText\\RichText\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/ticket_preview.php
-
-		-
-			message: '#^Call to static method getTypes\(\) on an unknown class Ticket\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/ajax/ticket_preview.php
@@ -121,26 +55,8 @@ parameters:
 			path: plugins/superpowers/ajax/ticket_preview.php
 
 		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/ticket_preview.php
-
-		-
-			message: '#^Instantiated class User not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/ticket_preview.php
-
-		-
 			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
 			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/ajax/upload.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/ajax/upload.php
 
@@ -149,48 +65,6 @@ parameters:
 			identifier: constant.notFound
 			count: 1
 			path: plugins/superpowers/ajax/upload_image.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/upload_image.php
-
-		-
-			message: '#^Call to static method getPriorityName\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/worklist.php
-
-		-
-			message: '#^Call to static method getStatus\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/worklist.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/worklist.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/worklist.php
-
-		-
-			message: '#^Access to constant ASSIGN on an unknown class CommonITILActor\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/worklist.php
-
-		-
-			message: '#^Call to static method getSeveralFromDBByCrit\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/worklist.php
 
 		-
 			message: '#^Instantiated class Glpi\\Kernel\\Kernel not found\.$#'
@@ -206,12 +80,6 @@ parameters:
 
 		-
 			message: '#^Call to static method header\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/compose.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/front/compose.php
@@ -259,12 +127,6 @@ parameters:
 			path: plugins/superpowers/front/config.form.php
 
 		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/config.form.php
-
-		-
 			message: '#^Constant ERROR not found\.$#'
 			identifier: constant.notFound
 			count: 1
@@ -337,18 +199,6 @@ parameters:
 			path: plugins/superpowers/front/download.php
 
 		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/download.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/history_attachment.php
-
-		-
 			message: '#^Call to static method footer\(\) on an unknown class Html\.$#'
 			identifier: class.notFound
 			count: 1
@@ -356,12 +206,6 @@ parameters:
 
 		-
 			message: '#^Call to static method header\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/log.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/front/log.php
@@ -379,12 +223,6 @@ parameters:
 			path: plugins/superpowers/front/log_entry.php
 
 		-
-			message: '#^Call to static method getFormURLWithID\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/log_entry.php
-
-		-
 			message: '#^Call to static method getInstance\(\) on an unknown class Glpi\\Application\\View\\TemplateRenderer\.$#'
 			identifier: class.notFound
 			count: 1
@@ -392,18 +230,6 @@ parameters:
 
 		-
 			message: '#^Call to static method header\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/log_entry.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/log_entry.php
-
-		-
-			message: '#^Instantiated class User not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/front/log_entry.php
@@ -433,19 +259,7 @@ parameters:
 			path: plugins/superpowers/front/preferences.php
 
 		-
-			message: '#^Call to static method canView\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/remove_private_search.php
-
-		-
 			message: '#^Call to static method getTable\(\) on an unknown class SavedSearch\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/remove_private_search.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/front/remove_private_search.php
@@ -475,39 +289,9 @@ parameters:
 			path: plugins/superpowers/front/remove_search.php
 
 		-
-			message: '#^Access to constant ASSIGNED on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/send.php
-
-		-
-			message: '#^Access to constant SOLVED on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/send.php
-
-		-
-			message: '#^Access to constant WAITING on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/send.php
-
-		-
 			message: '#^Call to static method footer\(\) on an unknown class Html\.$#'
 			identifier: class.notFound
 			count: 1
-			path: plugins/superpowers/front/send.php
-
-		-
-			message: '#^Call to static method getFormURLWithID\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 3
-			path: plugins/superpowers/front/send.php
-
-		-
-			message: '#^Call to static method getSearchURL\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 3
 			path: plugins/superpowers/front/send.php
 
 		-
@@ -547,18 +331,6 @@ parameters:
 			path: plugins/superpowers/front/transfer.php
 
 		-
-			message: '#^Access to constant SOLVED on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 5
-			path: plugins/superpowers/hook.php
-
-		-
-			message: '#^Access to constant WAITING on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/hook.php
-
-		-
 			message: '#^Call to static method deleteConfigurationValues\(\) on an unknown class Config\.$#'
 			identifier: class.notFound
 			count: 1
@@ -568,12 +340,6 @@ parameters:
 			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
 			identifier: class.notFound
 			count: 1
-			path: plugins/superpowers/hook.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 3
 			path: plugins/superpowers/hook.php
 
 		-
@@ -589,55 +355,7 @@ parameters:
 			path: plugins/superpowers/hook.php
 
 		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 3
-			path: plugins/superpowers/hook.php
-
-		-
-			message: '#^Parameter \$followup of function plugin_superpowers_followup_added\(\) has invalid type ITILFollowup\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/hook.php
-
-		-
-			message: '#^Parameter \$followup of function plugin_superpowers_force_internal_note_private\(\) has invalid type ITILFollowup\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/hook.php
-
-		-
-			message: '#^Parameter \$followup of function plugin_superpowers_prepare_internal_note\(\) has invalid type ITILFollowup\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/hook.php
-
-		-
-			message: '#^Parameter \$followup of function plugin_superpowers_set_internal_note_solved\(\) has invalid type ITILFollowup\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/hook.php
-
-		-
 			message: '#^Parameter \$target of function plugin_superpowers_filter_notification_template_data\(\) has invalid type NotificationTargetTicket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/hook.php
-
-		-
-			message: '#^Parameter \$ticket of function plugin_superpowers_before_update\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/hook.php
-
-		-
-			message: '#^Parameter \$ticket of function plugin_superpowers_item_purge\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/hook.php
-
-		-
-			message: '#^Parameter \$user of function plugin_superpowers_user_purge\(\) has invalid type User\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/hook.php
@@ -647,24 +365,6 @@ parameters:
 			identifier: constant.notFound
 			count: 2
 			path: plugins/superpowers/inc/actionstate.class.php
-
-		-
-			message: '#^Access to constant ASSIGNED on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/composeform.class.php
-
-		-
-			message: '#^Access to constant SOLVED on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/composeform.class.php
-
-		-
-			message: '#^Access to constant WAITING on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/composeform.class.php
 
 		-
 			message: '#^Call to static method footer\(\) on an unknown class Html\.$#'
@@ -697,12 +397,6 @@ parameters:
 			path: plugins/superpowers/inc/composeform.class.php
 
 		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersComposeform\:\:reply\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/composeform.class.php
-
-		-
 			message: '#^Call to static method getEmailSender\(\) on an unknown class Config\.$#'
 			identifier: class.notFound
 			count: 2
@@ -712,30 +406,6 @@ parameters:
 			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
 			identifier: constant.notFound
 			count: 2
-			path: plugins/superpowers/inc/composer.class.php
-
-		-
-			message: '#^Instantiated class RequestType not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/composer.class.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/composer.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersComposer\:\:prepareDelivery\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/composer.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersComposer\:\:prepareSubmission\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
 			path: plugins/superpowers/inc/composer.class.php
 
 		-
@@ -817,12 +487,6 @@ parameters:
 			path: plugins/superpowers/inc/config.class.php
 
 		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/config.class.php
-
-		-
 			message: '#^Constant UPDATE not found\.$#'
 			identifier: constant.notFound
 			count: 2
@@ -847,67 +511,7 @@ parameters:
 			path: plugins/superpowers/inc/config.class.php
 
 		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
-			message: '#^Instantiated class User not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
 			message: '#^Parameter \$target of method PluginSuperpowersConfig\:\:isComposeNotificationTarget\(\) has invalid type NotificationTargetTicket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersConfig\:\:canSendOnTicket\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersConfig\:\:contentForTicket\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersConfig\:\:expandTicketVariables\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersConfig\:\:fallbackSubjectForTicket\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersConfig\:\:renderNotificationTemplate\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersConfig\:\:setWaitingAfterSend\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersConfig\:\:signatureForTicket\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersConfig\:\:subjectForTicket\(\) has invalid type Ticket\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/inc/config.class.php
@@ -931,18 +535,6 @@ parameters:
 			path: plugins/superpowers/inc/creation.class.php
 
 		-
-			message: '#^Call to static method getSearchURL\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/creation.class.php
-
-		-
-			message: '#^Call to static method getTable\(\) on an unknown class Profile\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/creation.class.php
-
-		-
 			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
 			identifier: class.notFound
 			count: 1
@@ -961,12 +553,6 @@ parameters:
 			path: plugins/superpowers/inc/creation.class.php
 
 		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersCreation\:\:guard\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/creation.class.php
-
-		-
 			message: '#^Constant ERROR not found\.$#'
 			identifier: constant.notFound
 			count: 2
@@ -977,12 +563,6 @@ parameters:
 			identifier: constant.notFound
 			count: 1
 			path: plugins/superpowers/inc/deliveryresult.class.php
-
-		-
-			message: '#^Constant CREATE not found\.$#'
-			identifier: constant.notFound
-			count: 2
-			path: plugins/superpowers/inc/history.class.php
 
 		-
 			message: '#^Constant GLPI_DOC_DIR not found\.$#'
@@ -1015,54 +595,6 @@ parameters:
 			path: plugins/superpowers/inc/history.class.php
 
 		-
-			message: '#^Instantiated class User not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/history.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersHistory\:\:attachOutboundDocuments\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/history.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersHistory\:\:availableAttachments\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/history.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersHistory\:\:copySelectedAttachments\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/history.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersHistory\:\:render\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/history.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersHistory\:\:resolveAttachment\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/history.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersHistory\:\:selectedAttachments\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/history.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersHistory\:\:validateSelectedAttachments\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/history.class.php
-
-		-
 			message: '#^Call to static method logInFile\(\) on an unknown class Toolbox\.$#'
 			identifier: class.notFound
 			count: 2
@@ -1075,37 +607,7 @@ parameters:
 			path: plugins/superpowers/inc/logtab.class.php
 
 		-
-			message: '#^Call to static method getFormURLWithID\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/logtab.class.php
-
-		-
 			message: '#^Call to static method getInstance\(\) on an unknown class Glpi\\Application\\View\\TemplateRenderer\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/logtab.class.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 3
-			path: plugins/superpowers/inc/logtab.class.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/logtab.class.php
-
-		-
-			message: '#^Method PluginSuperpowersLogTab\:\:getCurrentTicket\(\) has invalid return type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/logtab.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersLogTab\:\:canReadTicket\(\) has invalid type Ticket\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/inc/logtab.class.php
@@ -1135,18 +637,6 @@ parameters:
 			path: plugins/superpowers/inc/plugin.class.php
 
 		-
-			message: '#^Access to constant READALL on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/proactive.class.php
-
-		-
-			message: '#^Access to constant READMY on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/proactive.class.php
-
-		-
 			message: '#^Call to static method getDropdownName\(\) on an unknown class Dropdown\.$#'
 			identifier: class.notFound
 			count: 1
@@ -1165,18 +655,6 @@ parameters:
 			path: plugins/superpowers/inc/proactive.class.php
 
 		-
-			message: '#^Call to static method getUsersIdByEmails\(\) on an unknown class User\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/proactive.class.php
-
-		-
-			message: '#^Constant CREATE not found\.$#'
-			identifier: constant.notFound
-			count: 2
-			path: plugins/superpowers/inc/proactive.class.php
-
-		-
 			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
 			identifier: constant.notFound
 			count: 1
@@ -1187,114 +665,6 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/inc/proactive.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersProactive\:\:createTicket\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/proactive.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersSendservice\:\:deliver\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/sendservice.class.php
-
-		-
-			message: '#^Access to constant ASSIGNED on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/submission.class.php
-
-		-
-			message: '#^Access to constant SOLVED on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/submission.class.php
-
-		-
-			message: '#^Access to constant WAITING on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/submission.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersSubmission\:\:validate\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/submission.class.php
-
-		-
-			message: '#^Access to constant ASSIGN on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Access to constant ASSIGNED on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Access to constant CHANGEPRIORITY on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Access to constant INCIDENT_TYPE on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 3
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Call to static method computePriority\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Call to static method getDefaultValues\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Call to static method getImpactName\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Call to static method getPriorityName\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Call to static method getSqlSearchResult\(\) on an unknown class User\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Call to static method getTemplateFormFieldName\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Call to static method getTypes\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Call to static method getUrgencyName\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
 
 		-
 			message: '#^Call to static method getUsedConfig\(\) on an unknown class Entity\.$#'
@@ -1315,208 +685,10 @@ parameters:
 			path: plugins/superpowers/inc/ticketdetails.class.php
 
 		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTicketDetails\:\:add\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTicketDetails\:\:apply\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Parameter \$update of method PluginSuperpowersTicketDetails\:\:suppressAssignmentNotification\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Property PluginSuperpowersTicketDetails\:\:\$creating has unknown class Ticket as its type\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Access to constant CLOSED on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/ticketupdate.class.php
-
-		-
-			message: '#^Access to constant SOLVED on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 3
-			path: plugins/superpowers/inc/ticketupdate.class.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/ticketupdate.class.php
-
-		-
-			message: '#^Constant CREATE not found\.$#'
-			identifier: constant.notFound
-			count: 2
-			path: plugins/superpowers/inc/ticketupdate.class.php
-
-		-
-			message: '#^Instantiated class ITILSolution not found\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/ticketupdate.class.php
-
-		-
-			message: '#^Parameter \$record of method PluginSuperpowersTicketupdate\:\:prepareLinkedSolution\(\) has invalid type ITILSolution\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketupdate.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTicketupdate\:\:applyStatus\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketupdate.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTicketupdate\:\:canAddSolution\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketupdate.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTicketupdate\:\:isSolutionUpdate\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketupdate.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTicketupdate\:\:solutionInput\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketupdate.class.php
-
-		-
-			message: '#^Property PluginSuperpowersTicketupdate\:\:\$activeSolution has unknown class ITILSolution as its type\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketupdate.class.php
-
-		-
-			message: '#^Access to constant ASSIGN on an unknown class CommonITILActor\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timeline.class.php
-
-		-
-			message: '#^Access to constant ASSIGNED on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/timeline.class.php
-
-		-
-			message: '#^Access to constant SOLVED on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 3
-			path: plugins/superpowers/inc/timeline.class.php
-
-		-
-			message: '#^Access to constant WAITING on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/timeline.class.php
-
-		-
-			message: '#^Call to static method isAllowedStatus\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timeline.class.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/timeline.class.php
-
-		-
-			message: '#^Constant CREATE not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/inc/timeline.class.php
-
-		-
 			message: '#^Constant UPDATE not found\.$#'
 			identifier: constant.notFound
 			count: 1
 			path: plugins/superpowers/inc/timeline.class.php
-
-		-
-			message: '#^Instantiated class ITILFollowup not found\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/timeline.class.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timeline.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimeline\:\:canAddFollowup\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timeline.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimeline\:\:canChangeStatus\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timeline.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimeline\:\:validateSubmission\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timeline.class.php
-
-		-
-			message: '#^Access to constant OBSERVER on an unknown class CommonITILActor\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Access to constant REQUESTER on an unknown class CommonITILActor\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Call to static method dropdown\(\) on an unknown class RequestType\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Call to static method getDefault\(\) on an unknown class RequestType\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Call to static method getIcon\(\) on an unknown class ITILFollowup\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
 
 		-
 			message: '#^Call to static method getInstance\(\) on an unknown class Glpi\\Application\\View\\TemplateRenderer\.$#'
@@ -1537,124 +709,10 @@ parameters:
 			path: plugins/superpowers/inc/timelineaction.class.php
 
 		-
-			message: '#^Class ITILFollowup not found\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 3
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
 			message: '#^Function _x not found\.$#'
 			identifier: function.notFound
 			count: 2
 			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Instantiated class ITILFollowup not found\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Instantiated class User not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimelineAction\:\:actorEmails\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimelineAction\:\:canUse\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimelineAction\:\:entitySignature\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimelineAction\:\:entryId\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimelineAction\:\:nativeActions\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimelineAction\:\:nativeAnswerAction\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimelineAction\:\:nativeFollowupForm\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimelineAction\:\:renderForm\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimelineAction\:\:renderReply\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimelineAction\:\:renderReplyForm\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimelineAction\:\:workspace\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
-
-		-
-			message: '#^Parameter \$ticket of method PluginSuperpowersTimelineReply\:\:renderForm\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelinereply.class.php
-
-		-
-			message: '#^Class ITILFollowup not found\.$#'
-			identifier: class.notFound
-			count: 5
-			path: plugins/superpowers/setup.php
-
-		-
-			message: '#^Class ITILSolution not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/setup.php
 
 		-
 			message: '#^Class NotificationTargetTicket not found\.$#'
@@ -1669,12 +727,6 @@ parameters:
 			path: plugins/superpowers/setup.php
 
 		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 5
-			path: plugins/superpowers/setup.php
-
-		-
 			message: '#^Constant GLPI_VERSION not found\.$#'
 			identifier: constant.notFound
 			count: 3
@@ -1683,12 +735,6 @@ parameters:
 		-
 			message: '#^Constant UPDATE not found\.$#'
 			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/setup.php
-
-		-
-			message: '#^Parameter \$followup of function plugin_superpowers_reject_stale_note\(\) has invalid type ITILFollowup\.$#'
-			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/setup.php
 
@@ -1717,19 +763,7 @@ parameters:
 			path: plugins/superpowers/src/Board.php
 
 		-
-			message: '#^Call to static method canView\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/Board.php
-
-		-
 			message: '#^Call to static method getTable\(\) on an unknown class SavedSearch\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Board.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/Board.php
@@ -1755,12 +789,6 @@ parameters:
 		-
 			message: '#^Function getTreeLeafValueName not found\.$#'
 			identifier: function.notFound
-			count: 1
-			path: plugins/superpowers/src/Board.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/Board.php
 
@@ -1849,33 +877,9 @@ parameters:
 			path: plugins/superpowers/src/Navigation.php
 
 		-
-			message: '#^Call to static method canCreate\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/Navigation.php
-
-		-
-			message: '#^Call to static method canView\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Navigation.php
-
-		-
 			message: '#^Call to static method getDefault\(\) on an unknown class SavedSearch_User\.$#'
 			identifier: class.notFound
 			count: 1
-			path: plugins/superpowers/src/Navigation.php
-
-		-
-			message: '#^Call to static method getDefaultSearchRequest\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Navigation.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 2
 			path: plugins/superpowers/src/Navigation.php
 
 		-
@@ -1895,18 +899,6 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/NotificationSettings.php
-
-		-
-			message: '#^Instantiated class Profile not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/NotificationSettings.php
-
-		-
-			message: '#^Access to constant ASSIGN on an unknown class CommonITILActor\.$#'
-			identifier: class.notFound
-			count: 3
-			path: plugins/superpowers/src/Notifications.php
 
 		-
 			message: '#^Access to constant ATTACH_NO_DOCUMENT on an unknown class NotificationSetting\.$#'
@@ -1945,18 +937,6 @@ parameters:
 			path: plugins/superpowers/src/Notifications.php
 
 		-
-			message: '#^Call to static method haveUserRight\(\) on an unknown class Profile\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Notifications.php
-
-		-
-			message: '#^Class ITILFollowup not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Notifications.php
-
-		-
 			message: '#^Class NotificationEventMailing not found\.$#'
 			identifier: class.notFound
 			count: 1
@@ -1966,12 +946,6 @@ parameters:
 			message: '#^Class Preference not found\.$#'
 			identifier: class.notFound
 			count: 1
-			path: plugins/superpowers/src/Notifications.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 6
 			path: plugins/superpowers/src/Notifications.php
 
 		-
@@ -2005,30 +979,6 @@ parameters:
 			path: plugins/superpowers/src/Notifications.php
 
 		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/Notifications.php
-
-		-
-			message: '#^Instantiated class User not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Notifications.php
-
-		-
-			message: '#^Parameter \$item of method GlpiPlugin\\Superpowers\\Notifications\:\:added\(\) has invalid type ITILFollowup\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Notifications.php
-
-		-
-			message: '#^Parameter \$item of method GlpiPlugin\\Superpowers\\Notifications\:\:added\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Notifications.php
-
-		-
 			message: '#^Parameter \$item of method GlpiPlugin\\Superpowers\\Notifications\:\:added\(\) has invalid type Ticket_User\.$#'
 			identifier: class.notFound
 			count: 1
@@ -2036,24 +986,6 @@ parameters:
 
 		-
 			message: '#^Parameter \$item of method GlpiPlugin\\Superpowers\\Notifications\:\:beforeActor\(\) has invalid type Ticket_User\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Notifications.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\Notifications\:\:beforeUpdate\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Notifications.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\Notifications\:\:notify\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Notifications.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\Notifications\:\:prepare\(\) has invalid type Ticket\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/Notifications.php
@@ -2080,12 +1012,6 @@ parameters:
 			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
 			identifier: class.notFound
 			count: 1
-			path: plugins/superpowers/src/AgentTemplates.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 5
 			path: plugins/superpowers/src/AgentTemplates.php
 
 		-
@@ -2149,12 +1075,6 @@ parameters:
 			path: plugins/superpowers/src/Preferences.php
 
 		-
-			message: '#^Parameter \$item of method GlpiPlugin\\Superpowers\\Preferences\:\:purgeUser\(\) has invalid type User\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Preferences.php
-
-		-
 			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
 			identifier: class.notFound
 			count: 2
@@ -2191,12 +1111,6 @@ parameters:
 			path: plugins/superpowers/src/StandardFilters.php
 
 		-
-			message: '#^Call to static method canView\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/StandardFilters.php
-
-		-
 			message: '#^Call to static method getCleanedOptions\(\) on an unknown class Search\.$#'
 			identifier: class.notFound
 			count: 1
@@ -2209,99 +1123,15 @@ parameters:
 			path: plugins/superpowers/src/StandardFilters.php
 
 		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/StandardFilters.php
-
-		-
 			message: '#^Function getEntitiesRestrictCriteria not found\.$#'
 			identifier: function.notFound
 			count: 1
 			path: plugins/superpowers/src/StandardFilters.php
 
 		-
-			message: '#^Access to constant ASSIGN on an unknown class CommonITILActor\.$#'
-			identifier: class.notFound
-			count: 3
-			path: plugins/superpowers/src/TicketDetails.php
-
-		-
-			message: '#^Access to constant CHANGEPRIORITY on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketDetails.php
-
-		-
-			message: '#^Access to constant OBSERVER on an unknown class CommonITILActor\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketDetails.php
-
-		-
-			message: '#^Access to constant REQUESTER on an unknown class CommonITILActor\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketDetails.php
-
-		-
-			message: '#^Access to static property \$rightname on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/TicketDetails.php
-
-		-
-			message: '#^Call to static method isAllowedStatus\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketDetails.php
-
-		-
-			message: '#^Call to static method isCategoryValid\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketDetails.php
-
-		-
 			message: '#^Constant UPDATE not found\.$#'
 			identifier: constant.notFound
 			count: 2
-			path: plugins/superpowers/src/TicketDetails.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/TicketDetails.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketDetails\:\:changes\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketDetails.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketDetails\:\:context\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketDetails.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketDetails\:\:editable\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketDetails.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketDetails\:\:revision\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketDetails.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketDetails\:\:team\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
 			path: plugins/superpowers/src/TicketDetails.php
 
 		-
@@ -2323,21 +1153,9 @@ parameters:
 			path: plugins/superpowers/src/TicketGroups.php
 
 		-
-			message: '#^Call to static method getPriorityName\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketGroups.php
-
-		-
 			message: '#^Call to static method getReadConnection\(\) on an unknown class DBConnection\.$#'
 			identifier: class.notFound
 			count: 2
-			path: plugins/superpowers/src/TicketGroups.php
-
-		-
-			message: '#^Call to static method getStatus\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
 			path: plugins/superpowers/src/TicketGroups.php
 
 		-
@@ -2353,58 +1171,10 @@ parameters:
 			path: plugins/superpowers/src/TicketGroups.php
 
 		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 3
-			path: plugins/superpowers/src/TicketGroups.php
-
-		-
 			message: '#^Function formatUserName not found\.$#'
 			identifier: function.notFound
 			count: 1
 			path: plugins/superpowers/src/TicketGroups.php
-
-		-
-			message: '#^Access to constant ASSIGN on an unknown class CommonITILActor\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Access to constant INCOMING on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Access to constant SEEPRIVATE on an unknown class ITILFollowup\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Access to static property \$rightname on an unknown class ITILFollowup\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Access to static property \$rightname on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 4
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Access to constant OWN on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Call to static method getStatus\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
 
 		-
 			message: '#^Call to static method getTable\(\) on an unknown class Group\.$#'
@@ -2413,37 +1183,7 @@ parameters:
 			path: plugins/superpowers/src/TicketTransfer.php
 
 		-
-			message: '#^Call to static method haveUserRight\(\) on an unknown class Profile\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Call to static method isValidUserForEntity\(\) on an unknown class User\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
 			message: '#^Instantiated class Group not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketTransfer\:\:plan\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketTransfer\:\:preview\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Call to static method getMergedTickets\(\) on an unknown class Ticket\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/TicketTransfer.php
@@ -2456,24 +1196,6 @@ parameters:
 
 		-
 			message: '#^Call to static method getEntitiesForProfileByUser\(\) on an unknown class Profile_User\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Access to constant READALL on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Call to static method isAllowedStatus\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Call to static method isCategoryValid\(\) on an unknown class Ticket\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/TicketTransfer.php
@@ -2492,12 +1214,6 @@ parameters:
 
 		-
 			message: '#^Class SLA not found\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
 			identifier: class.notFound
 			count: 2
 			path: plugins/superpowers/src/TicketTransfer.php
@@ -2539,12 +1255,6 @@ parameters:
 			path: plugins/superpowers/src/TicketTransfer.php
 
 		-
-			message: '#^Instantiated class ITILFollowup not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
 			message: '#^Instantiated class Item_Ticket not found\.$#'
 			identifier: class.notFound
 			count: 1
@@ -2563,12 +1273,6 @@ parameters:
 			path: plugins/superpowers/src/TicketTransfer.php
 
 		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
 			message: '#^Instantiated class Ticket_Contract not found\.$#'
 			identifier: class.notFound
 			count: 1
@@ -2581,37 +1285,7 @@ parameters:
 			path: plugins/superpowers/src/TicketTransfer.php
 
 		-
-			message: '#^Method GlpiPlugin\\Superpowers\\TicketTransfer\:\:source\(\) has invalid return type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketTransfer\:\:canNote\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketTransfer\:\:choices\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketTransfer\:\:revision\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
 			message: '#^Access to static property \$rightname on an unknown class SavedSearch\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/WorkspaceSettings.php
-
-		-
-			message: '#^Call to static method canView\(\) on an unknown class Ticket\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/WorkspaceSettings.php
@@ -2647,12 +1321,6 @@ parameters:
 			path: plugins/superpowers/src/WorkspaceSettings.php
 
 		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/WorkspaceSettings.php
-
-		-
 			message: '#^Constant UPDATE not found\.$#'
 			identifier: constant.notFound
 			count: 1
@@ -2663,12 +1331,6 @@ parameters:
 			identifier: function.notFound
 			count: 1
 			path: plugins/superpowers/src/WorkspaceSettings.php
-
-		-
-			message: '#^Instantiated class Profile not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Core/Access/ProfileSelection.php
 
 		-
 			message: '#^Constant UPDATE not found\.$#'
@@ -2701,12 +1363,6 @@ parameters:
 			path: plugins/superpowers/src/Navigation/NavigationSettings.php
 
 		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Ticketmailer/Delivery/SendEmail.php
-
-		-
 			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
 			identifier: class.notFound
 			count: 2
@@ -2717,12 +1373,6 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/Ticketmailer/TicketmailerSettings.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/standard_counts.php
 
 		-
 			message: '#^Call to static method manageParams\(\) on an unknown class Search\.$#'
@@ -2737,118 +1387,10 @@ parameters:
 			path: plugins/superpowers/front/preferences.php
 
 		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/readmark.php
-
-		-
-			message: '#^Class User not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/setup.php
-
-		-
-			message: '#^Access to constant SEEPRIVATE on an unknown class ITILFollowup\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketActivity.php
-
-		-
-			message: '#^Access to constant SEEPUBLIC on an unknown class ITILFollowup\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketActivity.php
-
-		-
-			message: '#^Access to static property \$rightname on an unknown class ITILFollowup\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/TicketActivity.php
-
-		-
-			message: '#^Call to static method canView\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketActivity.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketActivity.php
-
-		-
-			message: '#^Parameter \$item of method GlpiPlugin\\Superpowers\\TicketActivity\:\:purge\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketActivity.php
-
-		-
-			message: '#^Parameter \$item of method GlpiPlugin\\Superpowers\\TicketActivity\:\:purge\(\) has invalid type User\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketActivity.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketActivity\:\:mark\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketActivity.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketActivity\:\:state\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketActivity.php
-
-		-
-			message: '#^Parameter \$ticket of method GlpiPlugin\\Superpowers\\TicketDetails\:\:claimable\(\) has invalid type Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketDetails.php
-
-		-
-			message: '#^Call to static method getFormURLWithID\(\) on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/public_reply.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Ticketmailer/Delivery/PublicReply.php
-
-		-
 			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
 			identifier: constant.notFound
 			count: 1
 			path: plugins/superpowers/src/Ticketmailer/Delivery/PublicReply.php
-
-		-
-			message: '#^Access to constant SOLVED on an unknown class Ticket\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Ticketmailer/Delivery/PublicReply.php
-
-		-
-			message: '#^Class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Ticketmailer/Delivery/PublicReply.php
-
-		-
-			message: '#^Instantiated class ITILFollowup not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Ticketmailer/Delivery/PublicReply.php
-
-		-
-			message: '#^Instantiated class Ticket not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/library.php
 
 		-
 			message: '#^Constant UPDATE not found\.$#'
@@ -2878,12 +1420,6 @@ parameters:
 			message: '#^Instantiated class SolutionTemplate not found\.$#'
 			identifier: class.notFound
 			count: 1
-			path: plugins/superpowers/front/library.php
-
-		-
-			message: '#^Constant CREATE not found\.$#'
-			identifier: constant.notFound
-			count: 3
 			path: plugins/superpowers/front/library.php
 
 		-

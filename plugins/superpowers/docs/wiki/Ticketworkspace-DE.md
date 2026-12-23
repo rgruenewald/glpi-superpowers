@@ -36,6 +36,16 @@ Links neben der Ticketliste sind Filter übersichtlich in klappbare Gruppen gegl
 
 ---
 
+#### Schnellaktionen in der Ticketliste
+
+Markieren Sie Tickets für die Aktionsleiste. Das **Drei-Punkte-Menü** und der Stift am Feld gelten dagegen nur für die jeweilige Zeile, auch wenn andere Tickets markiert sind. Prüfen Sie vor dem Bestätigen Anzahl und Ticketnummern. Über **Mehr** erreichen Sie weitere GLPI-Aktionen.
+
+![Zwei markierte Tickets und das separate Menü für Ticket 7](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/quick-actions-en.png)
+
+Bei der Übernahme, bei internen Notizen und beim Wechsel der Einheit prüft Superpowers jedes Ticket. Ein Wechsel zeigt vorab den künftigen Status und welche Zuweisungen erhalten bleiben. Prüfen Sie nicht bestätigte Änderungen vor einem erneuten Versuch. Für andere Aktionen meldet GLPI das Ergebnis. Die Vorschau warnt auch, wenn das Ticket seine Kategorie verliert.
+
+Unter **Ticket Workspace → Ticketübersicht** können Administratoren Leiste, Zeilenmenü und Feldbearbeitung getrennt einschalten, Profile einschränken und Aktionen sortieren, verschieben oder ausblenden. Alle drei Optionen sind anfangs aus. GLPI-Rechte und die Freigabe zur Weiterleitung gelten weiterhin.
+
 ### 2. Im Ticket arbeiten
 
 **Ungelesen** und **Antwort erforderlich** in der Seitenleiste durchsuchen alle für Sie sichtbaren Tickets der gewählten Einheiten. Die Schnellfilter grenzen dagegen die aktuelle Suche ein, auch auf späteren Seiten. Fehlt eine Zahl, ist das nicht gleichbedeutend mit null Treffern.
@@ -82,6 +92,10 @@ Unter **Ticketoptionen → Ansicht und Hilfe → Kurze Einführung** können Sie
 - **Ticket weiterleiten (sofern für Sie freigegeben):** Klicken Sie in den Details auf **Einheit**, wählen Sie die Zieleinheit, ergänzen Sie optional eine interne Übergabenotiz und bestätigen Sie. Die Vorschau zeigt, wie viele Zuweisungen erhalten bleiben und welchen Status das Ticket danach hat. Bearbeiter bleiben zugewiesen, wenn sie in beiden Einheiten Tickets übernehmen dürfen. Gruppen bleiben zugewiesen, wenn sie in der Zieleinheit zuweisbar sind. Der Status bleibt erhalten, außer wenn keine Zuweisung übrig bleibt. Dann wechselt er auf **Neu**.
 
 ---
+
+**Weitergeleitete E-Mails:** Die Option in den Ticketdetails ist zunächst aus. Bei einem eindeutigen Weiterleitungskopf können berechtigte Bearbeiter die Adresse ignorieren oder nach Prüfung als weiteren Antragsteller hinzufügen. Der Text ist kein Identitätsnachweis. Prüfen Sie vor der Bestätigung auch den bisherigen Verlauf: Benachrichtigungen werden aktiviert und ein verknüpftes Konto kann Zugriff erhalten. Ohne eindeutiges, lesbares und zulässiges Konto wird nur die E-Mail-Adresse hinzugefügt. Bestehende Antragsteller bleiben erhalten.
+
+**Weiterleitung an eine andere Einheit:** Markieren Sie Ziele mit dem Stern. Bei aktivierter Speicherung merkt sich dieser Browser pro Benutzer die Favoriten und die letzten fünf erfolgreichen Ziele. Angezeigt werden nur aktuell verfügbare Ziele, jeweils einmal. Die Vorschau bleibt verpflichtend.
 
 ## Für Administratoren
 

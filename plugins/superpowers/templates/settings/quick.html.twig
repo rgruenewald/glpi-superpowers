@@ -1,0 +1,51 @@
+{% import '@superpowers/settings/controls.html.twig' as controls %}
+{% set labels = {
+    claim: __('Assign to me', 'superpowers'), assign: __('Assign', 'superpowers'),
+    status: __('Status', 'superpowers'), note: __('Internal note', 'superpowers'),
+    priority: __('Priority', 'superpowers'), category: __('Category', 'superpowers'),
+    observer: __('Observer', 'superpowers'), transfer: __('Ticket transfer', 'superpowers'),
+    link: __('Link tickets', 'superpowers'), merge: __('Merge tickets', 'superpowers'),
+    trash: __('Move to trash', 'superpowers'),
+} %}
+{% set placements = {
+    primary: __('Action bar', 'superpowers'), more: __('More', 'superpowers'), off: __('Off', 'superpowers'),
+} %}
+<fieldset class="sp-card" data-depends="overview" id="sp-quick-actions">
+    <legend class="h3">{{ __('Ticket list quick actions', 'superpowers') }}</legend>
+    {{ controls.check('quick_bulk', __('Show the action bar for selected tickets', 'superpowers'), quick.bulk) }}
+    {{ controls.check('quick_row', __('Show an action menu in each row', 'superpowers'), quick.row) }}
+    {{ controls.check('quick_inline', __('Edit fields directly in the ticket list', 'superpowers'), quick.inline) }}
+    <div class="mt-3">
+        {{ controls.check('quick_restrict', __('Restrict quick actions to selected profiles', 'superpowers'), quick.restricted) }}
+        <p class="form-hint">{{ __('Ticket overview access and GLPI permissions still apply.', 'superpowers') }}</p>
+        <fieldset data-depends="quick_restrict">
+            <legend class="visually-hidden">{{ __('Restrict quick actions to selected profiles', 'superpowers') }}</legend>
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2">
+                {% for id, name in quick.profiles %}
+                    <div class="col">{{ controls.check('quick_profiles[]', name, (id ~ '') in quick.selected, id) }}</div>
+                {% endfor %}
+            </div>
+        </fieldset>
+    </div>
+    <details class="mt-3">
+        <summary class="fw-semibold">{{ __('Action order and placement', 'superpowers') }}</summary>
+        <p class="form-hint">{{ __('Lower numbers come first.', 'superpowers') }}</p>
+        {% for key, row in quick.rows %}
+            <div class="row align-items-center g-2 mt-1">
+                <span class="col-12 col-sm-4">{{ labels[key] }}</span>
+                <div class="col-4 col-sm-3">
+                    <input type="number" class="form-control" min="1" max="999" required name="quick_order[{{ key }}]"
+                           value="{{ row.order }}" aria-label="{{ labels[key] }}: {{ __('Sort order', 'superpowers') }}">
+                </div>
+                <div class="col-8 col-sm-5">
+                    <select class="form-select" name="quick_actions[{{ key }}]" aria-label="{{ labels[key] }}: {{ __('Placement', 'superpowers') }}">
+                        {% for value, label in placements %}
+                            <option value="{{ value }}" {{ row.placement == value ? 'selected' : '' }}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        {% endfor %}
+    </details>
+    <input type="hidden" name="quick_present" value="1">
+</fieldset>

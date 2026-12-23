@@ -16,7 +16,7 @@ use GlpiPlugin\Superpowers\Core\Settings\SettingsWriter;
 final class Modules
 {
     // Keep the six legacy feature flags for lossless upgrades. The UI has one master for navigation and appearance.
-    public const KEYS = ['appearance', 'navigation', 'workspace', 'mailer', 'notifications', 'knowledge'];
+    public const KEYS = ['appearance', 'navigation', 'workspace', 'mailer', 'notifications', 'knowledge', 'rules'];
     public const CONTEXT = 'plugin:superpowers';
     private const PREDECESSORS = ['ticketmailer', 'ticketboard', 'agentnotifications', 'ticketworkspace', 'knowledgebase'];
 
@@ -104,7 +104,7 @@ final class Modules
     // Validate the module as a whole, not the current user's access to it.
     private static function issues(array $config, array $keys): array
     {
-        if (isset($keys['interface']) || isset($keys['workspace']) || isset($keys['knowledge']) || isset($keys['mailer'])) {
+        if (isset($keys['interface']) || isset($keys['workspace']) || isset($keys['knowledge']) || isset($keys['mailer']) || isset($keys['rules'])) {
             SettingsSnapshot::load($config);
         }
         if (isset($keys['notifications'])) {
@@ -286,7 +286,7 @@ final class Modules
 
     private static function toggle(mixed $key, mixed $enabled): void
     {
-        if (!in_array($key, ['interface', 'workspace', 'mailer', 'notifications', 'knowledge'], true) || !in_array($enabled, ['0', '1'], true)) {
+        if (!in_array($key, ['interface', 'workspace', 'mailer', 'notifications', 'knowledge', 'rules'], true) || !in_array($enabled, ['0', '1'], true)) {
             throw new InvalidArgumentException();
         }
         $selected = self::selected();

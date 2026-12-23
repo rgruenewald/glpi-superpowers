@@ -122,7 +122,7 @@ gate_php_matrix() {
     timed "php-$ver-build" build_php_test "$ver"
     timed "php-$ver-lint" run_php_lint "$ver"
     timed "php-$ver-unit" run_php_unit "$ver"
-    for test in board standard-filters notifications knowledge modules legacy-migration; do
+    for test in board standard-filters notifications knowledge modules quick-settings quick-write ticket-rules forwarded-requester legacy-migration; do
       timed "php-$ver-${test##*/}" docker --context "$context" run --rm -v "$PWD:/app:ro" -w /app \
         "superpowers/test-php:$ver" php "plugins/superpowers/tests/$test.php"
     done

@@ -12,9 +12,9 @@ O plugin segue o idioma definido nas preferências do usuário do GLPI. Estão d
 
 ## Configurar módulos
 
-Com permissão de atualização (`UPDATE`) da configuração, acesse **Configurar → Plugins → GLPI Superpowers** (`front/config.php`). Em uma nova instalação, os **cinco módulos** começam **desativados**.
+Com permissão de atualização (`UPDATE`) da configuração, acesse **Configurar → Plugins → GLPI Superpowers** (`front/config.php`). Em uma nova instalação, os **seis módulos** começam **desativados**.
 
-![Painel de módulos do GLPI Superpowers com as opções Navegação e aparência, Área de trabalho de chamados, Ticketmailer, Notificações para agentes e Base de conhecimento ativadas](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
+![Seis módulos, apenas Ticket Workspace ativo](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
 
 - Clique em um cartão para configurar suas opções. Use o botão no cartão para ativar ou desativar o módulo imediatamente.
 - Desativar um módulo suspende seus hooks e sua interface, mas preserva todas as configurações. Recarregue as páginas abertas no navegador após alterar os módulos.
@@ -32,6 +32,17 @@ Com permissão de atualização (`UPDATE`) da configuração, acesse **Configura
   - Fixe atalhos do menu principal do GLPI usando **+** ou reordene-os arrastando e soltando (`Alt + ←/→`). Só aparecem itens permitidos pelo perfil do usuário. **Menu do GLPI** sempre oferece acesso alternativo ao menu nativo.
 - **Logotipo e cores:** envie um logotipo PNG, JPG ou WebP de até 2 MB ou importe-o uma única vez por uma URL HTTPS direta. Só uma cópia local redimensionada em PNG é armazenada. Escolha um formato retangular, arredondado ou circular e configure as paletas de cores do **Modo claro** e do **Modo escuro** com avisos de contraste integrados.
 - **Página inicial e links:** defina por perfil, de forma independente, o destino do logotipo e a página inicial do agente, exibida uma vez por sessão (`Visão geral dos chamados` ou `Padrão do GLPI`). Para a **Visão geral dos chamados**, o GLPI Superpowers usa a primeira opção disponível: a pesquisa padrão pessoal do agente, a pesquisa compartilhada configurada, a predefinição de filtro configurada ou a lista padrão de chamados. Links diretos para chamados continuam abrindo o chamado.
+
+### Regras de chamados
+
+Salve as regras e ative o módulo separadamente. Elas valem no servidor para todas as entidades, independentemente do Ticket Workspace. Por padrão, nada muda no GLPI.
+![Regras de abertura, respostas de observadores, fechamento e rejeição](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/ticket-rules-en.png)
+
+
+- Proteja a data de abertura após a criação. As exceções seguem o perfil ativo sem conceder permissões.
+- Respostas públicas de observadores sem outro papel podem manter o chamado pendente ou retomar o atendimento (Novo sem atribuição). Notas privadas ficam de fora.
+- Selecione os tipos de solução para fechamento imediato sem alterar o prazo da entidade.
+- Para uma recusa explícita no formulário do GLPI, selecione os tipos de solução e o status: Novo, Em atendimento ou Fechado. As atribuições não mudam. Sem seleção ou para respostas comuns vale o padrão do GLPI. Não há recusa após o fechamento.
 
 ### Guias dos outros módulos
 

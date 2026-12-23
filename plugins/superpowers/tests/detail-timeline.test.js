@@ -413,6 +413,19 @@ test('timeline uses accessible icons, a separate sidebar agenda and native task 
     await page.locator('.superpowers-dock').evaluate(dock => dock.id = 'superpowers-dock');
     await page.waitForSelector('.ITILTask.sp-parked');
     assert.equal(await page.isVisible('.edit-content input'),false);
+    const leave = () => page.evaluate(() => {
+        window.glpiUnsavedFormChanges = false; // GLPI hides the last open answer form.
+        return window.dispatchEvent(new Event('beforeunload', {cancelable:true}));
+    });
+    assert.equal(await leave(),true);
+    const edit = value => page.locator('.edit-content input').evaluate((input,value) => {
+        input.value = value;
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+    },value);
+    await edit('Draft');
+    assert.equal(await leave(),false);
+    await edit('Probe');
+    assert.equal(await leave(),true);
     await page.click('.sp-agenda-line button');
     assert.equal(await page.locator('#superpowers-dock').count(),0);
     assert.equal(await page.inputValue('.edit-content input'),'Probe');

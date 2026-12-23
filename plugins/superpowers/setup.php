@@ -6,6 +6,7 @@
  */
 
 use GlpiPlugin\Superpowers\Board;
+use GlpiPlugin\Superpowers\TicketRules;
 use GlpiPlugin\Superpowers\Core\Integration\PageAssets;
 use GlpiPlugin\Superpowers\Branding;
 use GlpiPlugin\Superpowers\Core\Access\ProfileSelection;
@@ -111,6 +112,33 @@ function plugin_superpowers_register_modules(array $active, string $path): void
             $PLUGIN_HOOKS['pre_item_update']['superpowers'][Ticket::class] = 'plugin_superpowers_before_update';
             $PLUGIN_HOOKS['item_add']['superpowers'][ITILFollowup::class] = 'plugin_superpowers_followup_added';
         }
+    }
+    if (!empty($active['rules'])) {
+        // One slot per item and hook. Keep the mailer's validation first for
+        // followups and let notifications see the effective ticket input.
+        foreach (['pre_item_add' => 'beforeFollowup', 'post_prepareadd' => 'prepareFollowup'] as $hook => $method) {
+            $previous = $PLUGIN_HOOKS[$hook]['superpowers'][ITILFollowup::class] ?? null;
+            $PLUGIN_HOOKS[$hook]['superpowers'][ITILFollowup::class] = static function (ITILFollowup $item) use ($previous, $method): void {
+                if ($previous !== null) {
+                    $previous($item);
+                }
+                if (is_array($item->input) && Modules::active('rules')) {
+                    TicketRules::$method($item);
+                }
+            };
+        }
+        foreach (['pre_item_update' => 'beforeUpdate', 'post_prepareupdate' => 'protectDate'] as $hook => $method) {
+            $previous = $PLUGIN_HOOKS[$hook]['superpowers'][Ticket::class] ?? null;
+            $PLUGIN_HOOKS[$hook]['superpowers'][Ticket::class] = static function (Ticket $item) use ($previous, $method): void {
+                if (Modules::active('rules')) {
+                    TicketRules::$method($item);
+                }
+                if ($previous !== null) {
+                    $previous($item);
+                }
+            };
+        }
+        $PLUGIN_HOOKS['item_update']['superpowers'][Ticket::class] = [TicketRules::class, 'afterUpdate'];
     }
     if ($active['navigation']) {
         Branding::register();

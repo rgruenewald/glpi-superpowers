@@ -54,10 +54,32 @@ final class TicketTransfer
         return hash('sha256', serialize([$ticket->fields, $actors]));
     }
 
-    private static function canNote(Ticket $ticket): bool
+    private static function noteInput(int $id, string $note): array
     {
+        return [
+            'itemtype' => Ticket::class, 'items_id' => $id, 'users_id' => Session::getLoginUserID(),
+            '_no_reopen' => 1, '_do_not_compute_status' => 1,
+            'is_private' => 1, 'content' => '<p>' . nl2br(htmlescape($note)) . '</p>',
+        ];
+    }
+
+    /** Caller holds the ticket lock and checked access before any change of entity. */
+    public static function addPrivateNote(int $id, string $note): void
+    {
+        $entry = new ITILFollowup();
+        $noteId = $entry->add(self::noteInput($id, $note));
+        if (!$noteId || !$entry->getFromDB($noteId) || !$entry->fields['is_private']
+            || (int) $entry->fields['items_id'] !== $id || $entry->fields['itemtype'] !== Ticket::class) {
+            throw new DomainException('note');
+        }
+    }
+
+    public static function canNote(Ticket $ticket, string $note = ''): bool
+    {
+        $id = (int) $ticket->getID();
+        $input = self::noteInput($id, $note);
         return Session::haveRight(ITILFollowup::$rightname, ITILFollowup::SEEPRIVATE)
-            && $ticket->canAddFollowups() && !Ticket::getMergedTickets((int) $ticket->getID());
+            && (new ITILFollowup())->can(-1, CREATE, $input) && !Ticket::getMergedTickets($id);
     }
 
     public static function choices(Ticket $ticket): array
@@ -114,9 +136,11 @@ final class TicketTransfer
         if ($current !== $status && !Ticket::isAllowedStatus($current, $status)) {
             throw new AccessDeniedHttpException();
         }
+        $category = Ticket::isCategoryValid(['entities_id' => $to] + $ticket->fields)
+            ? (int) $ticket->fields['itilcategories_id'] : 0;
         return [
-            'kept' => $kept, 'status' => $status,
-            'confirmation' => hash('sha256', serialize([$revision, $to, $kept, $status])),
+            'kept' => $kept, 'status' => $status, 'category' => $category,
+            'confirmation' => hash('sha256', serialize([$revision, $to, $kept, $status, $category])),
         ];
     }
 
@@ -126,6 +150,7 @@ final class TicketTransfer
         $plan = self::plan($ticket, $actors, $to, $revision);
         return [
             'confirmation' => $plan['confirmation'], 'status' => Ticket::getStatus($plan['status']),
+            'losesCategory' => !$plan['category'] && !empty($ticket->fields['itilcategories_id']),
             'users' => count($plan['kept'][Ticket_User::class]), 'totalUsers' => count($actors[Ticket_User::class]),
             'groups' => count($plan['kept'][Group_Ticket::class]), 'totalGroups' => count($actors[Group_Ticket::class]),
         ];
@@ -145,11 +170,10 @@ final class TicketTransfer
             $plan = self::plan($ticket, $actors, $to, $revision);
             $status = $plan['status'];
             if (!hash_equals($plan['confirmation'], $confirmation)
-                || mb_strlen($note) > 4000 || ($note !== '' && !self::canNote($ticket))) {
+                || mb_strlen($note) > 4000 || ($note !== '' && !self::canNote($ticket, $note))) {
                 throw new AccessDeniedHttpException();
             }
-            $category = Ticket::isCategoryValid(['entities_id' => $to] + $ticket->fields)
-                ? (int) $ticket->fields['itilcategories_id'] : 0;
+            $category = $plan['category'];
             $template = $ticket->getITILTemplateToUse(0, $ticket->fields['type'], $category, $to);
             if (!$category && $template->isMandatoryField('itilcategories_id')) {
                 throw new DomainException('category');
@@ -178,20 +202,12 @@ final class TicketTransfer
                 throw new DomainException('update');
             }
             if ($note !== '') {
-                $entry = new ITILFollowup();
-                $noteId = $entry->add([
-                    'itemtype' => Ticket::class, 'items_id' => $id, 'users_id' => Session::getLoginUserID(),
-                    'is_private' => 1, 'content' => '<p>' . nl2br(htmlescape($note)) . '</p>',
-                ]);
-                if (!$noteId || !$entry->getFromDB($noteId) || !$entry->fields['is_private']
-                    || (int) $entry->fields['items_id'] !== $id || $entry->fields['itemtype'] !== Ticket::class) {
-                    throw new DomainException('note');
-                }
+                self::addPrivateNote($id, $note);
             }
             // Business rules and timeline hooks may have changed the requested outcome.
             $after = self::assignments($id);
             if (!$ticket->getFromDB($id) || (int) $ticket->getEntityID() !== $to || (int) $ticket->fields['status'] !== $status
-                || $after !== $plan['kept']) {
+                || (int) $ticket->fields['itilcategories_id'] !== $category || $after !== $plan['kept']) {
                 throw new DomainException('update');
             }
             $DB->commit();

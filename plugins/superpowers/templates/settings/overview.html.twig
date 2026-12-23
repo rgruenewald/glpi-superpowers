@@ -51,6 +51,7 @@
     <summary class="fw-semibold">{{ __('Manage shared GLPI searches', 'superpowers') }}</summary>
     <div id="sp-search-management"></div>
 </details>
+{% include '@superpowers/settings/quick.html.twig' %}
 <fieldset class="sp-card">
     <legend class="h3">{{ __('Mini dashboard', 'superpowers') }}</legend>
     {{ controls.pictures('show_mini', showMini, {

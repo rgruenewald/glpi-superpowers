@@ -41,6 +41,16 @@ L’**Espace de travail des tickets** facilite la recherche, le tri et le traite
 
 ---
 
+#### Actions rapides dans la liste des tickets
+
+Sélectionnez des tickets pour afficher la barre d’actions. Le **menu à trois points** et le crayon ne concernent que leur ligne, même si d’autres tickets sont cochés. Vérifiez le nombre et les numéros avant de confirmer. **Plus** donne aussi accès aux autres actions GLPI.
+
+![Deux tickets sélectionnés et le menu distinct du ticket 7](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/quick-actions-en.png)
+
+Superpowers vérifie chaque ticket pour l’auto-attribution, les notes internes et les transferts. L’aperçu indique le statut final et les attributions conservées. Vérifiez les changements non confirmés avant de réessayer. GLPI affiche les résultats des autres actions. L’aperçu signale aussi la perte éventuelle de la catégorie.
+
+Dans **Ticket Workspace → Vue d’ensemble des tickets**, activez séparément la barre, le menu et la modification des champs, limitez les profils et réorganisez ou masquez les actions. Ces trois options sont désactivées par défaut. Les droits GLPI et les restrictions de transfert restent applicables.
+
 ### 2. Travailler dans un ticket
 
 Les vues **Non lus** et **Réponse requise** de la barre latérale couvrent tous les tickets que vous pouvez consulter dans les entités sélectionnées. Les filtres rapides restreignent la recherche en cours sur toutes les pages. L’absence de compteur ne signifie pas qu’il n’y a aucun résultat.
@@ -90,6 +100,10 @@ Ouvrez un ticket depuis la vue d’ensemble et cliquez sur **Liste de travail** 
 - **Transférer le ticket (si vous y êtes autorisé)** : cliquez sur **Entité** dans la barre latérale Détails, choisissez une entité de destination, ajoutez si nécessaire une note privée de transmission et confirmez. L’aperçu indique le nombre d’attributions conservées et le statut final. Les techniciens autorisés à prendre en charge des tickets dans les deux entités et les groupes attribuables dans l’entité de destination restent affectés. Le statut ne passe à **Nouveau** que si aucune attribution ne subsiste.
 
 ---
+
+**Courriels transférés :** activez la suggestion dans les détails du ticket (désactivée par défaut). Si l’en-tête est clair, les agents autorisés peuvent ignorer l’adresse ou confirmer l’ajout d’un demandeur. Vérifiez l’adresse et l’historique : le texte ne prouve pas l’identité, les notifications sont activées et le compte lié peut obtenir un accès. Sans compte unique, lisible et admissible, seule l’adresse est ajoutée. Les demandeurs existants restent en place.
+
+**Transferts :** marquez les destinations avec l’étoile. Si la mémorisation est active, le navigateur conserve par utilisateur les favoris et les cinq dernières destinations utilisées avec succès. Seules les destinations disponibles apparaissent, sans doublons. L’aperçu reste obligatoire.
 
 ## Pour les administrateurs
 

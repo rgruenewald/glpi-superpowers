@@ -8,6 +8,7 @@ use Config;
 use GlpiPlugin\Superpowers\Core\Access\ProfileSelection;
 use GlpiPlugin\Superpowers\KnowledgeSettings;
 use GlpiPlugin\Superpowers\Navigation\NavigationSettings;
+use GlpiPlugin\Superpowers\TicketRuleSettings;
 use GlpiPlugin\Superpowers\WorkspaceSettings;
 use InvalidArgumentException;
 
@@ -27,6 +28,8 @@ final class SettingsSections
         } elseif ($section === 'layout' || $section === 'start') {
             NavigationSettings::apply($section, $values, $input);
             $default = $section === 'layout' ? 'page_layout' : null;
+        } elseif ($section === 'rules') {
+            TicketRuleSettings::apply($values, $input);
         } elseif ($section === 'knowledge') {
             KnowledgeSettings::apply($values, $input);
         } elseif ($section === 'audience') {

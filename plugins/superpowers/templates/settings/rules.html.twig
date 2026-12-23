@@ -1,0 +1,38 @@
+{% import '@superpowers/settings/controls.html.twig' as controls %}
+{% macro options(key, title, choices, rules) %}
+    {% import '@superpowers/settings/controls.html.twig' as controls %}
+    <fieldset class="mt-3">
+        <legend class="form-label">{{ title }}</legend>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-2">
+            {% for id, name in choices[key] %}
+                <div class="col">{{ controls.check(key ~ '[]', name, (id ~ '') in rules[key], id) }}</div>
+            {% else %}
+                <div class="col text-secondary">{{ __('No results', 'superpowers') }}</div>
+            {% endfor %}
+        </div>
+    </fieldset>
+{% endmacro %}
+<section class="sp-card mb-3">
+    {{ controls.check('protect_date', __('Protect the ticket opening date', 'superpowers'), rules.protect_date == '1') }}
+    {{ _self.options('date_profiles', __('Exempt profiles', 'superpowers'), choices, rules) }}
+</section>
+<section class="sp-card mb-3">
+    <label class="form-label" for="sp-observer">{{ __('Observer replies on pending tickets', 'superpowers') }}</label>
+    <select class="form-select" name="observer" id="sp-observer">
+        {% for key, label in {native: standard, wait: __('Keep pending', 'superpowers'), reopen: __('Resume processing', 'superpowers')} %}
+            <option value="{{ key }}" {{ rules.observer == key ? 'selected' : '' }}>{{ label }}</option>
+        {% endfor %}
+    </select>
+</section>
+<section class="sp-card mb-3">
+    {{ _self.options('close_types', __('Close immediately for these solution types', 'superpowers'), choices, rules) }}
+</section>
+<section class="sp-card">
+    <label class="form-label" for="sp-rejection">{{ __('When a solution is explicitly rejected', 'superpowers') }}</label>
+    <select class="form-select" name="rejection" id="sp-rejection">
+        {% for key, label in {native: standard, reopen: __('Reopen as new', 'superpowers'), assign: __('Resume processing', 'superpowers'), close: __('Close ticket', 'superpowers')} %}
+            <option value="{{ key }}" {{ rules.rejection == key ? 'selected' : '' }}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    {{ _self.options('reject_types', __('Apply only to these solution types', 'superpowers'), choices, rules) }}
+</section>

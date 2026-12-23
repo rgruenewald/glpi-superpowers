@@ -12,9 +12,9 @@ Das Plugin verwendet die Sprache Ihres GLPI-Benutzerkontos. Deutsch, Englisch, F
 
 ## Module einrichten
 
-Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** (`front/config.php`) mit Konfigurations-`UPDATE`-Recht. Alle **fünf Module** starten nach einer Neuinstallation **ausgeschaltet**.
+Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** (`front/config.php`) mit Konfigurations-`UPDATE`-Recht. Alle **sechs Module** starten nach einer Neuinstallation **ausgeschaltet**.
 
-![GLPI Superpowers Modul-Hub mit Schaltern für Navigation und Darstellung, Ticket Workspace, Ticketmailer, Agentenbenachrichtigungen und Wissensdatenbank](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-de.png)
+![Sechs Module, nur Ticket Workspace ist aktiv](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
 
 - Klicken Sie auf eine Kachel, um Einstellungen anzupassen; der Schalter auf der Kachel aktiviert oder deaktiviert das Modul sofort.
 - Beim Ausschalten werden Hooks und UI gestoppt, alle Einstellungen bleiben erhalten. Laden Sie offene Browser-Tabs nach Moduländerungen neu.
@@ -32,6 +32,17 @@ Das Plugin verwendet die Sprache Ihres GLPI-Benutzerkontos. Deutsch, Englisch, F
   - Pinnen oder sortieren Sie GLPI-Menüeinträge per **+** / Drag-and-drop (`Alt + ←/→`). Benutzer sehen nur Ziele, für die ihr Profil berechtigt ist; **GLPI-Menü** bietet jederzeit Zugriff auf das Originalmenü.
 - **Logo & Farben:** Laden Sie ein PNG/JPG/WebP-Logo hoch (bis 2 MB) oder importieren Sie einmalig per direkter HTTPS-URL (gespeichert wird nur eine skalierte lokale PNG-Kopie). Wählen Sie rechteckige, abgerundete oder runde Darstellung sowie **Hellmodus**- und **Dunkelmodus**-Farbpaletten inkl. Kontrastwarnungen.
 - **Startseite & Links:** Konfigurieren Sie Logo-Ziel und einmalige Agenten-Startseite pro Sitzung (`Ticketübersicht` oder `GLPI Standard`) getrennt nach Profil. Für **Ticketübersicht** gilt diese Reihenfolge: zugängliche persönliche Standardsuche, zugängliche geteilte Startsuche, verfügbares Filterpreset, normale Ticketübersicht. Ein direkter Ticketlink bleibt erhalten.
+
+### Ticketregeln
+
+Speichern Sie die Regeln und schalten Sie das Modul separat ein. Die Regeln gelten serverseitig für alle Einheiten, unabhängig vom Ticket Workspace. Anfangs bleibt das GLPI-Verhalten unverändert.
+![Ticketregeln für Eröffnungsdatum, Beobachterantworten, Schließung und Ablehnung](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/ticket-rules-en.png)
+
+
+- Der Datumsschutz verhindert nachträgliche Änderungen des Eröffnungsdatums. Ausnahmen richten sich nach dem aktiven Profil und erteilen keine zusätzlichen Rechte.
+- Öffentliche Antworten reiner Beobachter können Tickets auf „Wartend“ belassen oder die Bearbeitung fortsetzen. Ohne Zuweisung setzt GLPI das Ticket dann auf „Neu“. Private Notizen und Personen mit weiteren Ticketrollen sind ausgenommen.
+- Wählen Sie die Lösungstypen, bei denen ein Ticket sofort geschlossen werden soll. Die reguläre Schließfrist der Einheit bleibt unverändert.
+- Nur die ausdrückliche Ablehnung über das GLPI-Formular löst die Ablehnungsregel aus. Wählen Sie dafür Lösungstypen und einen Zielstatus: Neu, In Bearbeitung oder Geschlossen. Die Zuweisung bleibt unverändert. Ohne Auswahl und bei normalen Antworten gilt der GLPI-Standard. Die Regel kann keine bereits geschlossene Lösung zur Ablehnung anbieten.
 
 ### Weitere Modulhandbücher
 

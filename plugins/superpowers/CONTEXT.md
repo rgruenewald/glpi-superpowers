@@ -1,6 +1,6 @@
 # superpowers — project context
 
-One GLPI plugin for daily ticket work. All five modules are independently selectable and off on a fresh install. GLPI owns tickets, saved searches, entities and permissions. Disabling a module retains its settings. See [module boundaries](../../docs/plugin-strategy.md) and [offline migration](docs/migration.md).
+One GLPI plugin for daily ticket work. All six modules are independently selectable and off on a fresh install. GLPI owns tickets, saved searches, entities and permissions. Disabling a module retains its settings. See [module boundaries](../../docs/plugin-strategy.md) and [offline migration](docs/migration.md).
 
 ## Identity
 
@@ -15,6 +15,7 @@ One GLPI plugin for daily ticket work. All five modules are independently select
 - **Navigation** (`src/Navigation.php`) owns the logo destination, shortcuts and session landing. It does not require the workspace.
 - **Knowledge Base** enhances article and FAQ routes with shortcuts, native GLPI search excerpts, navigation and image zoom. The reader does not modify stored article content or grant access. The module switch, article view and profile selection control activation, not the standalone plugin flag. With preview search, `ajax/knowledge_filters.php` loads only filter metadata from GLPI's permission-scoped browse query and active entities. The browser intersects this with GLPI rows and native favorites without changing the active entity.
 - **Ticket Workspace** (`src/Board.php`, `src/WorkspaceSettings.php`) registers overview and details separately. `src/TicketDetails.php` is the workspace context, not the mailer's ticket-creation form.
+- **Ticket rules** (`src/TicketRules.php`, `src/TicketRuleSettings.php`) applies optional server-side rules for opening dates, solution types, observer replies and rejected solutions independently of the workspace.
 - **Ticketmailer** handles direct email and mounts the native private note. Its specific contract follows below.
 - **Agent Notifications** (`src/Notifications.php`, `src/Preferences.php`) queues opted-in ticket events, never composed email. Shared hooks in `setup.php` apply mailer suppression first.
 

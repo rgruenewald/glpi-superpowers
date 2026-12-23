@@ -12,9 +12,9 @@ The plugin follows the language in your GLPI user preferences. It supports Engli
 
 ## Configure modules
 
-Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with configuration `UPDATE` permission. All **five modules** start **off** on a fresh install.
+Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with configuration `UPDATE` permission. All **six modules** start **off** on a fresh install.
 
-![GLPI Superpowers module hub showing active toggles for Navigation and Appearance, Ticket Workspace, Ticketmailer, Agent notifications, and Knowledge base](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
+![Six modules, only Ticket Workspace enabled](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
 
 - Click any tile to configure its options; use the tile switch to toggle the module on or off immediately.
 - Turning off a module suspends its hooks and UI while preserving all settings. Reload open browser pages after module changes.
@@ -32,6 +32,17 @@ Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with config
   - Pin or reorder GLPI main-menu shortcuts via **+** / drag-and-drop (`Alt + ←/→`). Only entries permitted by the user’s profile appear; **GLPI menu** always provides fallback access to the native menu.
 - **Logo & colors:** Upload a PNG/JPG/WebP logo (up to 2 MB) or import once via direct HTTPS URL (only a scaled local PNG copy is stored). Choose rectangular, rounded, or circular framing and configure **Light mode** / **Dark mode** color palettes with built-in contrast warnings.
 - **Start page & links:** Independently set the logo target and once-per-session agent start page (`Ticket overview` or `GLPI standard`) per profile. For **Ticket overview**, GLPI Superpowers uses the first available option: the agent’s personal default search, the configured shared search, the configured filter preset, or the standard ticket list. Direct ticket links still open the ticket.
+
+### Ticket rules
+
+Save the rules and turn on the module separately. Rules run on the server across all entities, independently of Ticket Workspace. Defaults leave GLPI unchanged.
+![Ticket rules: date protection, observer replies, closure and rejection](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/ticket-rules-en.png)
+
+
+- Protect opening dates on update. Exemptions use the active profile and grant no additional rights.
+- Public replies from observers with no other ticket role can keep a ticket pending or resume processing (New if unassigned). Private notes are excluded.
+- Select solution types for immediate closure. The normal entity closure delay is unchanged.
+- For explicit refusals in the GLPI approval form, select solution types and a target: New, Processing or Closed. Assignments do not change. Empty selections and ordinary replies keep native behavior. Already closed tickets do not offer refusal.
 
 ### Other module guides
 

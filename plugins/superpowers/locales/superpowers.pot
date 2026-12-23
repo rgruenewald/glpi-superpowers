@@ -3585,3 +3585,132 @@ msgstr ""
 
 msgid "Status after transfer: "
 msgstr ""
+
+msgid "Ticket rules"
+msgstr ""
+
+msgid "Protect opening dates and control status changes after replies and solutions."
+msgstr ""
+
+msgid "Suggest the original sender of forwarded emails as a requester"
+msgstr ""
+
+msgid "Protect the ticket opening date"
+msgstr ""
+
+msgid "Exempt profiles"
+msgstr ""
+
+msgid "Observer replies on pending tickets"
+msgstr ""
+
+msgid "Keep pending"
+msgstr ""
+
+msgid "Resume processing"
+msgstr ""
+
+msgid "Close immediately for these solution types"
+msgstr ""
+
+msgid "When a solution is explicitly rejected"
+msgstr ""
+
+msgid "Reopen as new"
+msgstr ""
+
+msgid "Close ticket"
+msgstr ""
+
+msgid "Apply only to these solution types"
+msgstr ""
+
+msgid "Possible original sender"
+msgstr ""
+
+msgid "Add as requester"
+msgstr ""
+
+msgid "Ignore"
+msgstr ""
+
+msgid "Verify the address first. Adding this requester may grant access to the ticket and its history and enables notifications. The page will reload."
+msgstr ""
+
+msgid "Favorite destinations"
+msgstr ""
+
+msgid "Recent destinations"
+msgstr ""
+
+msgid "Other destinations"
+msgstr ""
+
+msgid "Favorite destination: %s"
+msgstr ""
+
+msgid "Ticket list quick actions"
+msgstr ""
+
+msgid "Show the action bar for selected tickets"
+msgstr ""
+
+msgid "Show an action menu in each row"
+msgstr ""
+
+msgid "Edit fields directly in the ticket list"
+msgstr ""
+
+msgid "Restrict quick actions to selected profiles"
+msgstr ""
+
+msgid "Ticket overview access and GLPI permissions still apply."
+msgstr ""
+
+msgid "Action order and placement"
+msgstr ""
+
+msgid "Lower numbers come first."
+msgstr ""
+
+msgid "Sort order"
+msgstr ""
+
+msgid "Placement"
+msgstr ""
+
+msgid "Link tickets"
+msgstr ""
+
+msgid "Merge tickets"
+msgstr ""
+
+msgid "Move to trash"
+msgstr ""
+
+msgid "Affected tickets"
+msgstr ""
+
+msgid "GLPI could not load this action for the selected tickets."
+msgstr ""
+
+msgid "Selected: %d"
+msgstr ""
+
+msgid "Checking permissions …"
+msgstr ""
+
+msgid "Clear selection"
+msgstr ""
+
+msgid "Other GLPI actions"
+msgstr ""
+
+msgid "Ticket #%d"
+msgstr ""
+
+msgid "Not confirmed"
+msgstr ""
+
+msgid "The current category will be removed."
+msgstr ""

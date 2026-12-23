@@ -4,11 +4,11 @@
 
 # GLPI Superpowers
 
-**Five modular, opt-in upgrades that make daily ticket work in GLPI 12 faster, clearer, and calmer — in one plugin, with zero core patches.**
+**Six modular, opt-in upgrades that make daily ticket work in GLPI 12 faster, clearer, and calmer — in one plugin, with zero core patches.**
 
-**GLPI 12.0.x (packaged target: 12.0.3)** · **PHP ≥ 8.3** · **5 Opt-In Modules** · **6 languages** · **GPL-3.0-or-later**
+**GLPI 12.0.x (packaged target: 12.0.3)** · **PHP ≥ 8.3** · **6 Opt-In Modules** · **6 languages** · **GPL-3.0-or-later**
 
-[Why Superpowers](#why-glpi-superpowers) · [Modules](#five-independent-modules) · [Security & Limits](#before-you-install-security-privacy-and-limits) · [Quick Start](#quick-start) · [Documentation](#documentation) · [Development](#development) · [Releases](https://github.com/rgruenewald/glpi-superpowers/releases)
+[Why Superpowers](#why-glpi-superpowers) · [Modules](#six-independent-modules) · [Security & Limits](#before-you-install-security-privacy-and-limits) · [Quick Start](#quick-start) · [Documentation](#documentation) · [Development](#development) · [Releases](https://github.com/rgruenewald/glpi-superpowers/releases)
 
 </div>
 
@@ -22,9 +22,9 @@ https://github.com/user-attachments/assets/6ac4fc8b-823d-446f-b460-5f7150508c83
 
 ## Why GLPI Superpowers?
 
-Support teams spend hours every day triaging queues, switching tickets, and emailing customers. **GLPI Superpowers** bundles five focused upgrades into a single GLPI plugin — without modifying GLPI core or forcing an all-or-nothing rollout.
+Support teams spend hours every day triaging queues, switching tickets, and emailing customers. **GLPI Superpowers** bundles six focused upgrades into a single GLPI plugin — without modifying GLPI core or forcing an all-or-nothing rollout.
 
-- **One plugin, zero lock-in** — Install once; **all five modules start off**. Enable only what your team needs, scope UI features per GLPI profile, and disable any module at any time without losing its settings.
+- **One plugin, zero lock-in** — Install once; **all six modules start off**. Enable only what your team needs, scope UI features per GLPI profile, and disable any module at any time without losing its settings.
 - **Faster ticket triage** — Organize shared and personal saved searches into collapsible sidebar groups, narrow views with quick filters, and step through tickets via a slide-out worklist.
 - **Direct email replies inside the ticket** — Compose with **To, CC, BCC**, rich text, templates, and attachments through GLPI’s existing SMTP transport. Every sent email is recorded in the ticket timeline and a durable audit log.
 - **Native GLPI boundaries** — GLPI continues to own tickets, saved searches, entities, SMTP settings, and permissions. The interface follows your GLPI user language across 6 languages, with English as the fallback.
@@ -49,28 +49,35 @@ Work directly in the ticket with a slide-out **Worklist**, clean **Details** sid
   <img src="plugins/superpowers/assets/readme/ticket-detail-composer.png" width="960" alt="Ticket Workspace detail view with docked Ticketmailer email composer showing To, expandable CC and BCC controls, subject routing marker, rich-text editor, attachments, templates, status transition, and details sidebar">
 </p>
 
+### Quick actions in the ticket list
+
+Select tickets for a bulk change, or open the three-dot menu to act on just one ticket. Check the ticket numbers before confirming. The optional shortcuts use existing GLPI permissions.
+
+<img src="plugins/superpowers/docs/wiki/images/v3/quick-actions-en.png" width="960" alt="Two tickets selected in the action bar, with the separate row menu open for ticket 7">
+
 ### Modular Control Hub — Enable only what your team needs
 
-Every module is managed from a single page under **Setup → Plugins → GLPI Superpowers**. Fresh installs start with all modules switched off, and each feature can be rolled out profile by profile.
+Every module is managed from a single page under **Setup → Plugins → GLPI Superpowers**. Fresh installs start with all modules switched off, and you can restrict interface features by profile. Ticket rules apply on the server across all entities.
 
 <p align="center">
-  <img src="plugins/superpowers/assets/readme/module-hub.png" width="960" alt="GLPI Superpowers configuration hub showing toggles and active status for Navigation and Appearance, Ticket Workspace, Ticketmailer, Agent Notifications, and Knowledge Base">
+  <img src="plugins/superpowers/assets/readme/module-hub.png" width="960" alt="GLPI Superpowers configuration hub showing six modules with Ticket Workspace active and Ticket rules off">
 </p>
 
 <p align="center">
-  <sub>Captured with synthetic demo data. The Knowledge Base tile description in this capture predates the added search, filter, and reading controls listed below.</sub>
+  <sub>Example configuration, not the initial state. All six modules start off.</sub>
 </p>
 
 ---
 
-## Five Independent Modules
+## Six Independent Modules
 
-All five modules are independently selectable and start **off** on a fresh install.
+All six modules are independently selectable and start **off** on a fresh install.
 
 | Module | What it adds | Highlights |
 | --- | --- | --- |
 | **Navigation & Appearance** | Streamlined central navigation and start behavior | Compact top header, pinned shortcuts, custom logo target, branding/colors, and once-per-session agent landing page |
-| **Ticket Workspace** | Modern ticket overview and detail workflow | Grouped saved searches, quick filters, hover previews, slide-out worklist, inline tasks/documents, and controlled entity transfer |
+| **Ticket Workspace** | Modern ticket overview and detail workflow | Grouped searches, optional row and bulk actions, confirmed requester suggestions from forwarded messages, and entity transfers with favorites and a preview |
+| **[Ticket rules](plugins/superpowers/docs/wiki/Administrator-Guide-EN.md#ticket-rules)** | Server-side rules independent of Ticket Workspace | Protect opening dates, handle observer replies and control closure or rejection by solution type |
 | **Knowledge Base** | Enhanced article and FAQ reading | Start-page shortcuts (favorites & recently opened), preview search with type/entity/favorite filters, collapsible article tree, image zoom, duplicate H1 suppression, and metadata below content — without changing content or permissions |
 | **Ticketmailer** | Ticket-context outbound email and native internal notes | Direct SMTP composer (`To`/`CC`/`BCC`, templates, attachments, proactive **New email**, optional public reply without email) with timeline and delivery log integration |
 | **Agent Notifications** | Opt-in email alerts via GLPI’s native queue | Per-entity agent preferences for new tickets, external replies, and assignments with editable GLPI templates. Never delivers composed Ticketmailer emails |

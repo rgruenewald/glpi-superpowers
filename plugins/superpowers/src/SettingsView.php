@@ -45,6 +45,7 @@ final class SettingsView
                 'articleView' => $this->value('article_view') === '0' ? '0' : '1',
                 'panels' => ['knowledge' => $this->panel('knowledge', __('Knowledge base', 'superpowers'), 'article_view')],
             ],
+            'rules' => TicketRuleSettings::form($this->submission),
             'mailer' => [],
         };
         // Render external form owners only after all panels have registered their features.
@@ -101,6 +102,7 @@ final class SettingsView
             ? (array) ($this->submission['transfer_profiles'] ?? []) : explode(',', WorkspaceSettings::get('transfer_profiles'));
         return $data + [
             'profiles' => $profiles,
+            'forwardedRequester' => $this->value('forwarded_requester') === '1',
             'transfer' => self::checkedProfiles($profiles, $transfer),
             'guides' => array_map(fn(string $locale) => $this->value('guide_' . substr($locale, 0, 2)), Language::CATALOGS),
             'detailSettings' => self::capture(function (): void {
@@ -134,6 +136,7 @@ final class SettingsView
             $sidebar[$key] = $this->value($key) === '1';
         }
         return [
+            'quick' => QuickSettings::form($this->submission),
             'sidebar' => $sidebar,
             'filter' => $this->value('sidebar_filter'),
             'dashboard' => $dashboard,

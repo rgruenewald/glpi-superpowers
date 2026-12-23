@@ -6,6 +6,10 @@
 
 Estas notas explicam o que mudou para usuários e administradores desde a versão anterior da wiki, que descrevia a versão 2.4.0. Não substituem os arquivos das versões publicadas nem o histórico completo de alterações. Confira a versão instalada antes de contar com um recurso ainda não lançado.
 
+## Ainda não publicado: regras de chamados e Ticket Workspace
+
+O módulo opcional protege a data de abertura e controla respostas de observadores, fechamento e recusa de soluções. Ticket Workspace oferece ações rápidas opcionais, destinos favoritos e sugestões de solicitantes que exigem confirmação.
+
 ## Ainda não lançado: respostas no painel do chamado
 
 E-mails e notas privadas nativas usam o mesmo painel, mas mantêm textos separados. A importação offline direta do Ticketmailer 2.11.0 preserva a opção de publicar sem enviar e-mail. Selecione **Somente no chamado** em vez de **E-mail** e confirme a resposta pública ou a solução. Escolha o status separadamente. Para enviar uma solução, escolha **Solucionado** no modo E-mail em vez de procurar um botão Solução do Ticketmailer.

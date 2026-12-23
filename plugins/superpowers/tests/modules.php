@@ -52,11 +52,12 @@ namespace {
 
     use GlpiPlugin\Superpowers\SharedSearchRemoval;
     require __DIR__ . '/../src/SharedSearchRemoval.php';
-    const PURGE = 8;
+    const PURGE = 8, CREATE = 4;
+    function htmlescape(string $text): string { return htmlspecialchars($text); }
     function getEntitiesRestrictCriteria(...$args): array { return []; }
     require __DIR__ . '/../setup.php';
     require __DIR__ . '/../hook.php';
-    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'TicketActivity', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'Preferences', 'NotificationSettings', 'AgentTemplates', 'KnowledgeSettings'] as $class) {
+    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'TicketActivity', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'Preferences', 'NotificationSettings', 'AgentTemplates', 'KnowledgeSettings', 'TicketRules', 'TicketRuleSettings'] as $class) {
         require __DIR__ . '/../src/' . $class . '.php';
     }
     class PluginSuperpowersProactive {
@@ -70,7 +71,7 @@ namespace {
         public static function getNewCSRFToken(): string { return 'synthetic'; }
         public static function getLoginUserID(): int { return 1; }
         public static function getCurrentInterface(): string { return 'central'; }
-        public static function haveRight($key, $right): bool { return ($key === 'config' && $right === UPDATE) || ($key === 'bookmark_public' && $right === READ && SavedSearch::$record); }
+        public static function haveRight($key, $right): bool { return ($key === 'followup' && ITILFollowup::$visible) || ($key === 'config' && $right === UPDATE) || ($key === 'bookmark_public' && $right === READ && SavedSearch::$record); }
     }
     class Html {
         public static function generateMenuSession(): array { return $_SESSION['glpimenu'] ?? []; }
@@ -97,7 +98,17 @@ namespace {
         public static function getTable(): string { return 'glpi_entities'; }
         public function getID(): int { return 34; }
     }
-    class ITILFollowup { public array|false $input = []; public static string $rightname = 'followup'; public const SEEPRIVATE = 1, SEEPUBLIC = 2; }
+    class ITILFollowup {
+        public array|false $input = [];
+        public static string $rightname = 'followup';
+        public const SEEPRIVATE = 1, SEEPUBLIC = 2;
+        public static bool $visible = false, $create = false;
+        public function can(int $id, int $right, array &$input): bool {
+            check($id === -1 && $right === CREATE && $input['itemtype'] === Ticket::class
+                && $input['items_id'] === 7 && $input['is_private'] === 1, 'specific private followup CREATE check');
+            return self::$create && (new Ticket())->canAddFollowups();
+        }
+    }
     class CommonITILActor { public const ASSIGN = 2; }
     class Ticket_User { public function find($where, $order): array { return []; } }
     class Group_Ticket extends Ticket_User {}
@@ -107,6 +118,8 @@ namespace {
         public function getField(string $field): int { return $field === 'id' ? $this->getID() : ($field === 'entities_id' ? 1 : 0); }
         public static string $rightname = 'ticket';
         public const READALL = 1024;
+        public function canAddFollowups(): bool { return true; } // Requested approver
+        public static function getMergedTickets(int $id): array { return []; }
         public static function isCategoryValid(array $input): bool {
             // Category 9 accepts incidents only.
             return (int) $input['itilcategories_id'] !== 9 || (int) $input['type'] === 1;
@@ -131,6 +144,9 @@ namespace {
             return $key === 'superpowers' || $key === self::$legacy;
         }
         public static function registerClass(...$args): void {}
+    }
+    class SolutionType {
+        public function find(array $criteria, string $order): array { return [['id' => 3, 'name' => 'Duplicate']]; }
     }
     class Profile {
         public function find(array $criteria, string $order): array {
@@ -248,6 +264,11 @@ namespace {
         check(!in_array('css/knowledge.css', $css, true), 'no article CSS on tickets');
         check(isset($PLUGIN_HOOKS['item_add']['superpowers'][Ticket::class]) === $active['notifications'], 'queue');
         $guard = $PLUGIN_HOOKS['pre_item_add']['superpowers'][ITILFollowup::class] ?? null;
+        $beforeUpdate = $PLUGIN_HOOKS['pre_item_update']['superpowers'][Ticket::class] ?? null;
+        check(isset($PLUGIN_HOOKS['item_update']['superpowers'][Ticket::class]) === $active['rules'], 'independent ticket rules');
+        $original = static function ($handler) use ($active) {
+            return $active['rules'] ? (new ReflectionFunction($handler))->getStaticVariables()['previous'] : $handler;
+        };
         if (!$active['mailer']) {
             $note = new ITILFollowup();
             $note->input = $_POST;
@@ -259,10 +280,10 @@ namespace {
             $guard($note);
             check($note->input === ['content' => 'Native reply'], 'leave native followups alone');
         } else {
-            check($guard === 'plugin_superpowers_force_internal_note_private', 'keep active note validation');
+            check($original($guard) === 'plugin_superpowers_force_internal_note_private', 'keep active note validation');
         }
         if ($active['mailer'] && $active['notifications']) {
-            check($PLUGIN_HOOKS['pre_item_update']['superpowers'][Ticket::class] === 'plugin_superpowers_before_update', 'update collision');
+            check($original($beforeUpdate) === 'plugin_superpowers_before_update', 'update collision');
             check($PLUGIN_HOOKS['item_add']['superpowers'][ITILFollowup::class] === 'plugin_superpowers_followup_added', 'followup collision');
         }
     }
@@ -280,6 +301,22 @@ namespace {
     check(Modules::enabled('mailer'), 'live state after conflict clears');
     $baseline = Config::$values;
     $save = static fn($section, $input) => Modules::save($section, $input + ['complete'=>'1', 'revision'=>Modules::revision()]);
+    $save('toggle', ['module'=>'rules', 'enabled'=>'0']);
+    $settings = ['observer'=>'wait', 'rejection'=>'close', 'protect_date'=>'1', 'date_profiles'=>['5'], 'reject_types'=>['3']];
+    $save('rules', $settings);
+    check(!Modules::active('rules'), 'editing rules does not activate them');
+    foreach (['observer'=>'yes', 'reject_types'=>['9'], 'date_profiles'=>['abc'], 'close_types'=>'3'] as $key => $invalid) {
+        $before = Config::$values;
+        try {
+            $save('rules', [$key => $invalid] + $settings);
+            throw new RuntimeException('invalid rule accepted');
+        } catch (InvalidArgumentException $expected) {
+            check($before === Config::$values, 'reject invalid rules atomically');
+        }
+    }
+    $save('toggle', ['module'=>'rules', 'enabled'=>'1']);
+    check(Modules::active('rules') && GlpiPlugin\Superpowers\TicketRuleSettings::get('reject_types') === '3', 'retained rules');
+    Config::$values = $baseline;
     $confirm = static function ($section, $input, $key) use ($save) {
         $before = Config::$values;
         try {
@@ -745,6 +782,12 @@ namespace {
     require __DIR__ . '/../src/Audience.php';
     require __DIR__ . '/../src/SettingsView.php';
     $_SESSION['glpiactiveprofile']['id'] = 5;
+    ITILFollowup::$visible = true;
+    check(!GlpiPlugin\Superpowers\TicketTransfer::canNote(new Ticket()), 'approver without CREATE cannot preview');
+    check(!GlpiPlugin\Superpowers\TicketTransfer::canNote(new Ticket(), 'Private'), 'approver without CREATE cannot write');
+    ITILFollowup::$create = true;
+    check(GlpiPlugin\Superpowers\TicketTransfer::canNote(new Ticket(), 'Private'), 'native private note allowed');
+    ITILFollowup::$visible = ITILFollowup::$create = false;
     $targets = GlpiPlugin\Superpowers\TicketTransfer::choices(new Ticket())['targets'];
     check(array_column($targets, 'outside', 'id') === [2=>false, 3=>true], 'transfer uses active profile, not all grants');
     check($targets[0]['mayLoseAccess'], 'removing assignments may revoke access even within profile');
@@ -768,5 +811,5 @@ namespace {
     $reload = $render(null);
     check($reload['selections']['notify_new'] === 99 && $reload['recipientCount'] === 1 && $reload['selected'][5],
         'reload shows stored settings, not rejected edits');
-    echo "64 module combinations and predecessor exclusions passed.\n";
+    echo "128 module combinations and predecessor exclusions passed.\n";
 }
