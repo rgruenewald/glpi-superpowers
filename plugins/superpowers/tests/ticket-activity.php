@@ -6,6 +6,7 @@ use GlpiPlugin\Superpowers\Core\Settings\SettingsSnapshot;
 use GlpiPlugin\Superpowers\StandardFilters;
 use GlpiPlugin\Superpowers\TicketActivity;
 use GlpiPlugin\Superpowers\TicketDetails;
+use GlpiPlugin\Superpowers\TimelineAuthors;
 use GlpiPlugin\Superpowers\TicketGroups;
 
 // Run through stdin on an isolated E2E stack with both workspace views enabled.
@@ -40,7 +41,7 @@ GlpiPlugin\Superpowers\Modules::register(static function (): void {
     SettingsSnapshot::load(['workspace' => json_encode($settings, JSON_THROW_ON_ERROR)]);
     checkActivity(count(TicketActivity::filters()) === 8, 'all ticket filters');
 });
-foreach (['glpi_tickets', 'glpi_tickets_users', 'glpi_itilfollowups', 'glpi_tickettasks', 'glpi_plugin_superpowers_readmarks', 'glpi_plugin_superpowers_logs', 'glpi_plugin_superpowers_notification_preferences'] as $table) {
+foreach (['glpi_tickets', 'glpi_tickets_users', 'glpi_itilfollowups', 'glpi_tickettasks', 'glpi_plugin_superpowers_readmarks', 'glpi_plugin_superpowers_senders', 'glpi_plugin_superpowers_logs', 'glpi_plugin_superpowers_notification_preferences'] as $table) {
     $DB->doQuery("CREATE TEMPORARY TABLE sp_fixture LIKE $table");
     $DB->doQuery("ALTER TABLE sp_fixture RENAME TO $table");
 }
@@ -159,3 +160,50 @@ checkActivity($ticket->getFromDB(10) && $ticket->fields['date'] === '2025-01-03 
     && $ticket->fields['name'] === 'Updated title', 'GLPI keeps seconds without losing concurrent field edits');
 TicketDetails::save(10, $result['revision'], ['date'=>'2025-01-03 14:26:00']);
 checkActivity($ticket->getFromDB(10) && $ticket->fields['date'] === '2025-01-03 14:26:00', 'changed opening minute saved');
+
+// Older anonymous requests have a current requester, but no per-entry From.
+$DB->doQuery('UPDATE glpi_tickets SET users_id_recipient=0 WHERE id=3');
+$DB->doQuery("UPDATE glpi_tickets_users SET users_id=0,alternative_email='requester@example.org' WHERE tickets_id=3 AND type=1");
+$old = new Ticket();
+$anonymous = new ITILFollowup();
+checkActivity($old->can(3, READ) && $anonymous->getFromDB(3), 'legacy ticket and reply');
+checkActivity(TimelineAuthors::request($old) === __('Requester', 'superpowers') . ': requester@example.org', 'label only the requester');
+ob_start();
+TimelineAuthors::entry(['item'=>$anonymous, 'options'=>['parent'=>$old]]);
+$label = ob_get_clean();
+checkActivity(str_contains($label, __('Unknown', 'superpowers')) && !str_contains($label, '@'), 'legacy reply unknown');
+$DB->doQuery("INSERT INTO glpi_tickets_users (tickets_id,users_id,type,alternative_email) VALUES (3,0,1,'extra@example.org')");
+checkActivity($old->getFromDB(3) && !str_contains(TimelineAuthors::request($old), '@'), 'ambiguous requesters');
+
+// Exercise the real collector -> CommonDBTM::add -> plugin hook, without a mailbox.
+$import = new ReflectionMethod(MailCollector::class, 'addItemFromMessage');
+$collector = new MailCollector();
+$input = ['_mailgate'=>1, '_head'=>['from'=>'first@example.org', 'reply-to'=>'other@example.org'],
+    'content'=>'Synthetic request', '_disablenotif'=>1, 'users_id'=>0];
+$received = new Ticket();
+checkActivity($import->invoke($collector, $received, $input + ['name'=>'Synthetic', 'entities_id'=>0]), 'import ticket');
+checkActivity(str_ends_with(TimelineAuthors::request($received), 'first@example.org'), 'capture From, not Reply-To');
+$input['itemtype'] = Ticket::class;
+$input['items_id'] = $received->getID();
+$input['_head']['from'] = 'second@example.org';
+$reply = new ITILFollowup();
+checkActivity($import->invoke($collector, $reply, $input), 'import reply');
+$manual = new ITILFollowup();
+checkActivity((bool) $manual->add($input), 'native followup');
+$rows = static fn() => $DB->request(['FROM'=>'glpi_plugin_superpowers_senders'])->count();
+checkActivity($rows() === 2, 'never accept collector fields from a native form');
+$render = static function (ITILFollowup $item) use ($received): string {
+    ob_start();
+    TimelineAuthors::entry(['item'=>$item, 'options'=>['parent'=>$received]]);
+    return ob_get_clean();
+};
+checkActivity(str_contains($render($reply), 'second@example.org'), 'reply uses its own sender');
+checkActivity(!str_contains($render($manual), '@'), 'never borrow requester address');
+$reply->fields['is_private'] = 1;
+$_SESSION['glpiactiveprofile']['followup'] = ITILFollowup::SEEPUBLIC;
+checkActivity($render($reply) === '', 'private sender stays private');
+$_SESSION['glpiactiveprofile']['followup'] = $rights;
+Plugin::doHook('item_purge', $reply);
+checkActivity($rows() === 1, 'followup purge');
+Plugin::doHook('item_purge', $received);
+checkActivity($rows() === 0, 'ticket purge');

@@ -1433,3 +1433,21 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/front/library.php
+
+		-
+			message: '#^Call to static method logInFile\(\) on an unknown class Toolbox\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
+			message: '#^Class MailCollector not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
+			message: '#^Function htmlescape not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: plugins/superpowers/src/TimelineAuthors.php

@@ -16,7 +16,7 @@ use GlpiPlugin\Superpowers\Navigation;
 use GlpiPlugin\Superpowers\Notifications;
 use GlpiPlugin\Superpowers\NotificationSettings;
 
-define('PLUGIN_SUPERPOWERS_VERSION', '3.1.2'); // x-release-please-version
+define('PLUGIN_SUPERPOWERS_VERSION', '3.2.0'); // x-release-please-version
 define('PLUGIN_SUPERPOWERS_MIN_GLPI', '12.0.0');
 define('PLUGIN_SUPERPOWERS_MAX_GLPI', '12.0.99');
 
@@ -62,6 +62,7 @@ function plugin_init_superpowers(): void
     $PLUGIN_HOOKS['item_purge']['superpowers'] = [
         Ticket::class => 'plugin_superpowers_item_purge',
         User::class => 'plugin_superpowers_user_purge',
+        ITILFollowup::class => [GlpiPlugin\Superpowers\TimelineAuthors::class, 'purge'],
         Entity::class => [GlpiPlugin\Superpowers\Preferences::class, 'purgeEntity'],
     ];
     PageAssets::finish($layoutEditor);
@@ -145,6 +146,9 @@ function plugin_superpowers_register_modules(array $active, string $path): void
         Navigation::register();
     }
     if ($active['workspace']) {
+        if (GlpiPlugin\Superpowers\WorkspaceSettings::get('details') === '1') {
+            GlpiPlugin\Superpowers\TimelineAuthors::register();
+        }
         Board::register();
     }
     if ($active['knowledge']) {

@@ -19,6 +19,29 @@ if (!$user->getFromDBbyName('glpi')) {
 }
 $_SESSION['glpiID'] = $user->getID();
 $_SESSION['glpiactiveentities_string'] = '0';
+$incoming = (new ITILFollowup())->add([
+    'itemtype'=>Ticket::class, 'items_id'=>$data['ticket'], 'users_id'=>0,
+    'content'=>'Synthetic incoming reply', '_disablenotif'=>1,
+]);
+if (!$incoming) {
+    throw new RuntimeException('Missing timeline fixture');
+}
+foreach ([0=>'request@example.org', $incoming=>'reply@example.org'] as $followup=>$email) {
+    $DB->insert('glpi_plugin_superpowers_senders', [
+        'tickets_id'=>$data['ticket'], 'followups_id'=>$followup, 'email'=>$email,
+    ]);
+}
+$outgoing = (new ITILFollowup())->add([
+    'itemtype'=>Ticket::class, 'items_id'=>$data['ticket'], 'users_id'=>$user->getID(),
+    'content'=>'Synthetic outgoing reply', '_disablenotif'=>1,
+]);
+if (!$outgoing || !$DB->insert('glpi_plugin_superpowers_logs', [
+    'tickets_id'=>$data['ticket'], 'users_id'=>$user->getID(), 'followups_id'=>$outgoing,
+    'status'=>'sent', 'timeline_status'=>'recorded', 'subject'=>'Test', 'recipients_to'=>'[]',
+    'sender_email'=>'service@example.org',
+])) {
+    throw new RuntimeException('Missing outbound fixture');
+}
 $data['entity'] = (new Entity())->add(['name' => 'Sample team', 'entities_id' => 0]);
 $data['article'] = (new KnowbaseItem())->add([
     'name' => 'Sample guide', 'answer' => '<h1>Reading guide</h1><p>Sample article</p>',

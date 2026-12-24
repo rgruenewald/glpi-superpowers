@@ -115,6 +115,7 @@ final class Board
                 $data['dateProtected'] = Modules::active('rules') && TicketRules::dateProtected();
                 $data['dateFormat'] = (int) ($_SESSION['glpidate_format'] ?? 0);
                 $data['timeZone'] = date_default_timezone_get();
+                $data['requestAuthor'] = TimelineAuthors::request($ticket);
                 $PLUGIN_HOOKS[Hooks::ADD_HEADER_TAG]['superpowers'][] = [
                     'tag' => 'meta', 'properties' => ['name' => 'sp-ticket-details',
                         'content' => json_encode($data, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)],

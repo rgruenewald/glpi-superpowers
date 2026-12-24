@@ -50,6 +50,8 @@ In **Ticket Workspace → Panoramica ticket** è possibile attivare separatament
 
 ### 2. Lavorare all’interno di un ticket
 
+L’autore appare accanto alla data. Con i dettagli del ticket di Workspace attivi, Superpowers conserva l’indirizzo del campo «Da» di ogni nuova email importata fino alla cancellazione definitiva della voce o del ticket. Non è una prova di identità. Il richiedente attuale e l’indirizzo del profilo sono indicati separatamente. Senza dati affidabili, il mittente delle vecchie risposte resta sconosciuto.
+
 Le viste **Non letti** e **Richiedono risposta** nella barra laterale coprono tutti i ticket che puoi vedere nelle entità selezionate. I filtri rapidi restringono la ricerca corrente su tutte le pagine. Se manca un conteggio non significa che i risultati siano zero.
 
 - Quando apri un ticket e l’ultimo messaggio pertinente diventa visibile nella scheda attiva, il ticket viene contrassegnato come letto per te. Usa la busta per contrassegnarlo di nuovo come non letto. L’anteprima, la presa in carico o la ricarica della pagina non lo contrassegnano come letto. Riaprirlo può contrassegnarlo come letto. I filtri di lettura personali richiedono l’accesso ai dettagli personalizzati del ticket. Un nuovo messaggio pubblico di un altro partecipante riconosciuto lo contrassegna di nuovo come non letto. Vengono salvati solo gli ID di utente, ticket ed evento, non il contenuto del messaggio.

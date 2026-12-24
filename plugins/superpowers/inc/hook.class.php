@@ -108,7 +108,7 @@ class PluginSuperpowersHook
     {
         $migration = new Migration(PLUGIN_SUPERPOWERS_VERSION);
         try {
-            foreach (['logs', 'configs', 'reply_policies', 'readmarks'] as $table) {
+            foreach (['logs', 'configs', 'reply_policies', 'readmarks', 'senders'] as $table) {
                 $migration->dropTable('glpi_plugin_superpowers_' . $table);
             }
             return true;

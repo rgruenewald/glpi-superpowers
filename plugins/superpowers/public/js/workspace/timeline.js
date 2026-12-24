@@ -258,6 +258,12 @@
         tag.append(element('span','visually-hidden',kind[1]));
         tag.prepend(check || icon(kind[0])); header.prepend(tag);
         entryMetadata(item,content,header,features,data.dateFormat);
+        const author = item.matches('.ITILContent') ? data.requestAuthor
+          : item.querySelector(':scope > .sp-entry-author')?.textContent;
+        const created = header.querySelector('.creator .badge');
+        if (author && created && !created.querySelector('.sp-sender')) {
+          created.append(element('bdi','sp-sender',author));
+        }
       }
     }
     if (features.agenda !== false) taskAgenda(history,entries,features.agenda_open !== false);
