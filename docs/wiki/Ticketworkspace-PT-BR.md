@@ -40,7 +40,7 @@ A **Área de trabalho de chamados** facilita a busca, a organização e o atendi
 
 ### 2. Trabalhar em um chamado
 
-O autor aparece ao lado da data. Com os detalhes do chamado do Workspace ativos, o Superpowers armazena o endereço do campo “De” de cada novo e-mail importado até a exclusão definitiva da entrada ou do chamado. Isso não comprova a identidade. O solicitante atual e o endereço do perfil são indicados separadamente. Sem dados confiáveis, o remetente das respostas antigas permanece desconhecido.
+Cada cabeçalho mostra o tipo de entrada, a data e a hora e, em seguida, o autor. Um ícone e um texto distinguem os e-mails recebidos e enviados. Passe o mouse sobre o endereço para ver sua origem. Com os detalhes do chamado do Workspace ativos, o Superpowers armazena o endereço do campo “De” de cada novo e-mail importado até a exclusão definitiva da entrada ou do chamado. Isso não comprova a identidade. O solicitante atual e o endereço do perfil são indicados separadamente. Sem dados confiáveis, o remetente das respostas antigas permanece desconhecido.
 
 As visualizações **Não lidos** e **Resposta necessária** da barra lateral abrangem todos os chamados que você pode ver nas entidades selecionadas. Os filtros rápidos restringem a pesquisa atual em todas as páginas. A ausência de uma contagem não significa que não haja resultados.
 

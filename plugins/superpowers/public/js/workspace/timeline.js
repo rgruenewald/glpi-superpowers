@@ -39,14 +39,27 @@
           if (!body) continue;
           body.querySelectorAll('script,style,.tooltip-invisible,.timeline-item-buttons,.visually-hidden').forEach(node=>node.remove());
           const meta = body.querySelector('.timeline-header');
-          const by = meta?.textContent;
+          const stamp = meta?.querySelector('.creator .badge > span:has(.ti-clock)');
+          const time = stamp?.dataset.bsOriginalTitle || stamp?.title || stamp?.textContent.trim();
+          const by = meta?.querySelector('[id^="user_"]')?.textContent.trim();
           meta?.remove();
           const log = element('div','timeline-item Log text-muted');
           log.id = entry.id;
           log.dataset.itemtype = 'Log';
           log.dataset.itemsId = entry.dataset.itemsId;
           const content = element('div','timeline-content sp-log-update');
-          content.append(icon('history'),element('span','',body.textContent.trim()),element('span','',by?.trim()));
+          const header = element('div','timeline-header d-flex');
+          const creator = element('div','creator d-flex');
+          const badge = element('span','badge');
+          const date = element('span','');
+          const anchor = element('a','',time);
+          anchor.href = '#' + log.id;
+          date.append(icon('clock'),anchor);
+          badge.append(date,element('span','',by));
+          creator.append(badge);
+          header.append(creator);
+          content.append(header,element('span','',body.textContent.trim()));
+          decorate(log,content,header,data,data.features || {});
           log.append(content);
           format(log);
           history.insertBefore(log,before);
@@ -59,18 +72,24 @@
   }
 
   // GLPI formats the absolute tooltip (or the inline date) for the current session.
-  function compactDates(header) {
+  function compactDates(header,format) {
     for (const clock of header.querySelectorAll('.creator .badge > span > .ti-clock')) {
       const stamp = clock.parentElement;
       const link = stamp.querySelector('a');
       const full = (stamp.dataset.bsOriginalTitle || stamp.title || stamp.textContent).trim();
       if (!/\d{4}.*\d{2}:\d{2}/.test(full)) continue;
       const label = link ? t("Created") : t("Last update");
-      const glyph = icon(link ? 'calendar-plus' : 'history');
-      glyph.classList.add('me-1');
-      const value = full.replace(/(\d{2}:\d{2}):\d{2}$/, '$1');
-      if (link) link.textContent = value;
-      stamp.replaceChildren(glyph,link || value);
+      let value = full.replace(/(\d{2}:\d{2}):\d{2}$/, '$1');
+      if (link && (window.SuperpowersLocale || '').startsWith('de')) {
+        value = value.replace(/^(\d+)[.\/-](\d+)[.\/-](\d+) /, (_,a,b,c) => {
+          const [day,month,year] = a.length === 4 ? [c,b,a] : format === 2 ? [b,a,c] : [a,b,c];
+          return day.padStart(2,'0')+'.'+month.padStart(2,'0')+'.'+year+' ';
+        });
+      }
+      if (link) {
+        link.textContent = value;
+        stamp.replaceChildren(link);
+      } else stamp.replaceChildren(icon('history'),value);
       stamp.setAttribute('aria-label',label+': '+full);
       if (stamp.hasAttribute('data-bs-original-title')) stamp.dataset.bsOriginalTitle = label+': '+full;
       else stamp.title = label+': '+full;
@@ -115,7 +134,7 @@
   }
 
   function entryMetadata(item,content,header,features,dateFormat) {
-    if (features.compact_dates !== false) compactDates(header);
+    if (features.compact_dates !== false) compactDates(header,dateFormat);
     // Keep the original GLPI actions, including their permissions and handlers.
     for (const menu of features.direct_actions === false ? [] : header.querySelectorAll('.timeline-item-buttons .dropdown-menu')) {
       for (const link of menu.querySelectorAll('a.edit-timeline-item,a[href*="_promoted_task_id="],a[href*="_promoted_fup_id="]')) {
@@ -233,38 +252,67 @@
     update();
   }
 
+  function attribution(header,author) {
+    const badge = header.querySelector('.creator > .badge');
+    if (!badge || badge.querySelector('.sp-person')) return;
+    const stamp = badge.querySelector(':scope > span:has(> a[href^="#"])');
+    if (!stamp) return;
+    stamp.classList.add('sp-created');
+    stamp.querySelector('.ti-clock')?.remove();
+    const person = element('span','sp-person');
+    person.append(badge.querySelector('[id^="user_"] > .ti-user') || icon('user'));
+    // Move native name links intact, including GLPI tooltips and anonymization.
+    for (const node of [...badge.childNodes]) {
+      if (node === stamp) continue;
+      if (node.nodeType === Node.ELEMENT_NODE) person.append(node);
+      else node.remove();
+    }
+    const name = (person.querySelector('[id^="user_"]') || person).textContent.trim();
+    if (author?.value && author.value !== name && !(name && author.value === t("Unknown"))) {
+      const address = element('bdi','sp-sender',author.value);
+      if (author.source) {
+        address.title = author.source;
+        address.setAttribute('aria-label',author.source+': '+author.value);
+      }
+      if (name) person.append(' · ');
+      person.append(address);
+    } else if (!name) person.append(t("Unknown"));
+    badge.append(person);
+  }
+
+  function decorate(item,content,header,data,features) {
+    if (header.querySelector(':scope > .sp-kind')) return;
+    const check = item.querySelector('.todo-list-state:has(.task-state-checkbox)');
+    const meta = item.matches('.ITILFollowup') && item.querySelector(':scope > .sp-entry-author');
+    const author = item.matches('.ITILContent') ? data.requestAuthor
+      : meta && {value:meta.textContent,...meta.dataset};
+    const kind = item.matches('.ITILTask') ? ['checkbox',t("Task"),'task']
+      : item.matches('.ITILSolution') ? ['check',t("Solution"),'solution']
+      : item.matches('.ITILReminder') ? ['bell',t("Reminder"),'reminder']
+      : item.matches('.ITILFollowup') && header.querySelector('.is-private') ? ['lock',t("Internal note"),'private']
+      : author?.direction === 'out' ? ['send',t("Outgoing email"),'public']
+      : author?.direction === 'in' ? ['inbox',t("Incoming email"),'public']
+      : item.matches('.ITILContent') ? ['inbox',t("Request"),'public']
+      : item.matches('.ITILFollowup') ? ['message',t("Ticket reply"),'public']
+      : item.matches('.Document_Item,.Document') ? ['paperclip',t("Document"),'file']
+      : item.matches('.ITILValidation,.TicketValidation') ? ['clipboard-check',t("Approval"),'validation']
+      : item.matches('.Log') ? ['history',t("System event"),'event']
+      : ['info-circle',item.dataset.itemtype || t("Event"),'event'];
+    content.classList.add('sp-glass-tile');
+    const tag = element('span','sp-kind sp-kind-' + kind[2],kind[1]);
+    tag.title = kind[1];
+    tag.prepend(check || icon(kind[0]));
+    header.prepend(tag);
+    entryMetadata(item,content,header,features,data.dateFormat);
+    attribution(header,author);
+  }
+
   function renderTimeline(card, history, data, features) {
     const entries = history.querySelectorAll(':scope > .timeline-item');
     for (const item of entries) {
       const content = item.querySelector('.timeline-content');
       const header = content?.querySelector('.timeline-header');
-      if (!header) continue;
-      const check = item.querySelector('.todo-list-state:has(.task-state-checkbox)');
-
-      const kind = item.classList.contains('ITILTask') ? ['checkbox',t("Task"),'task']
-        : item.classList.contains('ITILSolution') ? ['check',t("Solution"),'solution']
-        : item.matches('.ITILReminder') ? ['bell',t("Reminder"),'reminder']
-        : item.matches('.ITILFollowup') && header.querySelector('.is-private') ? ['lock',t("Internal note"),'private']
-        : item.classList.contains('ITILContent') ? ['inbox',t("Request"),'public']
-        : content.querySelector('.superpowers-followup') ? ['mail',t("Email"),'public']
-        : item.classList.contains('ITILFollowup') ? ['message',t("Ticket reply"),'public']
-        : item.matches('.Document_Item,.Document') ? ['paperclip',t("Document"),'file']
-        : item.matches('.ITILValidation,.TicketValidation') ? ['clipboard-check',t("Approval"),'validation']
-        : item.matches('.Log') ? null : ['info-circle',item.dataset.itemtype || t("Event"),'event'];
-      content.classList.add('sp-glass-tile');
-      if (kind) {
-        const tag = element('span','sp-kind sp-kind-' + kind[2]);
-        tag.title = kind[1];
-        tag.append(element('span','visually-hidden',kind[1]));
-        tag.prepend(check || icon(kind[0])); header.prepend(tag);
-        entryMetadata(item,content,header,features,data.dateFormat);
-        const author = item.matches('.ITILContent') ? data.requestAuthor
-          : item.querySelector(':scope > .sp-entry-author')?.textContent;
-        const created = header.querySelector('.creator .badge');
-        if (author && created && !created.querySelector('.sp-sender')) {
-          created.append(element('bdi','sp-sender',author));
-        }
-      }
+      if (header) decorate(item,content,header,data,features);
     }
     if (features.agenda !== false) taskAgenda(history,entries,features.agenda_open !== false);
 

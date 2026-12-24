@@ -43,7 +43,7 @@ L’**Espace de travail des tickets** facilite la recherche, le tri et le traite
 
 ### 2. Travailler dans un ticket
 
-Le nom de l’auteur figure à côté de la date. Si la vue détaillée de Workspace est active, Superpowers conserve l’adresse du champ « De » de chaque nouveau courriel importé jusqu’à la suppression définitive de l’entrée ou du ticket. Elle ne prouve pas l’identité. Le demandeur actuel et l’adresse du profil sont indiqués séparément. Sans indication fiable, l’expéditeur des anciennes réponses reste inconnu.
+Chaque en-tête indique le type, la date et l’heure, puis l’auteur. Une icône et un libellé distinguent les e-mails reçus et envoyés. Survolez une adresse pour en connaître la source. Si la vue détaillée de Workspace est active, Superpowers conserve l’adresse du champ « De » de chaque nouveau courriel importé jusqu’à la suppression définitive de l’entrée ou du ticket. Elle ne prouve pas l’identité. Le demandeur actuel et l’adresse du profil sont indiqués séparément. Sans indication fiable, l’expéditeur des anciennes réponses reste inconnu.
 
 Les vues **Non lus** et **Réponse requise** de la barre latérale couvrent tous les tickets que vous pouvez consulter dans les entités sélectionnées. Les filtres rapides restreignent la recherche en cours sur toutes les pages. L’absence de compteur ne signifie pas qu’il n’y a aucun résultat.
 

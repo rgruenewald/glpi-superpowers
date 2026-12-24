@@ -87,11 +87,27 @@ final class TimelineAuthors
         if (!$user->can($id, READ) || !($address = self::email($user->getDefaultEmail()))) {
             return null;
         }
-        return __('Email') . ': ' . $address;
+        return $address;
+    }
+
+    /** Fallback for older entries: only a distinct GLPI collector source indicates mail. */
+    private static function mailSource(int $type, bool $reply): string
+    {
+        static $sources = [];
+        if (!$type) {
+            return '';
+        }
+        $source = $reply ? 'mailfollowup' : 'mail';
+        if (!isset($sources[$source])) {
+            $mail = (int) \RequestType::getDefault($source);
+            $manual = (int) \RequestType::getDefault($reply ? 'followup' : 'helpdesk');
+            $sources[$source] = $manual === $mail ? 0 : $mail;
+        }
+        return $type === $sources[$source] ? 'in' : '';
     }
 
     /** Called only after Board has checked ticket access. A requester is not proof of authorship. */
-    public static function request(Ticket $ticket): string
+    public static function request(Ticket $ticket): array
     {
         global $DB;
         if ($DB->tableExists(self::TABLE)) {
@@ -99,22 +115,18 @@ final class TimelineAuthors
                 'tickets_id' => $ticket->getID(), 'followups_id' => 0,
             ]])->current();
             if ($from = self::email($row['email'] ?? null)) {
-                return __('Sender', 'superpowers') . ': ' . $from;
+                return ['value' => $from, 'source' => __('Sender', 'superpowers'), 'direction' => 'in'];
             }
         }
+        $direction = self::mailSource((int) $ticket->getField('requesttypes_id'), false);
         if ($creator = $ticket->getRecipientUserID()) {
-            return self::account($creator) ?? '';
+            return ['value' => self::account($creator), 'source' => __('Email'), 'direction' => $direction];
         }
         $requesters = $ticket->getUsers(CommonITILActor::REQUESTER);
         if (count($requesters) === 1 && ($address = self::email(reset($requesters)['alternative_email'] ?? null))) {
-            return __('Requester', 'superpowers') . ': ' . $address;
+            return ['value' => $address, 'source' => __('Requester', 'superpowers'), 'direction' => $direction];
         }
-        return self::unknown();
-    }
-
-    private static function unknown(): string
-    {
-        return __('Sender', 'superpowers') . ': ' . __('Unknown', 'superpowers');
+        return ['value' => null, 'source' => '', 'direction' => $direction];
     }
 
     /** Fetch once per rendered ticket; never serialize a map of hidden followups to the browser. */
@@ -135,7 +147,7 @@ final class TimelineAuthors
                 'SELECT' => ['followups_id', $column], 'FROM' => $table,
                 'WHERE' => ['tickets_id' => $ticket->getID(), 'followups_id' => ['>', 0]],
             ]) as $row) {
-                $addresses[$row['followups_id']] = self::email($row[$column]);
+                $addresses[$row['followups_id']] = [self::email($row[$column]), $table === self::TABLE ? 'in' : 'out'];
             }
         }
         return $cache[$ticket] = $addresses;
@@ -150,13 +162,13 @@ final class TimelineAuthors
         ) {
             return;
         }
-        $address = self::addresses($ticket)[$item->getID()] ?? null;
+        [$address, $direction] = self::addresses($ticket)[$item->getID()] ?? [null, ''];
+        if (!$direction) {
+            $direction = self::mailSource((int) $item->getField('requesttypes_id'), true);
+        }
         $author = (int) $item->getField('users_id');
-        if ($address) {
-            $address = __('Sender', 'superpowers') . ': ' . $address;
-        } elseif (!$author) {
-            $address = self::unknown();
-        } elseif (!$item->getField('is_private')) {
+        $source = $address ? __('Sender', 'superpowers') : __('Email');
+        if (!$address && $author && !$item->getField('is_private')) {
             // A profile address is not proof of the historical From header.
             static $accounts;
             $accounts ??= new \WeakMap();
@@ -166,8 +178,10 @@ final class TimelineAuthors
             }
             $address = $accounts[$ticket][$author];
         }
-        if ($address && $item->canViewItem()) {
-            echo '<span hidden class="sp-entry-author">' . htmlescape($address) . '</span>';
+        if (($address || $direction || !$author) && $item->canViewItem()) {
+            echo '<span hidden class="sp-entry-author" data-direction="' . $direction
+                . '" data-source="' . htmlescape($address ? $source : '') . '">'
+                . htmlescape($address ?? ($author ? '' : __('Unknown', 'superpowers'))) . '</span>';
         }
     }
 }

@@ -40,7 +40,7 @@ On the left side of the ticket list, filters are grouped into collapsible sectio
 
 ### 2. Working inside a ticket
 
-The timeline shows the author beside the date. With Workspace ticket details enabled, Superpowers stores the From address of each newly imported email until the entry or ticket is purged. This address is not proof of identity. Requester refers to the current ticket requester; Email indicates a profile address. Older replies without attribution keep an unknown sender.
+Each heading shows the entry type, date and time, then the author. Icons and text distinguish incoming and outgoing email. Hover over an address to see its source. With Workspace ticket details enabled, Superpowers stores the From address of each newly imported email until the entry or ticket is purged. This address is not proof of identity. Requester refers to the current ticket requester; Email indicates a profile address. Older replies without attribution keep an unknown sender.
 
 The **Unread** and **Reply required** sidebar views cover all tickets you can see in the selected entities. Quick filters narrow the current search across all pages. A missing count does not mean zero results.
 

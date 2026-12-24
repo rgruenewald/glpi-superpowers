@@ -1681,9 +1681,15 @@ parameters:
 			path: plugins/superpowers/src/TimelineAuthors.php
 
 		-
+			message: '#^Call to static method getDefault\(\) on an unknown class RequestType\.$#'
+			identifier: class.notFound
+			count: 2
+			path: plugins/superpowers/src/TimelineAuthors.php
+
+		-
 			message: '#^Function htmlescape not found\.$#'
 			identifier: function.notFound
-			count: 1
+			count: 2
 			path: plugins/superpowers/src/TimelineAuthors.php
 
 		-
