@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.3.0]
+
+### Ticket Workspace
+
+* Scan entry type, date and author in a consistent order. Incoming and outgoing email, internal notes, tasks, solutions and system events have distinct labels and icons. Narrow views move the author to a second line.
+* Hover over an address to see its source. For older entries, the configured GLPI mail source can indicate direction but does not establish who wrote a reply. Unidentified authors remain unknown.
+
+### Upgrade from 3.2.0
+
+* Back up GLPI and run the standard plugin update. No new database migration, permission changes or module configuration are required. Reload open ticket tabs after updating.
+
 ## [3.2.0]
 
 ### Ticket Workspace
