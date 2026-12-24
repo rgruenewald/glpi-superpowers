@@ -42,7 +42,7 @@ test('timeline aligns mail, notes and logs; provenance stays separate from autho
       <span hidden class="sp-entry-author" data-direction="${i===2?'out':'in'}" data-source="Absender">${i===2?'team@example.org':''}</span>
       <div class="timeline-content"><div class="timeline-header d-flex">
       <div class="creator d-flex"><span class="badge"><span title="2026-12-21 22:04:59"><i class="ti-clock"></i><a href="#e">gestern</a></span>
-      ${i>1?'<span id="user_'+i+'"><i class="ti-user"></i>Alex</span>':''}</span></div><div class="timeline-item-buttons">${i===3?'<i class="is-private"></i>':''}…</div>
+      ${i>1?'<span id="user_'+i+'"><i class="ti-user"></i>'+(i===2?'team@example.org':'Alex')+'</span>':''}</span></div><div class="timeline-item-buttons">${i===3?'<i class="is-private"></i>':''}…</div>
       </div></div></div>`).join('')}</main>`);
     await page.addStyleTag({path:require.resolve('../public/css/details.css')});
     for (const asset of ['locales/de','workspace/timeline']) {
@@ -59,6 +59,10 @@ test('timeline aligns mail, notes and logs; provenance stays separate from autho
     assert.deepEqual(await page.locator('.sp-kind').allInnerTexts(),
         ['E-Mail eingehend','E-Mail eingehend','E-Mail ausgehend','Interne Notiz','Systemereignis']);
     assert.equal(await page.locator('.sp-person .ti-user').count(),rows.length);
+    const same = page.locator('.sp-person').nth(2);
+    assert.equal(await same.innerText(),'team@example.org');
+    assert.equal(await same.getAttribute('title'),'Absender');
+    assert.equal(await same.locator('#user_2').count(),1);
     assert.equal(await page.locator('.sp-sender').first().getAttribute('title'),'Anforderer');
     assert.equal(await page.locator('.sp-person').nth(1).innerText(),'Unbekannt');
     assert.equal(await page.locator('.sp-created').first().innerText(),'21.12.2026 22:04');

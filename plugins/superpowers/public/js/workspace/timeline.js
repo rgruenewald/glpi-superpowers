@@ -268,7 +268,11 @@
       else node.remove();
     }
     const name = (person.querySelector('[id^="user_"]') || person).textContent.trim();
-    if (author?.value && author.value !== name && !(name && author.value === t("Unknown"))) {
+    if (name && author?.value === name && author.source) {
+      // Keep GLPI's own profile link and tooltip intact when the name is the address.
+      person.title = author.source;
+      person.setAttribute('aria-description',author.source);
+    } else if (author?.value && author.value !== name && !(name && author.value === t("Unknown"))) {
       const address = element('bdi','sp-sender',author.value);
       if (author.source) {
         address.title = author.source;
