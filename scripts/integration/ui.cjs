@@ -771,12 +771,17 @@ async function check(browser) {
     expect(await y('[data-testid=last-update]')).toBeGreaterThan(await y('[data-glpi-kb-content]'));
   }
   await page.goto('/front/ticket.form.php?id=' + ticket);
-  await expect(page.locator('.sp-work .ITILContent .creator .sp-sender')).toHaveText('Sender: request@example.org');
+  const request = page.locator('.sp-work .ITILContent .timeline-header');
+  await expect(request.locator('.sp-kind')).toHaveText('Incoming email');
+  await expect(request.locator('.sp-sender')).toHaveText('request@example.org');
+  await expect(request.locator('.sp-sender')).toHaveAttribute('title','Sender');
   const replySender = page.locator('.sp-work .ITILFollowup .creator .sp-sender').filter({hasText:'reply@example.org'});
   await expect(replySender).toBeVisible();
-  await expect(replySender).toHaveText('Sender: reply@example.org');
+  await expect(replySender).toHaveText('reply@example.org');
+  await expect(page.locator('.ITILFollowup .timeline-header').filter({hasText:'reply@example.org'}).locator('.sp-kind')).toHaveText('Incoming email');
   const outgoing = page.locator('.sp-work .ITILFollowup .creator .badge').filter({hasText:'service@example.org'});
   await expect(outgoing).toBeVisible();
+  await expect(page.locator('.ITILFollowup .timeline-header').filter({hasText:'service@example.org'}).locator('.sp-kind')).toHaveText('Outgoing email');
   await expect(outgoing.locator('[id^="user_"]')).toContainText(/glpi/i);
   const options = page.locator('.sp-options');
   await expect(options).toBeVisible();

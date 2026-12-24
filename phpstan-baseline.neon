@@ -1449,5 +1449,5 @@ parameters:
 		-
 			message: '#^Function htmlescape not found\.$#'
 			identifier: function.notFound
-			count: 1
+			count: 2
 			path: plugins/superpowers/src/TimelineAuthors.php

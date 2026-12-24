@@ -48,7 +48,7 @@ Unter **Ticket Workspace → Ticketübersicht** können Administratoren Leiste, 
 
 ### 2. Im Ticket arbeiten
 
-Im Verlauf steht der Verfasser neben dem Datum. Bei aktiven Workspace-Ticketdetails speichert Superpowers für neue E-Mail-Importe die Absenderadresse aus dem Feld „Von“ pro Eintrag, bis der Eintrag oder das Ticket endgültig gelöscht wird. Die Adresse ist kein Identitätsnachweis. „Anforderer“ bezeichnet die aktuelle Ticketzuordnung, „E-Mail“ die Profiladresse. Fehlt bei früheren Antworten ein Beleg, bleibt der Absender unbekannt.
+Jede Kopfzeile zeigt zuerst die Art des Eintrags, dann Datum und Uhrzeit und danach die Person. Bei E-Mails erkennen Sie die Richtung am Symbol und am Text. Zeigen Sie mit der Maus auf eine Adresse, um ihre Herkunft zu sehen. Bei aktiven Workspace-Ticketdetails speichert Superpowers für neue E-Mail-Importe die Absenderadresse aus dem Feld „Von“ pro Eintrag, bis der Eintrag oder das Ticket endgültig gelöscht wird. Die Adresse ist kein Identitätsnachweis. „Anforderer“ bezeichnet die aktuelle Ticketzuordnung, „E-Mail“ die Profiladresse. Fehlt bei früheren Antworten ein Beleg, bleibt der Absender unbekannt.
 
 **Ungelesen** und **Antwort erforderlich** in der Seitenleiste durchsuchen alle für Sie sichtbaren Tickets der gewählten Einheiten. Die Schnellfilter grenzen dagegen die aktuelle Suche ein, auch auf späteren Seiten. Fehlt eine Zahl, ist das nicht gleichbedeutend mit null Treffern.
 

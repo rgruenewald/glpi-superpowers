@@ -50,7 +50,7 @@ En **Ticket Workspace → Vista general de tickets**, active por separado la bar
 
 ### 2. Trabajar en un ticket
 
-El autor aparece junto a la fecha. Con los detalles de Workspace activos, Superpowers guarda la dirección del campo «De» de cada correo nuevo importado hasta que se elimina definitivamente la entrada o el ticket. No acredita la identidad. El solicitante actual y la dirección del perfil se indican por separado. Sin datos fiables, el remitente de las respuestas antiguas sigue siendo desconocido.
+Cada cabecera muestra el tipo de entrada, la fecha y la hora y, por último, el autor. Un icono y un texto distinguen los correos entrantes y salientes. Pase el cursor sobre la dirección para ver su origen. Con los detalles de Workspace activos, Superpowers guarda la dirección del campo «De» de cada correo nuevo importado hasta que se elimina definitivamente la entrada o el ticket. No acredita la identidad. El solicitante actual y la dirección del perfil se indican por separado. Sin datos fiables, el remitente de las respuestas antiguas sigue siendo desconocido.
 
 Las vistas **No leídos** y **Requieren respuesta** de la barra lateral abarcan todos los tickets que puedes ver en las entidades seleccionadas. Los filtros rápidos limitan la búsqueda actual en todas las páginas. La ausencia de contador no significa que no haya resultados.
 

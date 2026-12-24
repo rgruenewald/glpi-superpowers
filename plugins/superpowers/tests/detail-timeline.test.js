@@ -32,6 +32,50 @@ test('long plain requests keep rendered lines without thousands of break element
     assert.equal(await request.locator('*').count(), 0);
 });
 
+test('timeline aligns mail, notes and logs; provenance stays separate from author text', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    const rows = ['ITILContent','ITILFollowup','ITILFollowup','ITILFollowup','Log'];
+    await page.setContent(`<style>.d-flex {display:flex} main {container-type:inline-size;width:860px}</style>
+      <main class="sp-work">${rows.map((type,i) => `<div class="timeline-item ${type}">
+      <span hidden class="sp-entry-author" data-direction="${i===2?'out':'in'}" data-source="Absender">${i===2?'team@example.org':''}</span>
+      <div class="timeline-content"><div class="timeline-header d-flex">
+      <div class="creator d-flex"><span class="badge"><span title="2026-12-21 22:04:59"><i class="ti-clock"></i><a href="#e">gestern</a></span>
+      ${i>1?'<span id="user_'+i+'"><i class="ti-user"></i>'+(i===2?'team@example.org':'Alex')+'</span>':''}</span></div><div class="timeline-item-buttons">${i===3?'<i class="is-private"></i>':''}…</div>
+      </div></div></div>`).join('')}</main>`);
+    await page.addStyleTag({path:require.resolve('../public/css/details.css')});
+    for (const asset of ['locales/de','workspace/timeline']) {
+        await page.addScriptTag({path:require.resolve('../public/js/'+asset+'.js')});
+    }
+    await page.evaluate(() => {
+        const main = document.querySelector('main');
+        const {renderTimeline} = window.SuperpowersDetails.timeline({
+            element: (tag,className,textContent='') => Object.assign(document.createElement(tag),{className,textContent}),
+            icon: name => Object.assign(document.createElement('i'),{className:'ti-'+name}), t: window.SuperpowersTranslate,
+        });
+        renderTimeline(main,main,{requestAuthor:{value:'a'.repeat(60)+'@example.org',source:'Anforderer',direction:'in'}},{agenda:false});
+    });
+    assert.deepEqual(await page.locator('.sp-kind').allInnerTexts(),
+        ['E-Mail eingehend','E-Mail eingehend','E-Mail ausgehend','Interne Notiz','Systemereignis']);
+    assert.equal(await page.locator('.sp-person .ti-user').count(),rows.length);
+    const same = page.locator('.sp-person').nth(2);
+    assert.equal(await same.innerText(),'team@example.org');
+    assert.equal(await same.getAttribute('title'),'Absender');
+    assert.equal(await same.locator('#user_2').count(),1);
+    assert.equal(await page.locator('.sp-sender').first().getAttribute('title'),'Anforderer');
+    assert.equal(await page.locator('.sp-person').nth(1).innerText(),'Unbekannt');
+    assert.equal(await page.locator('.sp-created').first().innerText(),'21.12.2026 22:04');
+    for (const selector of ['.sp-created','.sp-person','.timeline-item-buttons']) {
+        const x = await page.locator(selector).evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x));
+        assert.equal(new Set(x).size,1,selector);
+    }
+    await page.locator('main').evaluate(el => el.style.width='330px');
+    assert.equal(await page.locator('.timeline-header').evaluateAll(nodes => nodes.every(h =>
+        h.scrollWidth <= h.clientWidth && h.querySelector('.sp-person').getBoundingClientRect().top >=
+        h.querySelector('.sp-created').getBoundingClientRect().bottom)),true);
+});
+
 test('sidebar layout also applies to the GLPI read-only status without a named control', async t => {
     const browser = await chromium.launch();
     t.after(() => browser.close());
@@ -421,7 +465,12 @@ test('timeline uses accessible icons, a separate sidebar agenda and native task 
     await page.waitForSelector('#itil-data > .sp-agenda');
     assert.deepEqual(await page.locator('.sp-kind').evaluateAll(nodes => nodes.map(n => n.title)),
         ['Anfrage','Aufgabe','Interne Notiz','Lösung','Dokument','Genehmigung','Erinnerung']);
+    assert.deepEqual(await page.locator('.sp-kind').allInnerTexts(),
+        ['Anfrage','Aufgabe','Interne Notiz','Lösung','Dokument','Genehmigung','Erinnerung']);
     assert.equal(await page.locator('.ITILFollowup .timeline-header').evaluate(e => getComputedStyle(e).backgroundColor),'rgb(255, 241, 183)');
+    assert.equal(await page.locator('.creator .ti-calendar-plus').count(),0);
+    assert.equal(await page.locator('.sp-person .ti-user').count(), types.length);
+    assert.equal(await page.locator('.sp-person').first().innerText(),'Alex');
     assert.equal(await page.isChecked('#timeline-filter-logs'),false);
     assert.equal(await page.locator('.sp-task-info > span').first().innerText(),'Casey');
     assert.equal(await page.locator('#itil-timeline .sp-agenda,.sp-fold').count(),0);

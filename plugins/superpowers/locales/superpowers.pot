@@ -296,6 +296,15 @@ msgid "Attachment"
 msgstr ""
 
 #: inc/history.class.php
+msgid "Incoming email"
+msgstr ""
+
+msgid "Outgoing email"
+msgstr ""
+
+msgid "System event"
+msgstr ""
+
 msgid "Unknown"
 msgstr ""
 

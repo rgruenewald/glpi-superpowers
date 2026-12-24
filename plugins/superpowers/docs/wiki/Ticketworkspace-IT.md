@@ -50,7 +50,7 @@ In **Ticket Workspace → Panoramica ticket** è possibile attivare separatament
 
 ### 2. Lavorare all’interno di un ticket
 
-L’autore appare accanto alla data. Con i dettagli del ticket di Workspace attivi, Superpowers conserva l’indirizzo del campo «Da» di ogni nuova email importata fino alla cancellazione definitiva della voce o del ticket. Non è una prova di identità. Il richiedente attuale e l’indirizzo del profilo sono indicati separatamente. Senza dati affidabili, il mittente delle vecchie risposte resta sconosciuto.
+Ogni intestazione mostra il tipo di voce, la data e l’ora, poi l’autore. Un’icona e un testo distinguono le e-mail in entrata e in uscita. Passa il puntatore su un indirizzo per vederne l’origine. Con i dettagli del ticket di Workspace attivi, Superpowers conserva l’indirizzo del campo «Da» di ogni nuova email importata fino alla cancellazione definitiva della voce o del ticket. Non è una prova di identità. Il richiedente attuale e l’indirizzo del profilo sono indicati separatamente. Senza dati affidabili, il mittente delle vecchie risposte resta sconosciuto.
 
 Le viste **Non letti** e **Richiedono risposta** nella barra laterale coprono tutti i ticket che puoi vedere nelle entità selezionate. I filtri rapidi restringono la ricerca corrente su tutte le pagine. Se manca un conteggio non significa che i risultati siano zero.
 

@@ -3,7 +3,7 @@
 Install one GLPI plugin and choose your modules under **Setup → Plugins → GLPI Superpowers**. All modules are off on a fresh install.
 
 - **Navigation & Appearance** sets the header, colors, logo destination and optional agent landing page.
-- [Ticket Workspace](docs/wiki/Ticketworkspace-EN.md) groups saved searches, offers optional row and bulk actions, and previews entity transfers. Agents can confirm requester suggestions from forwarded messages. With Workspace ticket details enabled, new mail imports retain the From address per entry until purge. The timeline distinguishes this address from the current requester or profile email.
+- [Ticket Workspace](docs/wiki/Ticketworkspace-EN.md) groups saved searches, offers optional row and bulk actions, and previews entity transfers. Agents can confirm requester suggestions from forwarded messages. With Workspace ticket details enabled, new mail imports retain the From address per entry until purge. Timeline headings show the entry type, date and author in a consistent order. Hover over the address to distinguish the recorded sender from the current requester or profile email.
 - [Ticket rules](docs/wiki/Administrator-Guide-EN.md#ticket-rules) protects opening dates and controls observer replies, closure and rejected solutions independently of Ticket Workspace.
 - [Knowledge Base](docs/wiki/Knowledgebase-EN.md) simplifies article and FAQ reading without editing content or permissions.
 - [Agent Notifications](docs/wiki/Agentnotifications-EN.md) uses GLPI’s queue for ticket events. Users opt in per entity and event type, independently of native GLPI rules. This queue never delivers composed email.

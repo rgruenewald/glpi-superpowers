@@ -167,13 +167,14 @@ $DB->doQuery("UPDATE glpi_tickets_users SET users_id=0,alternative_email='reques
 $old = new Ticket();
 $anonymous = new ITILFollowup();
 checkActivity($old->can(3, READ) && $anonymous->getFromDB(3), 'legacy ticket and reply');
-checkActivity(TimelineAuthors::request($old) === __('Requester', 'superpowers') . ': requester@example.org', 'label only the requester');
+checkActivity(TimelineAuthors::request($old)['source'] === __('Requester', 'superpowers')
+    && TimelineAuthors::request($old)['value'] === 'requester@example.org', 'label only the requester');
 ob_start();
 TimelineAuthors::entry(['item'=>$anonymous, 'options'=>['parent'=>$old]]);
 $label = ob_get_clean();
 checkActivity(str_contains($label, __('Unknown', 'superpowers')) && !str_contains($label, '@'), 'legacy reply unknown');
 $DB->doQuery("INSERT INTO glpi_tickets_users (tickets_id,users_id,type,alternative_email) VALUES (3,0,1,'extra@example.org')");
-checkActivity($old->getFromDB(3) && !str_contains(TimelineAuthors::request($old), '@'), 'ambiguous requesters');
+checkActivity($old->getFromDB(3) && TimelineAuthors::request($old)['value'] === null, 'ambiguous requesters');
 
 // Exercise the real collector -> CommonDBTM::add -> plugin hook, without a mailbox.
 $import = new ReflectionMethod(MailCollector::class, 'addItemFromMessage');
@@ -182,7 +183,8 @@ $input = ['_mailgate'=>1, '_head'=>['from'=>'first@example.org', 'reply-to'=>'ot
     'content'=>'Synthetic request', '_disablenotif'=>1, 'users_id'=>0];
 $received = new Ticket();
 checkActivity($import->invoke($collector, $received, $input + ['name'=>'Synthetic', 'entities_id'=>0]), 'import ticket');
-checkActivity(str_ends_with(TimelineAuthors::request($received), 'first@example.org'), 'capture From, not Reply-To');
+checkActivity(TimelineAuthors::request($received)['value'] === 'first@example.org'
+    && TimelineAuthors::request($received)['direction'] === 'in', 'capture From, not Reply-To');
 $input['itemtype'] = Ticket::class;
 $input['items_id'] = $received->getID();
 $input['_head']['from'] = 'second@example.org';
@@ -199,6 +201,9 @@ $render = static function (ITILFollowup $item) use ($received): string {
 };
 checkActivity(str_contains($render($reply), 'second@example.org'), 'reply uses its own sender');
 checkActivity(!str_contains($render($manual), '@'), 'never borrow requester address');
+checkActivity(str_contains($render($reply), 'data-direction="in"'), 'collector direction');
+$manual->fields['requesttypes_id'] = RequestType::getDefault('mailfollowup');
+checkActivity(str_contains($render($manual), 'data-direction="in"'), 'legacy email source');
 $reply->fields['is_private'] = 1;
 $_SESSION['glpiactiveprofile']['followup'] = ITILFollowup::SEEPUBLIC;
 checkActivity($render($reply) === '', 'private sender stays private');
