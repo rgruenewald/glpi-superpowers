@@ -58,12 +58,13 @@ namespace {
     WorkspaceSettings::apply('overview', $values, $post);
     check(context($values) === [
         'bulk' => false, 'row' => true, 'inline' => false,
-        'primary' => ['claim', 'assign', 'status', 'note'],
-        'more' => ['priority', 'category', 'observer', 'transfer', 'link', 'merge', 'trash'],
+        'primary' => ['claim', 'assign', 'status', 'transfer', 'trash'],
+        'more' => ['note', 'priority', 'category', 'observer', 'link', 'merge'],
     ], 'row only and default order');
     $post['quick_actions']['claim'] = 'off';
     $post['quick_actions']['priority'] = 'primary';
     $post['quick_actions']['note'] = 'more';
+    $post['quick_actions']['transfer'] = $post['quick_actions']['trash'] = 'more';
     $post['quick_order']['priority'] = '2';
     $post['quick_restrict'] = '1';
     $post['quick_bulk'] = $post['quick_inline'] = '1';

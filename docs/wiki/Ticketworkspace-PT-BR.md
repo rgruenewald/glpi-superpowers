@@ -40,7 +40,9 @@ A **Área de trabalho de chamados** facilita a busca, a organização e o atendi
 
 #### Ações rápidas na lista de chamados
 
-Selecione chamados para exibir a barra de ações. O **menu de três pontos** e o lápis afetam apenas a própria linha, mesmo com outros chamados selecionados. Confira a quantidade e os números antes de confirmar. **Mais** também dá acesso às outras ações do GLPI.
+A barra afeta os chamados selecionados. O menu **…** da linha e o lápis afetam apenas esse chamado. As ações ficam em ordem alfabética em cada grupo. Por padrão, a transferência e a lixeira ficam na barra e a nota interna em **…**. As disposições salvas são mantidas. Para marcar spam, ative a proteção antispam e mova a ação para a barra nas configurações da lista. Ela também aparece no menu da linha conforme as permissões. Confira os números antes de confirmar.
+
+- **Atribuir a mim** atribui o chamado a você se o GLPI permitir. As atribuições existentes são mantidas. Recarregue a página se outra pessoa tiver alterado o chamado primeiro.
 
 Clique na imagem para ampliá-la. Arraste ações entre os grupos ou use a lista e as setas. A ordem alfabética vale por grupo. A prévia mostra a nova barra.
 
@@ -60,7 +62,6 @@ As visualizações **Não lidos** e **Resposta necessária** da barra lateral ab
 - **Resposta necessária** mostra solicitações iniciais em aberto e respostas de clientes que precisam de retorno. **Ainda sem resposta pública** restringe a lista aos chamados que nunca tiveram uma resposta pública da equipe. Registros automáticos anônimos e notas internas não contam. A solicitação inicial conta quando seu autor é um requerente. O filtro considera os requerentes como clientes e reconhece como respostas da equipe as mensagens das pessoas atribuídas ao chamado ou os envios confirmados do Ticketmailer. Papéis ambíguos, autores desconhecidos e notas privadas não contam como respostas de clientes. Os papéis refletem as atribuições atuais. Nem sempre é possível distinguir ações automáticas feitas com uma conta pessoal.
 - **Respostas de clientes não lidas** inclui chamados em aberto com uma resposta de cliente que você ainda não leu, mesmo que a equipe já tenha respondido depois disso.
 - **Aguardando resposta** exige o status Pendente e uma resposta da equipe como último acompanhamento público. **Vencem hoje** verifica o prazo de solução. Já os filtros de tarefas usam o início agendado das suas próprias tarefas em aberto. Um aviso indica se houve respostas de clientes desde a última alteração da tarefa.
-- **Atribuir a mim** atribui o chamado a você se o GLPI permitir. As atribuições existentes são mantidas. Recarregue a página se outra pessoa tiver alterado o chamado primeiro.
 - Em **Opções do chamado → Exibição do chamado**, **Compacta** reduz o espaçamento, **Grande** amplia o texto das mensagens e os rótulos dos campos e **Padrão** restaura a visualização original. Se a opção de memorizar preferências estiver ativa, o navegador guarda essa escolha por usuário. Em **Detalhes do chamado**, os administradores podem informar um link HTTPS do manual para cada idioma: inglês (EN), alemão (DE), francês (FR), espanhol (ES), italiano (IT) e português do Brasil (PT-BR). O guia rápido usa o link correspondente ao seu idioma no GLPI. Se não houver um link correspondente, usa o link em inglês, caso esteja configurado.
 
 Use **Opções do chamado** no canto superior direito para acessar visualizações do chamado, itens relacionados e ajuda. O menu de três pontos na parte inferior contém as ações do chamado.

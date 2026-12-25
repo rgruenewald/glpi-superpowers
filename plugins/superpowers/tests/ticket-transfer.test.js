@@ -73,27 +73,31 @@ test('manual sidebar edits must be saved before confirming a requester', async t
     assert.equal(await page.locator('[name=update]').isVisible(),true);
 });
 
-for (const claim of [true,false]) {
-    test('title locked during delayed ' + (claim ? 'claim' : 'requester confirmation'), async t => {
-        const page = await ticketPage(t, {name:'Original', revision:'v1', claim,
-            forwardedRequester:{email:'sender@example.test',confirmation:'token'}});
-        await page.evaluate(()=>{
-            window.fetch = () => new Promise(resolve=>{window.finishWrite=()=>resolve(Response.json({revision:'v2'}));});
-        });
-        await page.getByRole('button',{name:claim ? 'Assign to me' : 'Add as requester',exact:true}).click();
-        if (!claim) await page.locator('dialog .btn-danger').click();
-        await page.waitForFunction(()=>window.finishWrite !== undefined);
-        await page.locator('.sp-subject').evaluate(node=>node.click());
-        assert.equal(await page.getByLabel('Edit title').isVisible(),false);
-        const prompt = page.waitForEvent('dialog');
-        await page.evaluate(()=>window.finishWrite());
-        const dialog = await prompt;
-        assert.equal(dialog.type(),'beforeunload');
-        await dialog.dismiss();
-        await page.getByText('Ticket changed. Reload before editing.').waitFor();
-        assert.equal(await page.locator('.sp-subject').textContent(),'Original');
+test('ticket sidebar has no separate claim action, even with cached claim metadata', async t => {
+    const page = await ticketPage(t, {name:'Original', revision:'v1', claim:true});
+    await page.locator('.sp-subject').waitFor();
+    assert.equal(await page.getByRole('button',{name:'Assign to me',exact:true}).count(),0);
+});
+
+test('title locked during delayed requester confirmation', async t => {
+    const page = await ticketPage(t, {name:'Original', revision:'v1',
+        forwardedRequester:{email:'sender@example.test',confirmation:'token'}});
+    await page.evaluate(()=>{
+        window.fetch = () => new Promise(resolve=>{window.finishWrite=()=>resolve(Response.json({revision:'v2'}));});
     });
-}
+    await page.getByRole('button',{name:'Add as requester',exact:true}).click();
+    await page.locator('dialog .btn-danger').click();
+    await page.waitForFunction(()=>window.finishWrite !== undefined);
+    await page.locator('.sp-subject').evaluate(node=>node.click());
+    assert.equal(await page.getByLabel('Edit title').isVisible(),false);
+    const prompt = page.waitForEvent('dialog');
+    await page.evaluate(()=>window.finishWrite());
+    const dialog = await prompt;
+    assert.equal(dialog.type(),'beforeunload');
+    await dialog.dismiss();
+    await page.getByText('Ticket changed. Reload before editing.').waitFor();
+    assert.equal(await page.locator('.sp-subject').textContent(),'Original');
+});
 
 test('cancelled requester reload cannot resubmit stale actors or erase a separate draft', async t => {
     const page = await ticketPage(t, {name:'Original',revision:'v1',forwardedRequester:{email:'sender@example.test',confirmation:'token'}});

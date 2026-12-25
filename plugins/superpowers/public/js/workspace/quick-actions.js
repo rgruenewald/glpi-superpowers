@@ -16,6 +16,13 @@
   const primary = options.primary.filter(usable);
   const more = options.more.filter(usable);
   const all = [...primary,...more];
+  const collator = new Intl.Collator(window.SuperpowersLocale || document.documentElement.lang || 'en', {sensitivity:'base'});
+  const groups = [
+    [t("Ticket details"), ['status','priority','category']],
+    [t("Add and link"), ['note','link','merge']],
+    [t("Organize"), ['claim','assign','observer','transfer']],
+    [t("Delete"), ['spam','trash']],
+  ];
   const columns = {12:'status',3:'priority',5:'assign',8:'assign',7:'category',80:'transfer'};
   let previous;
   return output => {
@@ -84,12 +91,21 @@
       const items = item ? [item] : selected();
       const title = item ? t("Ticket #%d").replace('%d',item.id) : count.textContent;
       pop.replaceChildren(element('strong','dropdown-header',title));
-      for (const key of [...(item ? all : more),'native']) {
-        const node = trigger(...actions[key],'dropdown-item' + (key === 'trash' ? ' text-danger' : ''));
+      function appendAction(key) {
+        const node = trigger(...actions[key],'dropdown-item' + (['trash','spam'].includes(key) ? ' text-danger' : ''));
         node.dataset.action = key;
         node.onclick = () => run(key,items,anchor,item ? 'row' : 'bulk');
         pop.append(node);
       }
+      const visible = item ? all : more;
+      for (const [label,keys] of groups) {
+        const entries = keys.filter(key => visible.includes(key));
+        if (!entries.length) continue;
+        pop.append(element('h6','dropdown-header sp-action-heading',label));
+        entries.sort((a,b) => collator.compare(actions[a][0],actions[b][0])).forEach(appendAction);
+      }
+      if (visible.length) pop.append(element('div','dropdown-divider'));
+      appendAction('native');
       pop.showPopover();
       const bounds = anchor.getBoundingClientRect();
       pop.style.left = Math.max(6,Math.min(bounds.right-pop.offsetWidth,innerWidth-pop.offsetWidth-8)) + 'px';
@@ -101,12 +117,15 @@
       for (const key of primary) {
         const node = trigger(...actions[key]);
         node.dataset.action = key;
-        if (key === 'trash') node.classList.add('text-danger');
+        if (['trash','spam'].includes(key)) node.classList.add('text-danger');
         if (key === 'claim') node.classList.add('btn-primary');
         node.onclick = () => run(key,selected(),node);
         bar.append(node);
       }
-      const extra = trigger(t("More"),'dots');
+      const extra = trigger('','dots','btn btn-sm btn-icon');
+      extra.title = t("More actions");
+      extra.setAttribute('aria-label',extra.title);
+      extra.setAttribute('aria-expanded','false');
       extra.onclick = () => open(extra);
       const clear = trigger('','x','btn btn-sm btn-icon ms-auto');
       clear.setAttribute('aria-label',t("Clear selection"));

@@ -53,7 +53,17 @@ test('bulk, row, inline and private note actions keep separate targets across li
   await boxes.nth(1).check();
   await page.locator('.sp-selection [data-action=status]').click();
   await page.locator('.sp-actions-column button').nth(2).click();
-  await page.locator('.sp-actions-pop [data-action=trash]').click();
+  const menu = page.locator('.sp-actions-pop');
+  assert.deepEqual(await menu.locator('h6').allTextContents(),['Ticket details','Add and link','Organize','Delete']);
+  assert.deepEqual(await menu.locator('button').allTextContents(),[
+    'Status','Internal note','Assign to me','Ticket transfer','Move to trash','Spam','Other GLPI actions',
+  ]);
+  await menu.locator('[data-action=trash]').click();
+  const extra = page.getByRole('button',{name:'More actions',exact:true});
+  assert.equal(await extra.textContent(),'');
+  await extra.click();
+  assert.equal(await menu.locator('[data-action=spam]').count(),0);
+  await page.keyboard.press('Escape');
   await page.locator('.sp-cell-edit').nth(2).click();
   assert.deepEqual(await page.evaluate(()=>nativeCalls),[
     {ids:[11,12],action:'status'},{ids:[13],action:'trash'},{ids:[13],action:'status'},
@@ -131,6 +141,13 @@ test('bulk, row, inline and private note actions keep separate targets across li
   assert.equal(writes.at(-1).target,'0');
   assert.equal(writes.at(-1).confirmation,'to0');
   await page.getByText('Close',{exact:true}).click();
+  await page.evaluate(()=>draw([42,43]));
+  await boxes.first().check();
+  await page.locator('.sp-actions-column button').last().click();
+  const rowSpam = page.waitForRequest('**/spam?source=row&ids=43',{timeout:3000});
+  await page.route('**/spam?source=row&ids=43', route => route.fulfill({status:204}));
+  await menu.locator('[data-action=spam]').click();
+  await rowSpam;
   await page.evaluate(()=>draw(Array.from({length:51},(_,i)=>i+1)));
   await header.check();
   const spam = page.locator('.sp-selection [data-action=spam]');
@@ -140,8 +157,44 @@ test('bulk, row, inline and private note actions keep separate targets across li
   await boxes.last().uncheck();
   await spam.click();
   await page.waitForURL('**/spam?**');
+  assert.equal(new URL(page.url()).searchParams.get('source'),'bulk');
   assert.equal(new URL(page.url()).searchParams.get('ids'),Array.from({length:50},(_,i)=>i+1).join(','));
   assert.deepEqual(errors,[]);
+});
+
+test('selection bar and German row menu honor configured placements, permissions and grouping', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(3000);
+  await page.addScriptTag({path:require.resolve('../public/js/workspace/quick-actions.js')});
+  await page.addScriptTag({path:require.resolve('../public/js/locales/de.js')});
+  await page.evaluate(() => {
+    const api = window.SuperpowersOverview;
+    api.nativeActions = api.quickWrite = () => () => {};
+    const element = (tag,className,textContent='') => Object.assign(document.createElement(tag),{className,textContent});
+    const button = (text,css) => element('button',css,text);
+    window.layout = allowed => {
+      document.body.innerHTML = '<div class="search-card"><div class="search-controls"></div>'
+        + '<div class="massiveactions-control"><a class="btn">GLPI</a></div>'
+        + '<table class="sp-tickets"><thead><tr><th>ID</th></tr></thead><tbody><tr class="sp-open-ticket">'
+        + '<td><input checked type="checkbox" class="massive_action_checkbox" name="item[Ticket][81]"></td></tr></tbody></table></div>';
+      const quick = {bulk:true,row:true,primary:['claim','assign','status','transfer','spam','trash'],
+        more:['note','priority','category','observer','link','merge'],spam:allowed && '/spam',spamLabel:'Als Spam markieren',transfer:allowed};
+      api.quickActions({context:{quick},element,button,t:window.SuperpowersTranslate})(document.body);
+    };
+    layout(true);
+  });
+  const actions = selector => page.locator(selector + ' [data-action]').evaluateAll(nodes=>nodes.map(n=>n.dataset.action));
+  assert.deepEqual(await actions('.sp-selection'),['claim','assign','status','transfer','spam','trash']);
+  await page.getByRole('button',{name:'Weitere Aktionen',exact:true}).click();
+  assert.deepEqual(await actions('.sp-actions-pop'),['category','priority','note','link','merge','observer','native']);
+  await page.keyboard.press('Escape');
+  await page.locator('.sp-actions-column button').click();
+  assert.deepEqual(await actions('.sp-actions-pop'),['category','priority','status','note','link','merge','observer','claim','transfer','assign','spam','trash','native']);
+  await page.evaluate(()=>layout(false));
+  await page.locator('.sp-actions-column button').click();
+  assert.equal(await page.locator('[data-action=spam], [data-action=transfer]').count(),0);
 });
 
 test('settings group actions, sort labels and serialize keyboard and drag changes', async t => {
@@ -159,6 +212,7 @@ test('settings group actions, sort labels and serialize keyboard and drag change
     + [['Ticket','Ändern'],['Note'],[]][i].map(name=>item(name,group)).join('') + '</section>').join('')
     + '<div data-quick-preview></div></div></form></div></html>');
   await page.addScriptTag({path:require.resolve('../public/js/modules.js')});
+  assert.deepEqual(await page.locator('[data-quick-preview] span').allTextContents(),['Ticket','Ändern','…']);
   await page.click('[data-quick-sort]');
   assert.deepEqual(await page.locator('strong').allTextContents(),['Ändern','Ticket','Note']);
   await page.locator('[data-quick-move=down]').first().press('Enter');

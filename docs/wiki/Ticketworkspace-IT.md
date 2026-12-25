@@ -40,7 +40,9 @@ A sinistra dell’elenco dei ticket, i filtri sono raggruppati in sezioni compri
 
 #### Azioni rapide nell’elenco dei ticket
 
-Selezionare i ticket per visualizzare la barra delle azioni. Il **menu a tre puntini** e la matita riguardano solo la propria riga, anche se sono selezionati altri ticket. Controllare il conteggio e i numeri prima di confermare. **Altro** consente di accedere anche alle altre azioni di GLPI.
+La barra agisce sui ticket selezionati. Il menu **…** della riga e la matita riguardano solo quel ticket. Le azioni sono in ordine alfabetico in ogni gruppo. Per impostazione predefinita, trasferimento e cestino sono sulla barra e la nota interna sotto **…**. Le disposizioni salvate restano invariate. Per segnalare lo spam, attivare la protezione antispam e spostare l’azione sulla barra nelle impostazioni dell’elenco. Comparirà anche nel menu della riga in base ai permessi. Verificare i numeri prima di confermare.
+
+- **Assegna a me** ti assegna il ticket se GLPI lo consente. Le assegnazioni esistenti vengono mantenute. Ricarica la pagina se un’altra persona ha modificato prima il ticket.
 
 Fai clic su un’immagine per ingrandirla. Trascina le azioni tra i gruppi o usa il menu e le frecce. L’ordine alfabetico vale per ogni gruppo. L’anteprima mostra la nuova barra.
 
@@ -60,7 +62,6 @@ Le viste **Non letti** e **Richiedono risposta** nella barra laterale coprono tu
 - **Richiedono risposta** mostra le richieste iniziali aperte e le risposte dei clienti che richiedono una risposta. **Ancora nessuna risposta pubblica** limita i risultati ai ticket che non hanno mai ricevuto una risposta pubblica dal gruppo. Le voci automatiche anonime e le note interne non contano. La richiesta iniziale conta se chi l’ha creata è tra i richiedenti. Il filtro considera clienti i richiedenti e riconosce come risposte del gruppo quelle dei singoli assegnatari o gli invii confermati di Ticketmailer. Ruoli ambigui, autori sconosciuti e note private non contano come risposte dei clienti. I ruoli riflettono le assegnazioni attuali. Non sempre si possono distinguere le azioni automatiche eseguite con un account personale.
 - **Risposte dei clienti non lette** include i ticket aperti con una risposta del cliente che non hai letto, anche se nel frattempo il gruppo ha risposto.
 - **In attesa di risposta** richiede lo stato In attesa e una risposta del gruppo come ultimo commento pubblico. **In scadenza oggi** controlla il termine per la risoluzione. I filtri delle attività usano invece l’inizio pianificato delle tue attività aperte. Un avviso segnala le risposte dei clienti successive all’ultima modifica dell’attività.
-- **Assegna a me** ti assegna il ticket se GLPI lo consente. Le assegnazioni esistenti vengono mantenute. Ricarica la pagina se un’altra persona ha modificato prima il ticket.
 - In **Opzioni del ticket → Visualizzazione del ticket**, **Compatta** riduce gli spazi, **Grande** ingrandisce il testo dei messaggi e le etichette dei campi e **Standard** ripristina la vista originale. Se il salvataggio delle preferenze è attivo, il browser memorizza la scelta per utente. In **Dettagli del ticket**, gli amministratori possono inserire un collegamento HTTPS al manuale per ciascuna lingua: inglese (EN), tedesco (DE), francese (FR), spagnolo (ES), italiano (IT) e portoghese brasiliano (PT-BR). La guida rapida usa il collegamento per la tua lingua di GLPI oppure, se non trova una corrispondenza, quello inglese se configurato.
 
 Usa **Opzioni del ticket** in alto a destra per le viste del ticket, gli elementi collegati e la guida. Il menu a tre punti in basso contiene le azioni del ticket.
