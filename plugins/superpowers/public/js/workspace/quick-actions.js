@@ -9,6 +9,7 @@
     note: [t("Internal note"), 'note'], priority: [t("Priority"), 'flag'], category: [t("Category"), 'folder'],
     observer: [t("Observer"), 'eye'], transfer: [t("Ticket transfer"), 'arrows-exchange'],
     link: [t("Link tickets"), 'link'], merge: [t("Merge tickets"), 'git-merge'], trash: [t("Move to trash"), 'trash'],
+    spam: [options.spamLabel, 'shield-x'],
     native: [t("Other GLPI actions"), 'list'],
   };
   const usable = key => Object.hasOwn(actions,key) && options[key] !== false;
@@ -60,10 +61,19 @@
       node.prepend(glyph);
       return node;
     }
-    function run(action,items,anchor) {
+    function run(action,items,anchor,source='bulk') {
       pop.hidePopover();
       if (!items.length || !card.isConnected) return;
       const args = {card,anchor,action,ids:items.map(item=>item.id),label:actions[action][0]};
+      if (action === 'spam') {
+        if (items.length > 50) {
+          count.textContent = options.spamLimit;
+          anchor.focus();
+          return;
+        }
+        if (options.spam) location.assign(options.spam + '?source=' + source + '&ids=' + args.ids.join(','));
+        return;
+      }
       if (['claim','note','transfer'].includes(action)) write(args);
       else native(args);
     }
@@ -77,7 +87,7 @@
       for (const key of [...(item ? all : more),'native']) {
         const node = trigger(...actions[key],'dropdown-item' + (key === 'trash' ? ' text-danger' : ''));
         node.dataset.action = key;
-        node.onclick = () => run(key,items,anchor);
+        node.onclick = () => run(key,items,anchor,item ? 'row' : 'bulk');
         pop.append(node);
       }
       pop.showPopover();

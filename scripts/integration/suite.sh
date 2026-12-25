@@ -85,4 +85,11 @@ queue on
 plugin deactivate superpowers
 plugin uninstall superpowers
 lifecycle superpowers:uninstalled
+# Keep the synthetic mail rules and tickets out of the upgrade and queue fixtures.
+install superpowers
+source scripts/integration/spam.sh
+ui spam-switches
+plugin deactivate superpowers
+plugin uninstall superpowers
+lifecycle superpowers:uninstalled
 echo 'Packaged Superpowers integration OK'

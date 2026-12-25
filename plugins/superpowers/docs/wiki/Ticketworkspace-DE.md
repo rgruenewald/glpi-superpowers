@@ -40,6 +40,8 @@ Links neben der Ticketliste sind Filter übersichtlich in klappbare Gruppen gegl
 
 Markieren Sie Tickets für die Aktionsleiste. Das **Drei-Punkte-Menü** und der Stift am Feld gelten dagegen nur für die jeweilige Zeile, auch wenn andere Tickets markiert sind. Prüfen Sie vor dem Bestätigen Anzahl und Ticketnummern. Über **Mehr** erreichen Sie weitere GLPI-Aktionen.
 
+Klicken Sie zum Vergrößern auf ein Vorschaubild. Ziehen Sie Aktionen zwischen den Gruppen oder nutzen Sie Auswahlliste und Pfeile. Die alphabetische Sortierung gilt pro Gruppe. Die Vorschau zeigt die neue Aktionsleiste.
+
 ![Zwei markierte Tickets und das separate Menü für Ticket 7](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/quick-actions-en.png)
 
 Bei der Übernahme, bei internen Notizen und beim Wechsel der Einheit prüft Superpowers jedes Ticket. Ein Wechsel zeigt vorab den künftigen Status und welche Zuweisungen erhalten bleiben. Prüfen Sie nicht bestätigte Änderungen vor einem erneuten Versuch. Für andere Aktionen meldet GLPI das Ergebnis. Die Vorschau warnt auch, wenn das Ticket seine Kategorie verliert.
@@ -56,7 +58,7 @@ Jede Kopfzeile zeigt zuerst die Art des Eintrags, dann Datum und Uhrzeit und dan
 - **Antwort erforderlich** zeigt offene Erstanfragen und Kundenantworten, auf die das Team noch reagieren muss. **Noch keine öffentliche Antwort** zeigt davon nur die Tickets, auf die das Team noch nie öffentlich geantwortet hat. Anonyme technische Beiträge und interne Notizen zählen nicht. Die erste Anfrage zählt, wenn der Ersteller selbst Anforderer ist. Bei Beiträgen gelten Anforderer als Kunden und persönlich zugeteilte Bearbeiter oder bestätigte Ticketmailer-Sendungen als Antworten des Teams. Unklare Rollen, unbekannte Absender und private Notizen sind keine Kundenantworten. Die Zuordnung verwendet die heutigen Rollen. Ein automatischer Beitrag unter einem persönlichen Konto ist nicht immer zu erkennen.
 - **Ungelesene Kundenantworten** zeigt offene Tickets mit einer für Sie ungelesenen Kundenantwort, auch wenn das Team inzwischen geantwortet hat.
 - **Warte auf Rückmeldung** setzt den Status „Wartend“ und eine letzte öffentliche Teamantwort voraus. **Heute fällig** betrifft die Lösungsfrist. Die Aufgabenfilter prüfen stattdessen den geplanten Beginn eigener offener Aufgaben. Ein Hinweis macht auf Kundenantworten seit der letzten Aufgabenänderung aufmerksam.
-- **Ticket übernehmen** weist Ihnen ein bearbeitbares Ticket ohne zugeteilte Person, Gruppe oder Lieferanten zu. Hat jemand das Ticket zwischenzeitlich geändert, laden Sie es neu.
+- **Ticket übernehmen** weist Ihnen das Ticket zu, wenn GLPI die Übernahme erlaubt. Bestehende Zuweisungen bleiben erhalten. Hat jemand das Ticket zwischenzeitlich geändert, laden Sie es neu.
 - Unter **Ticketoptionen → Ticketdarstellung** verkleinert **Kompakt** die Abstände. **Groß** vergrößert Nachrichtentext und Feldbeschriftungen. **Standard** setzt die Ansicht zurück. Bei aktivierter Speicherung merkt sich der Browser die Wahl pro Benutzer. Die Administration kann unter **Ticketdetails** je einen HTTPS-Handbuchlink für Deutsch, Englisch, Französisch, Italienisch, Portugiesisch (Brasilien) und Spanisch eintragen. Die Kurzeinführung öffnet den Link für Ihre GLPI-Sprache. Fehlt er, verwendet sie den englischen Link, sofern hinterlegt.
 
 Oben rechts finden Sie unter **Ticketoptionen** die Ticketansichten, verknüpfte Einträge und die Hilfe. Das Drei-Punkte-Menü unten enthält Aktionen für das Ticket.
@@ -114,7 +116,7 @@ Unter **Ticketoptionen → Ansicht und Hilfe → Kurze Einführung** können Sie
 - **Suchfilter:** Aktivieren oder deaktivieren Sie einzelne der vier Standardgruppen oder 26 Voreinstellungen (13 sind anfangs aktiviert; *Geschlossen* startet aus). Ziehen Sie die Griffe (oder nutzen Sie `Alt + ↑/↓`), um Einträge innerhalb einer Gruppe zu sortieren.
 - **Geteilte GLPI-Suchen:** Ziehen Sie geteilte gespeicherte Ticketsuchen per Drag-and-drop oder **+** in Standard- oder eigene Gruppen. **×** entfernt nur die Gruppenzuordnung.
   - **Warnung:** Unter **Geteilte GLPI-Suchen verwalten** löscht **Dauerhaft löschen** die geteilte Suche samt Alarmen für alle Benutzer (erfordert Löschrecht; Tickets bleiben erhalten).
-  - Alternativ bearbeiten Sie **Suchfilter (JSON)** direkt (jede Such-ID darf nur einer Gruppe angehören) und klicken auf **Speichern**:
+  - Alternativ bearbeiten Sie **Suchfilter (JSON)** direkt. Gültige Änderungen werden automatisch gespeichert. Jede Such-ID darf nur einer Gruppe angehören:
 
     ```json
     {"groups":[{"label":"Support","ids":[101,102]}]}

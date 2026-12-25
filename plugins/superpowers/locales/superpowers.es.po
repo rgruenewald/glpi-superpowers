@@ -2805,9 +2805,6 @@ msgstr "No se ha podido guardar."
 msgid "Saving…"
 msgstr "Guardando…"
 
-msgid "Save JSON separately."
-msgstr "Guarde el JSON por separado."
-
 msgid "Complete the search group."
 msgstr "Complete el grupo de búsquedas."
 
@@ -3722,3 +3719,285 @@ msgstr "Sin confirmar"
 
 msgid "The current category will be removed."
 msgstr "Se quitará la categoría actual."
+
+msgid "A block affects future mail to all protected receivers across all entities. Other existing tickets stay unchanged."
+msgstr "El bloqueo afecta al correo futuro de todos los receptores protegidos de todas las entidades. Los demás tickets existentes no cambian."
+
+msgid "Address or domain"
+msgstr "Dirección o dominio"
+
+msgid "Address or exact domain"
+msgstr "Dirección o dominio exacto"
+
+msgid "Agent ID"
+msgstr "ID del agente"
+
+msgid "Already listed. Check removed blocks too."
+msgstr "Ya figura en la lista. Revisa también los bloqueos retirados."
+
+msgid "Audit chain verified."
+msgstr "Cadena de auditoría verificada."
+
+msgid "Audit integrity check failed."
+msgstr "Error al verificar la integridad de la auditoría."
+
+msgid "Audit log"
+msgstr "Registro de auditoría"
+
+msgid "Block globally"
+msgstr "Bloquear globalmente"
+
+msgid "Block history"
+msgstr "Historial de bloqueos"
+
+msgid "Block this exact sender globally"
+msgstr "Bloquear esta dirección exacta en todas las entidades"
+
+msgid "Blocked senders"
+msgstr "Remitentes bloqueados"
+
+msgid "Changes saved."
+msgstr "Cambios guardados."
+
+msgid "Check the receiver settings."
+msgstr "Revisa los ajustes del receptor."
+
+msgid "Choose an entity"
+msgstr "Elegir una entidad"
+
+msgid "Confirm"
+msgstr "Confirmar"
+
+msgid "Confirm selected actions"
+msgstr "Confirmar las acciones seleccionadas"
+
+msgid "Delete expired quarantine messages"
+msgstr "Eliminar mensajes de cuarentena caducados"
+
+msgid "Enable filtering"
+msgstr "Activar el filtrado"
+
+msgid "Entity ID"
+msgstr "ID de la entidad"
+
+msgid "From date"
+msgstr "Desde"
+
+msgid "Hits"
+msgstr "Coincidencias"
+
+msgid "Import failed. The message remains in quarantine."
+msgstr "Error de importación. El mensaje sigue en cuarentena."
+
+msgid "Last hit"
+msgstr "Última coincidencia"
+
+msgid "Manage blocked senders and quarantine. Switch receivers back to IMAP before disabling."
+msgstr "Gestiona los remitentes bloqueados y la cuarentena. Vuelve a configurar los receptores con IMAP antes de desactivar."
+
+msgid "Mark as spam"
+msgstr "Marcar como spam"
+
+msgid "Marked as spam"
+msgstr "Marcado como spam"
+
+msgid "Move this ticket to trash"
+msgstr "Mover este ticket a la papelera"
+
+msgid "Newest first"
+msgstr "Más recientes primero"
+
+msgid "No Superpowers IMAP receiver configured."
+msgstr "No hay receptores Superpowers IMAP configurados."
+
+msgid "No changes saved. Check your permissions and input, then try again."
+msgstr "No se guardaron cambios. Comprueba los permisos y los datos e inténtalo de nuevo."
+
+msgid "No matching entries."
+msgstr "No hay entradas coincidentes."
+
+msgid "No unique From address. Blocking is unavailable."
+msgstr "No hay una dirección From única. No se puede bloquear."
+
+msgid "Nothing changed. Check the selection, ticket state and permissions."
+msgstr "Sin cambios. Revisa la selección, el estado de los tickets y los permisos."
+
+msgid "Protect globally"
+msgstr "Proteger globalmente"
+
+msgid "Protected or already listed. Check removed blocks too."
+msgstr "Protegido o ya incluido. Revisa también los bloqueos retirados."
+
+msgid "Protected senders"
+msgstr "Remitentes protegidos"
+
+msgid "Quarantine"
+msgstr "Cuarentena"
+
+msgid "Quarantine retention in days"
+msgstr "Días de conservación en cuarentena"
+
+msgid "Receivers and retention"
+msgstr "Receptores y conservación"
+
+msgid "Release as a new ticket"
+msgstr "Liberar como ticket nuevo"
+
+msgid "Release creates a separate ticket using the receiver rules. It never adds a reply or removes the block. The encrypted original is kept until expiry, even if GLPI skips attachments."
+msgstr "La liberación crea un ticket aparte según las reglas del receptor. No añade una respuesta ni quita el bloqueo. El original cifrado se conserva hasta el vencimiento aunque GLPI omita adjuntos."
+
+msgid "Removed blocks"
+msgstr "Bloqueos retirados"
+
+msgid "Sort by"
+msgstr "Ordenar por"
+
+msgid "Spam protection"
+msgstr "Protección antispam"
+
+msgid "Switch these receivers back to IMAP first: %s"
+msgstr "Primero vuelve a configurar estos receptores con IMAP: %s"
+
+msgid "This sender is protected."
+msgstr "Este remitente está protegido."
+
+msgid "Through date"
+msgstr "Hasta inclusive"
+
+msgid "Tickets processed: %d"
+msgstr "Tickets procesados: %d"
+
+msgid "Sender blocked"
+msgstr "Remitente bloqueado"
+
+msgid "Block removed"
+msgstr "Bloqueo retirado"
+
+msgid "Block restored"
+msgstr "Bloqueo restaurado"
+
+msgid "Block deleted permanently"
+msgstr "Bloqueo eliminado definitivamente"
+
+msgid "Sender protected"
+msgstr "Remitente protegido"
+
+msgid "Protection removed"
+msgstr "Protección retirada"
+
+msgid "Protection restored"
+msgstr "Protección restaurada"
+
+msgid "Protection deleted permanently"
+msgstr "Protección eliminada definitivamente"
+
+msgid "Module status changed"
+msgstr "Estado del módulo modificado"
+
+msgid "Receiver settings changed"
+msgstr "Ajustes de receptores modificados"
+
+msgid "Participant reply allowed"
+msgstr "Respuesta de participante permitida"
+
+msgid "Message skipped"
+msgstr "Mensaje omitido"
+
+msgid "Message quarantined"
+msgstr "Mensaje en cuarentena"
+
+msgid "Original expired"
+msgstr "Original caducado"
+
+msgid "Message released"
+msgstr "Mensaje liberado"
+
+msgid "Select at most 50 tickets to mark as spam."
+msgstr "Selecciona como máximo 50 tickets para marcarlos como spam."
+
+msgid "Address, domain or pattern"
+msgstr "Dirección, dominio o patrón"
+
+msgid "Advanced settings"
+msgstr "Ajustes avanzados"
+
+msgid "Block this email address"
+msgstr "Bloquear esta dirección"
+
+msgid "Choose when to delete original emails automatically, including those already released. Tickets are not deleted."
+msgstr "Los originales se eliminan al finalizar este plazo, incluso los liberados. Los tickets se conservan."
+
+msgid "Choose which mailboxes to filter. Other mailboxes continue to receive mail as usual."
+msgstr "Elija los buzones que desea filtrar. Los demás no cambian."
+
+msgid "Drag actions or use the arrows and placement menu."
+msgstr "Arrastre las acciones o use las flechas y la lista."
+
+msgid "Emails from blocked senders are held here. Preview the text or release a message as a new ticket. The sender stays blocked."
+msgstr "Puede ver el texto de un mensaje retenido o liberarlo como nuevo ticket. El remitente sigue bloqueado."
+
+msgid "Expires"
+msgstr "Eliminación prevista"
+
+msgid "Mailboxes"
+msgstr "Buzones de correo"
+
+msgid "No text preview available."
+msgstr "Vista previa no disponible."
+
+msgid "Retention period"
+msgstr "Plazo de conservación"
+
+msgid "Sort alphabetically"
+msgstr "Ordenar alfabéticamente"
+
+msgid "Technical requirements"
+msgstr "Requisitos técnicos"
+
+msgid "Text preview"
+msgstr "Vista previa del texto"
+
+msgid "This block applies to new emails in all entities. Other existing tickets stay unchanged."
+msgstr "El bloqueo se aplica al correo nuevo en todas las entidades. Los demás tickets existentes no cambian."
+
+msgid "Use * as a wildcard. Protected senders always take priority."
+msgstr "Use * como comodín. Los remitentes protegidos tienen prioridad."
+
+msgid "Remove block globally"
+msgstr "Quitar bloqueo en todas las entidades"
+
+msgid "Release one message as a ticket, or remove the block for future emails. Removing a block does not release held messages."
+msgstr "Libere un mensaje como ticket o quite el bloqueo para futuros correos. El desbloqueo no libera los mensajes retenidos."
+
+msgid "Each mailbox collects email for one entity. Choose the entity, enable filtering and save. Inactive mailboxes do not collect email."
+msgstr "Cada buzón recibe correo para una entidad. Elija la entidad, active el filtro y guarde. Los buzones inactivos no recogen correo."
+
+msgid "Release individual emails. Unblocking only affects future mail."
+msgstr "Libere mensajes individuales. El desbloqueo solo afecta a los nuevos."
+
+msgid "Original emails expire after this period. Tickets are kept."
+msgstr "Al vencer el plazo solo se eliminan los originales, no los tickets."
+
+msgid "Days"
+msgstr "Días"
+
+msgid "Exceptions"
+msgstr "Excepciones"
+
+msgid "Exclude from spam protection"
+msgstr "Excluir de la protección antispam"
+
+msgid "Not filtered: requires Superpowers IMAP."
+msgstr "Sin filtrar: requiere Superpowers IMAP."
+
+msgid "Filter all Superpowers IMAP receivers except those you exclude."
+msgstr "Filtra todos los receptores Superpowers IMAP salvo las excepciones."
+
+msgid "Resolve pending mail imports before disabling spam protection."
+msgstr "Resuelva las importaciones pendientes antes de desactivar la protección antispam."
+
+msgid "Release email"
+msgstr "Liberar correo"
+
+msgid "Changes are saved automatically."
+msgstr "Los cambios se guardan automáticamente."

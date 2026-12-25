@@ -92,6 +92,12 @@
       for (const option of input.options) {
         if (option.matches(':disabled') || !/^[1-9]\d*$/.test(option.value)) continue;
         const pick = button(option.textContent.trim(),'btn');
+        const classes = action === 'status' && dependencies.context?.quick.statusClasses?.[option.value];
+        if (classes) {
+          const mark = element('i', classes + ' me-1');
+          mark.setAttribute('aria-hidden','true');
+          pick.prepend(mark);
+        }
         pick.setAttribute('aria-pressed','false');
         pick.onclick = () => {
           picked = option.value;

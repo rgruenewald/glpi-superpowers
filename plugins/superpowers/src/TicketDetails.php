@@ -148,7 +148,17 @@ final class TicketDetails
 
     private static function claimable(Ticket $ticket): bool
     {
-        return $ticket->canAssignToMe() && !$ticket->getActorsForType(CommonITILActor::ASSIGN);
+        return $ticket->canAssignToMe() && !self::assignedToMe($ticket);
+    }
+
+    private static function assignedToMe(Ticket $ticket): bool
+    {
+        foreach ($ticket->getActorsForType(CommonITILActor::ASSIGN) as $actor) {
+            if ($actor['itemtype'] === 'User' && (int) $actor['items_id'] === (int) Session::getLoginUserID()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static function revision(Ticket $ticket): string
@@ -264,8 +274,14 @@ final class TicketDetails
             throw new AccessDeniedHttpException();
         }
         $ticket = new Ticket();
-        if ($id < 1 || !$ticket->can($id, READ) || !self::editable($ticket)
-            || ($action === 'claim' ? !self::claimable($ticket) : !TicketTransfer::canNote($ticket))) {
+        if ($id < 1 || !$ticket->can($id, READ)
+            || ($action === 'note' && (!self::editable($ticket) || !TicketTransfer::canNote($ticket)))) {
+            throw new AccessDeniedHttpException();
+        }
+        if ($action === 'claim' && !self::claimable($ticket)) {
+            if ($revision === '' && self::assignedToMe($ticket)) {
+                return ['unavailable' => __('Assigned to you', 'superpowers')];
+            }
             throw new AccessDeniedHttpException();
         }
         if ($revision === '') {
@@ -282,7 +298,9 @@ final class TicketDetails
     {
         global $DB;
         $ticket = new Ticket();
-        if ($id < 1 || !$ticket->can($id, READ) || !self::editable($ticket)) {
+        // Only the exact self-assignment payload uses GLPI's narrower permission.
+        $claim = $fields === ['_claim' => true] && $note === null;
+        if ($id < 1 || !$ticket->can($id, READ) || !($claim ? self::claimable($ticket) : self::editable($ticket))) {
             throw new AccessDeniedHttpException();
         }
         $DB->beginTransaction();
@@ -291,7 +309,8 @@ final class TicketDetails
                 $DB->doQuery("SELECT id FROM $table WHERE $column = $id FOR UPDATE");
             }
             $ticket = new Ticket();
-            if (!$ticket->can($id, READ) || !self::editable($ticket) || !hash_equals(self::revision($ticket), $revision)) {
+            if (!$ticket->can($id, READ) || !($claim ? self::claimable($ticket) : self::editable($ticket))
+                || !hash_equals(self::revision($ticket), $revision)) {
                 throw new DomainException('conflict');
             }
             if ($note !== null) {
@@ -318,10 +337,7 @@ final class TicketDetails
                 ];
                 $fields = ['_actors' => $team];
             }
-            $claim = $fields === ['_claim' => true];
-            if ($claim && !self::claimable($ticket)) {
-                throw new DomainException('conflict');
-            }
+            $previous = $claim ? $ticket->getActorsForType(CommonITILActor::ASSIGN) : [];
             $input = $claim ? ['id' => $id, '_users_id_assign' => (int) Session::getLoginUserID()]
                 : self::changes($ticket, $fields);
             if (!$ticket->update($ticket->enforceReadonlyFields($input)) || !$ticket->getFromDB($id)) {
@@ -329,9 +345,13 @@ final class TicketDetails
             }
             if ($claim) {
                 $owners = $ticket->getActorsForType(CommonITILActor::ASSIGN);
-                if (count($owners) !== 1 || $owners[0]['itemtype'] !== 'User'
-                    || (int) $owners[0]['items_id'] !== (int) Session::getLoginUserID()) {
+                if (!self::assignedToMe($ticket) || count($owners) !== count($previous) + 1) {
                     throw new DomainException('conflict');
+                }
+                foreach ($previous as $actor) {
+                    if (!in_array($actor, $owners, true)) {
+                        throw new DomainException('conflict');
+                    }
                 }
             }
             foreach ($claim ? [] : array_keys($fields) as $key) {

@@ -5,16 +5,28 @@
     priority: __('Priority', 'superpowers'), category: __('Category', 'superpowers'),
     observer: __('Observer', 'superpowers'), transfer: __('Ticket transfer', 'superpowers'),
     link: __('Link tickets', 'superpowers'), merge: __('Merge tickets', 'superpowers'),
-    trash: __('Move to trash', 'superpowers'),
+    spam: __('Mark as spam', 'superpowers'), trash: __('Move to trash', 'superpowers'),
 } %}
 {% set placements = {
     primary: __('Action bar', 'superpowers'), more: __('More', 'superpowers'), off: __('Off', 'superpowers'),
 } %}
 <fieldset class="sp-card" data-depends="overview" id="sp-quick-actions">
     <legend class="h3">{{ __('Ticket list quick actions', 'superpowers') }}</legend>
-    {{ controls.check('quick_bulk', __('Show the action bar for selected tickets', 'superpowers'), quick.bulk) }}
-    {{ controls.check('quick_row', __('Show an action menu in each row', 'superpowers'), quick.row) }}
-    {{ controls.check('quick_inline', __('Edit fields directly in the ticket list', 'superpowers'), quick.inline) }}
+    <div class="sp-quick-grid">
+        {% for key, title in {
+            bulk: __('Show the action bar for selected tickets', 'superpowers'),
+            row: __('Show an action menu in each row', 'superpowers'),
+            inline: __('Edit fields directly in the ticket list', 'superpowers')
+        } %}
+            {% set image = imageBase ~ 'quick-' ~ key ~ '-' ~ (locale == 'de' ? 'de' : 'en') ~ '.png' %}
+            <div class="border rounded p-2">
+                <a class="sp-quick-image" href="{{ image }}" target="_blank" rel="noopener" aria-label="{{ __('Enlarge preview', 'superpowers') }}: {{ title }}">
+                    <img src="{{ image }}" alt="{{ title }}"><i class="ti ti-zoom-in" aria-hidden="true"></i>
+                </a>
+                {{ controls.check('quick_' ~ key, title, quick[key]) }}
+            </div>
+        {% endfor %}
+    </div>
     <div class="mt-3">
         {{ controls.check('quick_restrict', __('Restrict quick actions to selected profiles', 'superpowers'), quick.restricted) }}
         <p class="form-hint">{{ __('Ticket overview access and GLPI permissions still apply.', 'superpowers') }}</p>
@@ -29,23 +41,33 @@
     </div>
     <details class="mt-3">
         <summary class="fw-semibold">{{ __('Action order and placement', 'superpowers') }}</summary>
-        <p class="form-hint">{{ __('Lower numbers come first.', 'superpowers') }}</p>
-        {% for key, row in quick.rows %}
-            <div class="row align-items-center g-2 mt-1">
-                <span class="col-12 col-sm-4">{{ labels[key] }}</span>
-                <div class="col-4 col-sm-3">
-                    <input type="number" class="form-control" min="1" max="999" required name="quick_order[{{ key }}]"
-                           value="{{ row.order }}" aria-label="{{ labels[key] }}: {{ __('Sort order', 'superpowers') }}">
-                </div>
-                <div class="col-8 col-sm-5">
-                    <select class="form-select" name="quick_actions[{{ key }}]" aria-label="{{ labels[key] }}: {{ __('Placement', 'superpowers') }}">
-                        {% for value, label in placements %}
-                            <option value="{{ value }}" {{ row.placement == value ? 'selected' : '' }}>{{ label }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-            </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap my-2">
+            <span class="form-hint me-auto">{{ __('Drag actions or use the arrows and placement menu.', 'superpowers') }}</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-quick-sort><i class="ti ti-sort-ascending-letters me-1"></i>{{ __('Sort alphabetically', 'superpowers') }}</button>
+        </div>
+        <div class="sp-quick-grid">
+        {% for group, title in placements %}
+            <section class="border rounded p-2" data-quick-group="{{ group }}">
+                <h4 class="mb-2">{{ title }}</h4>
+                {% for key, row in quick.rows %}{% if row.placement == group %}
+                    <div data-quick-item draggable="true" class="border rounded bg-body p-2 mb-2">
+                        <div class="d-flex align-items-center gap-1">
+                            <i class="ti ti-grip-vertical" aria-hidden="true"></i><strong class="me-auto">{{ labels[key] }}</strong>
+                            {% for direction, label in {up: __('Move up', 'superpowers'), down: __('Move down', 'superpowers')} %}
+                                <button type="button" class="btn btn-sm btn-icon btn-ghost-secondary" data-quick-move="{{ direction }}" aria-label="{{ label }}: {{ labels[key] }}"><i class="ti ti-arrow-{{ direction }}"></i></button>
+                            {% endfor %}
+                        </div>
+                        <input type="hidden" name="quick_order[{{ key }}]" value="{{ row.order }}">
+                        <select class="form-select form-select-sm mt-1" name="quick_actions[{{ key }}]" aria-label="{{ labels[key] }}: {{ __('Placement', 'superpowers') }}">
+                            {% for value, label in placements %}<option value="{{ value }}" {{ row.placement == value ? 'selected' : '' }}>{{ label }}</option>{% endfor %}
+                        </select>
+                    </div>
+                {% endif %}{% endfor %}
+            </section>
         {% endfor %}
+        </div>
+        <h4 class="mt-3">{{ __('Preview') }}</h4>
+        <div class="d-flex flex-wrap gap-2" aria-live="polite" data-quick-preview></div>
     </details>
     <input type="hidden" name="quick_present" value="1">
 </fieldset>

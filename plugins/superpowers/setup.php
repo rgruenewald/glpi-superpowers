@@ -6,6 +6,7 @@
  */
 
 use GlpiPlugin\Superpowers\Board;
+use GlpiPlugin\Superpowers\Spam\Quarantine;
 use GlpiPlugin\Superpowers\TicketRules;
 use GlpiPlugin\Superpowers\Core\Integration\PageAssets;
 use GlpiPlugin\Superpowers\Branding;
@@ -55,6 +56,10 @@ function plugin_init_superpowers(): void
 
     GlpiPlugin\Superpowers\Language::register();
     $PLUGIN_HOOKS['csrf_compliant']['superpowers'] = true;
+    $PLUGIN_HOOKS['secured_fields']['superpowers'] = [
+        'glpi_plugin_superpowers_spam_state.signing_key',
+        'glpi_plugin_superpowers_spam_messages.payload',
+    ];
     $path = rawurldecode(explode('?', $_SERVER['REQUEST_URI'] ?? '', 2)[0]);
     $layoutEditor = PageAssets::administration($path);
     Modules::register(static fn(array $active) => plugin_superpowers_register_modules($active, $path));
@@ -95,6 +100,19 @@ function plugin_superpowers_register_modules(array $active, string $path): void
     }
     if (empty($active['mailer']) && isset($_SESSION['superpowers_timeline'])) {
         PluginSuperpowersConfig::restoreTimelineOrder();
+    }
+    if ((!empty($active['spam'])) !== (!empty($_SESSION['superpowers_spam_menu']))) {
+        unset($_SESSION['glpimenu']);
+        $_SESSION['superpowers_spam_menu'] = !empty($active['spam']);
+    }
+    // Keep existing Superpowers IMAP endpoints usable without filtering when switched off.
+    if (!empty($active['spam'])) {
+        $PLUGIN_HOOKS['mail_server_protocols']['superpowers'] = static fn(array $protocols): array => $protocols + [
+            'spimap' => ['label' => 'Superpowers IMAP', 'protocol' => Laminas\Mail\Protocol\Imap::class,
+                'storage' => [Quarantine::class, 'storage']],
+        ];
+    } else {
+        $PLUGIN_HOOKS['mail_server_protocols']['superpowers'] = [GlpiPlugin\Superpowers\Spam\Receiver::class, 'unfiltered'];
     }
     if ($active === []) {
         return;
@@ -140,6 +158,33 @@ function plugin_superpowers_register_modules(array $active, string $path): void
             };
         }
         $PLUGIN_HOOKS['item_update']['superpowers'][Ticket::class] = [TicketRules::class, 'afterUpdate'];
+    }
+    if (!empty($active['spam'])) {
+        if (isset($PLUGIN_HOOKS['timeline_actions']['superpowers'])) {
+            $PLUGIN_HOOKS['timeline_actions']['superpowers'] = [GlpiPlugin\Superpowers\Spam\Mark::class, 'timeline'];
+        }
+        $menu = (array) ($PLUGIN_HOOKS['menu_toadd']['superpowers']['helpdesk'] ?? []);
+        if (str_ends_with($path, '/superpowers/front/spam.php') && in_array($_GET['tab'] ?? '', ['setup', 'held'], true)) {
+            $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/autosave.js';
+        }
+        $menu[] = GlpiPlugin\Superpowers\Spam\Management::class;
+        $PLUGIN_HOOKS['menu_toadd']['superpowers']['helpdesk'] = $menu;
+        foreach ([Ticket::class, ITILFollowup::class] as $type) {
+            $previous = $PLUGIN_HOOKS['post_prepareadd']['superpowers'][$type] ?? null;
+            $PLUGIN_HOOKS['post_prepareadd']['superpowers'][$type] = static function ($item) use ($previous): void {
+                if ($previous !== null) {
+                    $previous($item);
+                }
+                Quarantine::claim($item);
+            };
+            $previous = $PLUGIN_HOOKS['item_add']['superpowers'][$type] ?? null;
+            $PLUGIN_HOOKS['item_add']['superpowers'][$type] = static function ($item) use ($previous): void {
+                Quarantine::imported($item);
+                if ($previous !== null) {
+                    $previous($item);
+                }
+            };
+        }
     }
     if ($active['navigation']) {
         Branding::register();

@@ -1,15 +1,6 @@
 (window.SuperpowersOverview ??= {}).quickWrite = function (ui) {
   'use strict';
   const {context, root, t, button, element} = ui;
-  const prefix = 'ticketworkspace.' + root + '.' + context.user + '.details.transfer.';
-  function read(key) {
-    if (!context.quick.remember) return [];
-    try {
-      const ids = JSON.parse(localStorage.getItem(prefix + key));
-      if (Array.isArray(ids)) return ids.filter(Number.isSafeInteger);
-    } catch { /* Optional local preference. */ }
-    return [];
-  }
   return async function ({card, action, ids, anchor, label}) {
     const transfer = action === 'transfer';
     const dialog = element('dialog','sp-quick-dialog');
@@ -63,6 +54,10 @@
       if (!dialog.open) return;
       try {
         const plan = await request(id,transfer ? {action:'choices'} : {});
+        if (action === 'claim' && plan.unavailable) {
+          status.textContent = '#' + id + ': ' + plan.unavailable;
+          return;
+        }
         if (!plan.revision) throw Error();
         plans.set(id,plan);
       } catch {
@@ -72,31 +67,28 @@
     }
     if (!dialog.open) return;
     status.textContent = '';
-    let target, select, confirmedOption;
+    let target, select, confirmedName, rememberMove;
     if (transfer) {
-      select = element('select','form-select');
-      select.setAttribute('aria-label',label);
-      select.add(new Option(t("Move ticket to another entity"),''));
-      const choices = plans.get(ids[0]).targets;
-      const common = [...plans.values()].map(plan=>new Set(plan.targets.map(row=>row.id)));
-      const favorites = read('favorites');
-      const rank = new Map([...new Set([...favorites,...read('recent')])].map((id,i)=>[id,i]));
-      choices.sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity));
-      for (const row of choices) {
-        if (common.every(set=>set.has(row.id))) select.add(new Option((favorites.includes(row.id)?'★ ':'')+row.name,row.id));
-      }
-      if (select.length === 1) status.textContent = t("No matches");
+      const all = [...plans.values()];
+      const common = all.map(plan => new Set(plan.targets.map(row => row.id)));
+      const targets = all[0].targets.filter(row => common.every(set => set.has(row.id)));
+      const sources = [...new Set(all.map(plan => plan.source))];
+      select = button(t("Move ticket to another entity"),'form-select text-start text-wrap');
+      select.setAttribute('aria-haspopup','dialog');
+      select.setAttribute('aria-expanded','false');
+      select.disabled = !targets.length;
+      if (!targets.length) status.textContent = t("No matches");
       status.before(select);
-      select.onchange = async () => {
-        if (select.disabled) return;
-        confirmedOption = null;
+      const data = {root, user:context.user, features:context.quick, transfer:{targets}};
+      rememberMove = window.SuperpowersEntityPicker(ui, data, select, preview, null, sources);
+      async function preview(row) {
+        if (select.disabled || !targets.includes(row)) return;
+        confirmedName = null;
         confirm.disabled = true;
         impact.replaceChildren();
-        status.textContent = '';
-        const option = select.selectedOptions[0];
-        if (!option || option.disabled || !select.value) return;
-        target = Number(select.value);
-        if (String(target) !== select.value || !common.every(set=>set.has(target))) return;
+        target = row.id;
+        select.value = String(target);
+        select.textContent = row.name;
         select.disabled = true;
         status.textContent = t("Checking assignments …");
         try {
@@ -111,26 +103,25 @@
               element('div','',t("Status after transfer: ")+change.status));
             if (change.losesCategory) impact.append(element('strong','text-danger',t("The current category will be removed.")));
           }
-          if (select.selectedOptions[0] !== option || select.value !== String(target)) {
+          if (select.textContent !== row.name || select.value !== String(target)) {
             impact.replaceChildren();
             throw Error();
           }
-          confirmedOption = option;
-          status.textContent = choices.find(row=>row.id===target).mayLoseAccess
+          confirmedName = row.name;
+          status.textContent = row.mayLoseAccess
             ? t("You may lose access to this ticket with your current profile.") : '';
           confirm.disabled = false;
         } catch { status.textContent = failed; }
         finally { select.disabled = false; }
-      };
+      }
     } else if (action === 'note') {
       note.oninput = () => { confirm.disabled = !note.value.trim(); };
       confirm.disabled = !note.value.trim();
     } else confirm.disabled = false;
     confirm.onclick = async () => {
-      if (transfer && (!confirmedOption || !dialog.contains(select) || select.disabled || select.multiple
-        || select.selectedOptions[0] !== confirmedOption || confirmedOption.matches(':disabled')
-        || select.value !== String(target))) {
-        confirmedOption = null;
+      if (transfer && (!confirmedName || !dialog.contains(select) || select.disabled
+        || select.textContent !== confirmedName || select.value !== String(target))) {
+        confirmedName = null;
         confirm.disabled = true;
         impact.replaceChildren();
         select.value = '';
@@ -149,10 +140,7 @@
           if (transfer) card.querySelector('input[name="item[Ticket]['+id+']"]')?.closest('tr')?.remove();
         } catch { /* Do not retry unconfirmed writes. */ }
       }
-      if (transfer && done.size && context.quick.remember) {
-        try { localStorage.setItem(prefix+'recent',JSON.stringify([target,...read('recent').filter(id=>id!==target)].slice(0,5))); }
-        catch { /* Optional local preference. */ }
-      }
+      if (transfer && done.size) rememberMove(target);
       for (const id of done) {
         const box = card.querySelector('input[name="item[Ticket]['+id+']"]:checked');
         if (box) { box.checked=false; box.dispatchEvent(new Event('change',{bubbles:true})); }

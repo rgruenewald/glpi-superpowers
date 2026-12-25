@@ -5,7 +5,7 @@
         "js/workspace/toolbar.js", "js/workspace/results.js", "js/overview.js"
     ],
     "details": [
-        "js/workspace/criteria.js", "js/workspace/fields.js", "js/workspace/worklist.js", "js/workspace/timeline.js",
+        "js/workspace/criteria.js", "js/workspace/entity-picker.js", "js/workspace/fields.js", "js/workspace/worklist.js", "js/workspace/timeline.js",
         "js/workspace/compose.js", "js/workspace/editor.js", "js/details.js"
     ]
 }

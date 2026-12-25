@@ -12,7 +12,7 @@ final class QuickSettings
     private const DEFAULTS = [
         'claim' => 'primary', 'assign' => 'primary', 'status' => 'primary', 'note' => 'primary',
         'priority' => 'more', 'category' => 'more', 'observer' => 'more', 'transfer' => 'more',
-        'link' => 'more', 'merge' => 'more', 'trash' => 'more',
+        'link' => 'more', 'merge' => 'more', 'trash' => 'more', 'spam' => 'off',
     ];
     private const SWITCHES = ['bulk', 'row', 'inline'];
 

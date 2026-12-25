@@ -66,7 +66,7 @@ test('native ticket actions use GLPI forms and only the explicit selection', asy
     function element(tag, className, text = '') {
       return Object.assign(document.createElement(tag), {className, textContent: text});
     }
-    window.run = window.SuperpowersOverview.nativeActions({root: '/glpi', t: s => s, element,
+    window.run = window.SuperpowersOverview.nativeActions({context:{quick:{statusClasses:{4:'itilstatus ti ti-circle-filled waiting'}}},root: '/glpi', t: s => s, element,
       button: label => Object.assign(element('button', '', label), {type:'button'})});
   });
   const open = action => page.evaluate(action => window.run({action, ids:[31, 7, 31], anchor:document.querySelector('#anchor')}), action);
@@ -94,6 +94,8 @@ test('native ticket actions use GLPI forms and only the explicit selection', asy
       await page.locator('input[type="submit"]').waitFor();
       if (field) await page.waitForFunction(value => document.querySelector('span select').value === value, field);
       if (['status','priority'].includes(action)) {
+        await page.getByRole('button',{name:'4',exact:true}).waitFor();
+        assert.equal(await page.locator('i.itilstatus.waiting').count(), action === 'status' ? 1 : 0);
         assert.equal(await page.locator('[type=submit]').isDisabled(),true);
         await page.getByRole('button',{name:'4',exact:true}).click();
         assert.equal(await page.locator('[name='+action+']').inputValue(),'4');

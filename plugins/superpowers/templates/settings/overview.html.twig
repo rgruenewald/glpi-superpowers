@@ -43,7 +43,6 @@
         <details open id="sp-advanced">
             <summary>{{ __('Search filters (JSON)', 'superpowers') }}</summary>
             <textarea id="sp-searches" class="form-control font-monospace mt-2" rows="3" name="searches" maxlength="12000" aria-label="{{ __('Search filters (JSON)', 'superpowers') }}" {% if error %}aria-invalid="true" aria-describedby="sp-error-workspace"{% endif %}>{{ groups }}</textarea>
-            <button type="button" class="btn btn-primary mt-2" data-save-json hidden>{{ __('Save', 'superpowers') }}</button>
         </details>
     </fieldset>
 </section>

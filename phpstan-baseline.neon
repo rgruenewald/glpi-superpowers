@@ -7,12 +7,6 @@ parameters:
 			path: plugins/superpowers/ajax/autocomplete_users.php
 
 		-
-			message: '#^Call to static method getInstance\(\) on an unknown class Glpi\\Application\\View\\TemplateRenderer\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/ticket_details.php
-
-		-
 			message: '#^Call to static method getCleanedOptions\(\) on an unknown class Search\.$#'
 			identifier: class.notFound
 			count: 1
@@ -25,12 +19,6 @@ parameters:
 			path: plugins/superpowers/ajax/ticket_groups.php
 
 		-
-			message: '#^Call to static method convDateTime\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/ajax/ticket_preview.php
-
-		-
 			message: '#^Call to static method getDefaultForUser\(\) on an unknown class UserEmail\.$#'
 			identifier: class.notFound
 			count: 1
@@ -38,12 +26,6 @@ parameters:
 
 		-
 			message: '#^Call to static method getTextFromHtml\(\) on an unknown class Glpi\\RichText\\RichText\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/ajax/ticket_preview.php
-
-		-
-			message: '#^Instantiated class Entity not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/ajax/ticket_preview.php
@@ -73,118 +55,10 @@ parameters:
 			path: plugins/superpowers/bin/migrate.php
 
 		-
-			message: '#^Call to static method footer\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/compose.php
-
-		-
-			message: '#^Call to static method header\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/compose.php
-
-		-
-			message: '#^Call to static method footer\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/config.form.php
-
-		-
-			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/config.form.php
-
-		-
-			message: '#^Call to static method getInstance\(\) on an unknown class Glpi\\Application\\View\\TemplateRenderer\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/front/config.form.php
-
-		-
-			message: '#^Call to static method getTable\(\) on an unknown class Entity\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/config.form.php
-
-		-
-			message: '#^Call to static method header\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/config.form.php
-
-		-
-			message: '#^Call to static method hidden\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 14
-			path: plugins/superpowers/front/config.form.php
-
-		-
-			message: '#^Call to static method redirect\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/config.form.php
-
-		-
-			message: '#^Constant ERROR not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/front/config.form.php
-
-		-
-			message: '#^Constant INFO not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/front/config.form.php
-
-		-
-			message: '#^Constant UPDATE not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/front/config.form.php
-
-		-
 			message: '#^Instantiated class Glpi\\Exception\\Http\\BadRequestHttpException not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/front/config.form.php
-
-		-
-			message: '#^Call to static method footer\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/config.php
-
-		-
-			message: '#^Call to static method getInstance\(\) on an unknown class Glpi\\Application\\View\\TemplateRenderer\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/config.php
-
-		-
-			message: '#^Call to static method header\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/config.php
-
-		-
-			message: '#^Call to static method redirect\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 3
-			path: plugins/superpowers/front/config.php
-
-		-
-			message: '#^Constant INFO not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/front/config.php
-
-		-
-			message: '#^Constant UPDATE not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/front/config.php
 
 		-
 			message: '#^Instantiated class Glpi\\Exception\\Http\\BadRequestHttpException not found\.$#'
@@ -197,54 +71,6 @@ parameters:
 			identifier: constant.notFound
 			count: 1
 			path: plugins/superpowers/front/download.php
-
-		-
-			message: '#^Call to static method footer\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/log.php
-
-		-
-			message: '#^Call to static method header\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/log.php
-
-		-
-			message: '#^Call to static method convDateTime\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/log_entry.php
-
-		-
-			message: '#^Call to static method footer\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/log_entry.php
-
-		-
-			message: '#^Call to static method getInstance\(\) on an unknown class Glpi\\Application\\View\\TemplateRenderer\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/log_entry.php
-
-		-
-			message: '#^Call to static method header\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/log_entry.php
-
-		-
-			message: '#^Call to static method redirect\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/preferences.php
-
-		-
-			message: '#^Constant INFO not found\.$#'
-			identifier: constant.notFound
-			count: 2
-			path: plugins/superpowers/front/preferences.php
 
 		-
 			message: '#^Instantiated class Glpi\\Exception\\Http\\BadRequestHttpException not found\.$#'
@@ -283,36 +109,6 @@ parameters:
 			path: plugins/superpowers/front/remove_private_search.php
 
 		-
-			message: '#^Constant UPDATE not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/front/remove_search.php
-
-		-
-			message: '#^Call to static method footer\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/send.php
-
-		-
-			message: '#^Call to static method header\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/front/send.php
-
-		-
-			message: '#^Call to static method redirect\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 5
-			path: plugins/superpowers/front/send.php
-
-		-
-			message: '#^Constant ERROR not found\.$#'
-			identifier: constant.notFound
-			count: 3
-			path: plugins/superpowers/front/send.php
-
-		-
 			message: '#^Constant WARNING not found\.$#'
 			identifier: constant.notFound
 			count: 1
@@ -323,30 +119,6 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/front/send.php
-
-		-
-			message: '#^Constant INFO not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/front/transfer.php
-
-		-
-			message: '#^Call to static method deleteConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/hook.php
-
-		-
-			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/hook.php
-
-		-
-			message: '#^Constant ERROR not found\.$#'
-			identifier: constant.notFound
-			count: 3
-			path: plugins/superpowers/hook.php
 
 		-
 			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
@@ -367,40 +139,10 @@ parameters:
 			path: plugins/superpowers/inc/actionstate.class.php
 
 		-
-			message: '#^Call to static method footer\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/composeform.class.php
-
-		-
-			message: '#^Call to static method getInstance\(\) on an unknown class Glpi\\Application\\View\\TemplateRenderer\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/composeform.class.php
-
-		-
-			message: '#^Call to static method header\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/composeform.class.php
-
-		-
-			message: '#^Call to static method textarea\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/composeform.class.php
-
-		-
 			message: '#^Function htmlescape not found\.$#'
 			identifier: function.notFound
 			count: 1
 			path: plugins/superpowers/inc/composeform.class.php
-
-		-
-			message: '#^Call to static method getEmailSender\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/composer.class.php
 
 		-
 			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
@@ -433,24 +175,6 @@ parameters:
 			path: plugins/superpowers/inc/config.class.php
 
 		-
-			message: '#^Call to static method displayNotFoundError\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
-			message: '#^Call to static method displayRightError\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
-			message: '#^Call to static method getConfigurationValue\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
 			message: '#^Call to static method getDefaultForUser\(\) on an unknown class UserEmail\.$#'
 			identifier: class.notFound
 			count: 1
@@ -463,44 +187,14 @@ parameters:
 			path: plugins/superpowers/inc/config.class.php
 
 		-
-			message: '#^Call to static method getTable\(\) on an unknown class Entity\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
-			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
-			message: '#^Class Config not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
 			message: '#^Class NotificationTargetTicket not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/inc/config.class.php
 
 		-
-			message: '#^Constant UPDATE not found\.$#'
-			identifier: constant.notFound
-			count: 2
-			path: plugins/superpowers/inc/config.class.php
-
-		-
 			message: '#^Function getAncestorsOf not found\.$#'
 			identifier: function.notFound
-			count: 1
-			path: plugins/superpowers/inc/config.class.php
-
-		-
-			message: '#^Instantiated class Entity not found\.$#'
-			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/inc/config.class.php
 
@@ -523,46 +217,10 @@ parameters:
 			path: plugins/superpowers/inc/config.class.php
 
 		-
-			message: '#^Call to static method generateMenuSession\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/creation.class.php
-
-		-
-			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/creation.class.php
-
-		-
-			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/creation.class.php
-
-		-
 			message: '#^Caught class Glpi\\Exception\\SessionExpiredException not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/inc/creation.class.php
-
-		-
-			message: '#^Constant ERROR not found\.$#'
-			identifier: constant.notFound
-			count: 2
-			path: plugins/superpowers/inc/creation.class.php
-
-		-
-			message: '#^Constant ERROR not found\.$#'
-			identifier: constant.notFound
-			count: 2
-			path: plugins/superpowers/inc/deliveryresult.class.php
-
-		-
-			message: '#^Constant INFO not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/inc/deliveryresult.class.php
 
 		-
 			message: '#^Constant GLPI_DOC_DIR not found\.$#'
@@ -595,24 +253,6 @@ parameters:
 			path: plugins/superpowers/inc/history.class.php
 
 		-
-			message: '#^Call to static method logInFile\(\) on an unknown class Toolbox\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/inc/hook.class.php
-
-		-
-			message: '#^Call to static method convDateTime\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/logtab.class.php
-
-		-
-			message: '#^Call to static method getInstance\(\) on an unknown class Glpi\\Application\\View\\TemplateRenderer\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/logtab.class.php
-
-		-
 			message: '#^Call to static method fromPath\(\) on an unknown class Symfony\\Component\\Mime\\Part\\DataPart\.$#'
 			identifier: class.notFound
 			count: 1
@@ -643,12 +283,6 @@ parameters:
 			path: plugins/superpowers/inc/proactive.class.php
 
 		-
-			message: '#^Call to static method getEmailSender\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/proactive.class.php
-
-		-
 			message: '#^Call to static method getEntitiesForProfileByUser\(\) on an unknown class Profile_User\.$#'
 			identifier: class.notFound
 			count: 1
@@ -661,18 +295,6 @@ parameters:
 			path: plugins/superpowers/inc/proactive.class.php
 
 		-
-			message: '#^Instantiated class Entity not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/proactive.class.php
-
-		-
-			message: '#^Call to static method getUsedConfig\(\) on an unknown class Entity\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
 			message: '#^Function formatUserName not found\.$#'
 			identifier: function.notFound
 			count: 1
@@ -683,18 +305,6 @@ parameters:
 			identifier: function.notFound
 			count: 2
 			path: plugins/superpowers/inc/ticketdetails.class.php
-
-		-
-			message: '#^Constant UPDATE not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/inc/timeline.class.php
-
-		-
-			message: '#^Call to static method getInstance\(\) on an unknown class Glpi\\Application\\View\\TemplateRenderer\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/inc/timelineaction.class.php
 
 		-
 			message: '#^Call to static method getMailingSignature\(\) on an unknown class Notification\.$#'
@@ -721,28 +331,10 @@ parameters:
 			path: plugins/superpowers/setup.php
 
 		-
-			message: '#^Class Entity not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/setup.php
-
-		-
 			message: '#^Constant GLPI_VERSION not found\.$#'
 			identifier: constant.notFound
 			count: 3
 			path: plugins/superpowers/setup.php
-
-		-
-			message: '#^Constant UPDATE not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/setup.php
-
-		-
-			message: '#^Call to static method hidden\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Audience.php
 
 		-
 			message: '#^Access to constant ADD_CSS on an unknown class Glpi\\Plugin\\Hooks\.$#'
@@ -769,12 +361,6 @@ parameters:
 			path: plugins/superpowers/src/Board.php
 
 		-
-			message: '#^Constant UPDATE not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/src/Board.php
-
-		-
 			message: '#^Function getEntitiesRestrictCriteria not found\.$#'
 			identifier: function.notFound
 			count: 1
@@ -793,64 +379,16 @@ parameters:
 			path: plugins/superpowers/src/Board.php
 
 		-
-			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Branding.php
-
-		-
 			message: '#^Call to static method getInstance\(\) on an unknown class Glpi\\UI\\ThemeManager\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/Branding.php
 
 		-
-			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Branding.php
-
-		-
-			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/KnowledgeSettings.php
-
-		-
-			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/KnowledgeSettings.php
-
-		-
-			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 6
-			path: plugins/superpowers/src/LegacyMigration.php
-
-		-
-			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/LegacyMigration.php
-
-		-
 			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
 			identifier: constant.notFound
 			count: 3
 			path: plugins/superpowers/src/LegacyMigration.php
-
-		-
-			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 3
-			path: plugins/superpowers/src/Modules.php
-
-		-
-			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Modules.php
 
 		-
 			message: '#^Access to constant ADD_CSS on an unknown class Glpi\\Plugin\\Hooks\.$#'
@@ -887,18 +425,6 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/Navigation.php
-
-		-
-			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/NotificationSettings.php
-
-		-
-			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/NotificationSettings.php
 
 		-
 			message: '#^Access to constant ATTACH_NO_DOCUMENT on an unknown class NotificationSetting\.$#'
@@ -955,12 +481,6 @@ parameters:
 			path: plugins/superpowers/src/Notifications.php
 
 		-
-			message: '#^Constant UPDATE not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/src/Notifications.php
-
-		-
 			message: '#^Function getEntitiesRestrictCriteria not found\.$#'
 			identifier: function.notFound
 			count: 1
@@ -997,21 +517,9 @@ parameters:
 			path: plugins/superpowers/src/PreferenceTab.php
 
 		-
-			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/AgentTemplates.php
-
-		-
 			message: '#^Call to static method process\(\) on an unknown class NotificationTemplate\.$#'
 			identifier: class.notFound
 			count: 3
-			path: plugins/superpowers/src/AgentTemplates.php
-
-		-
-			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
 			path: plugins/superpowers/src/AgentTemplates.php
 
 		-
@@ -1025,12 +533,6 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/AgentTemplates.php
-
-		-
-			message: '#^Call to static method deleteConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Notifications.php
 
 		-
 			message: '#^Function htmlescape not found\.$#'
@@ -1057,34 +559,10 @@ parameters:
 			path: plugins/superpowers/src/Preferences.php
 
 		-
-			message: '#^Call to static method getTable\(\) on an unknown class Entity\.$#'
-			identifier: class.notFound
-			count: 3
-			path: plugins/superpowers/src/Preferences.php
-
-		-
 			message: '#^Function getSonsOf not found\.$#'
 			identifier: function.notFound
 			count: 1
 			path: plugins/superpowers/src/Preferences.php
-
-		-
-			message: '#^Parameter \$item of method GlpiPlugin\\Superpowers\\Preferences\:\:purgeEntity\(\) has invalid type Entity\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Preferences.php
-
-		-
-			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/SharedSearchRemoval.php
-
-		-
-			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/SharedSearchRemoval.php
 
 		-
 			message: '#^Constant PURGE not found\.$#'
@@ -1127,12 +605,6 @@ parameters:
 			identifier: function.notFound
 			count: 1
 			path: plugins/superpowers/src/StandardFilters.php
-
-		-
-			message: '#^Constant UPDATE not found\.$#'
-			identifier: constant.notFound
-			count: 2
-			path: plugins/superpowers/src/TicketDetails.php
 
 		-
 			message: '#^Access to constant LONGSEP on an unknown class Search\.$#'
@@ -1189,12 +661,6 @@ parameters:
 			path: plugins/superpowers/src/TicketTransfer.php
 
 		-
-			message: '#^Call to static method getTable\(\) on an unknown class Entity\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
 			message: '#^Call to static method getEntitiesForProfileByUser\(\) on an unknown class Profile_User\.$#'
 			identifier: class.notFound
 			count: 1
@@ -1225,12 +691,6 @@ parameters:
 			path: plugins/superpowers/src/TicketTransfer.php
 
 		-
-			message: '#^Constant UPDATE not found\.$#'
-			identifier: constant.notFound
-			count: 2
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
 			message: '#^Function getEntitiesRestrictCriteria not found\.$#'
 			identifier: function.notFound
 			count: 2
@@ -1239,12 +699,6 @@ parameters:
 		-
 			message: '#^Function htmlescape not found\.$#'
 			identifier: function.notFound
-			count: 1
-			path: plugins/superpowers/src/TicketTransfer.php
-
-		-
-			message: '#^Instantiated class Entity not found\.$#'
-			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/TicketTransfer.php
 
@@ -1303,26 +757,8 @@ parameters:
 			path: plugins/superpowers/src/WorkspaceSettings.php
 
 		-
-			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/WorkspaceSettings.php
-
-		-
 			message: '#^Call to static method getTable\(\) on an unknown class SavedSearch\.$#'
 			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/WorkspaceSettings.php
-
-		-
-			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/WorkspaceSettings.php
-
-		-
-			message: '#^Constant UPDATE not found\.$#'
-			identifier: constant.notFound
 			count: 1
 			path: plugins/superpowers/src/WorkspaceSettings.php
 
@@ -1333,70 +769,16 @@ parameters:
 			path: plugins/superpowers/src/WorkspaceSettings.php
 
 		-
-			message: '#^Constant UPDATE not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/src/Core/Integration/PageAssets.php
-
-		-
-			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Core/Settings/SettingsSections.php
-
-		-
-			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/Core/Settings/SettingsSnapshot.php
-
-		-
-			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Core/Settings/SettingsSnapshot.php
-
-		-
-			message: '#^Call to static method generateMenuSession\(\) on an unknown class Html\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Navigation/NavigationSettings.php
-
-		-
-			message: '#^Call to static method getConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 2
-			path: plugins/superpowers/src/Ticketmailer/TicketmailerSettings.php
-
-		-
-			message: '#^Call to static method setConfigurationValues\(\) on an unknown class Config\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/Ticketmailer/TicketmailerSettings.php
-
-		-
 			message: '#^Call to static method manageParams\(\) on an unknown class Search\.$#'
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/ajax/standard_counts.php
 
 		-
-			message: '#^Constant ERROR not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/front/preferences.php
-
-		-
 			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
 			identifier: constant.notFound
 			count: 1
 			path: plugins/superpowers/src/Ticketmailer/Delivery/PublicReply.php
-
-		-
-			message: '#^Constant UPDATE not found\.$#'
-			identifier: constant.notFound
-			count: 2
-			path: plugins/superpowers/front/library.php
 
 		-
 			message: '#^Call to static method canCreate\(\) on an unknown class ITILFollowupTemplate\.$#'
@@ -1433,18 +815,6 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/front/library.php
-
-		-
-			message: '#^Call to static method logInFile\(\) on an unknown class Toolbox\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TimelineAuthors.php
-
-		-
-			message: '#^Class MailCollector not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/src/TimelineAuthors.php
 
 		-
 			message: '#^Function htmlescape not found\.$#'

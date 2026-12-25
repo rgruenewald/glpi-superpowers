@@ -12,9 +12,9 @@ Das Plugin verwendet die Sprache Ihres GLPI-Benutzerkontos. Deutsch, Englisch, F
 
 ## Module einrichten
 
-Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** (`front/config.php`) mit Konfigurations-`UPDATE`-Recht. Alle **sechs Module** starten nach einer Neuinstallation **ausgeschaltet**.
+Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** (`front/config.php`) mit Konfigurations-`UPDATE`-Recht. Alle **sieben Module** starten nach einer Neuinstallation **ausgeschaltet**.
 
-![Sechs Module, nur Ticket Workspace ist aktiv](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
+![Sieben Module, nur Ticket Workspace ist aktiv](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
 
 - Klicken Sie auf eine Kachel, um Einstellungen anzupassen; der Schalter auf der Kachel aktiviert oder deaktiviert das Modul sofort.
 - Beim Ausschalten werden Hooks und UI gestoppt, alle Einstellungen bleiben erhalten. Laden Sie offene Browser-Tabs nach Moduländerungen neu.
@@ -35,7 +35,7 @@ Das Plugin verwendet die Sprache Ihres GLPI-Benutzerkontos. Deutsch, Englisch, F
 
 ### Ticketregeln
 
-Speichern Sie die Regeln und schalten Sie das Modul separat ein. Die Regeln gelten serverseitig für alle Einheiten, unabhängig vom Ticket Workspace. Anfangs bleibt das GLPI-Verhalten unverändert.
+Änderungen an den Regeln werden sofort gespeichert. Schalten Sie das Modul separat ein. Die Regeln gelten serverseitig für alle Einheiten, unabhängig vom Ticket Workspace. Anfangs bleibt das GLPI-Verhalten unverändert.
 ![Ticketregeln für Eröffnungsdatum, Beobachterantworten, Schließung und Ablehnung](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/ticket-rules-en.png)
 
 
@@ -51,6 +51,22 @@ Speichern Sie die Regeln und schalten Sie das Modul separat ein. Die Regeln gelt
 - [Agentenbenachrichtigungen](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-DE#für-administratoren) — Opt-in-Benachrichtigungen über die GLPI-Warteschlange und Vorlagen
 
 ---
+
+## Spamschutz
+
+Aktivieren Sie als Super-Admin den **Spamschutz** und pausieren Sie den Abruf. Richten Sie einen eigenen GLPI-Empfänger mit festem Port, **Superpowers IMAP**, TLS mit Zertifikatsprüfung, UIDPLUS und From als Antragsteller ein. Legen Sie vor abweichenden oder dynamischen Mailregeln eine Regel mit dem Empfänger als einziger Gleichheitsbedingung an. Weisen Sie die Einheit nur in GLPI zu. Der Spamschutz gilt automatisch auch für neue Superpowers-IMAP-Empfänger. Unter **Ausnahmen** können Sie einzelne Empfänger ausschließen. Prüfen Sie Ausnahmen nach Änderungen am Postfach oder an der Einheit erneut. Unklare Zuordnungen stoppen den Abruf. Normale IMAP-Empfänger umgehen den Filter. Verwenden Sie für Eingang, angenommene und abgelehnte Nachrichten unterschiedliche Ordner. Jede Charge prüft das gesamte Auditprotokoll. Beobachten Sie mit wachsendem Protokoll die Abrufdauer.
+
+Verwenden Sie nur Ablehnungsregeln ohne Antwort. Pausieren Sie den Abruf vor Regeländerungen. Nachrichten in Quarantäne zählen zum gemeinsamen Abruflimit. Meldet das Mailgate-Protokoll einen unterbrochenen Import, pausieren Sie den Empfänger. Gleichen Sie UIDVALIDITY und UID mit dem Postfach ab und prüfen Sie Tickets und Folgeeinträge vor einer manuellen Wiederherstellung. Die Nachricht bleibt im Postfach und wird nicht automatisch erneut importiert.
+
+Ausnahmen werden automatisch gespeichert. Superpowers verwendet die From-Adresse, prüft aber nicht, ob sie echt ist. Lassen Sie gefälschte Absender durch Ihre Mailinfrastruktur filtern. Eine Sperre gilt nicht für direkte Antworten von Beteiligten mit GLPI-Antwortrecht auf ein offenes Ticket derselben Einheit. Die Ticketnummer allein genügt nicht.
+
+Nur Super-Admins verwalten Domains, Schutzlisten, Wiederherstellung, endgültige Löschung und das separate Audit. Schutz hat Vorrang. Eine beschädigte Auditkette verhindert weitere Journaleinträge. Eine komplette Datenbankrücksicherung ist lokal nicht erkennbar. Kontrollieren Sie **SpamRetention**: Der Job löscht verschlüsselte Originale auch nach Freigabe standardmäßig nach 30 Tagen (1–365). Pausieren Sie den Abruf und klären Sie offene Importe vor dem Abschalten. Bei ausgeschaltetem Modul ruft GLPI die E-Mails ungefiltert ab. Vor dem Deaktivieren des gesamten Plugins alle Empfänger auf IMAP zurückstellen. Die Deinstallation löscht die Plugindaten.
+
+Nur Super-Admins dürfen in beiden Listen Muster mit Sternchen anlegen und ändern. Schutz hat Vorrang. Beispiele für alle Adressen einer Domain, ein Präfix, Subdomains und verschiedene Endungen: `*@example.org`, `news-*@example.org`, `*@*.example.org`, `*@example.*`.
+
+Super-Admins ändern die Aufbewahrungsdauer direkt in der Quarantäne.
+
+![Gesperrte Absender](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/spam-list-en.png)
 
 ## Ticketmailer: Geltungsbereich & Berechtigungen
 

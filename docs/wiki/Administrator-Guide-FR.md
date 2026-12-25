@@ -12,9 +12,9 @@ Le plugin utilise la langue choisie dans vos préférences GLPI. Il est disponib
 
 ## Configurer les modules
 
-Avec le droit `UPDATE` sur la configuration, ouvrez **Configuration → Plugins → GLPI Superpowers** (`front/config.php`). À la première installation, les **six modules** sont **désactivés**.
+Avec le droit `UPDATE` sur la configuration, ouvrez **Configuration → Plugins → GLPI Superpowers** (`front/config.php`). À la première installation, les **sept modules** sont **désactivés**.
 
-![Six modules, seul Ticket Workspace est actif](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
+![Sept modules, seul Ticket Workspace est actif](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
 
 - Cliquez sur une vignette pour configurer ses options. Son interrupteur active ou désactive immédiatement le module.
 - La désactivation suspend les points d’accroche et l’interface du module, mais conserve tous les paramètres. Rechargez les pages ouvertes dans le navigateur après toute modification des modules.
@@ -35,7 +35,7 @@ Avec le droit `UPDATE` sur la configuration, ouvrez **Configuration → Plugins 
 
 ### Règles de tickets
 
-Enregistrez les règles puis activez le module séparément. Elles s’appliquent côté serveur à toutes les entités, indépendamment de Ticket Workspace. Par défaut, GLPI reste inchangé.
+Les modifications des règles sont enregistrées immédiatement. Activez le module séparément. Elles s’appliquent côté serveur à toutes les entités, indépendamment de Ticket Workspace. Par défaut, GLPI reste inchangé.
 ![Règles pour la date d’ouverture, les réponses des observateurs, la clôture et le refus](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/ticket-rules-en.png)
 
 
@@ -51,6 +51,22 @@ Enregistrez les règles puis activez le module séparément. Elles s’appliquen
 - [Notifications des agents](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-FR#pour-les-administrateurs) : alertes sur abonnement mises en file d’attente pour les événements des tickets et modèles GLPI.
 
 ---
+
+## Protection antispam
+
+Comme Super-Admin, activez la protection et suspendez la collecte. Réservez un collecteur GLPI avec port explicite, **Superpowers IMAP**, TLS avec validation du certificat, UIDPLUS et From comme demandeur. Avant les règles contradictoires ou dynamiques, créez une règle dont le seul critère est l’égalité avec ce collecteur. Affectez l’entité uniquement dans GLPI. Les nouveaux collecteurs Superpowers IMAP sont filtrés par défaut. Excluez les collecteurs sous **Exceptions**. Revérifiez les exceptions après tout changement de boîte ou d’entité. Un routage ambigu arrête la collecte. Les collecteurs IMAP ordinaires ignorent le filtre. Utilisez des dossiers distincts pour les messages entrants, acceptés et refusés. Chaque lot vérifie tout le journal d’audit. Surveillez la durée de collecte à mesure que le journal grandit.
+
+Utilisez uniquement des règles de refus sans réponse. Suspendez la collecte avant de modifier les règles. Les messages en quarantaine comptent dans la limite de collecte commune. Si le journal mailgate signale un import interrompu, suspendez le collecteur. Comparez UIDVALIDITY et UID avec la boîte et vérifiez les tickets et suivis avant toute récupération manuelle. Le message reste dans la boîte sans nouvel import automatique.
+
+Les exceptions sont enregistrées automatiquement. Superpowers utilise From sans l’authentifier. Filtrez les usurpations sur votre serveur de messagerie. Les réponses directes des participants autorisés par GLPI sur un ticket ouvert de la même entité échappent au blocage. Le numéro de ticket ne suffit pas.
+
+Seuls les Super-Admins gèrent les domaines, la protection prioritaire, la restauration, la suppression définitive et l’audit séparé. Une chaîne endommagée bloque les écritures du journal. Une restauration complète de la base est indétectable localement. Surveillez **SpamRetention** : les originaux chiffrés, même libérés, sont supprimés après 30 jours par défaut (1–365). Suspendez la collecte et vérifiez les imports en attente avant de désactiver le module. GLPI collecte ensuite sans filtre. Revenez à IMAP avant de désactiver le plugin entier. La désinstallation supprime les données du plugin.
+
+Seuls les super-admins peuvent gérer les motifs avec astérisque dans les deux listes. La protection est prioritaire. Exemples pour un domaine, un préfixe, les sous-domaines et différentes extensions : `*@example.org`, `news-*@example.org`, `*@*.example.org`, `*@example.*`.
+
+Les super-admins règlent la durée de conservation dans la quarantaine.
+
+![Expéditeurs bloqués](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/spam-list-en.png)
 
 ## Ticketmailer : périmètre et droits
 

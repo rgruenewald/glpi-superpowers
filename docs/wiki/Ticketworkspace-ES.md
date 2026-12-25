@@ -42,6 +42,8 @@ A la izquierda de la lista de tickets, los filtros se agrupan en secciones despl
 
 Marque tickets para mostrar la barra de acciones. El **menú de tres puntos** y el lápiz solo afectan a su fila, aunque haya otros tickets marcados. Compruebe la cantidad y los números antes de confirmar. **Más** también permite acceder a otras acciones de GLPI.
 
+Pulse una imagen para ampliarla. Arrastre acciones entre grupos o use la lista y las flechas. El orden alfabético se aplica por grupo. La vista previa muestra la nueva barra.
+
 ![Dos tickets seleccionados y el menú independiente del ticket 7](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/quick-actions-en.png)
 
 Superpowers comprueba cada ticket para la autoasignación, las notas internas y los traslados. La vista previa muestra el estado final y las asignaciones que se conservan. Revise los cambios sin confirmar antes de volver a intentarlo. GLPI indica el resultado de las demás acciones. La vista previa también avisa si el ticket perderá su categoría.
@@ -58,7 +60,7 @@ Las vistas **No leídos** y **Requieren respuesta** de la barra lateral abarcan 
 - **Requieren respuesta** muestra solicitudes iniciales abiertas y respuestas de clientes que necesitan contestación. **Sin respuesta pública todavía** limita la vista a los tickets que nunca han recibido una respuesta pública del equipo. No cuentan las entradas automáticas anónimas ni las notas internas. La solicitud inicial cuenta cuando su autor es un solicitante. El filtro reconoce a los solicitantes como clientes y considera respuestas del equipo las de personas asignadas o los envíos confirmados de Ticketmailer. Los roles ambiguos, los autores desconocidos y las notas privadas no cuentan como respuestas de clientes. Los roles reflejan las asignaciones actuales. No siempre se puede distinguir la actividad automática que usa una cuenta personal.
 - **Respuestas de clientes no leídas** incluye tickets abiertos con una respuesta de cliente que no has leído, aunque el equipo ya haya contestado después.
 - **En espera de respuesta** exige que el estado sea En espera y que el último seguimiento público sea una respuesta del equipo. **Vencen hoy** comprueba el plazo de resolución. En cambio, los filtros de tareas utilizan el inicio programado de tus propias tareas abiertas. Un aviso indica si el cliente ha respondido desde el último cambio de la tarea.
-- **Asignarme** te asigna un ticket editable que aún no tiene ninguna persona, grupo ni proveedor asignado. Recarga si otra persona modificó antes el ticket.
+- **Asignarme** te asigna el ticket si GLPI lo permite. Se conservan las asignaciones existentes. Recarga si otra persona modificó antes el ticket.
 - En **Opciones del ticket → Visualización del ticket**, **Compacta** reduce el espaciado, **Grande** amplía el texto de los mensajes y las etiquetas de los campos y **Estándar** recupera la vista original. Si está activada la opción de recordar preferencias, el navegador conserva la elección por usuario. En **Detalles del ticket**, los administradores pueden indicar un enlace HTTPS al manual para cada idioma: inglés (EN), alemán (DE), francés (FR), español (ES), italiano (IT) y portugués de Brasil (PT-BR). La guía rápida usa el enlace del idioma del usuario en GLPI o, si no hay coincidencia, el enlace en inglés cuando esté configurado.
 
 Usa **Opciones del ticket** en la esquina superior derecha para acceder a las vistas del ticket, los elementos relacionados y la ayuda. El menú de tres puntos de la parte inferior contiene las acciones del ticket.
@@ -116,7 +118,7 @@ Abre **Configuración → Complementos → GLPI Superpowers**, haz clic en la ta
 - **Filtros de búsqueda:** Activa o desactiva cualquiera de los cuatro grupos predefinidos o de los 26 filtros incluidos (13 están activos inicialmente; *Cerrados* está desactivado). Arrastra los controles o usa `Alt + ↑/↓` para reordenar las entradas de un grupo.
 - **Búsquedas compartidas de GLPI:** Arrastra las búsquedas de tickets guardadas y compartidas de GLPI o usa **+** para asignarlas a grupos predefinidos o personalizados. **×** solo elimina la asignación al grupo.
   - **Advertencia:** En **Gestionar búsquedas compartidas de GLPI**, **Eliminar definitivamente** borra la búsqueda compartida y sus avisos para todos los usuarios. Requiere permiso de eliminación definitiva y no afecta a los tickets.
-  - También puedes editar directamente **Filtros de búsqueda (JSON)** (cada ID de búsqueda solo puede pertenecer a un grupo) y pulsar **Guardar**:
+  - También puedes editar **Filtros de búsqueda (JSON)** directamente. Los cambios válidos se guardan automáticamente. Cada ID de búsqueda solo puede pertenecer a un grupo:
 
     ```json
     {"groups":[{"label":"Support","ids":[101,102]}]}

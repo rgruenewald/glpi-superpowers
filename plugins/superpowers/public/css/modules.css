@@ -538,3 +538,22 @@
 @media (forced-colors: active) {
     .sp-picture:has(:checked) { border-color: Highlight; }
 }
+
+#sp-quick-actions .sp-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17rem, 30%)), 1fr));
+    gap: 1rem;
+}
+#sp-quick-actions .sp-quick-image {
+    display: grid;
+    place-items: center;
+    height: 9rem;
+    background: #f5f7fb;
+    position: relative;
+    margin-bottom: .75rem;
+}
+#sp-quick-actions .sp-quick-image img { max-width: 100%; max-height: 9rem; }
+#sp-quick-actions .sp-quick-image i { position: absolute; bottom: .2rem; right: .2rem; background: white; color: #345; padding: .2rem; }
+#sp-quick-actions [data-quick-item] { cursor: grab; }
+#sp-quick-actions [data-quick-group] { background: var(--tblr-bg-surface-secondary); min-width: 0; }
+#sp-quick-actions [data-quick-preview] { position: sticky; bottom: 0; background: var(--tblr-bg-surface); padding: .5rem; }

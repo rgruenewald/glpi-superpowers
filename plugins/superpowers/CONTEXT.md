@@ -1,6 +1,6 @@
 # superpowers — project context
 
-One GLPI plugin for daily ticket work. All six modules are independently selectable and off on a fresh install. GLPI owns tickets, saved searches, entities and permissions. Disabling a module retains its settings. See [module boundaries](../../docs/plugin-strategy.md) and [offline migration](docs/migration.md).
+One GLPI plugin for daily ticket work. All seven modules are independently selectable and off on a fresh install. GLPI owns tickets, saved searches, entities and permissions. Disabling a module retains its settings. See [module boundaries](../../docs/plugin-strategy.md) and [offline migration](docs/migration.md).
 
 ## Identity
 
@@ -88,7 +88,7 @@ tests/                   PHPUnit acceptance
 
 ## Non-goals
 
-IMAP/inbound parse · drafts · queue/retry daemon · SMTP server/UI · core GLPI patches · notification-engine delivery of composed mail · guaranteed mailbox-loop detector · i18n beyond en/de/fr/es/it/pt-BR as first-class.
+Standalone IMAP client or polling (Spam protection extends GLPI’s receiver through MAIL_SERVER_PROTOCOLS and Laminas; Ticketmailer remains outbound only) · drafts · queue/retry daemon · SMTP server/UI · core GLPI patches · notification-engine delivery of composed mail · guaranteed mailbox-loop detector · i18n beyond en/de/fr/es/it/pt-BR as first-class.
 
 ## Skills (repository root)
 

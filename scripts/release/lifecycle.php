@@ -4,7 +4,7 @@ require '/var/www/html/vendor/autoload.php';
 (new Glpi\Kernel\Kernel())->boot();
 global $DB;
 
-$tables = ['superpowers' => ['logs', 'configs', 'reply_policies', 'notification_preferences', 'senders']];
+$tables = ['superpowers' => ['logs', 'configs', 'reply_policies', 'notification_preferences', 'senders', 'spam_state', 'spam_events', 'spam_entries', 'spam_sources', 'spam_messages', 'spam_cursors']];
 if ($argc < 2) {
     throw new InvalidArgumentException('Lifecycle expectations required');
 }

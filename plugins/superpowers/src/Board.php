@@ -62,7 +62,17 @@ final class Board
                     $quick['transfer'] = self::canUseDetails() && in_array((string) ($_SESSION['glpiactiveprofile']['id'] ?? 0),
                         explode(',', WorkspaceSettings::get('transfer_profiles')), true);
                     $quick['note'] = Session::haveRight(\ITILFollowup::$rightname, \ITILFollowup::SEEPRIVATE);
-                    $quick['claim'] = TicketDetails::canUpdate();
+                    $quick['spam'] = false;
+                    if (in_array('spam', array_merge($quick['primary'], $quick['more']), true) && Spam\Mark::available()) {
+                        $quick['spam'] = $CFG_GLPI['root_doc'] . '/plugins/superpowers/front/mark_spam.php';
+                        $quick['spamLabel'] = __('Mark as spam', 'superpowers');
+                        $quick['spamLimit'] = __('Select at most 50 tickets to mark as spam.', 'superpowers');
+                    }
+                    foreach (array_keys(Ticket::getAllStatusArray()) as $status) {
+                        $quick['statusClasses'][$status] = Ticket::getStatusClass($status);
+                    }
+                    $quick['claim'] = Session::haveRight(Ticket::$rightname, Ticket::OWN)
+                        || Session::haveRight(Ticket::$rightname, Ticket::STEAL);
                     $quick['remember'] = TicketDetails::features()['remember'] ?? true;
                     $context['quick'] = $quick;
                 }
@@ -103,7 +113,7 @@ final class Board
                 }
             }
             self::assets('overview', $list ? [
-                ...(isset($context['quick']) ? ['native-actions', 'quick-write', 'quick-actions'] : []),
+                ...(isset($context['quick']) ? ['entity-picker', 'native-actions', 'quick-write', 'quick-actions'] : []),
                 'criteria', 'search', 'menus', 'entities', 'filters', 'groups', 'previews', 'toolbar', 'results',
             ] : []);
         }
@@ -124,7 +134,7 @@ final class Board
                     $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/tiles.css';
                 }
             }
-            self::assets('details', ['criteria', 'fields', 'worklist', 'timeline', 'compose', 'editor']);
+            self::assets('details', ['criteria', 'entity-picker', 'fields', 'worklist', 'timeline', 'compose', 'editor']);
         }
     }
 

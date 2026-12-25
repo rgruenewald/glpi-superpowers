@@ -12,9 +12,9 @@ The plugin follows the language in your GLPI user preferences. It supports Engli
 
 ## Configure modules
 
-Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with configuration `UPDATE` permission. All **six modules** start **off** on a fresh install.
+Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with configuration `UPDATE` permission. All **seven modules** start **off** on a fresh install.
 
-![Six modules, only Ticket Workspace enabled](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
+![Seven modules, only Ticket Workspace enabled](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
 
 - Click any tile to configure its options; use the tile switch to toggle the module on or off immediately.
 - Turning off a module suspends its hooks and UI while preserving all settings. Reload open browser pages after module changes.
@@ -35,7 +35,7 @@ Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with config
 
 ### Ticket rules
 
-Save the rules and turn on the module separately. Rules run on the server across all entities, independently of Ticket Workspace. Defaults leave GLPI unchanged.
+Changes to the rules are saved immediately. Turn on the module separately. Rules run on the server across all entities, independently of Ticket Workspace. Defaults leave GLPI unchanged.
 ![Ticket rules: date protection, observer replies, closure and rejection](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/ticket-rules-en.png)
 
 
@@ -51,6 +51,22 @@ Save the rules and turn on the module separately. Rules run on the server across
 - [Agent Notifications](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-EN#for-administrators) — opt-in queued ticket event alerts and GLPI templates
 
 ---
+
+## Spam protection
+
+As Super-Admin, enable **Spam protection**. Pause collection. Give a dedicated GLPI receiver an explicit port, **Superpowers IMAP**, TLS with certificate validation, UIDPLUS and From as requester. Before conflicting or dynamic mail rules, use a rule with the receiver as its only equality criterion and assign the entity in GLPI only. New Superpowers IMAP receivers are filtered by default. Use **Exceptions** to exclude individual receivers. Recheck exclusions after mailbox or entity changes. Ambiguous routing stops collection. Standard IMAP receivers bypass the filter. Use separate folders for incoming, accepted and refused messages. Each batch checks the full audit history. Monitor collection times as it grows.
+
+Use only rejection rules without a reply. Pause collection before changing rules. Quarantined mail counts towards the shared fetch limit. If the mailgate log reports an interrupted import, pause the receiver. Match UIDVALIDITY and UID against the mailbox and check tickets and followups before any manual recovery. The message stays in the mailbox and is not imported again automatically.
+
+Exceptions save automatically. Superpowers uses From without authenticating it. Have your mail infrastructure filter spoofed addresses. Direct replies from participants with GLPI reply permission on an open ticket in the same entity bypass a block. A ticket number alone is not sufficient.
+
+Only Super-Admins manage domains, protection, restoration, permanent deletion and the separate audit. Protection takes precedence. A broken audit chain stops journal writes; a complete database rollback cannot be detected locally. Monitor **SpamRetention**: it clears encrypted originals, including released mail, after 30 days by default (1–365). Pause collection and resolve pending imports before switching off. With the module off, GLPI collects unfiltered mail. Restore IMAP on all receivers before deactivating the entire plugin. Uninstall deletes plugin data.
+
+Only super-admins can manage wildcard patterns on either list. Protection takes priority. Examples for an entire domain, a prefix, subdomains and different endings: `*@example.org`, `news-*@example.org`, `*@*.example.org`, `*@example.*`.
+
+Super-admins set the retention period in Quarantine.
+
+![Blocked senders](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/spam-list-en.png)
 
 ## Ticketmailer: Scope & permissions
 

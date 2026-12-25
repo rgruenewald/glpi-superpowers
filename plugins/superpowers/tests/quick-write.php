@@ -45,9 +45,12 @@ namespace {
     const READ = 1, UPDATE = 2;
     final class Session
     {
+        public static function getLoginUserID(): int { return 2; }
         public static function getCurrentInterface(): string { return 'central'; }
         public static function haveRight(string $name, int $right): bool { return true; }
     }
+    final class CommonITILActor { public const ASSIGN = 2; }
+    function __(string $text, string $domain): string { return $text; }
     final class Ticket
     {
         public static string $rightname = 'ticket';
@@ -55,7 +58,10 @@ namespace {
         public function getID(): int { return $this->fields['id']; }
         public function isDeleted(): bool { return false; }
         public function isSolved(bool $closed): bool { return false; }
-        public function canAssignToMe(): bool { return false; }
+        public static array $assigned = [];
+        public function getActorsForType(int $type): array { return self::$assigned; }
+        public static bool $allowed = false;
+        public function canAssignToMe(): bool { return self::$allowed; }
         public function can(int $id, int $right): bool { return $id === 7 && $this->getFromDB($id); }
         public function getFromDB(int $id): bool
         {
@@ -96,6 +102,21 @@ namespace {
     }
     rejected(7, 'transfer');
     rejected(7, 'claim');
+    Ticket::$assigned = [['itemtype' => 'User', 'items_id' => 1]];
+    rejected(7, 'claim');
+    Ticket::$allowed = true;
+    $preview = TicketDetails::quick(7, 'claim', '', '');
+    if (empty($preview['revision'])) {
+        throw new RuntimeException('Native permission must allow assigned tickets');
+    }
+    Ticket::$allowed = false;
+    rejected(7, 'claim', $preview['revision']);
+    Ticket::$assigned[] = ['itemtype' => 'User', 'items_id' => 2];
+    if (!isset(TicketDetails::quick(7, 'claim', '', '')['unavailable'])) {
+        throw new RuntimeException('Missing assignment explanation');
+    }
+    rejected(7, 'claim', 'stale');
+    Ticket::$assigned = [];
     rejected(8, 'note');
     $revision = TicketDetails::quick(7, 'note', '', '')['revision'];
     QuickSettings::$actions = ['claim'];

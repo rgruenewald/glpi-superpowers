@@ -2,6 +2,77 @@
     'use strict';
     const form = document.querySelector('#superpowers-settings form.sp-detail');
     if (!form) return;
+    function quickEditor(panel) {
+        const groups = [...panel.querySelectorAll('[data-quick-group]')];
+        const items = group => [...group.querySelectorAll('[data-quick-item]')];
+        const label = item => item.querySelector('strong').textContent;
+        const preview = panel.querySelector('[data-quick-preview]');
+        let drag;
+        function render(save) {
+            preview.replaceChildren();
+            let position = 0;
+            for (const group of groups) {
+                const key = group.dataset.quickGroup;
+                const rows = items(group);
+                rows.forEach((item, index) => {
+                    const order = item.querySelector('input');
+                    if (save) order.value = String(++position * 10);
+                    item.querySelector('select').value = key;
+                    item.querySelector('[data-quick-move=up]').disabled = index === 0;
+                    item.querySelector('[data-quick-move=down]').disabled = index === rows.length - 1;
+                    if (key === 'off' || (key === 'more' && index)) return;
+                    const button = document.createElement('span');
+                    button.className = 'btn btn-sm pe-none ' + (order.name === 'quick_order[claim]' ? 'btn-primary' : 'btn-outline-secondary');
+                    button.textContent = key === 'more' ? '… ' + group.querySelector('h4').textContent : label(item);
+                    preview.append(button);
+                });
+            }
+            if (save) panel.querySelector('[data-quick-item] input').dispatchEvent(new Event('change', {bubbles:true}));
+        }
+        function move(item, group, before = null) {
+            group.insertBefore(item, before);
+            render(true);
+            item.querySelector('select').focus({preventScroll:true});
+        }
+        panel.addEventListener('change', event => {
+            if (!event.target.matches('[data-quick-item] select')) return;
+            const group = groups.find(node => node.dataset.quickGroup === event.target.value);
+            move(event.target.closest('[data-quick-item]'), group);
+        });
+        panel.addEventListener('click', event => {
+            const arrow = event.target.closest('[data-quick-move]');
+            if (!arrow) return;
+            const item = arrow.closest('[data-quick-item]');
+            move(item, item.parentElement, arrow.dataset.quickMove === 'up' ? item.previousElementSibling : item.nextElementSibling.nextElementSibling);
+            if (!arrow.disabled) arrow.focus();
+        });
+        panel.querySelector('[data-quick-sort]').onclick = () => {
+            const sorter = new Intl.Collator(document.documentElement.lang || undefined, {sensitivity:'base'});
+            for (const group of groups) group.append(...items(group).sort((a,b) => sorter.compare(label(a),label(b))));
+            render(true);
+        };
+        panel.addEventListener('dragstart', event => {
+            drag = event.target.closest('[data-quick-item]');
+            if (drag) event.dataTransfer.setData('text/plain', label(drag));
+        });
+        panel.addEventListener('dragend', () => { drag = null; });
+        for (const group of groups) {
+            group.ondragover = event => { if (drag) event.preventDefault(); };
+            group.ondrop = event => {
+                if (!drag) return;
+                event.preventDefault();
+                const before = items(group).find(node => {
+                    const rect = node.getBoundingClientRect();
+                    return node !== drag && event.clientY < rect.top + rect.height / 2;
+                });
+                move(drag, group, before);
+                drag = null;
+            };
+        }
+        render(false);
+    }
+
+    form.querySelectorAll('#sp-quick-actions').forEach(quickEditor);
     const picker = form.querySelector('#sp-landing');
     if (picker) {
         const trigger = picker.querySelector('summary');

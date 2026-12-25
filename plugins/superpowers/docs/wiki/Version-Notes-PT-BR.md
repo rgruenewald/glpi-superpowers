@@ -6,9 +6,11 @@
 
 Estas notas explicam o que mudou para usuários e administradores desde a versão anterior da wiki, que descrevia a versão 2.4.0. Não substituem os arquivos das versões publicadas nem o histórico completo de alterações. Confira a versão instalada antes de contar com um recurso ainda não lançado.
 
-## Ainda não publicado: regras de chamados e Ticket Workspace
+## GLPI Superpowers 3.4.0
 
 O módulo opcional protege a data de abertura e controla respostas de observadores, fechamento e recusa de soluções. Ticket Workspace oferece ações rápidas opcionais, destinos favoritos e sugestões de solicitantes que exigem confirmação.
+
+A proteção opcional contra spam coloca as mensagens bloqueadas em quarentena. Ela filtra apenas os coletores com Superpowers IMAP. Liberar uma mensagem não remove o bloqueio.
 
 ## Ainda não lançado: respostas no painel do chamado
 

@@ -1,6 +1,6 @@
 # GLPI Superpowers: one package, independent features
 
-Install, version and release only `plugins/superpowers/`. GLPI remains unmodified. All six modules default to off. Enabling the mini dashboard, a new ticket view, a Navigation and Appearance feature or the Knowledge base article view activates its module if setup is complete. Switching off Workspace leaves GLPI’s global dashboard setting unchanged. Profile repairs and secondary settings do not activate modules. Ticket rules, Ticketmailer and Agent notifications require their own switches. Module changes do not uninstall code, delete history or modify native rules. Administration requires configuration UPDATE. Deactivating the plugin keeps its data. Uninstalling it removes its own operational data; never uninstall to migrate.
+Install, version and release only `plugins/superpowers/`. GLPI remains unmodified. All seven modules default to off. Enabling the mini dashboard, a new ticket view, a Navigation and Appearance feature or the Knowledge base article view activates its module if setup is complete. Switching off Workspace leaves GLPI’s global dashboard setting unchanged. Profile repairs and secondary settings do not activate modules. Spam protection, Ticket rules, Ticketmailer and Agent notifications require their own switches. Module changes do not uninstall code, delete history or modify native rules. Administration requires configuration UPDATE. Deactivating the plugin keeps its data. Uninstalling it removes its own operational data; never uninstall to migrate.
 
 | Module | Responsibility |
 | --- | --- |
@@ -22,3 +22,7 @@ Install, version and release only `plugins/superpowers/`. GLPI remains unmodifie
 ## Transition
 
 Follow the [offline migration procedure](../plugins/superpowers/docs/migration.md). The import is explicit and verifies source and target; it never enables a sender. Do not replace historical releases or publish a catalog change as part of the migration.
+
+## Spam protection
+
+Only a Super-Admin can exclude Superpowers IMAP receivers or change the global switch. GLPI rules determine the entity and whether a release is a new ticket or a permitted followup. GLPI owns collection and scheduling. Superpowers IMAP extends the native Laminas storage via the mail protocol hook; it does not poll independently. Ticketmailer stays outbound only. Resolve pending imports before switching off. Restore IMAP on every receiver before deactivating the plugin. See the [receiver requirements](../plugins/superpowers/docs/wiki/Administrator-Guide-EN.md#spam-protection).

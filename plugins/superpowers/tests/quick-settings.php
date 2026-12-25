@@ -49,6 +49,7 @@ namespace {
     $values = ['overview' => '1', 'profiles_overview' => '5,6', 'details' => '1'];
     check(context($values) === [], 'disabled on upgrade');
     $defaults = QuickSettings::form(null)['rows'];
+    check($defaults['spam']['placement'] === 'off', 'spam requires explicit opt-in');
     $post = [
         'overview' => '1', 'quick_present' => '1', 'quick_row' => '1',
         'quick_actions' => array_map(static fn($row) => $row['placement'], $defaults),

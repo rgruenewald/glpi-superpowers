@@ -6,9 +6,11 @@
 
 Diese Hinweise erklären die für Benutzer und Administratoren relevanten Änderungen seit dem bisherigen Wiki zu 2.4.0. Sie ersetzen weder Release-Pakete noch das vollständige Changelog. Vor der Nutzung unveröffentlichter Funktionen die tatsächlich installierte Version prüfen.
 
-## Noch nicht veröffentlicht: Ticketregeln und Ticket Workspace
+## GLPI Superpowers 3.4.0
 
 Das neue Modul Ticketregeln schützt auf Wunsch das Eröffnungsdatum und steuert Beobachterantworten, Schließung und Ablehnung von Lösungen. Im Ticket Workspace gibt es optionale Schnellaktionen, Favoriten für Weiterleitungen und Vorschläge für Antragsteller, die erst nach Bestätigung übernommen werden.
+
+Der optionale Spamschutz hält gesperrte E-Mails in Quarantäne. Er wirkt nur bei Empfängern mit Superpowers IMAP. Eine Freigabe verarbeitet die einzelne Nachricht, ohne die Sperre aufzuheben.
 
 ## Noch nicht veröffentlicht: Antworten direkt im Ticket
 

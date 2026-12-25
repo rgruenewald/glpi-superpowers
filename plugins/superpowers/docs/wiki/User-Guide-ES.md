@@ -22,6 +22,20 @@ Con **Ticketmailer** puedes responder a clientes por correo electrónico, inicia
 
 ---
 
+## Marcar como spam
+
+En Ticketmailer o con la acción rápida opcional de Ticket Workspace, comprueba el ticket y el remitente. Las dos opciones disponibles vienen marcadas. Desmarca una para mover solo este ticket a la papelera o bloquear solo la dirección exacta para todos los receptores filtrados. Confirma. Los demás tickets no cambian. Compruebe From antes de confirmar. En un reenvío es la dirección de quien reenvía, no la citada en el texto.
+
+Selecciona hasta 50 tickets a la vez.
+
+Filtre por nombre. Los enlaces abren usuarios y entidades según sus permisos. La cuarentena muestra el asunto y la fecha de eliminación. La vista previa de texto no carga imágenes ni adjuntos ni libera el mensaje. Puede faltar para mensajes grandes o dañados.
+
+Pulse un encabezado para ordenar. Combine filtros con los embudos. Restablecer borra los filtros de la pestaña.
+
+![Marcar como spam](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/spam-mark-en.png)
+
+En **Asistencia → Protección antispam**, los agentes pueden bloquear o desbloquear cualquier dirección. Busca por dirección o dominio, filtra por agente, entidad o fecha y consulta coincidencias, historial y bloqueos retirados. El desbloqueo solo afecta al correo futuro. Un mensaje bloqueado no genera ticket ni respuesta automática. Con acceso a la entidad y a todos sus tickets, libera un mensaje una vez. GLPI aplica las reglas y crea un ticket o añade una respuesta autorizada a un ticket abierto. Las coincidencias dudosas siguen en cuarentena. El bloqueo sigue activo. Se aplican los límites de adjuntos de GLPI.
+
 ## Publicar sin enviar correo electrónico
 
 Si está activa la opción **Respuesta pública sin correo electrónico**, abre **Contestar** y elige **Correo electrónico** (predeterminado) o **Solo ticket**. Ambos modos comparten el texto y los archivos nuevos que subas. Los destinatarios, el asunto, las opciones de envío, el historial y los archivos seleccionados del ticket solo se aplican al correo y se conservan al volver a ese modo. Quita las imágenes incrustadas antes de publicar. Comprueba el estado y elige **Publicar sin enviar correo electrónico**. Con **Resuelto**, elige en su lugar **Guardar solución pública sin enviar correo electrónico**. Así se registra una solución, no una segunda respuesta.

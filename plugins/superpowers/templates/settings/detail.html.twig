@@ -1,4 +1,4 @@
-<form method="post" action="{{ action }}" class="card sp-detail sp-settings" {{ autosave and section != 'rules' ? 'data-autosave' : '' }}>
+<form method="post" action="{{ action }}" class="card sp-detail sp-settings" {{ autosave ? 'data-autosave' : '' }}>
     <input type="hidden" name="revision" value="{{ revision }}">
     <div class="card-header gap-2 py-2">
         {% set back = __('Back to modules', 'superpowers') %}
@@ -40,7 +40,7 @@
         {% endif %}
     </div>
     {% if autosave and tab != 'branding' %}
-        <div {{ section != 'rules' ? 'data-fallback' : '' }} class="card-footer sticky-bottom bg-body d-flex align-items-center gap-3 flex-wrap">
+        <div data-fallback class="card-footer sticky-bottom bg-body d-flex align-items-center gap-3 flex-wrap">
             <input type="hidden" name="_glpi_csrf_token" value="{{ csrf }}">
             <input type="hidden" name="complete" value="1">
             <button class="btn btn-primary text-wrap order-last ms-auto" type="submit"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>{{ __('Save', 'superpowers') }}</button>

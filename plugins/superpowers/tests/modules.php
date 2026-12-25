@@ -57,6 +57,8 @@ namespace {
     function getEntitiesRestrictCriteria(...$args): array { return []; }
     require __DIR__ . '/../setup.php';
     require __DIR__ . '/../hook.php';
+    require __DIR__ . '/../src/Spam/Quarantine.php';
+    require __DIR__ . '/../src/Spam/Receiver.php';
     foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'TimelineAuthors', 'TicketActivity', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'Preferences', 'NotificationSettings', 'AgentTemplates', 'KnowledgeSettings', 'TicketRules', 'TicketRuleSettings'] as $class) {
         require __DIR__ . '/../src/' . $class . '.php';
     }
@@ -175,6 +177,7 @@ namespace {
             if (($query['FROM'] ?? '') === 'glpi_notificationtemplates') {
                 return [['id'=>42, 'name'=>'Ticket', 'language'=>'', 'subject'=>'Update', 'content_text'=>'Ticket', 'content_html'=>'']];
             }
+            if (($query['FROM'] ?? '') === 'glpi_mailcollectors') { return []; }
             if (($query['FROM'] ?? '') === 'glpi_entities') {
                 return array_map(static fn($id) => ['id'=>$id, 'name'=>"Site $id", 'completename'=>"Site $id", 'entities_id'=>0], [1,2,3]);
             }
@@ -201,15 +204,19 @@ namespace {
     $_SESSION['glpiactiveprofile']['id'] = 5;
     plugin_init_superpowers();
     $base = $PLUGIN_HOOKS;
-    check(array_keys($base) === ['csrf_compliant', 'config_page', 'item_purge']
+    check(array_keys($base) === ['csrf_compliant', 'secured_fields', 'config_page', 'mail_server_protocols', 'item_purge']
+        && $base['secured_fields']['superpowers'] === [
+            'glpi_plugin_superpowers_spam_state.signing_key', 'glpi_plugin_superpowers_spam_messages.payload',
+        ]
         && array_keys($base['item_purge']['superpowers']) === [Ticket::class, User::class, ITILFollowup::class, Entity::class],
-        'only administration and purge hooks on a clean install');
+        'only administration, key rotation, transport compatibility and purge hooks on a clean install');
     $base['item_purge']['superpowers'][Ticket::class](new Ticket());
     check($DB->deletes === [
         ['glpi_plugin_superpowers_readmarks', ['tickets_id' => 7]],
         ['glpi_plugin_superpowers_senders', ['tickets_id' => 7]],
+        ['glpi_plugin_superpowers_spam_sources', ['id' => 7]],
         ['glpi_plugin_superpowers_logs', ['tickets_id' => 7]],
-    ], 'Ticket purge must clean up both read marks and audit rows with mailer disabled');
+    ], 'Ticket purge must clean up read marks, sender source and mailer logs with modules disabled');
     $_SERVER['REQUEST_URI'] = '/plugins/superpowers/front/config.php?section=navigation';
     $PLUGIN_HOOKS = [];
     plugin_init_superpowers();
@@ -236,6 +243,7 @@ namespace {
         $PLUGIN_HOOKS = [];
         Plugin::$checks = 0;
         plugin_init_superpowers();
+        check(Modules::selected()['spam'] === $active['spam'], 'independent spam selection');
         check(Plugin::$checks <= 1, 'at most one activation check without predecessors');
         $purge = $PLUGIN_HOOKS['item_purge']['superpowers'];
         $DB->deletes = [];
@@ -263,12 +271,18 @@ namespace {
         check(!in_array('css/compact.css', $css, true), 'legacy appearance never overrides native table spacing');
         check(in_array('public/js/compose-dock.js', $scripts, true) === $active['mailer'], 'mailer');
         check(!in_array('css/knowledge.css', $css, true), 'no article CSS on tickets');
+        $protocols = $PLUGIN_HOOKS['mail_server_protocols']['superpowers']([]);
+        check(isset($protocols['spimap']) === $active['spam'] && !isset($protocols['imap']), 'opt-in IMAP');
+        $beforeSpam = static fn($handler) => $active['spam'] ? (new ReflectionFunction($handler))->getStaticVariables()['previous'] : $handler;
         $callbacks = $PLUGIN_HOOKS['item_add']['superpowers'] ?? [];
         foreach ([Ticket::class, ITILFollowup::class] as $type) {
-            check((($callbacks[$type] ?? null) instanceof Closure) === $active['workspace'], 'sender capture');
             if ($active['workspace']) {
+                check(($callbacks[$type] ?? null) instanceof Closure, 'sender capture');
+
                 $callbacks[$type] = (new ReflectionFunction($callbacks[$type]))->getStaticVariables()['previous'];
             }
+            $callbacks[$type] = $beforeSpam($callbacks[$type] ?? null);
+            check(!($callbacks[$type] instanceof Closure), 'no additional sender capture');
         }
         check(isset($callbacks[Ticket::class]) === $active['notifications'], 'queue');
         $guard = $PLUGIN_HOOKS['pre_item_add']['superpowers'][ITILFollowup::class] ?? null;
@@ -819,5 +833,5 @@ namespace {
     $reload = $render(null);
     check($reload['selections']['notify_new'] === 99 && $reload['recipientCount'] === 1 && $reload['selected'][5],
         'reload shows stored settings, not rejected edits');
-    echo "128 module combinations and predecessor exclusions passed.\n";
+    echo (1 << count(Modules::KEYS)) . " module combinations and predecessor exclusions passed.\n";
 }

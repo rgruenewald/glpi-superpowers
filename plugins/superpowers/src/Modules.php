@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace GlpiPlugin\Superpowers;
 
 use Config;
+use GlpiPlugin\Superpowers\Spam\Ledger;
+use Session;
 use GlpiPlugin\Superpowers\Core\Access\ProfileSelection;
 use GlpiPlugin\Superpowers\Core\Settings\SettingsSnapshot;
 use GlpiPlugin\Superpowers\Core\Settings\SettingsSections;
@@ -16,7 +18,7 @@ use GlpiPlugin\Superpowers\Core\Settings\SettingsWriter;
 final class Modules
 {
     // Keep the six legacy feature flags for lossless upgrades. The UI has one master for navigation and appearance.
-    public const KEYS = ['appearance', 'navigation', 'workspace', 'mailer', 'notifications', 'knowledge', 'rules'];
+    public const KEYS = ['appearance', 'navigation', 'workspace', 'mailer', 'notifications', 'knowledge', 'rules', 'spam'];
     public const CONTEXT = 'plugin:superpowers';
     private const PREDECESSORS = ['ticketmailer', 'ticketboard', 'agentnotifications', 'ticketworkspace', 'knowledgebase'];
 
@@ -286,12 +288,25 @@ final class Modules
 
     private static function toggle(mixed $key, mixed $enabled): void
     {
-        if (!in_array($key, ['interface', 'workspace', 'mailer', 'notifications', 'knowledge', 'rules'], true) || !in_array($enabled, ['0', '1'], true)) {
+        if (!in_array($key, ['interface', 'workspace', 'mailer', 'notifications', 'knowledge', 'rules', 'spam'], true) || !in_array($enabled, ['0', '1'], true)) {
             throw new InvalidArgumentException();
         }
         $selected = self::selected();
+        if ($key === 'spam' && !Spam\Access::administrator()) {
+            throw new InvalidArgumentException();
+        }
         if ($enabled === '1' && self::issues(self::configuration(), [$key => true])) {
             throw new InvalidArgumentException('incomplete');
+        }
+        if ($key === 'spam' && $selected[$key] !== ($enabled === '1')) {
+            if ($enabled === '0' && Spam\Receiver::pending()) {
+                throw new InvalidArgumentException('receivers');
+            }
+            // SettingsWriter owns the outer transaction, including the subsequent config write.
+            Ledger::write(static function (Ledger $journal) use ($selected, $enabled): void {
+                $journal->append('toggle', (int) Session::getLoginUserID(), (int) Session::getActiveEntity(), 0,
+                    ['from' => $selected['spam'], 'to' => $enabled === '1']);
+            });
         }
         $selected[$key] = $enabled === '1';
         if ($key === 'notifications') {

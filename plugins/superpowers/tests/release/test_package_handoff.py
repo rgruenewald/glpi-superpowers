@@ -24,12 +24,20 @@ class HandoffTest(unittest.TestCase):
                         RELEASE_ARCHIVE_HASHES=str(self.hashes), COMMANDS=str(self.log),
                         PYTHON=sys.executable, RELEASE_GLPI_VERSION='12.0.3',
                         RELEASE_ASSET_DIR=str(self.work / 'package'))
-        for name in ('docker', 'node', 'npx', 'npm', 'python3'):
+        for name in ('docker', 'node', 'npx', 'npm', 'python3', 'curl'):
             stub = self.work / name
             stub.write_text(r'''#!/bin/bash
 printf '%s %s\n' "${0##*/}" "$*" >> "$COMMANDS"
 case "${0##*/}:$*" in
     python3:*) exec "$PYTHON" "$@" ;;
+    curl:*'/api/v1/messages?limit=1') echo '{"total":0}' ;;
+    node:'-p '*'.total') read -r response && [[ $response == '{"total":0}' ]] && echo 0 ;;
+    docker:*'mktemp -d /tmp/spam.XXXXXXXX') echo /tmp/spam.12345678 ;;
+    docker:*'timeout 40 php '*'/policy.php') echo 'OK rollback clean' ;;
+    docker:*'timeout 40 php '*'/mark.php') echo 'OK mark audit' ;;
+    docker:*'timeout 40 php '*'/transport.php') echo 'OK Laminas' ;;
+    docker:*'timeout 40 php '*'/collector.php') echo 'OK native attachment' ;;
+    docker:*'timeout 40 php '*'/inbound.php') echo 'OK disable guard'; echo 'OK purge source while disabled' ;;
     docker:*'bin/console --version') echo 'GLPI CLI 12.0.3' ;;
 esac
 ''')
@@ -66,3 +74,6 @@ esac
         self.assertEqual(commands.count('release.py build --out '), 1)
         self.assertIn('release.py verify --out ', commands)
         self.assertFalse(Path(self.env['RELEASE_ASSET_DIR']).exists())
+        self.assertEqual(commands.count('/api/v1/messages?limit=1'), 2)
+        self.assertEqual(commands.count('timeout 40 php '), 5)
+        self.assertIn('ui.cjs spam-switches', commands)

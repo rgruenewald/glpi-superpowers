@@ -12,9 +12,9 @@ O plugin segue o idioma definido nas preferências do usuário do GLPI. Estão d
 
 ## Configurar módulos
 
-Com permissão de atualização (`UPDATE`) da configuração, acesse **Configurar → Plugins → GLPI Superpowers** (`front/config.php`). Em uma nova instalação, os **seis módulos** começam **desativados**.
+Com permissão de atualização (`UPDATE`) da configuração, acesse **Configurar → Plugins → GLPI Superpowers** (`front/config.php`). Em uma nova instalação, os **sete módulos** começam **desativados**.
 
-![Seis módulos, apenas Ticket Workspace ativo](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
+![Sete módulos, apenas Ticket Workspace ativo](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
 
 - Clique em um cartão para configurar suas opções. Use o botão no cartão para ativar ou desativar o módulo imediatamente.
 - Desativar um módulo suspende seus hooks e sua interface, mas preserva todas as configurações. Recarregue as páginas abertas no navegador após alterar os módulos.
@@ -35,7 +35,7 @@ Com permissão de atualização (`UPDATE`) da configuração, acesse **Configura
 
 ### Regras de chamados
 
-Salve as regras e ative o módulo separadamente. Elas valem no servidor para todas as entidades, independentemente do Ticket Workspace. Por padrão, nada muda no GLPI.
+As alterações nas regras são salvas imediatamente. Ative o módulo separadamente. Elas valem no servidor para todas as entidades, independentemente do Ticket Workspace. Por padrão, nada muda no GLPI.
 ![Regras de abertura, respostas de observadores, fechamento e rejeição](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/ticket-rules-en.png)
 
 
@@ -51,6 +51,22 @@ Salve as regras e ative o módulo separadamente. Elas valem no servidor para tod
 - [Notificações para agentes](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-PT-BR#para-administradores): alertas opcionais de eventos de chamados enviados pela fila e modelos do GLPI
 
 ---
+
+## Proteção antispam
+
+Como Super-Admin, ative a proteção e pause a coleta. Dedique um coletor GLPI com porta explícita, **Superpowers IMAP**, TLS com validação do certificado, UIDPLUS e From como requerente. Antes de regras conflitantes ou dinâmicas, crie uma regra com um único critério de igualdade a este coletor. Atribua a entidade apenas no GLPI. Novos coletores Superpowers IMAP são filtrados automaticamente. Exclua coletores em **Exceções**. Verifique as exceções após mudanças de caixa ou entidade. O roteamento ambíguo interrompe a coleta. O IMAP padrão ignora o filtro. Use pastas diferentes para mensagens recebidas, aceitas e recusadas. Cada lote verifica todo o registro de auditoria. Monitore o tempo de coleta à medida que o registro cresce.
+
+Use apenas regras de recusa sem resposta. Pause a coleta antes de alterar regras. As mensagens em quarentena contam para o limite compartilhado de coleta. Se o registro do mailgate indicar uma importação interrompida, pause o receptor. Compare UIDVALIDITY e UID com a caixa postal e confira chamados e acompanhamentos antes da recuperação manual. A mensagem permanece na caixa e não é importada novamente de forma automática.
+
+As exceções são salvas automaticamente. O Superpowers usa From sem autenticá-lo. Filtre remetentes falsos no servidor de e-mail. Respostas diretas de participantes autorizados pelo GLPI em um chamado aberto da mesma entidade ignoram o bloqueio. O número do chamado não basta.
+
+Só os Super-Admins gerenciam domínios, proteção prioritária, restauração, exclusão definitiva e auditoria separada. Uma cadeia danificada impede a gravação no registro. A restauração completa do banco não é detectável localmente. Monitore **SpamRetention**: os originais criptografados, mesmo liberados, são excluídos após 30 dias por padrão (1–365). Pause a coleta e resolva importações pendentes antes de desativar o módulo. O GLPI coletará e-mails sem filtro. Volte para IMAP antes de desativar todo o plugin. A desinstalação exclui os dados do plugin.
+
+Só superadministradores podem gerenciar curingas nas duas listas. A proteção tem prioridade. Exemplos de domínio inteiro, prefixo, subdomínios e terminações diferentes: `*@example.org`, `news-*@example.org`, `*@*.example.org`, `*@example.*`.
+
+Superadministradores definem o prazo de retenção na quarentena.
+
+![Remetentes bloqueados](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/spam-list-en.png)
 
 ## Ticketmailer: escopo e permissões
 

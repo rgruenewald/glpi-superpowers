@@ -150,6 +150,16 @@ try {
 $DB->doQuery('DELETE FROM glpi_tickets_users WHERE tickets_id=10 AND type=2');
 TicketDetails::save(10, $context['revision'], ['_claim'=>true]);
 checkActivity($ticket->getFromDB(10) && $ticket->isUser(2,2), 'native assignment');
+$DB->doQuery('DELETE FROM glpi_tickets_users WHERE tickets_id=10 AND type=2');
+$DB->doQuery('INSERT INTO glpi_tickets_users (tickets_id,users_id,type) VALUES (10,3,2)');
+$beforeQuick = SettingsSnapshot::values();
+// Ticket hooks reload the persisted configuration between preview and confirmation.
+SettingsSnapshot::save(json_encode(['quick_row' => '1'] + $beforeQuick, JSON_THROW_ON_ERROR));
+$preview = TicketDetails::quick(10, 'claim', '', '');
+TicketDetails::quick(10, 'claim', $preview['revision'], '');
+checkActivity($ticket->getFromDB(10) && $ticket->isUser(2,2) && $ticket->isUser(2,3), 'quick claim keeps previous assignee');
+checkActivity(isset(TicketDetails::quick(10, 'claim', '', '')['unavailable']), 'no duplicate claim');
+SettingsSnapshot::save(json_encode($beforeQuick, JSON_THROW_ON_ERROR));
 checkActivity(!$DB->request(['FROM'=>'glpi_plugin_superpowers_readmarks'])->count(), 'user cleanup');
 
 $DB->doQuery("UPDATE glpi_tickets SET date='2025-01-03 14:25:39' WHERE id=10");

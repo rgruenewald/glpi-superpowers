@@ -472,14 +472,15 @@ test('ticket creation deep link opens the creation tab and keeps unsaved edits o
 test('manual JSON is not sent by switches and profiles have independent form owners', async t => {
     const page = await open(t, '<form class="sp-detail" data-autosave><input name="overview" value="1" type="checkbox">' +
         '<section data-depends="overview"><input type="checkbox" name="profiles[]" value="7" form="details"></section>' +
-        '<textarea id="sp-searches" name="searches">{}</textarea><button type="button" data-save-json hidden>Save</button></form>' +
+        '<textarea id="sp-searches" name="searches">{}</textarea></form>' +
         '<form data-autosave id="details" hidden><input type="hidden" name="feature" value="details"></form>');
     assert.equal(await page.isVisible('section'), false);
-    await page.fill('textarea', '{"groups":[]}');
+    await page.fill('textarea', '{');
     await page.check('[name=overview]');
     await page.check('section input');
     assert.equal(await canLeave(page), false);
-    await page.click('[data-save-json]');
+    await page.fill('textarea', '{"groups":[]}');
+    await page.waitForFunction(() => window.sent.length === 3);
     await saved(page);
     assert.deepEqual(await page.evaluate(() => window.sent), [
         {overview:'1', inline_save:'1'}, {'profiles[]':'7',feature:'details',inline_save:'1'},

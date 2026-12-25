@@ -2803,9 +2803,6 @@ msgstr ""
 msgid "Saving…"
 msgstr ""
 
-msgid "Save JSON separately."
-msgstr ""
-
 msgid "Complete the search group."
 msgstr ""
 
@@ -3719,4 +3716,286 @@ msgid "Not confirmed"
 msgstr ""
 
 msgid "The current category will be removed."
+msgstr ""
+
+msgid "A block affects future mail to all protected receivers across all entities. Other existing tickets stay unchanged."
+msgstr ""
+
+msgid "Address or domain"
+msgstr ""
+
+msgid "Address or exact domain"
+msgstr ""
+
+msgid "Agent ID"
+msgstr ""
+
+msgid "Already listed. Check removed blocks too."
+msgstr ""
+
+msgid "Audit chain verified."
+msgstr ""
+
+msgid "Audit integrity check failed."
+msgstr ""
+
+msgid "Audit log"
+msgstr ""
+
+msgid "Block globally"
+msgstr ""
+
+msgid "Block history"
+msgstr ""
+
+msgid "Block this exact sender globally"
+msgstr ""
+
+msgid "Blocked senders"
+msgstr ""
+
+msgid "Changes saved."
+msgstr ""
+
+msgid "Check the receiver settings."
+msgstr ""
+
+msgid "Choose an entity"
+msgstr ""
+
+msgid "Confirm"
+msgstr ""
+
+msgid "Confirm selected actions"
+msgstr ""
+
+msgid "Delete expired quarantine messages"
+msgstr ""
+
+msgid "Enable filtering"
+msgstr ""
+
+msgid "Entity ID"
+msgstr ""
+
+msgid "From date"
+msgstr ""
+
+msgid "Hits"
+msgstr ""
+
+msgid "Import failed. The message remains in quarantine."
+msgstr ""
+
+msgid "Last hit"
+msgstr ""
+
+msgid "Manage blocked senders and quarantine. Switch receivers back to IMAP before disabling."
+msgstr ""
+
+msgid "Mark as spam"
+msgstr ""
+
+msgid "Marked as spam"
+msgstr ""
+
+msgid "Move this ticket to trash"
+msgstr ""
+
+msgid "Newest first"
+msgstr ""
+
+msgid "No Superpowers IMAP receiver configured."
+msgstr ""
+
+msgid "No changes saved. Check your permissions and input, then try again."
+msgstr ""
+
+msgid "No matching entries."
+msgstr ""
+
+msgid "No unique From address. Blocking is unavailable."
+msgstr ""
+
+msgid "Nothing changed. Check the selection, ticket state and permissions."
+msgstr ""
+
+msgid "Protect globally"
+msgstr ""
+
+msgid "Protected or already listed. Check removed blocks too."
+msgstr ""
+
+msgid "Protected senders"
+msgstr ""
+
+msgid "Quarantine"
+msgstr ""
+
+msgid "Quarantine retention in days"
+msgstr ""
+
+msgid "Receivers and retention"
+msgstr ""
+
+msgid "Release as a new ticket"
+msgstr ""
+
+msgid "Release creates a separate ticket using the receiver rules. It never adds a reply or removes the block. The encrypted original is kept until expiry, even if GLPI skips attachments."
+msgstr ""
+
+msgid "Removed blocks"
+msgstr ""
+
+msgid "Sort by"
+msgstr ""
+
+msgid "Spam protection"
+msgstr ""
+
+msgid "Switch these receivers back to IMAP first: %s"
+msgstr ""
+
+msgid "This sender is protected."
+msgstr ""
+
+msgid "Through date"
+msgstr ""
+
+msgid "Tickets processed: %d"
+msgstr ""
+
+msgid "Sender blocked"
+msgstr ""
+
+msgid "Block removed"
+msgstr ""
+
+msgid "Block restored"
+msgstr ""
+
+msgid "Block deleted permanently"
+msgstr ""
+
+msgid "Sender protected"
+msgstr ""
+
+msgid "Protection removed"
+msgstr ""
+
+msgid "Protection restored"
+msgstr ""
+
+msgid "Protection deleted permanently"
+msgstr ""
+
+msgid "Module status changed"
+msgstr ""
+
+msgid "Receiver settings changed"
+msgstr ""
+
+msgid "Participant reply allowed"
+msgstr ""
+
+msgid "Message skipped"
+msgstr ""
+
+msgid "Message quarantined"
+msgstr ""
+
+msgid "Original expired"
+msgstr ""
+
+msgid "Message released"
+msgstr ""
+
+msgid "Select at most 50 tickets to mark as spam."
+msgstr ""
+
+msgid "Address, domain or pattern"
+msgstr ""
+
+msgid "Advanced settings"
+msgstr ""
+
+msgid "Block this email address"
+msgstr ""
+
+msgid "Choose when to delete original emails automatically, including those already released. Tickets are not deleted."
+msgstr ""
+
+msgid "Choose which mailboxes to filter. Other mailboxes continue to receive mail as usual."
+msgstr ""
+
+msgid "Drag actions or use the arrows and placement menu."
+msgstr ""
+
+msgid "Emails from blocked senders are held here. Preview the text or release a message as a new ticket. The sender stays blocked."
+msgstr ""
+
+msgid "Expires"
+msgstr ""
+
+msgid "Mailboxes"
+msgstr ""
+
+msgid "No text preview available."
+msgstr ""
+
+msgid "Retention period"
+msgstr ""
+
+msgid "Sort alphabetically"
+msgstr ""
+
+msgid "Technical requirements"
+msgstr ""
+
+msgid "Text preview"
+msgstr ""
+
+msgid "This block applies to new emails in all entities. Other existing tickets stay unchanged."
+msgstr ""
+
+msgid "Use * as a wildcard. Protected senders always take priority."
+msgstr ""
+
+msgid "Remove block globally"
+msgstr ""
+
+msgid "Release one message as a ticket, or remove the block for future emails. Removing a block does not release held messages."
+msgstr ""
+
+msgid "Each mailbox collects email for one entity. Choose the entity, enable filtering and save. Inactive mailboxes do not collect email."
+msgstr ""
+
+msgid "Release individual emails. Unblocking only affects future mail."
+msgstr ""
+
+msgid "Original emails expire after this period. Tickets are kept."
+msgstr ""
+
+msgid "Days"
+msgstr ""
+
+msgid "Exceptions"
+msgstr ""
+
+msgid "Exclude from spam protection"
+msgstr ""
+
+msgid "Not filtered: requires Superpowers IMAP."
+msgstr ""
+
+msgid "Filter all Superpowers IMAP receivers except those you exclude."
+msgstr ""
+
+msgid "Resolve pending mail imports before disabling spam protection."
+msgstr ""
+
+msgid "Release email"
+msgstr ""
+
+msgid "Changes are saved automatically."
 msgstr ""

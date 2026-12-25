@@ -22,6 +22,20 @@ Con **Ticketmailer** puoi rispondere ai clienti via email, avviare una nuova con
 
 ---
 
+## Segna come spam
+
+In Ticketmailer o con l’azione rapida facoltativa di Ticket Workspace, verifica il ticket e il mittente. Entrambe le opzioni disponibili sono selezionate. Deselezionane una per spostare solo questo ticket nel cestino o bloccare solo l’indirizzo esatto per tutti i ricevitori filtrati. Conferma. Gli altri ticket non cambiano. Controlla From prima di confermare. Per gli inoltri è l’indirizzo di chi inoltra, non quello citato nel testo.
+
+Seleziona al massimo 50 ticket alla volta.
+
+Filtra per nome. I link aprono utenti ed entità in base ai permessi. La quarantena indica oggetto e data di eliminazione. L’anteprima di testo non carica immagini o allegati e non rilascia il messaggio. Può mancare per messaggi grandi o danneggiati.
+
+Fai clic su un titolo per ordinare. Usa gli imbuti per combinare i filtri. Reimposta cancella tutti i filtri della scheda.
+
+![Segna come spam](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/spam-mark-en.png)
+
+In **Assistenza → Protezione antispam** gli agenti possono bloccare o sbloccare qualsiasi indirizzo. Cerca per indirizzo o dominio, filtra per agente, entità o data e consulta corrispondenze, cronologia e blocchi rimossi. Lo sblocco riguarda solo i nuovi messaggi. Un messaggio bloccato non genera ticket né risposta automatica. Con accesso all’entità e a tutti i suoi ticket, rilascia un messaggio una volta. GLPI applica le regole e crea un ticket o aggiunge una risposta autorizzata a un ticket aperto. I casi dubbi restano in quarantena. Il blocco resta attivo. Restano i limiti di GLPI sugli allegati.
+
 ## Pubblicare senza inviare email
 
 Se **Risposta pubblica senza email** è attiva, apri **Rispondi** e scegli **Email** (predefinita) o **Solo ticket**. Le due modalità condividono il testo e i nuovi file caricati. Destinatari, oggetto, opzioni di invio, cronologia e file selezionati dal ticket valgono solo per l’email e vengono conservati quando torni a questa modalità. Rimuovi le immagini incorporate prima di pubblicare. Controlla lo stato e scegli **Pubblica senza inviare email**. Con **Risolto**, scegli invece **Salva soluzione pubblica senza email**. In questo modo registri una soluzione, non una seconda risposta.

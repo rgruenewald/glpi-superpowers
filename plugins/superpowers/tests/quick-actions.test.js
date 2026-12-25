@@ -21,7 +21,7 @@ test('bulk, row, inline and private note actions keep separate targets across li
     return route.fulfill(data.id === '11' ? {status:409,json:{error:'conflict'}} : {json:{noted:Number(data.id)}});
   });
   await page.goto('https://glpi.test/front/ticket.php');
-  for (const script of ['quick-write','quick-actions']) {
+  for (const script of ['entity-picker','quick-write','quick-actions']) {
     await page.addScriptTag({path:require.resolve('../public/js/workspace/'+script+'.js')});
   }
   await page.addStyleTag({path:require.resolve('../public/css/quick-actions.css')});
@@ -30,7 +30,7 @@ test('bulk, row, inline and private note actions keep separate targets across li
     window.SuperpowersOverview.nativeActions = () => ({ids,action}) => nativeCalls.push({ids,action});
     const element = (tag,className,textContent='') => Object.assign(document.createElement(tag),{className,textContent});
     const button = (text,css) => Object.assign(element('button',css,text),{type:'button'});
-    const context = {quick:{bulk:true,row:true,inline:true,primary:['status','note'],more:['trash','claim','transfer']}};
+    const context = {user:4,quick:{remember:true,bulk:true,row:true,inline:true,spam:'/spam',spamLabel:'Spam',spamLimit:'Maximum 50',primary:['status','note','spam'],more:['trash','claim','transfer']}};
     const mount = SuperpowersOverview.quickActions({context,element,button,t:s=>s,root:''});
     window.draw = ids => {
       const output = document.querySelector('main');
@@ -111,8 +111,12 @@ test('bulk, row, inline and private note actions keep separate targets across li
   assert.equal(await page.locator('.sp-selection strong').textContent(),'Selected: 1');
   await page.locator('.sp-actions-column button').first().click();
   await page.locator('.sp-actions-pop [data-action=transfer]').click();
-  const target = page.locator('dialog select');
-  await target.selectOption('0');
+  const target = page.locator('dialog .form-select');
+  await target.click();
+  await page.getByRole('searchbox').fill('Root');
+  await page.getByRole('button',{name:'Favorite destination: Root'}).click();
+  await page.getByText('Favorite destinations',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Root',exact:true}).click();
   const move = page.locator('dialog .btn-primary');
   await page.locator('dialog .btn-primary:enabled').waitFor();
   await target.evaluate(node=>node.value='2');
@@ -120,10 +124,49 @@ test('bulk, row, inline and private note actions keep separate targets across li
   assert.equal(await page.locator('dialog .sp-impact').textContent(),'');
   assert.equal(await move.isDisabled(),true);
   assert.equal(writes.some(row=>row.action==='move'),false);
-  await target.selectOption('0');
+  await target.click();
+  await page.locator('.sp-target-tree').getByRole('button',{name:'Root',exact:true}).click();
   await page.locator('dialog .btn-primary:enabled').click();
   await page.getByText('Close',{exact:true}).waitFor();
   assert.equal(writes.at(-1).target,'0');
   assert.equal(writes.at(-1).confirmation,'to0');
+  await page.getByText('Close',{exact:true}).click();
+  await page.evaluate(()=>draw(Array.from({length:51},(_,i)=>i+1)));
+  await header.check();
+  const spam = page.locator('.sp-selection [data-action=spam]');
+  await spam.click();
+  assert.equal(await page.locator('.sp-selection strong').textContent(),'Maximum 50');
+  assert.equal(new URL(page.url()).pathname,'/front/ticket.php');
+  await boxes.last().uncheck();
+  await spam.click();
+  await page.waitForURL('**/spam?**');
+  assert.equal(new URL(page.url()).searchParams.get('ids'),Array.from({length:50},(_,i)=>i+1).join(','));
   assert.deepEqual(errors,[]);
+});
+
+test('settings group actions, sort labels and serialize keyboard and drag changes', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(3000);
+  const placements = ['primary', 'more', 'off'];
+  const item = (name, group) => '<div data-quick-item draggable="true"><strong>' + name + '</strong>'
+    + '<input type="hidden" name="quick_order[' + name + ']">'
+    + '<button type="button" data-quick-move="up">Up</button><button type="button" data-quick-move="down">Down</button>'
+    + '<select name="quick_actions[' + name + ']">' + placements.map(key => '<option ' + (key===group?'selected':'') + '>' + key + '</option>').join('') + '</select></div>';
+  await page.setContent('<html lang="de"><div id="superpowers-settings"><form class="sp-detail"><div id="sp-quick-actions">'
+    + '<button type="button" data-quick-sort>Sort</button>' + placements.map((group,i) => '<section data-quick-group="' + group + '"><h4>' + group + '</h4>'
+    + [['Ticket','Ändern'],['Note'],[]][i].map(name=>item(name,group)).join('') + '</section>').join('')
+    + '<div data-quick-preview></div></div></form></div></html>');
+  await page.addScriptTag({path:require.resolve('../public/js/modules.js')});
+  await page.click('[data-quick-sort]');
+  assert.deepEqual(await page.locator('strong').allTextContents(),['Ändern','Ticket','Note']);
+  await page.locator('[data-quick-move=down]').first().press('Enter');
+  await page.locator('select').nth(1).selectOption('off');
+  await page.locator('[data-quick-group=more] strong').dragTo(page.locator('[data-quick-group=primary] h4'));
+  assert.deepEqual(await page.locator('[data-quick-preview] span').allTextContents(),['Note','Ticket']);
+  const data = await page.evaluate(()=>Object.fromEntries(new FormData(document.querySelector('form'))));
+  assert.equal(data['quick_actions[Ändern]'],'off');
+  assert.equal(data['quick_actions[Note]'],'primary');
+  assert.ok(+data['quick_order[Note]'] < +data['quick_order[Ticket]']);
 });

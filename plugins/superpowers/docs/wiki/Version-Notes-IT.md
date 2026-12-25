@@ -6,9 +6,11 @@
 
 Queste note spiegano cosa è cambiato per utenti e amministratori rispetto alla wiki precedente, che descriveva la versione 2.4.0. Non sostituiscono i file di rilascio né il registro completo delle modifiche. Prima di dare per disponibile una funzione non ancora pubblicata, controlla la versione installata.
 
-## Non ancora pubblicato: regole dei ticket e Ticket Workspace
+## GLPI Superpowers 3.4.0
 
 Il modulo opzionale protegge la data di apertura e gestisce risposte degli osservatori, chiusura e rifiuto delle soluzioni. Ticket Workspace aggiunge azioni rapide facoltative, destinazioni preferite e suggerimenti di richiedenti da confermare.
+
+La protezione antispam facoltativa mette in quarantena i messaggi bloccati. Filtra solo i ricevitori Superpowers IMAP. Il rilascio di un messaggio non rimuove il blocco.
 
 ## Novità non ancora pubblicate: risposte nel pannello del ticket
 

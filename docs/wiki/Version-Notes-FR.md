@@ -6,9 +6,11 @@
 
 Ces notes présentent les changements qui concernent les utilisateurs et les administrateurs depuis le wiki précédent, consacré à la version 2.4.0. Elles ne remplacent ni les fichiers publiés avec chaque version ni le journal complet des modifications. Vérifiez la version installée avant de compter sur une fonctionnalité qui n’a pas encore été publiée.
 
-## Non publié : règles de tickets et Ticket Workspace
+## GLPI Superpowers 3.4.0
 
 Le module facultatif de règles protège la date d’ouverture et gère les réponses des observateurs, la clôture et les refus de solution. Ticket Workspace ajoute des actions rapides facultatives, des destinations favorites et des suggestions de demandeurs à confirmer.
+
+La protection antispam facultative place les messages bloqués en quarantaine. Elle ne filtre que les collecteurs Superpowers IMAP. Libérer un message ne lève pas le blocage.
 
 ## À paraître : réponses dans le volet de rédaction du ticket
 
