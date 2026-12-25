@@ -1,7 +1,29 @@
 const { expect } = require('@playwright/test');
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
-const compose = (...args) => execFileSync('docker', ['--context', process.env.SUPERPOWERS_DOCKER_CONTEXT || 'rootless', 'compose', ...args], {cwd:path.resolve(__dirname,'../../../..'),encoding:'utf8'});
+const docker = (...args) => execFileSync('docker', [
+  '--context', process.env.SUPERPOWERS_DOCKER_CONTEXT || 'rootless', ...args,
+], {cwd: path.resolve(__dirname, '../../../..'), encoding: 'utf8'});
+
+// Only the packaged CI worker owns stable DB and GLPI containers for its lifetime.
+// Resolve them through this stack's Compose model. Never cache Mailpit or sessions.
+const containers = new Map();
+function compose(...args) {
+  const project = process.env.COMPOSE_PROJECT_NAME;
+  const serviceIndex = args[2] === '--user' ? 4 : 2;
+  const service = args[serviceIndex];
+  if (process.env.RELEASE_E2E_ALL === '1' && /^superpowers-release-\d+$/.test(project)
+      && args[0] === 'exec' && args[1] === '-T' && ['db', 'glpi'].includes(service)) {
+    const key = [process.env.SUPERPOWERS_DOCKER_CONTEXT, project, service].join(':');
+    if (!containers.has(key)) {
+      const id = docker('compose', 'ps', '-q', service).trim();
+      if (!/^[a-f0-9]{64}$/.test(id)) throw new Error('Expected one running CI container: ' + service);
+      containers.set(key, id);
+    }
+    return docker('exec', ...args.slice(2, serviceIndex), containers.get(key), ...args.slice(serviceIndex + 1));
+  }
+  return docker('compose', ...args);
+}
 const sql = query => compose('exec','-T','db','mariadb','-uglpi','-pglpi','--batch','--skip-column-names','glpi','-e',query).trim();
 const mailURL = process.env.SUPERPOWERS_MAIL_URL || 'http://127.0.0.1:8025';
 async function restartMailpit(request) {

@@ -22,11 +22,15 @@ class MatrixTest(unittest.TestCase):
             worker.write_text(
                 'import json,os,time,pathlib,sys\n'
                 'start=time.monotonic()\n'
-                'time.sleep(0.3)\n'
+                'root = pathlib.Path(os.environ["RESULTS"])\n'
+                '(root / (str(os.getpid()) + ".ready")).touch()\n'
+                'while len(list(root.glob("*.ready"))) < int(os.environ["EXPECTED_WORKERS"]):\n'
+                '    if time.monotonic() - start > 10: raise TimeoutError("stacks did not overlap")\n'
+                '    time.sleep(0.01)\n'
                 'data={"start":start,"end":time.monotonic(),"ports":[os.environ["RELEASE_HTTP_PORT"],os.environ["RELEASE_MAIL_PORT"]]}\n'
                 'pathlib.Path(os.environ["RESULTS"],os.environ["RELEASE_GLPI_VERSION"]+("-"+os.environ["RELEASE_E2E_SHARD"] if os.environ.get("KEY_SHARD") else "")+".json").write_text(json.dumps(data))\n'
                 'sys.exit(23 if os.environ.get("FAIL")==os.environ["RELEASE_GLPI_VERSION"] else 0)\n')
-            env = dict(os.environ, RESULTS=tmp, SUPERPOWERS_EVIDENCE_DIR=tmp)
+            env = dict(os.environ, RESULTS=tmp, SUPERPOWERS_EVIDENCE_DIR=tmp, EXPECTED_WORKERS=str(jobs))
             if shards > 1:
                 env['KEY_SHARD'] = '1'
             if fail:
@@ -48,6 +52,39 @@ class MatrixTest(unittest.TestCase):
         self.assertEqual(set(reports), {'primary-1','supported-1','primary-2','supported-2'})
         self.assertEqual(len({port for report in reports.values() for port in report['ports']}), 8)
         self.assertLess(max(r['start'] for r in reports.values()), min(r['end'] for r in reports.values()))
+
+    def test_four_shards_preserve_every_target_and_unique_ports(self):
+        result, reports = self.exercise(4, shards=4)
+        self.assertEqual(result, 0)
+        self.assertEqual(set(reports), {f'{target}-{i}' for target in ('primary', 'supported') for i in range(1, 5)})
+        self.assertEqual(len({port for report in reports.values() for port in report['ports']}), 16)
+
+    def test_additional_stacks_refill_slots_and_propagate_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            worker = folder / 'worker.py'
+            worker.write_text(
+                'import os, sys, time\n'
+                'from pathlib import Path\n'
+                'root = Path(os.environ["RESULTS"])\n'
+                'name = sys.argv[1] if len(sys.argv)>1 else os.environ["RELEASE_GLPI_VERSION"]\n'
+                'prefix = "SP" if len(sys.argv)>1 else "RELEASE"\n'
+                'ports = [os.environ[prefix+"_"+p+"_PORT"] for p in ("HTTP", "MAIL")]\n'
+                '(root / name).write_text(" ".join(ports))\n'
+                'if name == "slow":\n'
+                '    deadline = time.monotonic() + 8\n'
+                '    while not (root / "module").exists() and time.monotonic() < deadline: time.sleep(0.01)\n'
+                '    if (root / "module").exists(): (root / "overlap").touch()\n'
+                'sys.exit(23 if name == "smoke" else 0)\n')
+            env = dict(os.environ, RESULTS=tmp, SUPERPOWERS_EVIDENCE_DIR=tmp)
+            command = [sys.executable, str(worker)]
+            extras = [(name, [*command, name]) for name in ('module', 'smoke')]
+            self.assertEqual(matrix.run_matrix(2, [('slow','a'), ('fast','b')], env, command, extras=extras), 1)
+            self.assertTrue((folder / 'overlap').exists())
+            self.assertEqual(len({port for name in ('slow','fast','module','smoke')
+                                  for port in (folder / name).read_text().split()}), 8)
+            timings = [json.loads(p.read_text()) for p in (folder / 'timings').glob('*.json')]
+            self.assertEqual({t['step']:t['exit_code'] for t in timings}, {'module':0, 'smoke':23})
 
     def test_invalid_shard_count_is_rejected_before_launch(self):
         for shards in (0, 3):

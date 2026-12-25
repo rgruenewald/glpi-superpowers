@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run independent CI gates after the isolated UI benchmark, failing closed."""
+"""Join independent workers within one CI phase, failing closed."""
 import os
 from pathlib import Path
 import signal
@@ -9,7 +9,14 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 GATES = ('security', 'php-matrix', 'integration')
 
-def run_gates(jobs, environment, command=None):
+GROUPS = {
+    'gates': GATES,
+    'quick': ('security', 'php-matrix'),
+    'contracts': ('release-contracts', 'ui-contracts', 'offline-contracts'),
+    'dependencies': ('composer', 'npm'),
+}
+
+def run_gates(jobs, environment, command=None, gates=GATES):
     if jobs not in (1, 3):
         raise ValueError('SUPERPOWERS_GATE_JOBS must be 1 or 3')
     command = command or ['bash', 'scripts/ci', '_worker']
@@ -21,8 +28,8 @@ def run_gates(jobs, environment, command=None):
     try:
         for sig in (signal.SIGINT, signal.SIGTERM):
             previous[sig] = signal.signal(sig, interrupted)
-        for offset in range(0, len(GATES), jobs):
-            for gate in GATES[offset:offset + jobs]:
+        for offset in range(0, len(gates), jobs):
+            for gate in gates[offset:offset + jobs]:
                 stream = None
                 if environment.get('SUPERPOWERS_EVIDENCE_DIR'):
                     stream = (Path(environment['SUPERPOWERS_EVIDENCE_DIR']) / ('gate-' + gate + '.log')).open('w')
@@ -65,7 +72,8 @@ def run_gates(jobs, environment, command=None):
             signal.signal(sig, handler)
 
 def main():
-    return run_gates(int(os.environ.get('SUPERPOWERS_GATE_JOBS', '3')), dict(os.environ))
+    group = sys.argv[1] if len(sys.argv) > 1 else 'gates'
+    return run_gates(int(os.environ.get('SUPERPOWERS_GATE_JOBS', '3')), dict(os.environ), gates=GROUPS[group])
 
 if __name__ == '__main__':
     try:

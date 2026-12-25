@@ -2,12 +2,13 @@
 # Disposable, separately named environment. Never touches scripts/dev volumes.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+source scripts/release/ci-network.sh
 source scripts/ci-timing.sh
 asset_dir=${RELEASE_ASSET_DIR:-dist}
 shards=${RELEASE_E2E_SHARDS:-1}
 shard=${RELEASE_E2E_SHARD:-1}
 case "$shards:$shard" in
-  1:1|2:1|2:2) ;;
+  1:1|2:1|2:2|4:[1-4]) ;;
   *) echo "Invalid E2E shard" >&2; exit 1 ;;
 esac
 prefix="glpi-${RELEASE_GLPI_VERSION:-12.0.3}"

@@ -34,6 +34,17 @@ test "$(npm --version)" = 12.2.3 || { echo "Use the npm version pinned by mise."
 
 # Workers share the parent evidence directory and never initialize/finalize it.
 if [ "${1:-}" != _worker ]; then
+  # Reserve headroom for CodeQL and PHP alongside the disposable stacks.
+  if [[ ! -v SUPERPOWERS_INTEGRATION_JOBS ]]; then
+    SUPERPOWERS_INTEGRATION_JOBS=2
+    if [[ ${SUPERPOWERS_GATE_JOBS:-3} != 1 ]] && node -e '
+      const os = require("node:os");
+      process.exit(os.availableParallelism() >= 12 && process.availableMemory() >= 8 * 2**30 ? 0 : 1);
+    '; then
+      SUPERPOWERS_INTEGRATION_JOBS=4
+    fi
+    export SUPERPOWERS_INTEGRATION_JOBS
+  fi
   # Private, persistent evidence; Playwright must not clean this directory.
   mkdir -p .cache/ci
   SUPERPOWERS_EVIDENCE_DIR=$(mktemp -d "$PWD/.cache/ci/run-XXXXXX")
@@ -84,7 +95,7 @@ run_php_lint() {
   local ver="$1"
   echo "--- PHP $ver Syntax Lint ---"
   docker --context "$context" run --rm -v "$PWD:/app:ro" -w /app "superpowers/test-php:$ver" sh -c \
-    "find plugins -name '*.php' -print0 | xargs -0 -n1 php -l"
+    "find plugins -name '*.php' -exec php -l {} +"
 }
 
 run_php_unit() {
@@ -97,11 +108,18 @@ run_php_unit() {
 
 gate_deps() {
   echo "=== Gate: Dependencies & Security Audits ==="
+  python3 scripts/ci-parallel.py dependencies
+}
+
+composer_deps() {
   timed composer-version composer_cmd --version
   timed composer-validate composer_cmd validate --strict
   timed composer-install composer_cmd install --no-interaction --prefer-dist
   timed composer-audit composer_cmd audit
-  timed npm-install npm ci --ignore-scripts
+}
+
+npm_deps() {
+  timed npm-install npm ci --ignore-scripts --prefer-offline --no-audit
   # Match the former Dependency Review threshold; fail closed on audit errors.
   timed npm-audit npm audit --audit-level=moderate
 }
@@ -114,6 +132,10 @@ gate_security() {
   timed phpstan docker --context "$context" run --rm -v "$PWD:/app:ro" -w /app \
     -v "$SUPERPOWERS_EVIDENCE_DIR/phpstan-cache:/app/.cache/phpstan" "$COMPOSER_IMAGE" \
     php vendor/bin/phpstan analyse --no-progress --error-format=json --memory-limit=512M > "$SUPERPOWERS_EVIDENCE_DIR/phpstan.json"
+}
+
+gate_security_and_php() {
+  timed parallel-gates python3 scripts/ci-parallel.py quick
 }
 
 gate_php_matrix() {
@@ -137,18 +159,20 @@ build_packages() {
 
 gate_package_and_contracts() {
   echo "=== Gate: Package, Contracts, UI & Performance ==="
-  timed dev-contracts python3 -m unittest discover -s scripts/development -v
-  timed wiki-links bash scripts/sync-wiki --dry-run
-  timed superpowers-ui node --test plugins/superpowers/tests/*.test.mjs
-  timed release-contracts python3 -m unittest discover -s plugins/superpowers/tests/release -v
+  python3 scripts/ci-parallel.py contracts
   build_packages
-  ROOT=. timed score bash scripts/verify/score.sh
-  timed ui-contracts npm run test:ui
   timed ui-performance npm run test:performance
 }
 
+offline_contracts() {
+  timed dev-contracts python3 -m unittest discover -s scripts/development -v
+  timed wiki-links bash scripts/sync-wiki --dry-run
+  timed superpowers-ui node --test plugins/superpowers/tests/*.test.mjs
+  ROOT=. timed score bash scripts/verify/score.sh
+}
+
 prepare_browser() {
-  timed browser-install npx playwright install chromium
+  timed browser-install node_modules/.bin/playwright install chromium
   export RELEASE_DEPS_READY=1
 }
 
@@ -156,7 +180,7 @@ gate_integration() {
   echo "=== Gate: Packaged GLPI Integration (Disposable Docker) ==="
   if [ "${1:-}" = standalone ]; then
     build_packages
-    timed integration-npm npm ci --ignore-scripts
+    timed integration-npm npm ci --ignore-scripts --prefer-offline
   fi
   if [ "${RELEASE_DEPS_READY:-0}" != 1 ]; then
     prepare_browser
@@ -165,10 +189,8 @@ gate_integration() {
   export RELEASE_ARCHIVE_HASHES="$SUPERPOWERS_EVIDENCE_DIR/archives.sha256"
   test -s "$RELEASE_ARCHIVE_HASHES"
   export GLPI_PRIMARY GLPI_PRIMARY_SHA256
+  export SUPERPOWERS_DOCKER_CONTEXT="$context"
   timed integration-matrix python3 scripts/release/integration-matrix.py
-  timed superpowers-integration bash scripts/integration/suite.sh --ci
-  # Separate source-tree smoke: never inject a failure into the package or development stack.
-  timed workspace-smoke env SUPERPOWERS_DOCKER_CONTEXT="$context" bash scripts/verify/workspace-smoke.sh
 }
 
 preflight() {
@@ -179,8 +201,15 @@ mode=${1:-all}
 case "$mode" in
   _worker)
     test -f "${SUPERPOWERS_EVIDENCE_DIR:?parent evidence is required}/summary.json"
-    test -d "${RELEASE_ASSET_DIR:?verified parent package is required}"
     case "${2:-}" in
+      security|php-matrix|integration) test -d "${RELEASE_ASSET_DIR:?verified parent package is required}" ;;
+    esac
+    case "${2:-}" in
+      composer) composer_deps ;;
+      npm) npm_deps ;;
+      release-contracts) timed release-contracts python3 -m unittest discover -s plugins/superpowers/tests/release -v ;;
+      ui-contracts) timed ui-contracts npm run test:ui ;;
+      offline-contracts) offline_contracts ;;
       security) timed security gate_security ;;
       php-matrix) timed php-matrix gate_php_matrix ;;
       integration) gate_integration ;;
@@ -199,10 +228,9 @@ case "$mode" in
   quick)
     preflight
     timed dependencies gate_deps
-    timed security gate_security
-    timed php-matrix gate_php_matrix
     prepare_browser
     timed package-contracts gate_package_and_contracts
+    gate_security_and_php
     echo "=== QUICK LOCAL CI GATES PASSED (integration skipped) ==="
     ;;
   deps)

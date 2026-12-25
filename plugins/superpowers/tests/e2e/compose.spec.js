@@ -1,12 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const { openDock, mailIDs, restartMailpit } = require('./status-helpers');
-const { execFileSync } = require('node:child_process');
+const { compose, sql, openDock, mailIDs, restartMailpit } = require('./status-helpers');
 const path = require('node:path');
-const root = path.resolve(__dirname, '../../../..');
-const compose = (...args) => execFileSync('docker', ['--context', process.env.SUPERPOWERS_DOCKER_CONTEXT || 'rootless', 'compose', ...args], { cwd: root, encoding: 'utf8' });
-function sql(query) {
-  return compose('exec', '-T', 'db', 'mariadb', '-uglpi', '-pglpi', '--batch', '--skip-column-names', 'glpi', '-e', query).trim();
-}
 async function login(page, user = 'glpi', password = 'glpi') {
   await page.goto('/');
   await page.locator('#login_name').fill(user);

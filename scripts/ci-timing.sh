@@ -6,3 +6,9 @@ timed() (
   trap 'result=$?; python3 scripts/ci-timing.py "$name" "$started" "$result" || exit 1; exit "$result"' EXIT
   "$@"
 )
+
+# Also wrap external processes scheduled directly by the integration matrix.
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+  set -euo pipefail
+  timed "$@"
+fi

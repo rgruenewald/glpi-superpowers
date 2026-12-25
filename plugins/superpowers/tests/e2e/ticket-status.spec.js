@@ -1,14 +1,11 @@
 const { test, expect } = require('@playwright/test');
-const { execFileSync } = require('node:child_process');
 const path = require('node:path');
-const { mailIDs, openDock } = require('./status-helpers');
+const { compose, sql, mailIDs, openDock } = require('./status-helpers');
 let capturedMail;
 test.beforeEach(async ({request}) => { capturedMail = await mailIDs(request); });
 test.afterEach(async ({request}, info) => {
  if (/stale|forged|UPDATE alone|profile lifecycle/.test(info.title)) expect(await mailIDs(request)).toEqual(capturedMail);
 });
-const compose = (...args) => execFileSync('docker', ['--context', process.env.SUPERPOWERS_DOCKER_CONTEXT || 'rootless', 'compose', ...args], { cwd: path.resolve(__dirname, '../../../..'), encoding: 'utf8' });
-const sql = query => compose('exec', '-T', 'db', 'mariadb', '-uglpi', '-pglpi', '--batch', '--skip-column-names', 'glpi', '-e', query).trim();
 async function fixture(page, status) {
  const f = JSON.parse(compose('exec', '-T', '--user', 'www-data', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php'));
  sql('UPDATE glpi_tickets SET status=' + status + ' WHERE id=' + f.ticket);
