@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.4.1]
+
+### Ticket Workspace
+
+* Find ticket actions grouped by purpose and sorted alphabetically in your language. The selection bar uses a three-dot button for additional actions. A row menu still acts on that ticket only.
+* New layouts put transfer and trash on the selection bar and internal notes under the three dots. The separate self-assignment button in the ticket sidebar has been removed. Self-assignment remains available in the list when permitted.
+
+### Upgrade from 3.4.0
+
+* Run the standard plugin update and reload open GLPI tabs. No schema change is required. Saved layouts are preserved. To change the bar, adjust action placement in Ticket Workspace settings. Mark as spam requires spam protection, an enabled quick action and appropriate permissions.
+
 ## [3.4.0]
 
 ### Ticket rules and Ticket Workspace
