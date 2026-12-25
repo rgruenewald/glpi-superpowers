@@ -17,7 +17,7 @@ use GlpiPlugin\Superpowers\Navigation;
 use GlpiPlugin\Superpowers\Notifications;
 use GlpiPlugin\Superpowers\NotificationSettings;
 
-define('PLUGIN_SUPERPOWERS_VERSION', '3.3.0'); // x-release-please-version
+define('PLUGIN_SUPERPOWERS_VERSION', '3.4.0'); // x-release-please-version
 define('PLUGIN_SUPERPOWERS_MIN_GLPI', '12.0.0');
 define('PLUGIN_SUPERPOWERS_MAX_GLPI', '12.0.99');
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.4.0]
+
+### Ticket rules and Ticket Workspace
+
+* Protect the opening date, control observer replies and configure how solutions are closed or rejected. These rules are optional.
+* Choose and arrange quick actions for the ticket list. Claim tickets when GLPI permits self-assignment without removing existing assignees. Use the same transfer favorites and recent destinations in the list and the ticket.
+* Review suggested requesters for forwarded messages before applying them. Settings save automatically with JavaScript enabled.
+
+### Spam protection
+
+* Block senders, protect addresses and review held messages. A block applies to new mail across all entities. Releasing a message does not remove its block. GLPI determines whether it creates a ticket or a reply.
+* Only receivers using Superpowers IMAP with TLS, UIDPLUS and an unambiguous routing rule are filtered. Native IMAP and POP are not filtered. Verify routing before switching receivers. The From header does not prove identity: authenticate mail upstream.
+* Quarantine stores encrypted messages for 30 days by default. Review retention and permissions before enabling the module. Resolve interrupted imports before disabling it.
+
+### Upgrade from 3.3.0
+
+* Back up the database, files and GLPI encryption key. Run the standard plugin update to create the spam tables and register retention cleanup. Existing mail receivers are not converted. New modules and quick actions start off. Review overlapping rules in other plugins before enabling them. Reload open GLPI tabs.
+
 ## [3.3.0]
 
 ### Ticket Workspace
