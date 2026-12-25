@@ -2,6 +2,7 @@
 # Disposable GLPI 12 package integration. No shared dev volumes or external SMTP.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+source scripts/release/ci-network.sh
 mkdir -p .cache
 work=$(mktemp -d "$PWD/.cache/superpowers-test-XXXXXX")
 export SP_PACKAGES="$work/plugins"
@@ -31,6 +32,8 @@ queue() { php /opt/suite/queue.php "$1"; }
 
 dc config -q >/dev/null 2>&1
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 source scripts/release/extract.sh
 if [[ $# == 0 ]]; then
     RELEASE_ASSET_DIR="$work/mail"
@@ -44,6 +47,8 @@ else
 fi
 python3 scripts/release/release.py verify --out "$RELEASE_ASSET_DIR"
 extract_package "$RELEASE_ASSET_DIR/superpowers-$(<plugins/superpowers/VERSION).tar.gz" "$SP_PACKAGES"
+# Only the verified package mount must be readable by www-data, even with umask 077.
+chmod -R a+rX "$SP_PACKAGES"
 dc up -d --build --wait --wait-timeout 120 >"$work/start.log" 2>&1 || { echo 'Disposable stack startup failed' >&2; exit 1; }
 install superpowers
 lifecycle superpowers:active

@@ -26,7 +26,14 @@ start = time.monotonic()
 (root / (name + '.ready')).touch()
 if os.environ.get('NESTED'):
     subprocess.Popen([sys.executable, __file__, name + '-child'], env={k:v for k,v in os.environ.items() if k != 'NESTED'})
-time.sleep(float(os.environ.get('DELAY', '0.2')))
+# A fixed sleep can expire before a loaded host schedules the third interpreter.
+if 'EXPECTED_WORKERS' in os.environ:
+    while len(list(root.glob('*.ready'))) < int(os.environ['EXPECTED_WORKERS']):
+        if time.monotonic() - start > 10:
+            raise TimeoutError('workers did not overlap')
+        time.sleep(0.01)
+else:
+    time.sleep(float(os.environ.get('DELAY', '0.2')))
 (root / (name + '.json')).write_text(json.dumps({'start':start, 'end':time.monotonic()}))
 sys.exit(23 if os.environ.get('FAIL') == name else 0)
 '''
@@ -37,7 +44,7 @@ class GateSchedulingTest(unittest.TestCase):
             folder = Path(tmp)
             worker = folder / 'worker.py'
             worker.write_text(WORKER)
-            env = dict(os.environ, RESULTS=tmp, SUPERPOWERS_EVIDENCE_DIR=tmp, FAIL=fail)
+            env = dict(os.environ, RESULTS=tmp, SUPERPOWERS_EVIDENCE_DIR=tmp, FAIL=fail, EXPECTED_WORKERS=str(jobs))
             result = parallel.run_gates(jobs, env, [sys.executable, str(worker)])
             reports = {p.stem: json.loads(p.read_text()) for p in folder.glob('*.json')}
             return result, reports
@@ -47,6 +54,19 @@ class GateSchedulingTest(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertEqual(set(reports), set(parallel.GATES))
         self.assertLess(max(r['start'] for r in reports.values()), min(r['end'] for r in reports.values()))
+
+    def test_preparation_groups_join_all_peers_and_fail_closed(self):
+        self.assertEqual(parallel.GROUPS['quick'], ('security', 'php-matrix'))
+        for group in ('dependencies', 'contracts', 'quick'):
+            gates = parallel.GROUPS[group]
+            with self.subTest(group=group), tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp)
+                worker = folder / 'worker.py'
+                worker.write_text(WORKER)
+                env = dict(os.environ, RESULTS=tmp, SUPERPOWERS_EVIDENCE_DIR=tmp, FAIL=gates[-1])
+                result = parallel.run_gates(3, env, [sys.executable, str(worker)], gates=gates)
+                self.assertEqual(result, 1)
+                self.assertEqual({p.stem for p in folder.glob('*.json')}, set(gates))
 
     def test_serial_control_retains_every_gate(self):
         result, reports = self.exercise(1)

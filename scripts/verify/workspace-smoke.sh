@@ -3,6 +3,7 @@
 # For another patch, supply RELEASE_GLPI_VERSION and RELEASE_GLPI_SHA256 together.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+source scripts/release/ci-network.sh
 source scripts/toolchain.env
 if [[ $# == 1 && $1 == --previous ]]; then
     # Last reviewed 12.0.2 archive (081ed86^:scripts/toolchain.env).

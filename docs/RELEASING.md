@@ -149,30 +149,44 @@ summary and verifies the staged assets. It does not rebuild or accept an old
 run. Only the explicit dry-run-only `--skip-ci` path builds its own assets.
 Standalone Superpowers builds still default to `dist/`.
 
-In `all` mode, dependencies, package/contracts and the UI performance benchmark
-finish before the independent security, PHP-matrix and integration gates run
-concurrently. The UI benchmark therefore never overlaps these heavy workloads.
-Every gate must succeed; a failed gate does not hide peer results. Gate logs live
-in `gate-security.log`, `gate-php-matrix.log` and `gate-integration.log`. Workers
-share the parent evidence directory but never initialize or finalize its summary.
-Interruption terminates their process groups and allows cleanup before escalating
-to SIGKILL after 60 seconds per worker. `quick` keeps its sequential execution.
-Set `SUPERPOWERS_GATE_JOBS=1` to run the three gates sequentially (default: `3`).
-For a fully serial comparison also set `SUPERPOWERS_INTEGRATION_SHARDS=1`
-and `SUPERPOWERS_INTEGRATION_JOBS=1`.
-Security can finish after integration starts, but never after successful CI or
-publication: all three exit statuses remain mandatory.
+In `all` and `quick`, Composer and npm install and audit independently. npm
+prefers its download cache but still does a clean lockfile install and an
+explicit online audit. The release, UI and other offline contracts run in
+parallel. Their logs are in `gate-*.log`. After they pass, CI builds and verifies
+the package and runs the UI performance benchmark in isolation.
 
-GLPI 12 runs in two isolated shards by default. Each stack has its own Compose project, database, Mailpit, ports, screenshots and Playwright
-reports. Tests within each stack remain serial because they mutate shared state. Dependencies are prepared before
-launching the shards; integration does not concurrently reinstall node_modules.
-Each stack writes `integration-VERSION-shard-N.log` in the evidence directory
-(or `integration-VERSION.log` with one shard). A failing
-shard blocks the gate; the other shard is allowed to finish and clean up.
-On interruption, target process groups receive termination and execute cleanup.
-`SUPERPOWERS_INTEGRATION_SHARDS` accepts `1` or `2` (default: `2`), and
-`SUPERPOWERS_INTEGRATION_JOBS` caps concurrent stacks at `1` through `4`
-(default: `2`). At most two shards are scheduled.
+Security and the PHP matrix then run concurrently, joined in `all` by integration.
+PHP 8.3+ checks multiple files per lint invocation. Each gate must succeed;
+a failing peer does not hide other results. Workers share the parent evidence
+directory but never initialize or finalize its summary. Interruption terminates
+their process groups and allows cleanup before escalating to SIGKILL after 60
+seconds per worker. Set `SUPERPOWERS_GATE_JOBS=1` to serialize the worker groups
+(default: `3`). No publication can precede successful completion of all gates.
+
+The `integration-matrix` timer covers the entire integration phase, including
+inventory discovery, the packaged module suite and the separate source-tree
+workspace smoke. Each has a separate log. GLPI 12 runs in two E2E shards by
+default. Each stack has its own Compose project, database, Mailpit, ports and
+reports. Tests within each stack stay serial because they mutate shared state.
+Dependencies are ready before startup. Packaged Playwright workers resolve
+stable GLPI and database container IDs through their own Compose project for
+fixture commands. Mailpit lifecycle commands still use Compose. Shard logs are named
+`integration-VERSION-shard-N.log` (or `integration-VERSION.log` with one shard).
+Any failure blocks CI; running peers finish and clean up. Interrupts target
+process groups.
+
+- `SUPERPOWERS_INTEGRATION_SHARDS` accepts `1`, `2` (default) or `4`.
+- `SUPERPOWERS_INTEGRATION_JOBS` caps concurrent stacks at `1` through `4`,
+  **including** module and smoke stacks. CI defaults to two slots, or four
+  with at least 12 available CPUs and 8 GiB available memory when gate groups
+  are parallel. Free slots take the next queued stack without a batch barrier.
+  Lower the cap on busy hosts. More shards add setup work.
+- If Docker has exhausted its default network pools, optionally reserve an
+  unused private /16 for disposable CI networks and set
+  `SUPERPOWERS_CI_NETWORK_PREFIX=10.N` (replace N with the second octet).
+  Each stack requests a separate PID-derived /28. Docker rejects collisions;
+  do not prune unrelated networks. Leave unset for Docker allocation.
+
 Playwright partitions individual tests with `--fully-parallel --workers=1`, so
 tests still execute serially inside each stack. No session state is cached.
 Before startup, JSON discovery checks that the shards are nonempty, disjoint
