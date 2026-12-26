@@ -40,7 +40,9 @@ A la izquierda de la lista de tickets, los filtros se agrupan en secciones despl
 
 #### Acciones rápidas en la lista de tickets
 
-Marque tickets para mostrar la barra de acciones. El **menú de tres puntos** y el lápiz solo afectan a su fila, aunque haya otros tickets marcados. Compruebe la cantidad y los números antes de confirmar. **Más** también permite acceder a otras acciones de GLPI.
+La barra afecta a los tickets seleccionados. El menú **…** de la fila y el lápiz solo afectan a ese ticket. Las acciones se ordenan alfabéticamente dentro de cada grupo. Por defecto, la transferencia y la papelera están en la barra y la nota interna en **…**. Se conserva la distribución guardada. Para marcar spam, active la protección antispam y mueva la acción a la barra en los ajustes de la lista. También aparecerá en el menú de la fila según sus permisos. Compruebe los números antes de confirmar.
+
+- **Asignarme** te asigna el ticket si GLPI lo permite. Se conservan las asignaciones existentes. Recarga si otra persona modificó antes el ticket.
 
 Pulse una imagen para ampliarla. Arrastre acciones entre grupos o use la lista y las flechas. El orden alfabético se aplica por grupo. La vista previa muestra la nueva barra.
 
@@ -60,7 +62,6 @@ Las vistas **No leídos** y **Requieren respuesta** de la barra lateral abarcan 
 - **Requieren respuesta** muestra solicitudes iniciales abiertas y respuestas de clientes que necesitan contestación. **Sin respuesta pública todavía** limita la vista a los tickets que nunca han recibido una respuesta pública del equipo. No cuentan las entradas automáticas anónimas ni las notas internas. La solicitud inicial cuenta cuando su autor es un solicitante. El filtro reconoce a los solicitantes como clientes y considera respuestas del equipo las de personas asignadas o los envíos confirmados de Ticketmailer. Los roles ambiguos, los autores desconocidos y las notas privadas no cuentan como respuestas de clientes. Los roles reflejan las asignaciones actuales. No siempre se puede distinguir la actividad automática que usa una cuenta personal.
 - **Respuestas de clientes no leídas** incluye tickets abiertos con una respuesta de cliente que no has leído, aunque el equipo ya haya contestado después.
 - **En espera de respuesta** exige que el estado sea En espera y que el último seguimiento público sea una respuesta del equipo. **Vencen hoy** comprueba el plazo de resolución. En cambio, los filtros de tareas utilizan el inicio programado de tus propias tareas abiertas. Un aviso indica si el cliente ha respondido desde el último cambio de la tarea.
-- **Asignarme** te asigna el ticket si GLPI lo permite. Se conservan las asignaciones existentes. Recarga si otra persona modificó antes el ticket.
 - En **Opciones del ticket → Visualización del ticket**, **Compacta** reduce el espaciado, **Grande** amplía el texto de los mensajes y las etiquetas de los campos y **Estándar** recupera la vista original. Si está activada la opción de recordar preferencias, el navegador conserva la elección por usuario. En **Detalles del ticket**, los administradores pueden indicar un enlace HTTPS al manual para cada idioma: inglés (EN), alemán (DE), francés (FR), español (ES), italiano (IT) y portugués de Brasil (PT-BR). La guía rápida usa el enlace del idioma del usuario en GLPI o, si no hay coincidencia, el enlace en inglés cuando esté configurado.
 
 Usa **Opciones del ticket** en la esquina superior derecha para acceder a las vistas del ticket, los elementos relacionados y la ayuda. El menú de tres puntos de la parte inferior contiene las acciones del ticket.

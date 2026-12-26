@@ -1,12 +1,10 @@
 const {test,expect}=require('@playwright/test');
-const {execFileSync}=require('node:child_process');
 const {readFileSync}=require('node:fs');
 const path=require('node:path');
-const {mailURL,sql}=require('./status-helpers');
+const {composeWithInput,mailURL,sql}=require('./status-helpers');
 test('native private notifications deliver only to permitted technician',async({request})=>{
- const output=execFileSync('docker',['--context',process.env.SUPERPOWERS_DOCKER_CONTEXT||'rootless','compose','exec','-T','--user','www-data','glpi','php'],{
-  cwd:path.resolve(__dirname,'../../../..'), input:readFileSync(path.resolve(__dirname,'../fixtures/native-notifications.php')),encoding:'utf8'
- });
+ const output=composeWithInput(readFileSync(path.resolve(__dirname,'../fixtures/native-notifications.php')),
+  'exec','-T','--user','www-data','glpi','php');
  const f=JSON.parse(output);
  expect(Object.keys(f.results).sort()).toEqual(['disabled','private','public']);
  for(const [scenario,result] of Object.entries(f.results)) {

@@ -135,6 +135,70 @@ Release signing requires a separately selected identity and key-management polic
 
     RELEASE_DOCKER_CONTEXT=rootless bash scripts/release/integration.sh
 
+### COMPUTE WINS: shared local capacity and evidence
+
+Use one checkout per concurrent CI run. Linked worktrees running this CI share
+four disposable stack slots (including both extra suites) and one CodeQL slot.
+The per-run job limits below still apply. The matrix reserves each slot before
+releasing its ports and passes the lock to the worker through teardown. The
+scanner locks before snapshotting. Other gates need no slot. Locks use local
+POSIX flock in the private superpowers-ci-slots directory under the common Git
+directory. Leave the files in place: the open descriptors hold the locks, not
+the files' existence. Before Compose starts, each worker records its Docker
+context and random project name in the locked slot. On reuse, the scheduler
+checks for remaining containers (including stopped ones) in that context.
+If any remain or Docker cannot confirm absence, it skips the slot. A failed
+teardown fails the gate. Investigate the named disposable project and its
+context before manual cleanup; never prune other stacks or delete slot files.
+A peer failure while waiting prevents new launches. Already running workers
+finish and clean up. A one-hour slot timeout fails the run. Standalone shell
+fixtures, other clones and manual development stacks are outside this budget.
+
+For agent work, assign one owner for final verification. Prefer focused checks
+while editing and avoid an optional full run immediately before an equivalent
+mandatory one. Never omit required pre-push, integration or publication checks.
+Set `SUPERPOWERS_CI_TRIGGER=agent` on direct agent invocations. The summary
+records a bounded trigger label (including pre-push and publisher), not an
+identity. Compare revision, source and toolchain fingerprints, mode, jobs and
+shards when investigating repeats. A match is not permission to reuse a pass.
+
+Read these additional fields in each private `summary.json`:
+
+- `timings`: wall time, waited-for child user/system CPU seconds and largest
+  individual child RSS (KiB on Linux), not concurrent total RAM. Parent timers
+  include nested work. Host PSI some seconds measure concurrent CPU, memory
+  and I/O pressure where available, not delays attributable to this job.
+- `reservations`: slot, step, status and shared queue seconds. These waits are
+  included in the containing gate. Do not sum overlapping durations or interpret
+  wall time minus CPU as network/model latency. Online audits are timed separately
+  but their times also include local work. No model sessions are inspected.
+- `containers`: running count and local cgroup v2 CPU seconds and peak bytes per
+  service immediately before teardown. Values cover the current container
+  lifetime, not earlier restarts or transient Docker runs. Missing or null
+  counters mean unavailable, not zero. Peaks need not be simultaneous.
+- `build_cache`: recognized PHP and GLPI Docker RUN/COPY/ADD steps, explicit hits
+  and executed layers. No recognized vertices means unknown, not a cold cache.
+
+### COMPUTE WINS: isolated reuse within CI
+
+- The ten standalone PHP checks share one read-only disposable container per
+  PHP version. Each runs in a separate interpreter with its own temporary and
+  session directory and individual timing. The container is removed at exit;
+  its 30-minute lifetime also bounds orphaned containers. Lint and PHPUnit
+  remain separate. The first failing script fails the gate.
+- Disposable suites bind running GLPI and database IDs once per needed service
+  after startup. Non-interactive fixture commands keep stdin, user, environment
+  and Docker context. Missing or ambiguous IDs fail closed. A lost container
+  fails the operation without retry. Compose still owns lifecycle and teardown.
+- Every security run executes PHPStan. The last successful result cache lives
+  in the private `superpowers-phpstan/snapshot` under this worktree's absolute
+  Git directory. Only use trusted checkouts. A checksum detects accidental
+  corruption; it is not authentication. Lockfile, toolchain, configuration,
+  baseline and stub changes invalidate the seed. PHPStan handles source and
+  dependency invalidation. Each run uses private scratch space; replacement is
+  atomic and reports stay separate. Remove the snapshot between runs to force
+  a cold analysis. Verbose diagnostics go to stderr, not the JSON report.
+
 ### Timing and parallel integration
 
 Local CI records monotonic durations and exit codes per step in the private
@@ -158,11 +222,14 @@ Standalone Superpowers builds still default to `dist/`.
 
 In `all` and `quick`, Composer and npm install and audit independently. npm
 prefers its download cache but still does a clean lockfile install and an
-explicit online audit. The release, UI and other offline contracts run in
+explicit online audit. PHPStan runs once immediately after both dependency
+workers succeed. Its failure stops the run before browser setup, CodeQL or
+stack startup; see `phpstan.json` and the step status. The standalone
+`security` command runs both PHPStan and CodeQL. The release, UI and other offline contracts run in
 parallel. Their logs are in `gate-*.log`. After they pass, CI builds and verifies
 the package and runs the UI performance benchmark in isolation.
 
-Security and the PHP matrix then run concurrently, joined in `all` by integration.
+CodeQL and the PHP matrix then run concurrently, joined in `all` by integration.
 PHP 8.3+ checks multiple files per lint invocation. Each gate must succeed;
 a failing peer does not hide other results. Workers share the parent evidence
 directory but never initialize or finalize its summary. Interruption terminates
@@ -170,14 +237,33 @@ their process groups and allows cleanup before escalating to SIGKILL after 60
 seconds per worker. Set `SUPERPOWERS_GATE_JOBS=1` to serialize the worker groups
 (default: `3`). No publication can precede successful completion of all gates.
 
-The `integration-matrix` timer covers the entire integration phase, including
+### COMPUTE WINS: disposable integration
+
+The `glpi-image-build` step resolves one GLPI image per matrix using the pinned
+version and SHA-256. It records the immutable ID in `glpi.iid` and labels the
+image with a fingerprint of both arguments and the full Docker context, including
+the Dockerfile and pinned base. Each consumer verifies the inputs and ID, uses
+Compose without rebuilding or pulling GLPI, and checks the running container's
+image before executing fixtures. A mismatch fails the run; rerun from the start
+with consistent inputs. No application state or mutable tag is shared. Standalone
+suite scripts retain their own builds. Build timing measures the Docker client
+and helper processes, not the daemon's CPU consumption.
+
+The packaged suite shares Chromium only between adjacent `both` and `fallback`
+checks and the immediately following `disable` check. Every scenario logs in
+anew in a fresh context. All contexts close before the next scenario, including
+on failure. A fixture change starts a new process. See `suite-ui-*` timers and
+`superpowers-integration.log` for launches and the ordered scenario results.
+
+The `integration-matrix` timer covers the subsequent matrix, including
 inventory discovery, the packaged module suite and the separate source-tree
 workspace smoke. Each has a separate log. GLPI 12 runs in two E2E shards by
 default. Each stack has its own Compose project, database, Mailpit, ports and
 reports. Tests within each stack stay serial because they mutate shared state.
-Dependencies are ready before startup. Packaged Playwright workers resolve
-stable GLPI and database container IDs through their own Compose project for
-fixture commands. Mailpit lifecycle commands still use Compose. Shard logs are named
+Dependencies are ready before startup. Packaged and workspace Playwright workers inherit
+the GLPI and database IDs bound by their launch script. Fixture commands fail
+on lost bindings instead of resolving a replacement. Mailpit lifecycle commands
+still use Compose. Shard logs are named
 `integration-VERSION-shard-N.log` (or `integration-VERSION.log` with one shard).
 Any failure blocks CI; running peers finish and clean up. Interrupts target
 process groups.

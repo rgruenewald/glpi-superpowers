@@ -23,7 +23,7 @@
                     if (key === 'off' || (key === 'more' && index)) return;
                     const button = document.createElement('span');
                     button.className = 'btn btn-sm pe-none ' + (order.name === 'quick_order[claim]' ? 'btn-primary' : 'btn-outline-secondary');
-                    button.textContent = key === 'more' ? '… ' + group.querySelector('h4').textContent : label(item);
+                    button.textContent = key === 'more' ? '…' : label(item);
                     preview.append(button);
                 });
             }

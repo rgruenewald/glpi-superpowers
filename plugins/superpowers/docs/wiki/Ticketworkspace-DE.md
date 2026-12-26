@@ -38,7 +38,9 @@ Links neben der Ticketliste sind Filter übersichtlich in klappbare Gruppen gegl
 
 #### Schnellaktionen in der Ticketliste
 
-Markieren Sie Tickets für die Aktionsleiste. Das **Drei-Punkte-Menü** und der Stift am Feld gelten dagegen nur für die jeweilige Zeile, auch wenn andere Tickets markiert sind. Prüfen Sie vor dem Bestätigen Anzahl und Ticketnummern. Über **Mehr** erreichen Sie weitere GLPI-Aktionen.
+Die Aktionsleiste gilt für alle markierten Tickets. Das Menü **…** in einer Zeile und der Stift am Feld gelten nur für dieses Ticket. Die Menüs sortieren Aktionen innerhalb jeder Gruppe alphabetisch. In der Standardbelegung stehen Transfer und Papierkorb direkt in der Leiste, die interne Notiz unter **…**. Bestehende Belegungen bleiben erhalten. Für **Als Spam markieren** den Spamschutz einschalten und die Aktion in den Einstellungen der Ticketübersicht in die Leiste verschieben. Sie erscheint dann bei entsprechender Berechtigung auch im Zeilenmenü. Prüfen Sie vor der Bestätigung die Ticketnummern.
+
+- **Ticket übernehmen** weist Ihnen das Ticket zu, wenn GLPI die Übernahme erlaubt. Bestehende Zuweisungen bleiben erhalten. Hat jemand das Ticket zwischenzeitlich geändert, laden Sie es neu.
 
 Klicken Sie zum Vergrößern auf ein Vorschaubild. Ziehen Sie Aktionen zwischen den Gruppen oder nutzen Sie Auswahlliste und Pfeile. Die alphabetische Sortierung gilt pro Gruppe. Die Vorschau zeigt die neue Aktionsleiste.
 
@@ -58,7 +60,6 @@ Jede Kopfzeile zeigt zuerst die Art des Eintrags, dann Datum und Uhrzeit und dan
 - **Antwort erforderlich** zeigt offene Erstanfragen und Kundenantworten, auf die das Team noch reagieren muss. **Noch keine öffentliche Antwort** zeigt davon nur die Tickets, auf die das Team noch nie öffentlich geantwortet hat. Anonyme technische Beiträge und interne Notizen zählen nicht. Die erste Anfrage zählt, wenn der Ersteller selbst Anforderer ist. Bei Beiträgen gelten Anforderer als Kunden und persönlich zugeteilte Bearbeiter oder bestätigte Ticketmailer-Sendungen als Antworten des Teams. Unklare Rollen, unbekannte Absender und private Notizen sind keine Kundenantworten. Die Zuordnung verwendet die heutigen Rollen. Ein automatischer Beitrag unter einem persönlichen Konto ist nicht immer zu erkennen.
 - **Ungelesene Kundenantworten** zeigt offene Tickets mit einer für Sie ungelesenen Kundenantwort, auch wenn das Team inzwischen geantwortet hat.
 - **Warte auf Rückmeldung** setzt den Status „Wartend“ und eine letzte öffentliche Teamantwort voraus. **Heute fällig** betrifft die Lösungsfrist. Die Aufgabenfilter prüfen stattdessen den geplanten Beginn eigener offener Aufgaben. Ein Hinweis macht auf Kundenantworten seit der letzten Aufgabenänderung aufmerksam.
-- **Ticket übernehmen** weist Ihnen das Ticket zu, wenn GLPI die Übernahme erlaubt. Bestehende Zuweisungen bleiben erhalten. Hat jemand das Ticket zwischenzeitlich geändert, laden Sie es neu.
 - Unter **Ticketoptionen → Ticketdarstellung** verkleinert **Kompakt** die Abstände. **Groß** vergrößert Nachrichtentext und Feldbeschriftungen. **Standard** setzt die Ansicht zurück. Bei aktivierter Speicherung merkt sich der Browser die Wahl pro Benutzer. Die Administration kann unter **Ticketdetails** je einen HTTPS-Handbuchlink für Deutsch, Englisch, Französisch, Italienisch, Portugiesisch (Brasilien) und Spanisch eintragen. Die Kurzeinführung öffnet den Link für Ihre GLPI-Sprache. Fehlt er, verwendet sie den englischen Link, sofern hinterlegt.
 
 Oben rechts finden Sie unter **Ticketoptionen** die Ticketansichten, verknüpfte Einträge und die Hilfe. Das Drei-Punkte-Menü unten enthält Aktionen für das Ticket.

@@ -1,15 +1,10 @@
 const { test, expect } = require('@playwright/test');
-const { execFileSync } = require('node:child_process');
-const path = require('node:path');
-const root = path.resolve(__dirname, '../../../..');
+const { compose } = require('./status-helpers');
 let ticket;
 
 test.beforeAll(() => {
   // Use the selected disposable stack's synthetic fixture, never a fixed ticket ID.
-  const fixture = execFileSync('docker', [
-    '--context', process.env.SUPERPOWERS_DOCKER_CONTEXT || 'rootless', 'compose',
-    'exec', '-T', '--user', 'www-data', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php',
-  ], { cwd: root, encoding: 'utf8' });
+  const fixture = compose('exec', '-T', '--user', 'www-data', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php');
   ticket = JSON.parse(fixture).ticket;
 });
 

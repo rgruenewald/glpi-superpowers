@@ -1,29 +1,28 @@
 const { test, expect } = require('@playwright/test');
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
-const docker = (...args) => execFileSync('docker', [
-  '--context', process.env.SUPERPOWERS_DOCKER_CONTEXT || 'rootless', ...args,
-], {cwd: path.resolve(__dirname, '../../../..'), encoding: 'utf8'});
-
-// Only the packaged CI worker owns stable DB and GLPI containers for its lifetime.
-// Resolve them through this stack's Compose model. Never cache Mailpit or sessions.
-const containers = new Map();
-function compose(...args) {
-  const project = process.env.COMPOSE_PROJECT_NAME;
+// The release or workspace shell owns the binding. Never resolve a replacement on a retry
+// or in a new Playwright worker. Other projects and Mailpit use Compose.
+function composeWithInput(input, ...args) {
+  const env = process.env;
+  const context = env.SUPERPOWERS_DOCKER_CONTEXT || 'rootless';
+  const project = env.COMPOSE_PROJECT_NAME;
   const serviceIndex = args[2] === '--user' ? 4 : 2;
   const service = args[serviceIndex];
-  if (process.env.RELEASE_E2E_ALL === '1' && /^superpowers-release-\d+$/.test(project)
-      && args[0] === 'exec' && args[1] === '-T' && ['db', 'glpi'].includes(service)) {
-    const key = [process.env.SUPERPOWERS_DOCKER_CONTEXT, project, service].join(':');
-    if (!containers.has(key)) {
-      const id = docker('compose', 'ps', '-q', service).trim();
-      if (!/^[a-f0-9]{64}$/.test(id)) throw new Error('Expected one running CI container: ' + service);
-      containers.set(key, id);
+  let command = ['compose', ...args];
+  if (args[0] === 'exec' && (env.SP_E2E_PROJECT || /^(?:superpowers-release-\d+|workspace-[a-z0-9]+-sp2)$/.test(project))) {
+    const id = service === 'db' ? env.SP_E2E_DB_ID : env.SP_E2E_GLPI_ID;
+    if (args[1] !== '-T' || !['glpi', 'db'].includes(service) || !/^[a-f0-9]{64}$/.test(id)
+        || env.SP_E2E_PROJECT !== project || env.SP_E2E_CONTEXT !== context) {
+      throw new Error('Expected one running bound CI container: ' + service);
     }
-    return docker('exec', ...args.slice(2, serviceIndex), containers.get(key), ...args.slice(serviceIndex + 1));
+    command = ['exec', ...(input ? ['-i'] : []), ...args.slice(2, serviceIndex), id, ...args.slice(serviceIndex + 1)];
   }
-  return docker('compose', ...args);
+  return execFileSync('docker', ['--context', context, ...command], {
+    cwd: path.resolve(__dirname, '../../../..'), encoding: 'utf8', input,
+  });
 }
+const compose = (...args) => composeWithInput(undefined, ...args);
 const sql = query => compose('exec','-T','db','mariadb','-uglpi','-pglpi','--batch','--skip-column-names','glpi','-e',query).trim();
 const mailURL = process.env.SUPERPOWERS_MAIL_URL || 'http://127.0.0.1:8025';
 async function restartMailpit(request) {
@@ -58,4 +57,4 @@ const testWithoutMail = test.extend({
     expect(await mailIDs(request)).toEqual(before);
   }, { auto: true }],
 });
-module.exports={compose,sql,mailURL,mailIDs,openDock,restartMailpit,testWithoutMail};
+module.exports={compose,composeWithInput,sql,mailURL,mailIDs,openDock,restartMailpit,testWithoutMail};

@@ -97,7 +97,9 @@ def run_local_ci(mode: str = "all", root: Path = ROOT) -> Path:
     if not ci_script.is_file():
         raise RuntimeError(f"CI script not found at {ci_script}")
     print(f"Running local CI gate ({mode})...")
-    proc = subprocess.run(["bash", str(ci_script), mode, "--print-run"], cwd=root, stdout=subprocess.PIPE, text=True)
+    proc = subprocess.run(["bash", str(ci_script), mode, "--print-run"], cwd=root,
+                          env=dict(os.environ, SUPERPOWERS_CI_TRIGGER="publisher"),
+                          stdout=subprocess.PIPE, text=True)
     if proc.returncode != 0:
         raise RuntimeError(f"Local CI gate failed with exit code {proc.returncode}")
     run = Path(proc.stdout.strip())

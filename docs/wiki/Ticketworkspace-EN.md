@@ -40,7 +40,9 @@ On the left side of the ticket list, filters are grouped into collapsible sectio
 
 #### Quick actions in the ticket list
 
-Select tickets to show the action bar. The **three-dot menu** and field pencil affect only their row, even when other tickets are selected. Check the count and ticket numbers before confirming. **More** also offers access to other GLPI actions.
+The bar applies to all selected tickets. The **…** menu in a row and the field pencil affect that ticket only. Menus sort actions alphabetically within each group. By default, transfer and trash are on the bar and internal notes are under **…**. Saved layouts are preserved. To use **Mark as spam**, enable spam protection and move the action to the bar in the ticket overview settings. It also appears in the row menu for authorized users. Check ticket IDs before confirming.
+
+- **Assign to me** assigns the ticket to you if GLPI allows it. Existing assignments are kept. Reload if another person changed the ticket first.
 
 Click a thumbnail to enlarge it. Drag actions between groups or use the placement menu and arrows. Alphabetical sorting applies within each group. The preview shows the new action bar.
 
@@ -60,7 +62,6 @@ The **Unread** and **Reply required** sidebar views cover all tickets you can se
 - **Reply required** shows open initial requests and customer replies that need a response. **No public reply yet** narrows these to tickets that have never had a public team reply. Anonymous automated entries and internal notes do not count. The initial request counts when its creator is a requester. The filter recognizes requesters as customers, and assigned individuals or confirmed Ticketmailer deliveries as team replies. Ambiguous roles, unknown authors and private notes do not count as customer replies. Roles reflect current assignments. Automation using a personal account cannot always be distinguished.
 - **Unread customer replies** includes open tickets with a customer reply you have not read, even if the team has replied since then.
 - **Waiting for a reply** requires Pending status and a team reply as the last public followup. **Due today** checks the resolution deadline. Task filters use the scheduled start of your own open tasks instead. A notice flags customer replies since the task was last changed.
-- **Assign to me** assigns the ticket to you if GLPI allows it. Existing assignments are kept. Reload if another person changed the ticket first.
 - Under **Ticket options → Ticket display**, **Compact** reduces spacing, **Large** enlarges message text and field labels and **Standard** restores the original view. When remembering preferences is enabled, your browser keeps this choice per user. Under **Ticket details**, administrators can enter one HTTPS handbook link each for English, French, German, Italian, Brazilian Portuguese and Spanish. The quick guide uses the link for your GLPI language, or the English link if configured and no matching link is available.
 
 Use **Ticket options** at the top right for ticket views, related items and help. The three-dot menu at the bottom contains ticket actions.

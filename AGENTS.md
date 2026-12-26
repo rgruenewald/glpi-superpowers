@@ -28,6 +28,23 @@ Read [CONTEXT.md](CONTEXT.md), the affected plugin’s AGENTS.md and CONTEXT.md,
 - For manual checks in T3, use `scripts/dev worktree start` and `scripts/dev worktree status --json` from the current checkout. Do not switch a shared instance with `interactive`, `up` or legacy bootstrap. Use [isolated worktree stacks](docs/development/local-environment.md) for parallel manual checks. Keep data-changing automated tests on disposable stacks, not a developer's stack or template.
 - Use synthetic scenarios. Never reset, replace or remove manually curated data without explicit approval. Test changes to development tooling with the corresponding lifecycle and isolation checks.
 
+- After manual checks, settle only a feature stack you started for this task,
+  after confirming it is no longer in use. Record the ID from status and run
+  `scripts/dev worktree settle --expect-id ID`; verify stopped services with
+  status. For continued or parallel use, register a distinct hold as described
+  in the local environment guide. Never release someone else's hold, stop a
+  pre-existing stack on your own, or infer inactivity from age.
+
+## Coordinating checks (COMPUTE WINS)
+
+- Assign one owner for final verification. Give each agent a distinct scope,
+  acceptance criteria and targeted checks. Share revision, paths and concise
+  evidence; recheck changed inputs and preserve independent reviews.
+- Avoid voluntary duplicate full runs on unchanged inputs, especially before
+  a mandatory pre-push or publisher run. Never skip a required check or use
+  cached evidence as approval. Label direct agent runs with
+  `SUPERPOWERS_CI_TRIGGER=agent`. Use separate worktrees for simultaneous CI.
+
 ## After changes
 
 Run relevant plugin checks. For shared tooling changes, check all affected paths. Verify handbook changes with scripts/sync-wiki --dry-run. Automatic GitHub Pages updates from approved changes to `main` are intended and need no separate approval. Keep the existing Pages configuration. This does not authorize integration, separate Wiki publication, releases, tags or production deployment.

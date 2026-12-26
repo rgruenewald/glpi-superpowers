@@ -41,6 +41,28 @@ feature checkouts. It stops services without removing persistent volumes and
 skips absent stacks. Older checkouts without this action require manual stop.
 Use the overview to identify abandoned paths before confirming any removal.
 
+### COMPUTE WINS: protect active work during settle
+
+For continued use or a parallel manual session, take a hold on the current
+feature stack before the other task settles. Use its ID from status and a
+unique, non-sensitive label (letters, digits, underscores or hyphens, up to 48).
+
+~~~sh
+scripts/dev worktree hold --expect-id ID --holder my-check
+scripts/dev worktree status --json
+scripts/dev worktree release --expect-id ID --holder my-check
+scripts/dev worktree settle --expect-id ID
+scripts/dev worktree status --json
+~~~
+
+Run the last settle only as the owner after confirming no one still needs the
+stack. A changed ID is rejected. Repeating a hold with the same label is
+idempotent. Holds persist until explicitly released; release does not itself
+stop anything. Both automatic and explicit settle skip held stacks. Check
+`settle_holds` and `services` in JSON status. Holds do not block deliberate
+stop, maintenance or removal commands. They are coordination, not access
+control or automatic detection of browser activity.
+
 Use the printed GLPI and Mailpit URLs in a browser supporting *.localhost.
 Unique hostnames isolate login cookies; changing ports alone does not.
 Only loopback ports are published. Never forward these services to a public

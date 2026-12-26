@@ -47,16 +47,45 @@ test('German solved option and unchanged status notice are translated',async({pa
  await expect(dock.locator('.alert[role=status]')).toContainText('Dieses Ticket ist gelöst oder geschlossen.');
  await expect(picker).toHaveCount(0);
 });
+async function prepareReply(page, ticket) {
+ const dock = await openDock(page);
+ const form = dock.locator('form.superpowers-compose');
+ const csrf = await form.locator('[name=_glpi_csrf_token]').inputValue();
+ const reply = await form.locator('[name=reply_token]').inputValue();
+ expect(reply).not.toBe('');
+ const input = sendInput(csrf, ticket, {reply_token:reply});
+ // GLPI 12 uses tokenless CSRF protection. Prove this session and reply token
+ // reach message validation before changing eligibility, without sending mail.
+ const control = await page.request.post('/plugins/superpowers/front/send.php', {
+   form:{...input, subject:''}, maxRedirects:0,
+ });
+ expect(control.status()).toBe(200);
+ expect((await control.text()).includes('Subject is required.')).toBe(true);
+ return input;
+}
+async function expectDeniedReply(page, form) {
+ const response = await page.request.post('/plugins/superpowers/front/send.php', {form, maxRedirects:0});
+ expect(response.status()).toBe(403);
+ expect(sql('SELECT COUNT(*) FROM glpi_plugin_superpowers_logs WHERE tickets_id='+form.tickets_id)).toBe('0');
+ expect(sql('SELECT COUNT(*) FROM glpi_itilfollowups WHERE itemtype="Ticket" AND items_id='+form.tickets_id)).toBe('0');
+ expect(sql('SELECT status FROM glpi_tickets WHERE id='+form.tickets_id)).toBe(form.expected_status);
+}
 testWithoutMail('ticket UPDATE alone cannot bypass followup CREATE permission',async({page})=>{
  const f=fixture();
  sql("UPDATE glpi_profilerights SET rights=rights | 2 WHERE profiles_id="+f.users.reader.profile+" AND name='ticket'");
+ // GLPI caches profile rights at login. Revoke ADDMY by removing the requester, not by editing the session.
+ const user=sql("SELECT id FROM glpi_users WHERE name='"+f.users.reader.login+"'");
+ sql("UPDATE glpi_profilerights SET rights=4 WHERE profiles_id="+f.users.reader.profile+" AND name='followup'");
+ sql('INSERT INTO glpi_tickets_users (tickets_id,users_id,type) VALUES ('+f.ownTicket+','+user+',1)');
  await login(page,f.users.reader.login,f.ownTicket);
+ const form=await prepareReply(page,f.ownTicket);
+ sql('DELETE FROM glpi_tickets_users WHERE tickets_id='+f.ownTicket+' AND users_id='+user+' AND type=1');
+ await expectDeniedReply(page,form);
+ await page.reload();
  await expect(page.locator('.superpowers-action-reply')).toHaveCount(0);
  const response=await page.request.get('/plugins/superpowers/front/compose.php?tickets_id='+f.ownTicket);
+ expect(response.status()).toBe(403);
  expect(await response.text()).not.toContain('class="superpowers-compose"');
- const token=await page.locator('input[name=_glpi_csrf_token]').first().inputValue({timeout:1000}).catch(()=>'');
- await page.request.post('/plugins/superpowers/front/send.php',{form:sendInput(token,f.ownTicket)});
- expect(sql('SELECT COUNT(*) FROM glpi_plugin_superpowers_logs WHERE tickets_id='+f.ownTicket)).toBe('0');
 });
 testWithoutMail('profile lifecycle hides status actions and rejects forged waiting',async({page})=>{
  const f=fixture();
@@ -76,15 +105,16 @@ testWithoutMail('profile lifecycle hides status actions and rejects forged waiti
 for (const allowed of [false,true]) {
  test('closed ticket with reopening '+allowed,async({page,request})=>{
   const before=await mailIDs(request); const f=fixture(); const profile=f.users.writer.profile;
-  sql('UPDATE glpi_tickets SET status=6 WHERE id='+f.ownTicket);
+  if (allowed) sql('UPDATE glpi_tickets SET status=6 WHERE id='+f.ownTicket);
   sql("UPDATE glpi_profilerights SET rights=rights | 4 WHERE profiles_id="+profile+" AND name='followup'");
   sql("UPDATE glpi_profiles SET ticket_status='"+JSON.stringify({6:{1:allowed?1:0,2:allowed?1:0}})+"' WHERE id="+profile);
   await login(page,f.users.writer.login,f.ownTicket);
   if (!allowed) {
+   const form=await prepareReply(page,f.ownTicket);
+   sql('UPDATE glpi_tickets SET status=6 WHERE id='+f.ownTicket);
+   await expectDeniedReply(page,{...form,expected_status:'6'});
+   await page.reload();
    await expect(page.locator('.superpowers-action-reply')).toHaveCount(0);
-   const token=await page.locator('input[name=_glpi_csrf_token]').first().inputValue({timeout:1000}).catch(()=>'');
-   await page.request.post('/plugins/superpowers/front/send.php',{form:sendInput(token,f.ownTicket,{expected_status:'6'})});
-   expect(sql('SELECT COUNT(*) FROM glpi_plugin_superpowers_logs WHERE tickets_id='+f.ownTicket)).toBe('0');
    expect(await mailIDs(request)).toEqual(before);
   } else {
    await openDock(page);

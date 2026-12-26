@@ -135,6 +135,34 @@ for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
     await expect(dock.locator('[name=subject]')).not.toHaveValue('Synthetic retained preload draft');
     expect(requests).toHaveLength(2);
     expect(errors).toEqual([]);
+    if (destination === 'different') return;
+
+    const subject = dock.locator('[name=subject]');
+    const other = createTicket();
+    expect(other).not.toBe(ticket);
+    const editor = mode => dock.locator('[data-superpowers-panel=' + mode + ']').frameLocator('iframe').first().locator('body');
+    const select = mode => dock.locator('[data-delivery-mode][value=' + mode + ']').check();
+    const markers = ['Subject', 'Email', 'Private note'].map(label => label + ' draft for ticket ' + ticket);
+    await subject.fill(markers[0]);
+    await editor('email').fill(markers[1]);
+    await select('internal_note');
+    await editor('internal_note').fill(markers[2]);
+    await expect(editor('internal_note')).toHaveText(markers[2]);
+    await select('email');
+    await expect(subject).toHaveValue(markers[0]);
+    await expect(editor('email')).toHaveText(markers[1]);
+
+    await preload(other);
+    await reply.click();
+    await expect(dock.locator('form.superpowers-compose [name=tickets_id]')).toHaveValue(String(other));
+    await expect(editor('email')).toBeVisible();
+    const contents = [await subject.inputValue(), await editor('email').innerText()];
+    await select('internal_note');
+    await expect(editor('internal_note')).toBeVisible();
+    contents.push(await editor('internal_note').innerText());
+    for (const marker of markers) expect(contents.join('\n')).not.toContain(marker);
+    expect(requests).toHaveLength(3);
+    expect(errors).toEqual([]);
   });
   }
 }

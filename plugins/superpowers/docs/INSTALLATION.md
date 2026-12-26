@@ -52,7 +52,7 @@ Native internal notes are separate: they do not use Ticketmailer SMTP/audit, but
 1. Back up the GLPI database and document directory using your normal GLPI maintenance procedure.
 2. Replace the plugin directory with the new release while preserving the directory name `superpowers`.
 3. Run GLPI's plugin update flow from the administration UI or CLI.
-4. Confirm that the plugin reports version `3.4.0` and execute the smoke checks below. <!-- x-release-please-version -->
+4. Confirm that the plugin reports version `3.4.1` and execute the smoke checks below. <!-- x-release-please-version -->
 
 Upgrading from 3.0.1 requires no schema or configuration changes. Reload open ticket tabs after updating.
 

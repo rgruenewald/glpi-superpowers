@@ -304,46 +304,23 @@
       || Object.entries(read(true)).some(([key,value]) => value !== saved[key]);
     sidebarDirty.set(form, () => blocked || !update.hidden || dirty());
     signal.addEventListener('abort', () => sidebarDirty.delete(form));
-    const claim = data.claim ? button(t("Assign to me"),'btn btn-sm btn-outline-primary mb-2') : null;
-    if (claim) {
-      claim.prepend(icon('user-plus'));
-      claim.onclick = () => run(true);
-      form.prepend(claim);
-    }
-    const run = async (take = false) => {
+    const run = async () => {
       if (pending || blocked || data.reloadPending || data.needsReload || !card.isConnected) return;
       const current = read();
       const changes = Object.fromEntries(Object.entries(current).filter(([k,v]) => v !== saved[k]));
-      if (take) {
-        if (!readyForReload(form, data, status)) return;
-        changes._claim = true;
-      }
       if (!Object.keys(changes).length) return;
-      if (claim) claim.disabled = true;
       pending = true;
       let finish;
       inFlight = new Promise(resolve => { finish = resolve; });
       status.classList.remove('text-danger');
       status.textContent = t("Saving …");
       if (launch) launch.disabled = true;
-      const unlock = take && lockForReload(form, data, status);
       try {
         if (changes._actors) changes._actors = JSON.parse(changes._actors);
         const result = await post(data,'detail_update',{revision:data.revision,fields:JSON.stringify(changes)});
         if (!result.revision) throw Error();
         saved = current;
         data.revision = result.revision;
-        if (take || changes._actors) {
-          data.claim = false;
-          claim?.remove();
-        }
-        if (take) {
-          status.textContent = t("Assigned to you");
-          requireReload(form, data, status);
-          // Finish this save first; keep the unload guard for unrelated drafts.
-          requestAnimationFrame(() => location.reload());
-          return;
-        }
         if (changes.name) data.name = changes.name;
         for (const key of ['priority','status']) {
           const control = form.querySelector('select[name=' + key + ']');
@@ -366,11 +343,9 @@
         status.textContent = error.message === 'conflict' ? t("Ticket changed. Reload before editing.")
           : t("Save not confirmed. Check fields and permissions.");
       } finally {
-        if (unlock) unlock();
         pending = false;
         inFlight = null;
         finish(blocked ? status.textContent : null);
-        if (claim && !blocked) claim.disabled = false;
         if (!blocked) run();
       }
     };
