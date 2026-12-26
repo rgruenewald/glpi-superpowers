@@ -72,9 +72,16 @@ case "${1:-help}" in
     compose run --rm test
     node --test plugins/superpowers/tests/*.test.{js,mjs}
     bash scripts/verify/score.sh
-    for unit in board standard-filters knowledge notifications modules legacy-migration; do
-      compose run --rm test php "plugins/superpowers/tests/$unit.php"
-    done
+    compose run --rm test sh -ec '
+      # As PID 1, handle cancellation even while waiting for PHP.
+      trap "exit 130" INT
+      trap "exit 143" TERM
+      trap "exit 129" HUP
+      for unit in board standard-filters knowledge notifications modules legacy-migration; do
+        php "plugins/superpowers/tests/$unit.php" &
+        wait "$!"
+      done
+    '
     ;;
   e2e)
     npm ci --ignore-scripts
