@@ -1,5 +1,6 @@
 """Offline checks for cooperating worktrees and private CI resource evidence."""
 from contextlib import ExitStack, chdir
+import io
 import json
 import os
 from pathlib import Path
@@ -104,6 +105,25 @@ class ResourceTest(unittest.TestCase):
             inspect.return_value = b''
             with resources.acquire(self.root, 'stack', 'clean', timeout=0) as clean:
                 self.assertEqual(clean.name, slot.name)
+
+    def test_stack_blockers_report_once_per_reason_without_private_details(self):
+        output = io.StringIO()
+        timeout = subprocess.TimeoutExpired('private-command', 10)
+        replies = [b'private-id', b'private-id', timeout, timeout, b'']
+        with ExitStack() as held:
+            for _ in range(3):
+                held.enter_context(resources.acquire(self.root, 'stack', 'peer'))
+            with resources.acquire(self.root, 'stack', 'old') as slot:
+                resources.remember_stack(slot, 'private-context', 'private-project')
+            with patch.object(subprocess, 'check_output', side_effect=replies), \
+                    patch.object(time, 'sleep'), patch.object(sys, 'stdout', output):
+                with resources.acquire(self.root, 'stack', 'retry', timeout=5) as clean:
+                    self.assertEqual(clean.name, slot.name)
+        self.assertEqual(output.getvalue().splitlines(), [
+            'Stack slot 3: containers-remain',
+            'Waiting for shared CI capacity: stack',
+            'Stack slot 3: inspection-unavailable',
+        ])
 
     def test_process_death_and_spawn_failure_release_slots(self):
         worker = self.root / 'holder.py'
