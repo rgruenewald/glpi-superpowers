@@ -70,7 +70,10 @@ if [ "${1:-}" != _worker ]; then
       echo 'CI log capture failed' >&2
       if [[ $result == 0 ]]; then result=1; fi
     fi
-    python3 scripts/ci-evidence.py finish "$SUPERPOWERS_EVIDENCE_DIR" "$result" || result=1
+    # Evidence also returns 1 for a recorded gate failure. Keep the gate's code.
+    if ! python3 scripts/ci-evidence.py finish "$SUPERPOWERS_EVIDENCE_DIR" "$result"; then
+      if [[ $result == 0 ]]; then result=1; fi
+    fi
     echo "CI evidence: $SUPERPOWERS_EVIDENCE_DIR"
     if [[ $result == 0 && $print_run == true ]]; then
       echo "$SUPERPOWERS_EVIDENCE_DIR" >&3 || result=1

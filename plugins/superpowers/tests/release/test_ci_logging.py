@@ -29,7 +29,9 @@ class LogTest(unittest.TestCase):
                 'import sys, pathlib\n'
                 'if sys.argv[1] == "start":\n'
                 '    (pathlib.Path(sys.argv[2]) / "ci.log").symlink_to("/dev/full")\n'
-                'else: print("recorded", sys.argv[3])\n')
+                'else:\n'
+                '    print("recorded", sys.argv[3])\n'
+                '    sys.exit(1 if int(sys.argv[3]) else 0)\n')
             # The pinned tools are already active in the parent contract gate.
             (root / 'mise').write_text('#!/bin/sh\ncommand -v python3\n')
             (root / 'mise').chmod(0o700)
