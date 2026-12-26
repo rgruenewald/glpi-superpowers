@@ -155,7 +155,16 @@
                     {% if admin and tab == 'audit' %}<td>{{ row.tickets_id ?: '–' }}</td>{% endif %}<td class="text-break">
                         {% if tab == 'history' %}{{ row.details }}
                         {% elseif row.action == 'toggle' %}{{ row.details.to ? __('Enabled') : __('Disabled') }}
-                        {% elseif row.action == 'setup' %}{{ __('Quarantine retention in days', 'superpowers') }}: {{ row.details.from.days ?? 30 }} → {{ row.details.to.days ?? 30 }}
+                        {% elseif row.action == 'setup' %}
+                            {% set before = row.details.from %}
+                            {% set after = row.details.to %}
+                            {% if before.days != after.days %}
+                                {{ __('Quarantine retention in days', 'superpowers') }}: {{ before.days }} → {{ after.days }}
+                            {% endif %}
+                            {% if row.details.exceptions_changed %}
+                                {% if before.days != after.days %} · {% endif %}
+                                {{ __('Exceptions', 'superpowers') }}{% if before.exceptions != after.exceptions %}: {{ before.exceptions }} → {{ after.exceptions }}{% endif %}
+                            {% endif %}
                         {% elseif row.action == 'mark' %}{{ row.details.trash ? __('Move this ticket to trash', 'superpowers') : '' }} {{ row.details.block ? __('Block this email address', 'superpowers') : '' }}
                         {% elseif row.details.target is defined %}{{ row.details.target }}{% if row.details.reason ?? '' %} · {{ row.details.reason }}{% endif %}
                         {% else %}{{ actions[row.action] ?? '–' }}{% endif %}</td>

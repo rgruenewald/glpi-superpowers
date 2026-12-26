@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use GlpiPlugin\Superpowers\Core\Settings\SettingsSnapshot;
 use GlpiPlugin\Superpowers\Modules;
-use GlpiPlugin\Superpowers\QuickSettings;
 use GlpiPlugin\Superpowers\Spam\{Entries, Ledger, Mark, Quarantine};
 
 if (PHP_SAPI !== 'cli' || getenv('SUPERPOWERS_E2E') !== '1' || getenv('GLPI_SMTP_HOST') !== 'mailpit') {
