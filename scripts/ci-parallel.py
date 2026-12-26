@@ -7,6 +7,9 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+from ci_signals import LaunchGuard
+
 GATES = ('security', 'php-matrix', 'integration')
 
 GROUPS = {
@@ -23,7 +26,9 @@ def run_gates(jobs, environment, command=None, gates=GATES):
     running = []
     results = []
     previous = {}
-    def interrupted(signum, frame):
+
+    @LaunchGuard
+    def interrupted(signum):
         raise SystemExit(128 + signum)
     try:
         for sig in (signal.SIGINT, signal.SIGTERM):
@@ -35,13 +40,14 @@ def run_gates(jobs, environment, command=None, gates=GATES):
                     stream = (Path(environment['SUPERPOWERS_EVIDENCE_DIR']) / ('gate-' + gate + '.log')).open('w')
                 print('Starting CI gate ' + gate, flush=True)
                 try:
-                    process = subprocess.Popen([*command, gate], cwd=ROOT, env=environment,
-                                               stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
+                    with interrupted.registering():
+                        process = subprocess.Popen([*command, gate], cwd=ROOT, env=environment,
+                                                   stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
+                        running.append((gate, process, stream))
                 except BaseException:
                     if stream:
                         stream.close()
                     raise
-                running.append((gate, process, stream))
             for gate, process, stream in running:
                 result = process.wait()
                 results.append(result)

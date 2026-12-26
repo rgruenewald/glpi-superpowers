@@ -143,7 +143,7 @@ class GateSchedulingTest(unittest.TestCase):
             scripts.mkdir()
             (scripts / 'ci-parallel.py').write_text((ROOT / 'scripts/ci-parallel.py').read_text())
             (scripts / 'release').mkdir()
-            for source in ('ci-php.sh', 'release/glpi-image.sh'):
+            for source in ('ci_signals.py', 'ci-php.sh', 'release/glpi-image.sh'):
                 (scripts / source).write_bytes((ROOT / 'scripts' / source).read_bytes())
             (scripts / 'ci').write_text('''set -euo pipefail
 source scripts/ci-php.sh

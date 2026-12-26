@@ -14,6 +14,8 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import ci_resources
+from ci_signals import LaunchGuard
+
 
 def validate_config(jobs, shards):
     if jobs not in (1, 2, 3, 4):
@@ -132,7 +134,8 @@ def run_matrix(jobs, targets, environment, command=None, shards=1, extras=(), bu
                 running.remove((process, stream))
         return any(results)
 
-    def interrupted(signum, frame):
+    @LaunchGuard
+    def interrupted(signum):
         raise KeyboardInterrupt
     try:
         for sig in (signal.SIGINT, signal.SIGTERM):
@@ -176,14 +179,15 @@ def run_matrix(jobs, targets, environment, command=None, shards=1, extras=(), bu
                         sockets[index * 2].close()
                         sockets[index * 2 + 1].close()
                         print('Starting ' + name, flush=True)
-                        process = subprocess.Popen(args, cwd=ROOT, env=env, stdout=stream,
-                                                   stderr=subprocess.STDOUT, start_new_session=True,
-                                                   pass_fds=(slot.fileno(),) if slot else ())
+                        with interrupted.registering():
+                            process = subprocess.Popen(args, cwd=ROOT, env=env, stdout=stream,
+                                                       stderr=subprocess.STDOUT, start_new_session=True,
+                                                       pass_fds=(slot.fileno(),) if slot else ())
+                            running.append((process, stream))
                 except BaseException:
                     if stream:
                         stream.close()
                     raise
-                running.append((process, stream))
         for process, stream in running:
             results.append(process.wait())
         return 1 if any(results) else 0
