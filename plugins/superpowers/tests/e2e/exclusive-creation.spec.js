@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { compose, sql, restartMailpit } = require('./status-helpers');
+const { phases } = require('../../../../scripts/ci-phases.cjs');
 
 const fixture = scenario => JSON.parse(compose('exec', '-T', '--user', 'www-data', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php', scenario));
 const mailURL = process.env.SUPERPOWERS_MAIL_URL || 'http://127.0.0.1:8025';
@@ -24,22 +25,28 @@ for (const assignment of ['manual', 'automatic']) {
 }
 
 async function verifyCreation(page, request, assignment) {
+  const done = phases('creation/' + assignment);
   const data = fixture('status-required');
+  done('fixture');
   const entity = data.entity;
   const { login: writer, profile } = data.users.writer;
-  const template = Number(sql(`SELECT tickettemplates_id FROM glpi_profiles WHERE id=${profile}`));
-  sql(`UPDATE glpi_profilerights SET rights=rights|4|8192 WHERE profiles_id=${profile} AND name='ticket'`);
-  const assignee = sql("SELECT id FROM glpi_users WHERE name='tech'");
-  expect(Number(assignee)).toBeGreaterThan(0);
-  sql(`INSERT INTO glpi_useremails(users_id,email,is_default) SELECT ${assignee},'tech@e2e.test',1 WHERE NOT EXISTS (SELECT 1 FROM glpi_useremails WHERE users_id=${assignee})`);
-  const updateNotification = sql("SELECT id FROM glpi_notifications WHERE itemtype='Ticket' AND event='update' ORDER BY id LIMIT 1");
-  expect(updateNotification).not.toBe('');
-  sql(`INSERT INTO glpi_tickettemplatepredefinedfields(tickettemplates_id,num,value) VALUES (${template},3,'6'),(${template},9,'3'),(${template},10,'5')`);
-  sql(`INSERT INTO glpi_tickettemplatereadonlyfields(tickettemplates_id,num) VALUES (${template},10)`);
-  sql(`INSERT INTO glpi_tickettemplatehiddenfields(tickettemplates_id,num) VALUES (${template},11)`);
+  // Batch only setup inside this test's disposable stack. Keep assertions
+  // before writes and every subsequent browser transition independent.
+  const [template, assignee, updateNotification] = sql(
+    `SELECT tickettemplates_id, (SELECT id FROM glpi_users WHERE name='tech'),
+      (SELECT id FROM glpi_notifications WHERE itemtype='Ticket' AND event='update' ORDER BY id LIMIT 1)
+     FROM glpi_profiles WHERE id=${profile}`).split('\t');
+  for (const id of [template, assignee, updateNotification]) expect(id).toMatch(/^[1-9][0-9]*$/);
+  sql(`UPDATE glpi_profilerights SET rights=rights|4|8192 WHERE profiles_id=${profile} AND name='ticket';
+    INSERT INTO glpi_useremails(users_id,email,is_default) SELECT ${assignee},'tech@e2e.test',1 WHERE NOT EXISTS (SELECT 1 FROM glpi_useremails WHERE users_id=${assignee});
+    INSERT INTO glpi_tickettemplatepredefinedfields(tickettemplates_id,num,value) VALUES (${template},3,'6'),(${template},9,'3'),(${template},10,'5');
+    INSERT INTO glpi_tickettemplatereadonlyfields(tickettemplates_id,num) VALUES (${template},10);
+    INSERT INTO glpi_tickettemplatehiddenfields(tickettemplates_id,num) VALUES (${template},11)`);
   policy(entity, 0, 'exclusive');
+  done('setup');
 
   await login(page, writer, data.ownTicket);
+  done('login');
   await page.goto('/front/ticket.php');
   await expect(page.locator('a[href*="/plugins/superpowers/front/new.php"]')).toHaveCount(2);
   await expect(page.locator('a[href*="/plugins/superpowers/front/new.php"]', { hasText: 'New email' })).toHaveCount(0);
@@ -182,6 +189,7 @@ async function verifyCreation(page, request, assignment) {
     }
   }
 
+  done('exclusive-flow');
   policy(entity, profile, 'standard');
   await page.goto('/front/ticket.php');
   await expect(page.locator('a[href$="/front/ticket.form.php"]')).not.toHaveCount(0);
@@ -193,6 +201,7 @@ async function verifyCreation(page, request, assignment) {
     add: '1', _glpi_csrf_token: nativeToken, entities_id: entity, name: blockedSubject, content: '.',
   } });
   expect(sql("SELECT COUNT(*) FROM glpi_tickets WHERE name='" + blockedSubject + "'")).toBe('1');
+  done('standard-flow');
 }
 
 test('stale mail settings cannot overwrite another tab, subsequent saves use the new revision', async ({ page }) => {

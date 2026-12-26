@@ -2,6 +2,7 @@
 const { chromium, expect } = require('@playwright/test');
 const { ticket, search, article } = JSON.parse(process.env.SP_FIXTURE);
 const { runScenarios, checkArticle } = require('./scenarios.cjs');
+const { phases } = require('../ci-phases.cjs');
 const baseURL = 'http://127.0.0.1:' + Number(process.env.RELEASE_HTTP_PORT);
 const config = '/plugins/superpowers/front/config.php';
 
@@ -667,7 +668,9 @@ async function library(page, ticket) {
 }
 
 async function check(browser, mode) {
+  const done = phases('suite/on/detail');
   const page = await login(browser);
+  if (mode === 'on') done('login');
   if (mode === 'spam-switches') {
     await page.goto(config);
     await toggle(page, 'spam', true);
@@ -782,7 +785,9 @@ async function check(browser, mode) {
     const limited = await login(browser, 'tech');
     expect((await limited.goto(config)).status()).toBe(403);
     expect((await page.request.get('/plugins/superpowers/front/new.php')).status()).toBe(403);
+    done('disabled-and-access');
     await settings(page, true);
+    done('settings');
     await page.goto('/front/central.php');
     await expect(page).toHaveURL(/front\/ticket\.php/);
     await expect(page.locator('a.navbar-brand[href$="/front/ticket.php"]').first()).toBeAttached();
@@ -816,13 +821,17 @@ async function check(browser, mode) {
       await query.getByRole('button', {name:'Clear search term'}).click();
       await expect(query.locator('input')).toHaveValue('');
     }
+    done('navigation-and-search');
     await systemDefaults(page, limited);
+    done('defaults');
     await branding(page, browser);
+    done('branding');
     await page.goto('/front/knowbaseitem.form.php?id=' + article);
     await expect(page.locator('[data-glpi-kb-content] h1')).toBeVisible();
     await expect(page.locator('[data-glpi-kb-subject]')).toBeHidden();
     const y = selector => page.locator(selector).evaluate(node => node.getBoundingClientRect().y);
     expect(await y('[data-testid=last-update]')).toBeGreaterThan(await y('[data-glpi-kb-content]'));
+    done('knowledge');
   }
   await page.goto('/front/ticket.form.php?id=' + ticket);
   const request = page.locator('.sp-work .ITILContent .timeline-header');
@@ -862,9 +871,11 @@ async function check(browser, mode) {
     await expect(page.locator('#tabspanel')).toBeVisible();
     await expect(page.locator('#itil-footer')).toBeVisible();
   }
+  if (mode === 'on') done('ticket');
 }
 
-runScenarios(chromium, process.argv.slice(2), check).catch(error => {
+const modes = process.argv.slice(2);
+runScenarios(chromium, modes, check, phases('suite/' + modes.join('-'))).catch(error => {
   console.error(error);
   process.exitCode = 1;
 });

@@ -16,32 +16,38 @@ async function login(page) {
 }
 test('both modes share one prefetch; a private note validates on switching to email', async ({page}) => {
   await login(page);
+  await page.clock.install();
   const modes = [];
+  const validation = request => new URL(request.url()).pathname.endsWith('/plugins/superpowers/ajax/validate_recipients.php');
   let validations = 0;
   page.on('request', request => {
     const url = new URL(request.url());
     if (url.pathname.endsWith('/plugins/superpowers/front/compose.php')) modes.push(url.searchParams.get('initial_mode'));
-    if (url.pathname.endsWith('/plugins/superpowers/ajax/validate_recipients.php')) validations++;
+    if (validation(request)) validations++;
   });
   await Promise.all([
     page.waitForEvent('requestfinished', isWorkspaceRequest),
     page.goto('/front/ticket.form.php?id=' + ticket),
   ]);
   await expect(page.locator('[data-superpowers-entry]')).toHaveCount(1);
-  // Observe the entire idle deadline (2s) and recipient debounce (200ms).
-  await page.waitForTimeout(2500);
+  // Execute all due callbacks, including nested timers, without sleeping or
+  // fast-forwarding past a possible second validation.
+  const debounce = 200;
+  await page.clock.runFor(2000 + 3 * debounce);
   const editors = await page.locator('[data-superpowers-entry] .tox-tinymce, [data-superpowers-entry] iframe.tox-edit-area__iframe').count();
   const noteForms = await page.locator('[data-superpowers-entry] [data-superpowers-panel=internal_note] form').count();
   expect({modes, validations, editors, noteForms}).toEqual({modes: [null], validations: 0, editors: 0, noteForms: 0});
   await page.locator('.superpowers-action-internal_note').click();
   const dock = page.locator('#superpowers-dock');
   await expect(dock.locator('[data-delivery-mode][value=internal_note]')).toBeChecked();
-  await page.waitForTimeout(400);
+  await expect(dock.locator('[data-superpowers-panel=internal_note] iframe.tox-edit-area__iframe')).toBeVisible();
+  await page.clock.runFor(2 * debounce);
   expect(modes).toEqual([null]);
   expect(validations).toBe(0);
+  const finished = page.waitForEvent('requestfinished', validation);
   await dock.locator('[data-delivery-mode][value=email]').check();
-  await expect.poll(() => validations).toBe(1);
-  await page.waitForTimeout(400);
+  await finished;
+  await page.clock.runFor(2 * debounce);
   expect(validations).toBe(1);
 });
 

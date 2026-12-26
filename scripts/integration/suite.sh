@@ -36,7 +36,7 @@ cleanup() {
     if [[ -n ${SUPERPOWERS_EVIDENCE_DIR:-} ]]; then
       python3 scripts/ci-containers.py superpowers-integration "${RELEASE_DOCKER_CONTEXT:-${SUPERPOWERS_DOCKER_CONTEXT:-rootless}}" "$project" || echo 'Container metrics unavailable' >&2
     fi
-    dc down --volumes "${cleanup_images[@]}" >"$work/cleanup.log" 2>&1 || { echo "Check cleanup: $work" >&2; exit 1; }
+    timed suite-cleanup dc down --volumes "${cleanup_images[@]}" >"$work/cleanup.log" 2>&1 || { echo "Check cleanup: $work" >&2; exit 1; }
     rm -rf -- "$work"
 }
 php() { dc exec -T --user www-data glpi php "$@"; }
@@ -48,7 +48,7 @@ install() {
 }
 source scripts/ci-timing.sh
 ui() { timed "suite-ui-$*" node scripts/integration/ui.cjs "$@"; }
-queue() { php /opt/suite/queue.php "$1"; }
+queue() { timed "suite-queue-$1" php /opt/suite/queue.php "$1"; }
 
 dc config -q >/dev/null 2>&1
 trap cleanup EXIT
@@ -70,36 +70,42 @@ extract_package "$RELEASE_ASSET_DIR/superpowers-$(<plugins/superpowers/VERSION).
 # Only the verified package mount must be readable by www-data, even with umask 077.
 chmod -R a+rX "$SP_PACKAGES"
 register_stack "${stack_docker[2]}" "$project"
-dc up -d "$build" --wait --wait-timeout 120 >"$work/start.log" 2>&1 || {
+timed suite-startup dc up -d "$build" --wait --wait-timeout 120 >"$work/start.log" 2>&1 || {
     python3 scripts/verify/stack_failure.py "$work/start.log" "${stack_docker[2]}" "$project"
     exit 1
 }
 stack_bind dc glpi
-install superpowers
+timed suite-install install superpowers
 lifecycle superpowers:active
 SP_FIXTURE='{}' ui fresh
-php -- seed < plugins/superpowers/tests/upgrade.php
-plugin deactivate superpowers
-plugin install superpowers --username=glpi --force
-plugin activate superpowers
-php -- verify < plugins/superpowers/tests/upgrade.php
-plugin deactivate superpowers
-plugin uninstall superpowers
-lifecycle superpowers:uninstalled
-plugin install superpowers --username=glpi
-php -- seed < scripts/integration/legacy.php
-php plugins/superpowers/bin/migrate.php check
-php plugins/superpowers/bin/migrate.php import --offline
-php plugins/superpowers/bin/migrate.php import --offline
-php -- verify < scripts/integration/legacy.php
-plugin activate superpowers
-SP_FIXTURE=$(php /opt/suite/fixture.php)
+check_upgrade() {
+    php -- seed < plugins/superpowers/tests/upgrade.php
+    plugin deactivate superpowers
+    plugin install superpowers --username=glpi --force
+    plugin activate superpowers
+    php -- verify < plugins/superpowers/tests/upgrade.php
+    plugin deactivate superpowers
+    plugin uninstall superpowers
+    lifecycle superpowers:uninstalled
+}
+timed suite-upgrade check_upgrade
+check_legacy() {
+    plugin install superpowers --username=glpi
+    php -- seed < scripts/integration/legacy.php
+    php plugins/superpowers/bin/migrate.php check
+    php plugins/superpowers/bin/migrate.php import --offline
+    php plugins/superpowers/bin/migrate.php import --offline
+    php -- verify < scripts/integration/legacy.php
+    plugin activate superpowers
+}
+timed suite-legacy check_legacy
+SP_FIXTURE=$(timed suite-fixture php /opt/suite/fixture.php)
 export SP_FIXTURE
 ui on
-php < plugins/superpowers/tests/ticket-activity.php
+timed suite-activity php < plugins/superpowers/tests/ticket-activity.php
 queue off
 ui both fallback
-php /opt/suite/fixture.php standard
+timed suite-standard php /opt/suite/fixture.php standard
 ui both fallback disable
 queue enable
 queue on
@@ -114,7 +120,7 @@ plugin uninstall superpowers
 lifecycle superpowers:uninstalled
 # Keep the synthetic mail rules and tickets out of the upgrade and queue fixtures.
 install superpowers
-source scripts/integration/spam.sh
+timed suite-spam source scripts/integration/spam.sh
 ui spam-switches
 plugin deactivate superpowers
 plugin uninstall superpowers

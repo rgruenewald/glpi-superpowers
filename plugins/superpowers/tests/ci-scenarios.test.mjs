@@ -20,6 +20,7 @@ test('article diagnostics only report fixed readiness flags, preserving the orig
 for (const failing of [false, true]) {
   test('UI batches isolate contexts and close the browser, failure=' + failing, async () => {
     const events = [];
+    const completed = [];
     const contexts = new Set();
     const chromium = {
       async launch() {
@@ -37,9 +38,10 @@ for (const failing of [false, true]) {
         contexts.add({async close() { contexts.delete(this); }});
       }
       if (failing && mode === 'fallback') throw new Error('fixture failed');
-    });
+    }, label => completed.push(label));
     if (failing) await assert.rejects(run, /fixture failed/);
     else await run;
+    assert.deepEqual(completed, ['launch', 'both', ...(failing ? [] : ['fallback', 'disable'])]);
     assert.equal(contexts.size, 0);
     assert.deepEqual(events, ['launch', 'both', 'fallback', ...(failing ? [] : ['disable']), 'closed']);
   });
