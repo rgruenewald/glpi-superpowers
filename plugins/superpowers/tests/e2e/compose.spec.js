@@ -198,6 +198,25 @@ test('browser compose delivers once and creates audit and timeline; anonymous ac
   const selected = form.locator('[name="history_attachments[]"][value="' + documentId + '"]');
   await expect(selected).toBeVisible();
   await expect(selected).not.toBeChecked();
+  const history = form.locator('[name=include_history]');
+  await expect(history).not.toBeChecked();
+  const open = selected.locator('xpath=ancestor::li[1]').getByRole('link', {name: 'Open attachment', exact: true});
+  await expect(open).toBeVisible();
+  await expect(open).toHaveText('');
+  await expect(open.locator('[aria-hidden=true]')).toBeVisible();
+  await expect(open).toHaveAttribute('target', '_blank');
+  await expect(open).toHaveAttribute('rel', /\bnoopener\b/);
+  const [tab] = await Promise.all([page.waitForEvent('popup'), open.click()]);
+  try {
+    await expect(tab.locator('body')).toHaveText('Synthetic E2E attachment');
+    const url = new URL(tab.url());
+    expect(url.pathname).toBe('/plugins/superpowers/front/history_attachment.php');
+    expect(url.searchParams.get('tickets_id')).toBe(String(fixture.ticket));
+    expect(url.searchParams.get('documents_id')).toBe(String(documentId));
+    expect(await tab.evaluate(() => window.opener === null)).toBe(true);
+  } finally {
+    await tab.close();
+  }
   await selected.focus();
   await expect(form.locator('.superpowers-file-picker pre')).toHaveText('Synthetic E2E attachment');
   const preview = await page.request.get('/plugins/superpowers/front/history_attachment.php?tickets_id=' + fixture.ticket + '&documents_id=' + documentId);

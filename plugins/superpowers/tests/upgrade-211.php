@@ -25,6 +25,7 @@ if ($argv[1] === 'defaults') {
     exit;
 }
 if ($argv[1] === 'verify-defaults' || $argv[1] === 'verify') {
+    verify211(PLUGIN_SUPERPOWERS_VERSION === $argv[2], 'Unexpected Superpowers version');
     $settings = PluginSuperpowersConfig::interfaceSettings();
     $separate = $argv[1] === 'verify-defaults';
     verify211($settings['pin_native_solution'] === $separate && $settings['pin_native_validation'] === false
@@ -64,7 +65,6 @@ $old = $argv[1] === 'restore';
 if ($old) {
     verify211(PLUGIN_TICKETMAILER_VERSION === '2.11.0' && !$DB->tableExists($target . 'logs'), 'Restore failed');
 } else {
-    verify211(PLUGIN_SUPERPOWERS_VERSION === '3.4.1', 'Expected active Superpowers 3.4.1');
     foreach (['logs', 'configs', 'reply_policies'] as $suffix) {
         $rows = iterator_to_array($DB->request(['FROM' => $legacy . $suffix]));
         if ($suffix === 'logs') {
@@ -90,4 +90,4 @@ foreach ($old ? ['ticketmailer'] : ['ticketmailer', 'superpowers'] as $key) {
 $link = $DB->request(['FROM' => 'glpi_documents_items', 'WHERE' => ['itemtype' => 'Ticket', 'items_id' => $id]])->current();
 $doc = $DB->request(['FROM' => 'glpi_documents', 'WHERE' => ['id' => $link['documents_id']]])->current();
 verify211(file_get_contents(GLPI_DOC_DIR . '/' . $doc['filepath']) === 'original attachment', 'Lost GLPI document');
-echo 'Verified ' . ($old ? 'restored Ticketmailer 2.11.0' : 'migrated Superpowers 3.4.1') . PHP_EOL;
+echo 'Verified ' . ($old ? 'restored Ticketmailer 2.11.0' : 'migrated Superpowers ' . $argv[2]) . PHP_EOL;

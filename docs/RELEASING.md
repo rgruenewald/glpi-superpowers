@@ -355,6 +355,37 @@ tables and configuration on uninstall. The separate module suite uses the same
 archive and tests offline import. Run it standalone with `bash scripts/integration/suite.sh`
 to build a disposable candidate instead.
 
+### Required predecessor rehearsal
+
+[Ticketmailer 2.11.0 imports directly](../plugins/superpowers/docs/migration.md)
+into the Superpowers candidate on the primary GLPI 12 target. This is an
+**offline import**, not an in-place Marketplace update. It does not certify
+other predecessor versions, GLPI upgrades or all previous Superpowers releases.
+
+Before running the gate, put the original [v2.11.0 release asset](https://github.com/rgruenewald/glpi-superpowers/releases/tag/v2.11.0)
+at `.cache/ticketmailer-2.11.0.tar.gz` (ignored, per checkout) or export
+`SUPERPOWERS_TICKETMAILER_211_ARCHIVE` pointing to the local file. No download
+or substitute build is attempted. Missing or different bytes fail the gate.
+Expected SHA-256: `b47644c1ffcdea193251eadff67f82b7f4056d3305f350b058aedca1e6073932`.
+
+- Full publisher CI always requires both cases, including its default dry run.
+- `scripts/ci all` and `scripts/ci integration` require both on changes to
+  installation, schema, importer, migration fixtures, package builder or
+  upgrade machinery (see `UPGRADE_PATHS` in `scripts/release/integration-matrix.py`).
+  Local checks compare the working tree including new files with the merge base
+  of HEAD and origin/main. The push hook compares against the destination SHA.
+  Unknown bases, new refs and multiple destinations require both cases.
+  Quick checks are not release evidence.
+- Each case uses a separate disposable project and the verified CI archive.
+  `upgrade-211-defaults.log` covers unmodified settings. `upgrade-211.log` covers
+  seeded history, attachments, preferences, conflict rejection, interrupted
+  import, repeat import, GLPI restart, browser access and restoration of the old
+  database and plugin documents. Both require empty Mailpit. Keep these timing
+  groups separate; the restart precludes complete GLPI resource totals.
+
+The six wiki regression cases belong to the standalone `scripts/sync-wiki --dry-run`
+check alongside Pages comparison and link validation, not release discovery.
+
 The migration fixture removes legacy columns from a fresh disposable schema,
 runs the real migrations twice, and compares columns to the clean installation.
 It is a real migration/idempotency test, not a previous-release upgrade test.

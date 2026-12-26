@@ -33,6 +33,21 @@ final class ComposerTest extends TestCase
     }
 
     #[Test]
+    public function subject_header_controls_are_rejected_before_delivery(): void
+    {
+        $post = ['recipients_to' => 'user@example.test', 'body_html' => 'Text'];
+        foreach ([0, 42] as $ticketId) {
+            foreach (["\0", "\r", "\n"] as $control) {
+                $input = $post + ['subject' => 'Before' . $control . 'After'];
+                $message = PluginSuperpowersComposer::readMessage($input, $ticketId, null);
+                self::assertSame(['Subject contains invalid characters.'], $message['errors']);
+            }
+            $safe = PluginSuperpowersComposer::readMessage($post + ['subject' => 'Before After'], $ticketId, null);
+            self::assertSame([], $safe['errors']);
+        }
+    }
+
+    #[Test]
     public function array_fields_cannot_supply_required_subject_or_body(): void
     {
         $post = ['recipients_to' => 'user@example.test', 'subject' => [''], 'body_html' => ['']];

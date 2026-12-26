@@ -20,7 +20,7 @@ def stats(values):
 
 
 def stack_name(name):
-    return name in ('superpowers-integration', 'workspace-smoke') or (
+    return name in ('superpowers-integration', 'workspace-smoke', 'upgrade-211', 'upgrade-211-defaults') or (
         name.startswith('integration-') and name[12:13].isdigit())
 
 
@@ -40,10 +40,12 @@ def measures(run):
             if section == 'timings' and stack_name(label):
                 stacks.append(entry)
     last = None
-    if len(stacks) == run.get('integration_shards', 0) + 2 and all('started_monotonic_ns' in s for s in stacks):
+    expected = run.get('integration_shards', 0) + 2 + sum(s['step'].startswith('upgrade-211') for s in stacks)
+    if len(stacks) == expected and all('started_monotonic_ns' in s for s in stacks):
         last = max(stacks, key=lambda s: s['started_monotonic_ns'] / 1e9 + s['duration_seconds'])['step']
     containers = run.get('containers', [])
-    if containers and len(containers) == len({item['step'] for item in containers}) == run.get('integration_shards', 0) + 2:
+    # A full upgrade restarts GLPI, so even a final snapshot would be incomplete.
+    if 'upgrade-211' not in {s['step'] for s in stacks} and containers and len(containers) == len({item['step'] for item in containers}) == expected:
         # SMTP outage tests restart Mailpit and can reset its cgroup counters.
         services = [item['services'].get(name) for item in containers for name in ('db', 'glpi')]
         if all(service and service.get('cpu_seconds') is not None for service in services):
@@ -68,6 +70,8 @@ def history(paths):
             status = run['status']
             if status == 'passed' and run.get('source_unchanged') is True and run.get('exit_code') == 0:
                 group = {key: run.get(key) for key in GROUP}
+                group['upgrade_steps'] = sorted(t['step'] for t in run.get('timings', [])
+                                                if t['step'].startswith('upgrade-211'))
                 # Legacy evidence lacks host information. Never pool unknown environments.
                 if any(value is None for value in group.values()):
                     group['unmatched'] = path.parent.name + ':' + str(counts['passed'])

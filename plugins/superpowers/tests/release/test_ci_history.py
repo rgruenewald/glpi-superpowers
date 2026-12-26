@@ -57,6 +57,16 @@ class HistoryTest(unittest.TestCase):
         for snapshot in (None, dict(cpu_seconds=999, memory_peak_bytes=999)):
             run['containers'][0]['services']['mailpit'] = snapshot
             self.assertEqual(report['measures'](run)[0], complete)
+        upgraded = run | {
+            'timings': run['timings'] + [dict(step=name, started_monotonic_ns=20 * 10**9, duration_seconds=duration)
+                                         for name, duration in [('upgrade-211', 5), ('upgrade-211-defaults', 2)]],
+            'containers': run['containers'] + [dict(step=name, services=stack['services'])
+                                               for name in ('upgrade-211', 'upgrade-211-defaults')],
+        }
+        values, last = report['measures'](upgraded)
+        self.assertEqual(last, 'upgrade-211')
+        self.assertNotIn('glpi_db_cpu', values)
+        self.assertNotIn('largest_glpi_db_peak_bytes', values)
         run['containers'][1]['services']['db'] = None
         partial, _ = report['measures'](run)
         self.assertNotIn('glpi_db_cpu', partial)

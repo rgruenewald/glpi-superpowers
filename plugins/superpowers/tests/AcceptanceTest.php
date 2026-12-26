@@ -238,23 +238,28 @@ final class AcceptanceTest extends TestCase
     #[Test]
     public function a3_compose_offers_independent_public_history_and_attachment_selection(): void
     {
-        $compose = (string) file_get_contents(self::REPO_ROOT . '/templates/compose.html.twig');
-
-        $this->assertStringContainsString('name="include_history"', $compose);
-        $this->assertStringContainsString('name="history_attachments[]"', $compose);
-        $this->assertStringNotContainsString('{% if not include_history %}hidden{% endif %}', $compose);
+        require_once __DIR__ . '/fixtures/glpi-unit.php';
+        foreach (['config', 'recipients', 'submission', 'composer'] as $name) {
+            require_once self::REPO_ROOT . '/inc/' . $name . '.class.php';
+        }
+        $post = ['subject' => 'Reply', 'body_html' => 'Message', 'recipients_to' => 'one@example.test'];
+        foreach ([false, true] as $history) {
+            foreach ([[], ['17', '19']] as $files) {
+                $input = $post + ($history ? ['include_history' => '1'] : [])
+                    + ($files ? ['history_attachments' => $files] : []);
+                $message = PluginSuperpowersComposer::readMessage($input, 42, null);
+                self::assertSame([], $message['errors']);
+                self::assertSame($history, $message['include_history']);
+                self::assertSame($files, $message['selected_history_attachments']);
+            }
+        }
     }
 
     #[Test]
     public function a3_public_ticket_attachments_can_be_opened_after_ticket_read_authorization(): void
     {
-        $compose = (string) file_get_contents(self::REPO_ROOT . '/templates/compose.html.twig');
+        // The rendered icon-only link and actual new tab are exercised in compose.spec.js.
         $preview = self::REPO_ROOT . '/front/history_attachment.php';
-
-        $this->assertStringContainsString('attachment.preview_url', $compose);
-        $this->assertStringContainsString('superpowers-attachment-open', $compose);
-        $this->assertStringContainsString('ti ti-external-link', $compose);
-        $this->assertStringNotContainsString("__('Open', 'superpowers')", $compose);
         $this->assertFileExists($preview);
         $this->assertStringContainsString('!PluginSuperpowersLogTab::canReadTicket($ticket)', (string) file_get_contents($preview));
         $this->assertStringContainsString('resolveAttachment', (string) file_get_contents($preview));
@@ -422,18 +427,10 @@ final class AcceptanceTest extends TestCase
     #[Test]
     public function v2_recipient_parser_reports_malformed_raw_tokens(): void
     {
-        $src = (string) file_get_contents(self::REPO_ROOT . '/inc/recipients.class.php');
-        $this->assertMatchesRegularExpression(
-            '/invalid|malformed/',
-            $src,
-            'v2 A4: recipient parser must report malformed tokens',
-        );
-        // Structural: parseRaw (or equivalent) must surface invalids, not only drop them.
-        $this->assertMatchesRegularExpression(
-            '/function\s+(parseRaw|parse|validateRaw)\s*\(/',
-            $src,
-            'v2 A4: public parse API that returns malformed tokens is required',
-        );
+        require_once self::REPO_ROOT . '/inc/recipients.class.php';
+        $parsed = PluginSuperpowersRecipients::parseRaw(" bad-one ; user@example.test, bad-two\r\nother@example.test ");
+        self::assertSame(['user@example.test', 'other@example.test'], $parsed['valid']);
+        self::assertSame(['bad-one', 'bad-two'], $parsed['invalid']);
     }
 
     #[Test]
@@ -534,28 +531,19 @@ final class AcceptanceTest extends TestCase
         $this->assertStringNotContainsString('modal-dialog', $entry);
         $this->assertStringContainsString('data-superpowers-compose-target', $action);
         $this->assertSame(1, substr_count($timeline, 'PluginSuperpowersTimelineAction::workspace'));
-        $this->assertStringContainsString('$(document).on(', $js);
-        $this->assertStringContainsString('applyTemplate', $js);
+        // Delegated requests and the editor lifecycle run in composer-send-lock.test.js.
         $this->assertStringContainsString('X-Glpi-Csrf-Token', $js);
-        $this->assertStringContainsString('tinymce.get', $js);
         $this->assertStringContainsString('margin-left: auto', $css);
     }
 
     #[Test]
-    public function v2_compose_submit_disables_duplicate_sends(): void
+    public function v2_compose_supplies_both_action_tokens_for_duplicate_protection(): void
     {
-        $js = (string) file_get_contents(self::REPO_ROOT . '/public/js/composer.js');
-        $this->assertStringContainsString('superpowersSending', $js);
-        $this->assertStringContainsString('spinner-border', $js);
-        $this->assertStringContainsString('button.disabled = true', $js);
-        $this->assertStringContainsString('cancel.disabled = true', $js);
-        $this->assertStringContainsString("cancel.classList.add('disabled')", $js);
-        $this->assertStringContainsString('showSendingOverlay();', $js);
-        $this->assertStringContainsString('child.inert = true', $js);
-        $this->assertStringContainsString(
-            '["pointerdown", "click", "keydown", "submit"]',
-            $js,
-        );
+        // Client-side re-entry and cancellation are exercised by composer-send-lock.test.js.
+        $form = (string) file_get_contents(self::REPO_ROOT . '/templates/compose.html.twig');
+        foreach (['reply_token', 'compose_token'] as $field) {
+            self::assertMatchesRegularExpression('/name\s*=\s*["\x27]' . $field . '["\x27]/', $form);
+        }
     }
 
     #[Test]
@@ -668,7 +656,7 @@ final class AcceptanceTest extends TestCase
         $this->assertStringNotContainsString('data-superpowers-auto-open', $action);
         $this->assertStringNotContainsString('data-user-autocomplete-show-email', $reply);
         $this->assertStringNotContainsString("\$settings['subject_prefix']", $config);
-        $this->assertStringContainsString("preg_match('/[\\x00\\r\\n]/'", $input);
+        // ComposerTest exercises NUL, CR and LF rejection for new messages and replies.
         $entrypoint = (string) file_get_contents(self::MONOREPO_ROOT . '/docker/glpi/docker-entrypoint.sh');
         $this->assertStringContainsString("precedence ::ffff:0:0/96  100", $entrypoint);
     }

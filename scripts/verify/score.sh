@@ -82,8 +82,8 @@ require_re "ReplyPolicy|replypolicy|effectivePolicy" inc/timelineaction.class.ph
 
 # 4. Strict raw recipient parsing and mailbox override.
 require_re "recipients_(to|cc|bcc)_raw" front/send.php "send retains raw recipient input for validation"
-require_re "invalid|malformed" inc/recipients.class.php "recipient parser reports malformed tokens"
-require_re "invalid.*recipient|recipient.*invalid|malformed" tests/AcceptanceTest.php "tests cover malformed raw recipients"
+require_re 'public[[:space:]]+static[[:space:]]+function[[:space:]]+parseRaw' inc/recipients.class.php "recipient parser exposes the raw-input contract"
+require_re 'PluginSuperpowersRecipients::parseRaw' tests/AcceptanceTest.php "acceptance exercises the actual raw recipient parser"
 require_re "MailCollector|glpi_mailcollectors" inc/mailboxguard.class.php "mailbox guard uses GLPI collectors"
 require_re "is_active" inc/mailboxguard.class.php "mailbox guard limits lookup to active collectors"
 require_re "login" inc/mailboxguard.class.php "mailbox guard matches collector login"
@@ -95,12 +95,14 @@ require_re "log_entry.php" front/send.php "incomplete sends stay on their audit 
 require_re "mailbox" ajax/validate_recipients.php "recipient AJAX reports mailbox warning"
 require_re "followup_template_dropdown" templates/compose.html.twig "reply form exposes GLPI followup templates"
 require_re "itilfollowuptemplates_id|itilfollowup.php" inc/timelineaction.class.php "forms use GLPI's followup-template API"
-require_re "applyTemplate" public/js/composer.js "template selection renders through GLPI's endpoint"
-require_re "ajaxComplete" public/js/composer.js "forms initialize after GLPI loads the ticket timeline"
-require_re "X-Glpi-Csrf-Token" public/js/composer.js "template selection sends GLPI's CSRF header"
-require_re "tinymce.get" public/js/composer.js "template selection updates the active TinyMCE editor"
-require_re "superpowersSending|spinner-border" public/js/composer.js "send submit disables duplicate requests with a spinner"
-require_re "superpowers-actions.*disabled|cancel\\.classList\\.add\\('disabled'\\)" public/js/composer.js "send submit disables cancellation"
+# Keep the integration surfaces here. The UI gate exercises the request,
+# editor lifecycle, duplicate submission, spinner and cancellation controls.
+require_re 'data-followup-template-url' templates/compose.html.twig "compose supplies the GLPI template endpoint"
+require_re 'ajaxComplete' public/js/composer.js "forms initialize after GLPI loads the ticket timeline"
+require_re 'X-Glpi-Csrf-Token' public/js/composer.js "template selection sends GLPI's CSRF header"
+require_re 'data-editor-id' templates/compose.html.twig "compose identifies the active editor"
+require_file tests/composer-send-lock.test.js
+require_re 'data-superpowers-dock-cancel' templates/compose.html.twig "compose provides the dock cancellation control"
 
 require_re "new SendEmail" front/send.php "send controller retains the request-scoped use case"
 require_re "PluginSuperpowersActionstate::lock" src/Ticketmailer/Delivery/SendEmail.php "send locks the action"

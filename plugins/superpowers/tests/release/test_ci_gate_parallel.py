@@ -178,7 +178,7 @@ timed() {
                 subprocess.run(['bash', 'scripts/ci', mode], cwd=folder, env=env,
                                check=True, capture_output=True, timeout=30)
                 steps = events.read_text().splitlines()
-                for name in ('composer-audit', 'npm-audit', 'release-contracts', 'ui-contracts', 'score',
+                for name in ('composer-audit', 'npm-audit', 'release-contracts', 'ui-contracts', 'wiki-links', 'score',
                              'ui-performance', 'parallel-gates', 'codeql', 'phpstan', 'php-8.3-unit', 'php-8.3-modules'):
                     self.assertEqual(steps.count(name), 1, (name, steps))
                 self.assertLess(steps.index('ui-performance'), steps.index('parallel-gates'))

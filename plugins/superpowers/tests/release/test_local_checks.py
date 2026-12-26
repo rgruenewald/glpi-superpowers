@@ -34,6 +34,17 @@ class PushHookTest(unittest.TestCase):
         line = f'refs/heads/test {sha or self.sha} refs/heads/test {"0" * 40}\n'
         return subprocess.run(['bash', str(ROOT / '.githooks/pre-push')], cwd=self.root, env=self.env, input=line, text=True, capture_output=True)
 
+    def test_upgrade_comparison_uses_remote_ref_or_fails_closed_for_multiple_refs(self):
+        (self.root / 'scripts/check-local').write_text('echo "base=$SP_PUSH_BASE" >> checks.log\n')
+        self.git('add', '.')
+        self.git('commit', '-qm', 'candidate')
+        candidate = self.git('rev-parse', 'HEAD').stdout.strip()
+        line = f'refs/heads/test {candidate} refs/heads/test {self.sha}\n'
+        for refs in (line, line + line.replace('heads/test', 'heads/other')):
+            subprocess.run(['bash', str(ROOT / '.githooks/pre-push')], cwd=self.root, env=self.env,
+                           input=refs, text=True, capture_output=True, check=True)
+        self.assertEqual((self.root / 'checks.log').read_text().splitlines(), [f'base={self.sha}', 'base='])
+
     def test_success_runs_checks(self):
         result = self.hook()
         self.assertEqual(result.returncode, 0, result.stderr)

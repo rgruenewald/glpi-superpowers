@@ -26,7 +26,15 @@ const sendButton = {
 	setAttribute(name, value) {
 		this.attributes[name] = value;
 	},
-	prepend() {},
+	prepend(child) { this.spinner = child; },
+};
+const cancelButton = { tagName: "BUTTON", disabled: false };
+const cancelLink = {
+	tagName: "A",
+	classList: new Set(),
+	attributes: {},
+	setAttribute(name, value) { this.attributes[name] = value; },
+	addEventListener(type, handler) { this[type] = handler; },
 };
 
 function statusToggle(name, checked) {
@@ -68,7 +76,11 @@ function makeForm(waitingChecked = false, solvedChecked = false) {
 			return null;
 		},
 		querySelectorAll(selector) {
-			return selector === 'button[type="submit"]' ? [sendButton] : [];
+			if (selector === 'button[type="submit"]') return [sendButton];
+			if (selector === '.superpowers-actions button:not([type="submit"]), .superpowers-actions a') {
+				return [cancelButton, cancelLink];
+			}
+			return [];
 		},
 	};
 }
@@ -794,6 +806,19 @@ assert.equal(page.attributes["aria-hidden"], "true");
 assert.equal(body.attributes["aria-busy"], "true");
 assert.equal(formSubmissionPrevented, false);
 assert.match(overlay.style.cssText, /position:fixed/);
+assert.equal(sendButton.disabled, true);
+assert.equal(sendButton.attributes["aria-busy"], "true");
+assert.ok(sendButton.spinner.className.split(" ").includes("spinner-border"));
+assert.equal(cancelButton.disabled, true);
+assert.equal(cancelLink.classList.has("disabled"), true);
+assert.equal(cancelLink.attributes["aria-disabled"], "true");
+let cancelled = false;
+cancelLink.click({ preventDefault() { cancelled = true; } });
+assert.equal(cancelled, true, "a link cannot navigate away during delivery");
+let duplicateBlocked = false;
+form.submitHandler({ preventDefault() { duplicateBlocked = true; } });
+assert.equal(duplicateBlocked, true, "even direct form resubmission must be blocked");
+assert.equal(body.children.length, 2, "only one overlay is mounted");
 
 for (const type of ["pointerdown", "click", "keydown", "submit"]) {
 	let prevented = false;
@@ -812,6 +837,7 @@ for (const type of ["pointerdown", "click", "keydown", "submit"]) {
 
 const templateForm = {
 	dataset: {
+		ajaxCsrf: "synthetic-template-token",
 		followupTemplateUrl: "/ajax/itilfollowup.php",
 		editorId: "body_html",
 		templateCopySucceeded: "Text copied",
@@ -829,6 +855,9 @@ const templateSelect = {
 };
 templateChangeHandler.call(templateSelect);
 assert.equal(templateRequestHeaders["X-Requested-With"], "XMLHttpRequest");
+assert.equal(templateRequestHeaders["X-Glpi-Csrf-Token"], templateForm.dataset.ajaxCsrf);
+assert.equal(new URLSearchParams(templateRequestBody).get("itilfollowuptemplates_id"), "7");
+assert.equal(new URLSearchParams(templateRequestBody).get("items_id"), "42");
 assert.equal(
 	templateEditor.content,
 	"<p>Signature</p>",

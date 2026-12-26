@@ -21,6 +21,11 @@ if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL) || !/^\d+$/.test(id)) throw Err
         expect(response.status()).toBe(200);
         expect(await response.text()).toBe('original attachment');
         await page.click('.superpowers-action-reply');
+        const form = page.locator('form.superpowers-compose:visible');
+        await expect(form.locator('[name=reply_target][value=email]')).toBeChecked();
+        await expect(form.locator('[data-public-reply]')).toBeHidden();
+        await form.locator('[data-ticket-only]').check();
+        await expect(form.locator('button[type=submit]')).toBeHidden();
         await expect(page.locator('[data-public-reply]:visible')).toHaveCount(1);
         console.log('Historical download ACL, content and migrated public action OK');
     } finally {

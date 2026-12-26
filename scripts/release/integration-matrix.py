@@ -77,6 +77,45 @@ EXTRA_STACKS = (
     ('workspace-smoke', ['bash', 'scripts/verify/workspace-smoke.sh']),
 )
 
+# A publisher always rehearses the supported predecessor. A push compares the
+# entire outgoing tree, including deletions, not only the tip commit.
+UPGRADE_PATHS = (
+    'plugins/superpowers/sql', 'plugins/superpowers/bin/migrate.php',
+    'plugins/superpowers/src/LegacyMigration.php', 'plugins/superpowers/src/Modules.php',
+    'plugins/superpowers/hook.php', 'plugins/superpowers/inc/hook.class.php',
+    'plugins/superpowers/inc/config.class.php', 'plugins/superpowers/setup.php',
+    'plugins/superpowers/VERSION', 'plugins/superpowers/tests/upgrade-211.php',
+    'scripts/integration/upgrade-211.sh', 'scripts/integration/upgrade-211.cjs',
+    'plugins/superpowers/src/Notifications.php', 'plugins/superpowers/docs/migration.md',
+    'plugins/superpowers/src/AgentTemplates.php', 'plugins/superpowers/src/Preferences.php',
+    'plugins/superpowers/tests/upgrade.php', 'plugins/superpowers/tests/legacy-migration.php',
+    'plugins/superpowers/tests/static/migrations.sha256', 'scripts/release/release.py',
+    'plugins/superpowers/src/Spam/Ledger.php', 'plugins/superpowers/src/Spam/Retention.php',
+    'scripts/integration/legacy.php', 'scripts/release/*.sql',
+    'scripts/release/integration-matrix.py', 'scripts/release/migration.php',
+)
+
+
+def extra_stacks(env, root=ROOT):
+    trigger = env.get('SUPERPOWERS_CI_TRIGGER')
+    if trigger != 'publisher':
+        if trigger == 'pre-push':
+            base = env.get('SP_PUSH_BASE')
+        else:
+            merge = subprocess.run(['git', 'merge-base', 'origin/main', 'HEAD'], cwd=root,
+                                   text=True, capture_output=True)
+            base = merge.stdout.strip() if not merge.returncode else None
+        # Unknown base (including a new remote ref): require the full rehearsal.
+        if base and len(base) in (40, 64) and base.isalnum() and base.strip('0'):
+            changed = subprocess.run(['git', 'diff', '--quiet', '--no-renames', base, '--', *UPGRADE_PATHS], cwd=root)
+            if changed.returncode == 0 and not subprocess.check_output(
+                    ['git', 'ls-files', '--others', '--exclude-standard', '--', *UPGRADE_PATHS], cwd=root):
+                return EXTRA_STACKS
+    archive = env.get('SUPERPOWERS_TICKETMAILER_211_ARCHIVE') or '.cache/ticketmailer-2.11.0.tar.gz'
+    command = ['bash', 'scripts/integration/upgrade-211.sh', archive]
+    return (*EXTRA_STACKS, ('upgrade-211', command), ('upgrade-211-defaults', [*command, '--defaults']))
+
+
 def run_matrix(jobs, targets, environment, command=None, shards=1, extras=(), budget=None):
     validate_config(jobs, shards)
     # Time each entire stack (including teardown), not just Playwright.
@@ -172,7 +211,7 @@ def main():
     verify_inventory(shards, env, jobs)
     env['SP_E2E_INVENTORY'] = str(Path(env['SUPERPOWERS_EVIDENCE_DIR']) / 'e2e-inventory.json')
     targets = [(env['GLPI_PRIMARY'], env['GLPI_PRIMARY_SHA256'])]
-    return run_matrix(jobs, targets, env, shards=shards, extras=EXTRA_STACKS,
+    return run_matrix(jobs, targets, env, shards=shards, extras=extra_stacks(env),
                       budget=ci_resources.budget_directory())
 
 if __name__ == '__main__':

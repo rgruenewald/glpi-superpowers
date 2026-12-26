@@ -48,8 +48,10 @@ elif ! diff -qr "$tmp/pages" docs/wiki; then
 fi
 
 python3 scripts/verify/wiki_links.py
-test -f plugins/superpowers/tests/release/test_wiki_links.py
-python3 -m unittest discover -s plugins/superpowers/tests/release -p test_wiki_links.py -v
+# Keep this gate standalone. Its tests live outside release discovery so the
+# parallel CI workers do not execute the same cases twice.
+test -f plugins/superpowers/tests/wiki/test_wiki_links.py
+python3 -m unittest discover -s plugins/superpowers/tests/wiki -v
 if [[ "$mode" != --publish ]]; then
   echo 'Pages copy and wiki links verified. Nothing published.'
   exit 0
