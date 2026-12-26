@@ -21,7 +21,7 @@ def validate_config(jobs, shards):
     if shards not in (1, 2, 4):
         raise ValueError('SUPERPOWERS_INTEGRATION_SHARDS must be 1, 2 or 4')
 
-def test_ids(report):
+def test_ids(report, identities=None):
     if report.get('errors'):
         raise ValueError('Playwright discovery reported errors')
     result = set()
@@ -32,6 +32,8 @@ def test_ids(report):
                 if key in result:
                     raise ValueError('Duplicate test ID in Playwright discovery')
                 result.add(key)
+                if identities is not None:
+                    identities[key] = [spec['file'], spec['title']]
         for child in suite.get('suites', []):
             visit(child)
     visit(report)
@@ -52,8 +54,10 @@ def verify_inventory(shards, environment, jobs=1):
     command = ['node_modules/.bin/playwright', 'test', '--list', '--reporter=json']
     if shards > 1:
         command += ['--fully-parallel', '--workers=1']
+    identities = {}
     def discover(extra):
-        return test_ids(json.loads(subprocess.check_output(command + extra, cwd=ROOT, env=environment, text=True)))
+        return test_ids(json.loads(subprocess.check_output(command + extra, cwd=ROOT, env=environment, text=True)),
+                        identities if not extra else None)
     requests = [[]]
     if shards > 1:
         requests.extend([[f'--shard={i}/{shards}'] for i in range(1, shards + 1)])
@@ -64,7 +68,7 @@ def verify_inventory(shards, environment, jobs=1):
     validate_partitions(full, parts)
     destination = environment.get('SUPERPOWERS_EVIDENCE_DIR')
     if destination:
-        (Path(destination) / 'e2e-inventory.json').write_text(json.dumps({'all':sorted(full), 'shards':[sorted(p) for p in parts]}, indent=2) + '\n')
+        (Path(destination) / 'e2e-inventory.json').write_text(json.dumps({'all':sorted(full), 'identities':identities, 'shards':[sorted(p) for p in parts]}, indent=2) + '\n')
     print('E2E inventory: ' + str(len(full)) + ' tests; exhaustive disjoint shards ' + str([len(p) for p in parts]), flush=True)
 
 # Each task owns a Compose project, ports and output. Never split one stack's lifecycle.
@@ -163,7 +167,10 @@ def main():
     jobs = int(env.get('SUPERPOWERS_INTEGRATION_JOBS', '2'))
     shards = int(env.get('SUPERPOWERS_INTEGRATION_SHARDS', '2'))
     validate_config(jobs, shards)
+    if env.get('RELEASE_E2E_ALL') != '1' or not env.get('SUPERPOWERS_EVIDENCE_DIR'):
+        raise ValueError('Matrix requires full E2E execution and a report directory')
     verify_inventory(shards, env, jobs)
+    env['SP_E2E_INVENTORY'] = str(Path(env['SUPERPOWERS_EVIDENCE_DIR']) / 'e2e-inventory.json')
     targets = [(env['GLPI_PRIMARY'], env['GLPI_PRIMARY_SHA256'])]
     return run_matrix(jobs, targets, env, shards=shards, extras=EXTRA_STACKS,
                       budget=ci_resources.budget_directory())

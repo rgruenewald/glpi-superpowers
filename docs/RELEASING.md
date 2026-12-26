@@ -179,6 +179,15 @@ Read these additional fields in each private `summary.json`:
 - `build_cache`: recognized PHP and GLPI Docker RUN/COPY/ADD steps, explicit hits
   and executed layers. No recognized vertices means unknown, not a cold cache.
 
+UI performance runs the fixed reference and candidate in separate browsers.
+After each scenario's warm-up, nine sample pairs alternate which browser runs
+first. The log includes both script-time series. All samples count toward the
+existing median budgets; a breach fails the gate without a retry.
+
+Disposable stack startup failures report a bounded reason and the state and
+health of each service before cleanup. Raw startup output is temporary; the
+worker log retains the allowlisted summary even when inspection fails.
+
 ### COMPUTE WINS: isolated reuse within CI
 
 - The ten standalone PHP checks share one read-only disposable container per
@@ -284,7 +293,11 @@ Playwright partitions individual tests with `--fully-parallel --workers=1`, so
 tests still execute serially inside each stack. No session state is cached.
 Before startup, JSON discovery checks that the shards are nonempty, disjoint
 and exhaustively cover the unsharded suite; the private `e2e-inventory.json`
-records this mapping. Reports and timings include the version and shard number.
+records this mapping. Each worker checks JUnit file/title pairs against its
+assigned IDs. Workspace smoke uses a separate, fixed seven-case contract in
+`scripts/verify/e2e_report.py`. Review that list when changing smoke scenarios.
+Missing, extra, duplicate, skipped or failed cases and inconsistent counts fail CI.
+Reports and timings include the version and shard number.
 See [Playwright sharding](https://playwright.dev/docs/test-sharding) for partition
 semantics. More stacks require additional CPU and memory; no tests are omitted.
 

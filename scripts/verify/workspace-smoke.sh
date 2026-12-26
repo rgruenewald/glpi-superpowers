@@ -81,7 +81,11 @@ dc config -q >/dev/null 2>&1 || { echo 'Invalid Compose model' >&2; exit 1; }
 echo "$COMPOSE_PROJECT_NAME: $SUPERPOWERS_E2E_REPORT_DIR"
 register_stack "$SUPERPOWERS_DOCKER_CONTEXT" "$COMPOSE_PROJECT_NAME"
 started=1
-dc up -d "$build" --wait --wait-timeout 240 >"$work/start" 2>&1 || { echo 'Disposable stack startup failed' >&2; exit 1; }
+start_log=$(mktemp "$work/start.XXXXXXXX")
+dc up -d "$build" --wait --wait-timeout 240 >"$start_log" 2>&1 || {
+    python3 scripts/verify/stack_failure.py "$start_log" "$SUPERPOWERS_DOCKER_CONTEXT" "$COMPOSE_PROJECT_NAME"
+    exit 1
+}
 stack_bind_e2e dc
 php --version | grep -F 'PHP 8.'
 php bin/console --version | grep -Fx "GLPI CLI $RELEASE_GLPI_VERSION"
@@ -92,6 +96,4 @@ SUPERPOWERS_BASE_URL="http://$(dc port glpi 80)"
 SUPERPOWERS_MAIL_URL="http://$(dc port mailpit 8025)"
 export SP_WORKSPACE_FIXTURE SUPERPOWERS_BASE_URL SUPERPOWERS_MAIL_URL
 timeout 360 node_modules/.bin/playwright test workspace-smoke.spec.js --workers=1
-grep -Eq '<testsuites .*tests="([6-9]|[1-9][0-9]+)" failures="0" skipped="0" errors="0"' "$SUPERPOWERS_E2E_REPORT_DIR/junit.xml" || {
-    echo 'Incomplete workspace smoke report.' >&2; exit 1;
-}
+python3 scripts/verify/e2e_report.py "$SUPERPOWERS_E2E_REPORT_DIR/junit.xml"

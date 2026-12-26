@@ -633,7 +633,14 @@ async function library(page, ticket) {
       // The popup event precedes document load. Start the editor assertion
       // only once the article's scripts have loaded, not during navigation.
       await article.waitForLoadState('load');
-      await expect(article.locator('#kb-tiptap-editor [contenteditable=true]')).toBeVisible();
+      const id = new URL(await edit.getAttribute('href'), page.url()).searchParams.get('id');
+      const reader = article.locator('[data-glpi-knowbase-article][data-glpi-kb-item-id="' + id + '"]');
+      await expect(reader).toHaveAttribute('data-glpi-kb-can-edit', 'true');
+      await expect(article.locator('.kb-editor-actions [data-action=cancel]')).toBeVisible();
+      const editor = article.locator('#kb-tiptap-editor [contenteditable=true]');
+      await expect(editor).toBeVisible();
+      await expect(editor).toBeEditable();
+      await expect(editor).toContainText('Synthetic '+kind);
       await article.locator('.kb-editor-actions [data-action=cancel]').click();
       await article.reload();
       await expect(article.locator('.kb-editor-actions [data-action=toggle-edit]')).toBeVisible();
