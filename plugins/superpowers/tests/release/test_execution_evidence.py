@@ -45,7 +45,9 @@ class ExecutionTests(unittest.TestCase):
 
     def test_workspace_contract(self):
         expected = reports['expected_cases']()
-        self.assertEqual(len(expected), 7)
+        self.assertEqual(len(expected), 8)
+        self.assertIn(('workspace-smoke.spec.js',
+                       'Compact worklist requires disabled queue tools and preserves ticket access'), expected)
         self.check_inventory(expected)
 
     def test_only_selected_shard_may_run(self):
