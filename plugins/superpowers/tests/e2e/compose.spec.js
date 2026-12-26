@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { compose, sql, openDock, mailIDs, restartMailpit } = require('./status-helpers');
 const path = require('node:path');
+const { phases } = require('../../../../scripts/ci-phases.cjs');
 async function login(page, user = 'glpi', password = 'glpi') {
   await page.goto('/');
   await page.locator('#login_name').fill(user);
@@ -632,15 +633,19 @@ test('native ticket UPDATE is required even with followup permission', async ({ 
 
 for (const proactive of [false, true]) {
   test('validation recovery and single delivery: ' + (proactive ? 'new' : 'reply'), async ({ page, request }) => {
+    const done = phases('recovery/' + (proactive ? 'new' : 'reply'));
     const f = fixture('basic');
+    done('fixture');
     const subject = 'E2E-recovery-' + Date.now();
     await login(page);
+    done('login');
     if (proactive) {
       await page.goto('/plugins/superpowers/front/new.php');
     } else {
       await page.goto('/front/ticket.form.php?id=' + f.ticket);
       await openDock(page);
     }
+    done('open');
     const form = page.locator('form.superpowers-compose:visible');
     for (const field of ['to', 'cc', 'bcc']) {
       const show = form.locator('[data-show-recipient=' + field + ']');
@@ -673,6 +678,7 @@ for (const proactive of [false, true]) {
       await expect(form.locator('[name=recipients_' + field + ']')).toHaveValue(new RegExp(field + '@example.test'));
     }
     await form.locator('[name=subject]').fill(subject);
+    done('validation');
     const replay = await form.evaluate(el => Object.fromEntries([...new FormData(el)].filter(([,v]) => typeof v === 'string')));
     replay.body_html = '<p>Keep this message</p>';
     await form.locator('button[type=submit]').click();
@@ -689,6 +695,7 @@ for (const proactive of [false, true]) {
     expect(duplicate.url()).toContain('ticket.form.php?id=' + id);
     expect(await duplicate.text()).toContain('This message has already been submitted');
     const mail = await captured(request, subject);
+    done('delivery-and-replay');
     expect(mail.Attachments.map(a => a.FileName)).toContain('recovery.txt');
     expect(sql('SELECT COUNT(*) FROM glpi_plugin_superpowers_logs WHERE tickets_id=' + id + ' AND timeline_status="recorded" AND followups_id>0')).toBe('1');
   });

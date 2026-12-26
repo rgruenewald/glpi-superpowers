@@ -57,7 +57,7 @@ def main():
     usage = resource.getrusage(resource.RUSAGE_CHILDREN)
     print(f'TIMING {name}: {elapsed:.3f}s (exit {code})', file=sys.stderr, flush=True)
     record('timings', {
-        'step': name, 'duration_seconds': elapsed, 'exit_code': int(code),
+        'step': name, 'started_monotonic_ns': started, 'duration_seconds': elapsed, 'exit_code': int(code),
         'child_user_seconds': usage.ru_utime, 'child_system_seconds': usage.ru_stime,
         'largest_child_rss_kib': usage.ru_maxrss if sys.platform.startswith('linux') else None,
         'host_psi_some_seconds': {kind: (total - before[kind]) / 1_000_000

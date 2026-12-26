@@ -79,7 +79,7 @@ EXTRA_STACKS = (
 
 def run_matrix(jobs, targets, environment, command=None, shards=1, extras=(), budget=None):
     validate_config(jobs, shards)
-    command = command or ['bash', 'scripts/release/integration.sh']
+    # Time each entire stack (including teardown), not just Playwright.
     tasks = [(version, digest, shard) for shard in range(1, shards + 1) for version, digest in targets]
     running = []
     results = []
@@ -115,7 +115,7 @@ def run_matrix(jobs, targets, environment, command=None, shards=1, extras=(), bu
                                RELEASE_E2E_SHARD=str(shard), RELEASE_E2E_SHARDS=str(shards),
                                RELEASE_HTTP_PORT=str(ports[index * 2]), RELEASE_MAIL_PORT=str(ports[index * 2 + 1]))
                     name = 'integration-' + version + (f'-shard-{shard}' if shards > 1 else '')
-                    args = command
+                    args = command or ['bash', 'scripts/ci-timing.sh', name, 'bash', 'scripts/release/integration.sh']
                 else:
                     name, extra = extras[index - len(tasks)]
                     env = dict(environment, SP_HTTP_PORT=str(ports[index * 2]), SP_MAIL_PORT=str(ports[index * 2 + 1]))

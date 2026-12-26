@@ -188,6 +188,35 @@ Disposable stack startup failures report a bounded reason and the state and
 health of each service before cleanup. Raw startup output is temporary; the
 worker log retains the allowlisted summary even when inspection fails.
 
+### Reading local timing history
+
+Run `python3 scripts/ci-history.py .cache/ci` from the checkout. Additional CI
+roots or individual run directories are accepted. Keep the JSON private. Only
+successful runs with unchanged inputs contribute timings. Groups distinguish
+source, toolchain, tool versions, platform/architecture/CPU count, mode, slots
+and shards. Missing group metadata keeps legacy runs separate. Failed steps are
+counted once per run; failure signatures group the complete set of failed
+steps per run, not independent causes or proof of flakiness.
+
+Times are seconds: median, median absolute deviation (MAD), nearest-rank p90
+and sample count. Compare wall and integration-matrix time, not the sum of
+nested steps. Repeated labels are summed within a run. The last stack to
+finish includes cleanup and can differ from the longest stack. Only GLPI and
+DB counters contribute to `glpi_db_cpu` and `largest_glpi_db_peak_bytes`.
+Mailpit restarts during SMTP outage tests can reset its cgroup counters, so
+whole-stack totals are unknown. The largest GLPI or DB service peak (bytes)
+is not concurrent memory use. Matrix
+PSI measures host-wide pressure, not load caused by this job alone. Missing
+metrics are unknown. Inspect queue waits and host pressure before
+attributing changes to code. Phase samples distinguish browser batches, the
+`on` workflow and setup versus interaction in creation and recovery tests.
+
+To compare isolated stacks run `scripts/ci integration` sequentially with
+`SUPERPOWERS_INTEGRATION_JOBS=4` and `SUPERPOWERS_INTEGRATION_SHARDS=2` or
+`4`. Keep inputs fixed, alternate order and verify each inventory. Four shards
+occupy all four slots initially, delaying module and smoke checks. Do not infer
+full CI savings from this standalone comparison or change the default on one run.
+
 ### COMPUTE WINS: isolated reuse within CI
 
 - The ten standalone PHP checks share one read-only disposable container per

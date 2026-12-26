@@ -41,6 +41,7 @@ def main():
             'revision': command('git', 'rev-parse', 'HEAD'),
             'source_sha256': fingerprint(),
             'dirty': bool(command('git', 'status', '--porcelain')),
+            'host': {'platform': sys.platform, 'arch': os.uname().machine, 'cpus': os.process_cpu_count()},
             'tools': {'node': command('node', '--version'), 'npm': command('npm', '--version'),
                       'python': sys.version.split()[0]},
             'toolchain_sha256': hashlib.sha256((ROOT / 'scripts/toolchain.env').read_bytes()).hexdigest(),
@@ -51,7 +52,7 @@ def main():
         report['exit_code'] = int(value)
         report['duration_seconds'] = (time.monotonic_ns() - report['started_monotonic_ns']) / 1_000_000_000
         report['timings'] = sorted((json.loads(item.read_text()) for item in (Path(destination) / 'timings').glob('*.json')), key=lambda item: item['step'])
-        for section in ('reservations', 'containers', 'build_cache'):
+        for section in ('reservations', 'containers', 'build_cache', 'phases'):
             report[section] = sorted((json.loads(item.read_text()) for item in (Path(destination) / section).glob('*.json')),
                                      key=lambda item: item['step'])
         report['release_assets'] = {item.name: hashlib.sha256(item.read_bytes()).hexdigest()

@@ -2,11 +2,12 @@
 
 // Only group consecutive checks with the same fixture. Each check logs in
 // through browser.newPage(), which creates a fresh, non-persistent context.
-async function runScenarios(chromium, modes, check) {
+async function runScenarios(chromium, modes, check, done = () => {}) {
   if (!modes.length) throw new Error('Missing UI scenario');
   const browser = await chromium.launch();
-  console.log('Superpowers UI: Chromium started');
   try {
+    done('launch');
+    console.log('Superpowers UI: Chromium started');
     for (const mode of modes) {
       if (browser.contexts().length) throw new Error('Unexpected shared browser context');
       try {
@@ -14,6 +15,7 @@ async function runScenarios(chromium, modes, check) {
       } finally {
         await Promise.all(browser.contexts().map(context => context.close()));
       }
+      done(mode);
       console.log('Superpowers UI:', mode, 'OK');
     }
   } finally {
