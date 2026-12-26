@@ -74,6 +74,13 @@ class ExecutionTests(unittest.TestCase):
         self.assertIn('network-overlap', describe('Pool overlaps with other one', None))
         self.assertIn('glpi=unavailable', describe('private', None))
 
+    def test_network_pool_exhaustion_is_not_a_subnet_collision(self):
+        exhausted = describe(
+            'private: could not find an available, non-overlapping IPv4 '
+            'address pool among the defaults to assign to the network', None)
+        self.assertIn('failed: network-pool;', exhausted)
+        self.assertNotIn('private', exhausted)
+
     def test_proxy_timeout_is_distinct_without_exposing_log(self):
         proxy = describe('private: Timed out proxy starting the userland proxy', None)
         self.assertIn('failed: docker-proxy-timeout;', proxy)

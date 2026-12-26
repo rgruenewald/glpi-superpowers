@@ -7,7 +7,8 @@ import sys
 
 def describe(log, output):
     reason = 'unknown'
-    for term, label in [('overlap', 'network-overlap'), ('address pools', 'network-pool'),
+    for term, label in [('could not find an available, non-overlapping ipv4 address pool', 'network-pool'),
+                        ('address pools', 'network-pool'), ('overlap', 'network-overlap'),
                         ('port is already allocated', 'port-conflict'), ('no space left', 'storage'),
                         ('timed out proxy starting the userland proxy', 'docker-proxy-timeout'),
                         ('unhealthy', 'healthcheck'), ('timeout', 'timeout'), ('timed out', 'timeout'),

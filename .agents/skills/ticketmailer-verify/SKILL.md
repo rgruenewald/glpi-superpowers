@@ -57,6 +57,16 @@ SMTP failure, public-history privacy, CID images, mailbox override, entity
 boundaries and entity/profile policy precedence. See the [E2E recipe](../../../docs/verification/docker-e2e.md) for coverage limits. PHPUnit and JS
 checks are separate from browser tests; report each result explicitly.
 
+### CI scripts and disposable fixtures
+
+When adding imports or sourced helpers, check which tests copy the CI scripts
+into temporary trees. Include their dependencies and run the affected dispatch
+tests before declaring the integration scope complete.
+
+If no services start, distinguish exhausted Docker address pools from subnet
+collisions. Follow the [network prefix guidance](../../../docs/RELEASING.md#compute-wins-disposable-integration).
+Never hard-code a shared prefix or prune unrelated networks.
+
 ### Workspace smoke inventory
 
 Before full CI, check additions, removals, renames and parameter changes in
