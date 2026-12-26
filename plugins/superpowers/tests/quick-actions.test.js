@@ -154,16 +154,33 @@ test('settings group actions, sort labels and serialize keyboard and drag change
     + '<input type="hidden" name="quick_order[' + name + ']">'
     + '<button type="button" data-quick-move="up">Up</button><button type="button" data-quick-move="down">Down</button>'
     + '<select name="quick_actions[' + name + ']">' + placements.map(key => '<option ' + (key===group?'selected':'') + '>' + key + '</option>').join('') + '</select></div>';
-  await page.setContent('<html lang="de"><div id="superpowers-settings"><form class="sp-detail"><div id="sp-quick-actions">'
+  await page.setContent('<html lang="de"><div id="superpowers-settings"><form class="sp-detail" data-autosave><div id="sp-quick-actions">'
     + '<button type="button" data-quick-sort>Sort</button>' + placements.map((group,i) => '<section data-quick-group="' + group + '"><h4>' + group + '</h4>'
     + [['Ticket','Ändern'],['Note'],[]][i].map(name=>item(name,group)).join('') + '</section>').join('')
     + '<div data-quick-preview></div></div></form></div></html>');
   await page.addScriptTag({path:require.resolve('../public/js/modules.js')});
+  await page.evaluate(() => {
+    window.posts = [];
+    window.fetch = async (_, {method, body}) => {
+      if (method === 'POST') posts.push(Object.fromEntries(body));
+      return Response.json({saved:true});
+    };
+  });
+  await page.addScriptTag({path:require.resolve('../public/js/autosave.js')});
+  const saved = async count => {
+    await page.locator('#sp-save-status.bg-success').waitFor();
+    assert.equal(await page.evaluate(() => posts.length), count);
+  };
   await page.click('[data-quick-sort]');
+  await saved(1);
   assert.deepEqual(await page.locator('strong').allTextContents(),['Ändern','Ticket','Note']);
   await page.locator('[data-quick-move=down]').first().press('Enter');
+  await saved(2);
   await page.locator('select').nth(1).selectOption('off');
+  await saved(3);
+  assert.equal(await page.evaluate(() => posts[2]['quick_order[Ändern]']), '30');
   await page.locator('[data-quick-group=more] strong').dragTo(page.locator('[data-quick-group=primary] h4'));
+  await saved(4);
   assert.deepEqual(await page.locator('[data-quick-preview] span').allTextContents(),['Note','Ticket']);
   const data = await page.evaluate(()=>Object.fromEntries(new FormData(document.querySelector('form'))));
   assert.equal(data['quick_actions[Ändern]'],'off');

@@ -16,7 +16,18 @@ function createFixture(string $class, array $input): int {
     if (!$id) throw new RuntimeException('Could not create '.$class);
     return (int)$id;
 }
+$inherited = [];
 try {
+    // The disposable GLPI install also notifies the root administrator. Test
+    // only this entity's three explicit targets, then restore inherited rules.
+    foreach ($DB->request(['SELECT'=>'id','FROM'=>'glpi_notifications','WHERE'=>[
+        'itemtype'=>'Ticket','event'=>'add_followup','entities_id'=>0,'is_recursive'=>1,'is_active'=>1,
+    ]]) as $rule) {
+        $inherited[] = (int)$rule['id'];
+    }
+    if ($inherited && !$DB->update('glpi_notifications', ['is_active'=>0], ['id'=>$inherited])) {
+        throw new RuntimeException('Cannot isolate inherited notifications');
+    }
     Config::setConfigurationValues('core', ['use_notifications'=>1,'notifications_mailing'=>1]);
     $CFG_GLPI['use_notifications'] = $CFG_GLPI['notifications_mailing'] = 1;
     $entity = createFixture(Entity::class, ['name'=>$run,'entities_id'=>0]);
@@ -66,4 +77,7 @@ try {
 } finally {
     if (isset($notification)) $DB->update('glpi_notifications', ['is_active'=>0], ['id'=>$notification]);
     Config::setConfigurationValues('core', $original);
+    if ($inherited && !$DB->update('glpi_notifications', ['is_active'=>1], ['id'=>$inherited])) {
+        throw new RuntimeException('Cannot restore inherited notifications');
+    }
 }

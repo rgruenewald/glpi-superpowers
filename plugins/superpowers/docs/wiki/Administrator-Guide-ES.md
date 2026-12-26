@@ -104,17 +104,15 @@ En **Plantilla por entidad** y **Creación de tickets**, los resultados se actua
 | **Firma** | Firma de texto enriquecido saneado con variables admitidas. Si está vacía, se busca en las entidades superiores. |
 | **Preseleccionar «En espera» para las respuestas** | Establece **En espera** como valor predeterminado de **Estado posterior** cuando se permite. |
 | **Entrada más reciente primero en la cronología** | Controla el orden de visualización de la cronología. |
-| **Política de respuesta por perfil** | Controla cómo aparece Ticketmailer junto a la acción nativa **Responder** (`Disponible`, `Destacado` u `Ocultar respuesta nativa`). |
+| **Política de respuesta por perfil** | Define la política de respuesta del perfil. |
 
 ### Prioridad de las políticas de respuesta
 
 Orden de evaluación: **entidad y perfil exactos** → **valor predeterminado de la entidad** → **valor predeterminado global (`Disponible`)**.
 
-| Modo | Efecto |
-| --- | --- |
-| `Disponible` | Ofrece Ticketmailer junto a la respuesta nativa de GLPI. |
-| `Destacado` | Presenta Ticketmailer como acción de respuesta principal. |
-| `Ocultar respuesta nativa` | Oculta la acción nativa **Responder** mediante el punto de extensión `timeline_answer_actions` de GLPI (`hide_in_menu=true`), nunca mediante DOM, CSS ni cambios en el núcleo. Si no está disponible, se usa `Destacado`. |
+Los tres valores guardados `Disponible`, `Destacado` y `Ocultar respuesta nativa` se conservan por compatibilidad. No cambian la presentación del botón de respuesta.
+
+**Mostrar el botón «Responder»** está activado de forma predeterminada. Quienes pueden responder con Ticketmailer ven su botón **Responder** en lugar de la opción nativa del menú de GLPI. Desactive este ajuste para conservar la opción nativa. La política de respuesta no anula este ajuste.
 
 ---
 

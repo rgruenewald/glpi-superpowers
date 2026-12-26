@@ -23,6 +23,7 @@
     <source>
         <include>
             <directory>plugins/superpowers/inc</directory>
+            <directory>plugins/superpowers/src</directory>
             <directory>plugins/superpowers/front</directory>
             <directory>plugins/superpowers/ajax</directory>
         </include>

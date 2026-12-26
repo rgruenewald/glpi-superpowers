@@ -23,7 +23,7 @@ Com **Novo e-mail**, o chamado pode já existir mesmo que o envio não tenha com
 
 1. Confirme se o GLPI Superpowers e o módulo Ticketmailer estão ativos e são compatíveis com o GLPI 12.0.x, PHP ≥ 8.3 e os requisitos do ambiente do GLPI.
 2. Verifique a interface central, a permissão UPDATE para chamados no perfil ativo, o acesso à entidade, as permissões para ler e atualizar este chamado e a permissão para adicionar um acompanhamento.
-3. Verifique a política de resposta da entidade e do perfil e a visibilidade global dos botões. A ação nativa Responder, quando destacada ou redirecionada, pode substituir o acesso separado.
+3. Verifique a política de resposta e **Mostrar botão Responder**. Quando essa opção está ativa, o Ticketmailer substitui a opção nativa **Responder** do menu. Apenas um botão aparece.
 4. Recarregue a página após mudanças nas permissões ou na configuração. Alterar a visibilidade não dispensa as permissões.
 
 Para enviar uma solução por e-mail, escolha **Status após a ação → Solucionado** no painel. Não há um botão Solução separado do Ticketmailer. Se **Solucionado** estiver indisponível, verifique as permissões de transição de status, os campos obrigatórios e se o chamado já foi solucionado ou fechado. Não altere as permissões do perfil apenas para contornar uma restrição válida do ciclo de vida.

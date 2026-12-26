@@ -238,14 +238,6 @@ function makeDeliveryModeRoot() {
 }
 const deliveryModeRoot = makeDeliveryModeRoot();
 const secondDeliveryModeRoot = makeDeliveryModeRoot();
-deliveryModeRoot.radioName = "delivery_mode_superpowers-email-reply-42-inline";
-secondDeliveryModeRoot.radioName =
-	"delivery_mode_superpowers-email-reply-42-modal";
-assert.notEqual(
-	deliveryModeRoot.radioName,
-	secondDeliveryModeRoot.radioName,
-	"compose roots use distinct radio groups",
-);
 const initialNoteRoot = makeDeliveryModeRoot();
 initialNoteRoot.dataset.initialMode = "internal_note";
 const deliveryModeRoots = [deliveryModeRoot, secondDeliveryModeRoot, initialNoteRoot];
@@ -664,7 +656,7 @@ assert.doesNotMatch(
 );
 assert.match(
 	composerSource,
-	/saveKnowledgeField\.remove\(\)/,
+	/optionsRow\s*\?\.querySelector\('\[name="_fup_to_kb"\]'\)\s*\?\.closest\("\.form-field"\)\s*\?\.remove\(\)/,
 	"Internal note actions omit the knowledge-base toggle",
 );
 assert.match(
@@ -689,7 +681,12 @@ assert.match(
 );
 assert.match(
 	composerSource,
-	/\.catch\(\(\) => \{[\s\S]*requestId === form\.superpowersTemplateRequestId &&[\s\S]*form\.dataset\.templateCopyFailed/,
+	/function reportTemplateFailure\(\) \{[^}]*form\.isConnected !== false &&\s*requestId === form\.superpowersTemplateRequestId &&\s*form\.dataset\.templateCopyFailed[^}]*window\.alert\(form\.dataset\.templateCopyFailed\)/,
+	"template alerts require a connected form, the latest request and a localized message",
+);
+assert.match(
+	composerSource,
+	/\.catch\(reportTemplateFailure\);/,
 	"stale template copy failures stay silent",
 );
 assert.doesNotMatch(
@@ -943,21 +940,6 @@ assert.equal(
 	"solution templates leave waiting status unchanged",
 );
 
-function editorPanel(contentField) {
-	return {
-		querySelector(selector) {
-			return selector.includes('textarea[name="content"]') ||
-				selector.includes('textarea[name="body_html"]')
-				? contentField
-				: null;
-		},
-	};
-}
-
-function notePanel(contentField) {
-	return editorPanel(contentField);
-}
-
 const knowledgeFields = {
 	"knowledge-a": { id: "knowledge-a", value: "" },
 	"knowledge-b": { id: "knowledge-b", value: "" },
@@ -978,13 +960,13 @@ global.window.tinymce = {
 		return knowledgeEditors[id] || null;
 	},
 };
-let hiddenKnowledgeModal = null;
+const hiddenKnowledgeModals = [];
 global.bootstrap = {
 	Modal: {
 		getOrCreateInstance(modal) {
 			return {
 				hide() {
-					hiddenKnowledgeModal = modal;
+					hiddenKnowledgeModals.push(modal);
 				},
 			};
 		},
@@ -1254,6 +1236,28 @@ setImmediate(() => {
 				send() { delayedTemplate = this; }
 			};
 			global.window.alert = message => { templateAlert = message; };
+			const originalWrite = navigator.clipboard.write;
+			for (const state of ["current", "new selection", "detached"]) {
+				const form = { ...templateForm, isConnected: true };
+				let rejectCopy;
+				navigator.clipboard.write = () => new Promise((resolve, reject) => { rejectCopy = reject; });
+				templateAlert = null;
+				templateChangeHandler.call({ ...templateSelect, form });
+				delayedTemplate.status = 200;
+				delayedTemplate.responseText = JSON.stringify({ content: "<p>First</p>" });
+				delayedTemplate.onload();
+				await new Promise(setImmediate);
+				assert.equal(typeof rejectCopy, "function", "First copy is pending");
+				if (state === "new selection") {
+					templateChangeHandler.call({ ...templateSelect, form, value: "99" });
+				} else if (state === "detached") {
+					form.isConnected = false;
+				}
+				rejectCopy(new Error("Clipboard denied"));
+				await new Promise(setImmediate);
+				assert.equal(templateAlert, state === "current" ? "Copy failed" : null, "Late rejection: " + state);
+			}
+			navigator.clipboard.write = originalWrite;
 			const clipboardBefore = copiedKnowledgeItems;
 			const templateOutcomes = [];
 			for (const [connected, payload] of [
@@ -1371,13 +1375,13 @@ setImmediate(() => {
 				knowledgeRequest.options.headers["X-Requested-With"],
 				"XMLHttpRequest",
 			);
-			assert.equal(hiddenKnowledgeModal, knowledgeModal);
+			assert.equal(hiddenKnowledgeModals.length, 1, "Successful copy hides the picker once");
+			assert.equal(hiddenKnowledgeModals[0], knowledgeModal);
 			assert.deepEqual(knowledgeToast, {
 				message: "Text copied",
 				caption: undefined,
 				options: { delay: 3000 },
 			});
-			assert.equal(hiddenKnowledgeModal, knowledgeModal);
 			assert.equal(
 				knowledgeModal.superpowersParentModal,
 				parentB,
@@ -1502,12 +1506,13 @@ setImmediate(() => {
 					ok: true,
 					text: () => Promise.resolve("<p>Slow copy</p>"),
 				});
+			const hidesBeforeSlowCopy = hiddenKnowledgeModals.length;
 			const slowCopy = selectKnowledgeArticle(knowledgeModal, "3");
 			await new Promise(setImmediate);
 			knowledgeModal.superpowersKnowledgeRequestId += 1;
 			finishCopy();
 			assert.equal(await slowCopy, false);
-			assert.equal(hiddenKnowledgeModal, knowledgeModal);
+			assert.equal(hiddenKnowledgeModals.length, hidesBeforeSlowCopy, "Stale copies do not hide the picker");
 			assert.equal(knowledgeToast, null, "Stale copies do not show a toast");
 			navigator.clipboard.write = () => Promise.reject(new Error("Denied"));
 			selectKnowledgeArticleHandler({

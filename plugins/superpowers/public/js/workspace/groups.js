@@ -208,15 +208,17 @@
     const signature = [selected, ids.join(','), limit, criteriaKey(applied)].join('|');
     const cached = lastGroups?.signature === signature && lastGroups.result;
     if (cached) showGroups(table, rows, ids, selected, cached, jump, native, limit);
+    // A transfer can remove a row while the same table stays mounted.
+    const current = () => table.isConnected && rows.every(row => row.parentElement === table.tBodies[0]);
     summary(native, selected, ids).then(result => {
-      if (!table.isConnected) return;
+      if (!current()) return;
       if (JSON.stringify(result) !== JSON.stringify(cached)) {
         showGroups(table, rows, ids, selected, result, jump, native, limit);
       }
       lastGroups = {signature, result};
     }).catch(() => {
+      if (!current()) return;
       lastGroups = null;
-      if (!table.isConnected) return;
       if (cached) {
         table.classList.remove('sp-grouped');
         for (const row of rows) row.hidden = false;

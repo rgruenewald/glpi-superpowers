@@ -117,11 +117,10 @@ final class AcceptanceTest extends TestCase
     #[Test]
     public function a7_audit_log_table_defines_column(string $column): void
     {
-        $this->assertDirectoryExists(self::REPO_ROOT . '/sql');
-        $hits = self::grepRecursive('sql', '/\b' . preg_quote($column, '/') . '\b/');
-        $this->assertNotEmpty(
-            $hits,
-            "sql/ must reference the required audit-log column '$column' (A7)",
+        $this->assertMatchesRegularExpression(
+            '/^\h*`?' . preg_quote($column, '/') . '`?\h+[a-z]+\b/im',
+            $this->auditLogTableDefinition(),
+            "sql/install.sql must declare the audit-log column '$column' (A7)",
         );
     }
 
@@ -142,11 +141,19 @@ final class AcceptanceTest extends TestCase
     #[Test]
     public function a7_audit_log_install_sql_creates_table(): void
     {
-        $hits = self::grepRecursive('sql', '/CREATE\s+TABLE/i');
-        $this->assertNotEmpty(
-            $hits,
-            'sql/ must contain a CREATE TABLE statement for the audit log (A7)',
-        );
+        $this->assertNotEmpty(trim($this->auditLogTableDefinition()));
+    }
+
+    private function auditLogTableDefinition(): string
+    {
+        $sql = (string) file_get_contents(self::REPO_ROOT . '/sql/install.sql');
+        $sql = preg_replace('~/\*.*?\*/|--[^\r\n]*|#[^\r\n]*~s', '', $sql);
+        $this->assertSame(1, preg_match(
+            '/^\h*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?glpi_plugin_superpowers_logs`?\s*\(([^;]*)\)/im',
+            $sql,
+            $matches,
+        ), 'sql/install.sql must create the audit log table (A7)');
+        return $matches[1];
     }
 
     // ---- A9: compose path must not call GLPI native notification engine ----
@@ -173,13 +180,25 @@ final class AcceptanceTest extends TestCase
     #[Test]
     public function a8_mailer_reuses_glpi_smtp_config(): void
     {
-        $pattern = '/CFG_GLPI\[\s*[\'\"](?:smtp_host|smtp_port|smtp_username|smtp_passwd|smtp_mode)'
-                 . '|Config::getConfigurationValue\([^,]+,\s*[\'\"]smtp_/';
-        $hits = self::grepRecursive('inc', $pattern);
-        $this->assertNotEmpty(
-            $hits,
-            "inc/ must reference GLPI's smtp_* config via \$CFG_GLPI or Config::getConfigurationValue (A8/A9)",
+        $mailer = php_strip_whitespace(self::REPO_ROOT . '/inc/mailer.class.php');
+        $this->assertMatchesRegularExpression(
+            '/(\$\w+)\s*=\s*new\s+GLPIMailer\s*\(\s*\)\s*;.*?\1->getEmail\(\).*?\1->send\(\)/s',
+            $mailer,
+            'Compose must build and send the message through the same GLPIMailer (A8/A9)',
         );
+    }
+
+    #[Test]
+    public function smtp_username_compatibility_accessor_reads_glpi_core_config(): void
+    {
+        $config = php_strip_whitespace(self::REPO_ROOT . '/inc/config.class.php');
+        $this->assertSame(1, preg_match(
+            '/public static function smtpUsername\(\).*?(?= function |$)/s',
+            $config,
+            $matches,
+        ));
+        $this->assertStringContainsString("Config::getConfigurationValue('core', 'smtp_username')", $matches[0]);
+        $this->assertStringContainsString("\$CFG_GLPI['smtp_username']", $matches[0]);
     }
 
     #[Test]
@@ -237,7 +256,7 @@ final class AcceptanceTest extends TestCase
         $this->assertStringContainsString('ti ti-external-link', $compose);
         $this->assertStringNotContainsString("__('Open', 'superpowers')", $compose);
         $this->assertFileExists($preview);
-        $this->assertStringContainsString('canViewItem()', (string) file_get_contents($preview));
+        $this->assertStringContainsString('!PluginSuperpowersLogTab::canReadTicket($ticket)', (string) file_get_contents($preview));
         $this->assertStringContainsString('resolveAttachment', (string) file_get_contents($preview));
     }
 
@@ -459,10 +478,23 @@ final class AcceptanceTest extends TestCase
     }
 
     #[Test]
+    public function v2_ticket_read_requires_entity_access_and_ticket_visibility(): void
+    {
+        $src = (string) file_get_contents(self::REPO_ROOT . '/inc/logtab.class.php');
+        $this->assertMatchesRegularExpression(
+            '/function canReadTicket\([^)]*\): bool\s*\{\s*' . preg_quote(
+                "return Session::haveAccessToEntity((int) \$ticket->getField('entities_id')) && \$ticket->canViewItem();",
+                '/',
+            ) . '/',
+            $src,
+        );
+    }
+
+    #[Test]
     public function v2_download_requires_ticket_read_and_safe_path(): void
     {
         $src = (string) file_get_contents(self::REPO_ROOT . '/front/download.php');
-        $this->assertMatchesRegularExpression('/Ticket::canViewItem|canViewItem/', $src);
+        $this->assertStringContainsString('!PluginSuperpowersLogTab::canReadTicket($ticket)', $src);
         $this->assertMatchesRegularExpression('/safeResolveUnder|realpath/', $src);
     }
 

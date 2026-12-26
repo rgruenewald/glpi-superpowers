@@ -23,15 +23,13 @@ $raw_to  = (string) ($_POST['recipients_to']  ?? $raw);
 $raw_cc  = (string) ($_POST['recipients_cc']  ?? '');
 $raw_bcc = (string) ($_POST['recipients_bcc'] ?? '');
 
-$parsed = PluginSuperpowersRecipients::parseRaw($raw !== '' ? $raw : $raw_to);
+$to = PluginSuperpowersRecipients::parseRaw($raw_to);
+$parsed = $raw === '' || $raw === $raw_to ? $to : PluginSuperpowersRecipients::parseRaw($raw);
 $all = array_merge(
-    PluginSuperpowersRecipients::parseRaw($raw_to)['valid'],
+    $to['valid'],
     PluginSuperpowersRecipients::parseRaw($raw_cc)['valid'],
     PluginSuperpowersRecipients::parseRaw($raw_bcc)['valid'],
 );
-if ($raw !== '' && $raw_to === $raw && $raw_cc === '' && $raw_bcc === '') {
-    $all = $parsed['valid'];
-}
 $mailbox_matches = PluginSuperpowersMailboxGuard::findMatches($all);
 
 echo json_encode([

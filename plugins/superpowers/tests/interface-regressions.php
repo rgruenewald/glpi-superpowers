@@ -16,11 +16,20 @@ if (($argv[1] ?? '') === 'template') {
     check(count($matches[0]) === 2, 'Both setting attributes must be tested');
     $twig = new \Twig\Environment(new \Twig\Loader\ArrayLoader(), ['strict_variables' => true]);
     $template = $twig->createTemplate(implode(' ', $matches[0]));
-    foreach ([false, true, null] as $setting) {
-        $context = $setting === null ? [] : ['show_answer_templates' => $setting, 'show_followup_source' => $setting];
-        $value = $setting === false ? '0' : '1';
-        check($template->render($context) === 'data-show-answer-templates="' . $value . '" data-show-followup-source="' . $value . '"',
-            'False must remain disabled; true and undefined must remain enabled');
+    foreach ([false, true, null] as $answers) {
+        foreach ([false, true, null] as $sourceSetting) {
+            $context = [];
+            if ($answers !== null) {
+                $context['show_answer_templates'] = $answers;
+            }
+            if ($sourceSetting !== null) {
+                $context['show_followup_source'] = $sourceSetting;
+            }
+            $expected = sprintf('data-show-answer-templates="%d" data-show-followup-source="%d"',
+                $answers !== false, $sourceSetting !== false);
+            check($template->render($context) === $expected,
+                'Switches must default independently to enabled: ' . json_encode($context));
+        }
     }
     echo "PASS real Twig boolean switches\n";
     exit;
@@ -76,7 +85,9 @@ class Session
     public static function getCurrentInterface(): string { return self::$interface; }
     public static function addMessageAfterRedirect(string $message, bool $check, int $type): void {}
 }
-function getEntitiesRestrictCriteria(): array { return []; }
+if (!function_exists('getEntitiesRestrictCriteria')) {
+    function getEntitiesRestrictCriteria(): array { return []; }
+}
 class Entity {
     public static function getUsedConfig(): int { return Ticket::INCIDENT_TYPE; }
 }

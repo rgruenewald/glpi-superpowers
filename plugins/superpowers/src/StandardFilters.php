@@ -265,17 +265,18 @@ final class StandardFilters
     }
 
     /** Only the sidebar selects a single representative per filter. */
-    public static function matches(): array
+    public static function matches(?array $matchingIds = null): array
     {
-        return array_map(static fn(array $ids): int => $ids[0], self::matchingIds());
+        return array_map(static fn(array $ids): int => $ids[0], $matchingIds ?? self::matchingIds());
     }
 
-    public static function protectedSearchIds(): array
+    public static function protectedSearchIds(?array $matchingIds = null): array
     {
-        return array_merge(...array_values(self::matchingIds()));
+        return array_merge(...array_values($matchingIds ?? self::matchingIds()));
     }
 
-    private static function matchingIds(): array
+    /** @return array<string, non-empty-list<int>> All visible matches, ordered by search ID. */
+    public static function matchingIds(): array
     {
         if (!Ticket::canView()) {
             return [];

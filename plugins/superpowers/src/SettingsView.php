@@ -127,9 +127,10 @@ final class SettingsView
         $dashboard = WorkspaceSettings::systemDefault('default_dashboard_mini_ticket');
         $groups = ['groups' => WorkspaceSettings::storedSearches()['groups'] ?? []];
         $sharedNames = WorkspaceSettings::sharedSearches();
+        $matchingIds = StandardFilters::matchingIds();
         $editor = StandardFilters::editor() + [
-            'matches' => StandardFilters::matches(),
-            'deletable' => SharedSearchRemoval::choices(names: $sharedNames),
+            'matches' => StandardFilters::matches($matchingIds),
+            'deletable' => SharedSearchRemoval::choices(names: $sharedNames, matchingIds: $matchingIds),
         ];
         $sidebar = [];
         foreach (['sidebar_compact', 'sidebar_tabs', 'sidebar_counts', 'sidebar_width', 'sidebar_visibility'] as $key) {

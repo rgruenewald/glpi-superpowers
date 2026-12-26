@@ -77,7 +77,6 @@ class PluginSuperpowersSendservice
             $payload['from'] ?? null,
         );
 
-        if (!$log_id) { throw new RuntimeException('Could not persist audit intent; no email was sent.'); }
         PluginSuperpowersActionstate::saveState($action, ['phase'=>'sending', 'tickets_id'=>$tickets_id, 'log_id'=>$log_id]);
         $result = PluginSuperpowersMailer::send($payload);
         PluginSuperpowersAudit::markSmtpResult(

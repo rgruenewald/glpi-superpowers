@@ -8,6 +8,7 @@ test('native private notifications deliver only to permitted technician',async({
   cwd:path.resolve(__dirname,'../../../..'), input:readFileSync(path.resolve(__dirname,'../fixtures/native-notifications.php')),encoding:'utf8'
  });
  const f=JSON.parse(output);
+ expect(Object.keys(f.results).sort()).toEqual(['disabled','private','public']);
  for(const [scenario,result] of Object.entries(f.results)) {
   expect(result.is_private).toBe(scenario==='public'?0:1);
   for(const queued of result.queue) expect(queued.sent).toBe(true);
@@ -21,7 +22,8 @@ test('native private notifications deliver only to permitted technician',async({
    recipients.push(...[...(detail.To||[]),...(detail.Cc||[]),...(detail.Bcc||[])].map(r=>r.Address));
   }
   if(scenario==='public') {
-   for(const person of Object.values(f.people)) expect(recipients).toContain(person.email);
+   const expected=[f.people.requester.email,f.people.observer.email,f.people.technician.email];
+   expect(recipients.sort()).toEqual(expected.sort());
   } else if(scenario==='private') {
    expect(recipients).toEqual([f.people.technician.email]);
   } else {

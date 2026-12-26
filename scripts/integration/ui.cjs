@@ -630,6 +630,9 @@ async function library(page, ticket) {
       const popup = page.waitForEvent('popup');
       await edit.click();
       const article = await popup;
+      // The popup event precedes document load. Start the editor assertion
+      // only once the article's scripts have loaded, not during navigation.
+      await article.waitForLoadState('load');
       await expect(article.locator('#kb-tiptap-editor [contenteditable=true]')).toBeVisible();
       await article.locator('.kb-editor-actions [data-action=cancel]').click();
       await article.reload();

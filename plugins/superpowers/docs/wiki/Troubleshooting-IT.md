@@ -23,7 +23,7 @@ Con **Nuova email**, il ticket potrebbe già esistere anche se l’invio non è 
 
 1. Verifica che GLPI Superpowers e il modulo Ticketmailer siano attivi e compatibili con GLPI 12.0.x, PHP ≥ 8.3 e i requisiti dell’ambiente GLPI.
 2. Controlla l’interfaccia centrale, il permesso UPDATE sui ticket nel profilo attivo, l’accesso all’entità, i permessi di lettura e aggiornamento di questo ticket e quello di aggiungere un commento.
-3. Controlla la regola di risposta per entità e profilo e la visibilità globale dei pulsanti. Il comando nativo Rispondi, se in primo piano o reindirizzato, può sostituire l’accesso separato.
+3. Controlla la regola di risposta e **Mostra il pulsante Rispondi**. Se questa opzione è attiva, Ticketmailer sostituisce la voce nativa **Rispondi** del menu. Appare un solo pulsante.
 4. Ricarica la pagina dopo le modifiche ai permessi o alla configurazione. Cambiare la visibilità non aggira i permessi.
 
 Per inviare una soluzione via email scegli **Stato successivo → Risolto** nel pannello. Non esiste un pulsante Soluzione separato di Ticketmailer. Se **Risolto** non è disponibile, controlla i permessi di transizione, i campi obbligatori e se il ticket è già risolto o chiuso. Non modificare i permessi del profilo solo per aggirare una restrizione corretta del ciclo di vita.

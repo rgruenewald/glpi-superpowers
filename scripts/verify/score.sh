@@ -67,7 +67,8 @@ require_re "is_private" inc/history.class.php "history excludes private followup
 require_re "copySelectedAttachments" src/Ticketmailer/Delivery/SendEmail.php "send copies selected history attachments"
 require_re "selected_history_attachments.*!==.*\\[\\]" src/Ticketmailer/Delivery/SendEmail.php "send copies selected ticket attachments independently of history"
 require_re "attachment.preview_url" templates/compose.html.twig "compose offers public attachment previews"
-require_re "canViewItem" front/history_attachment.php "attachment preview requires ticket read authorization"
+ticket_read_guard='!PluginSuperpowersLogTab::canReadTicket[(][$]ticket[)]'
+require_re "$ticket_read_guard" front/history_attachment.php "attachment preview requires ticket read authorization"
 require_re "resolveAttachment" front/history_attachment.php "attachment preview resolves only offered attachments"
 if [ ! -e inc/tickettab.class.php ]; then
   ok "standalone email-reply tab removed"
@@ -125,7 +126,13 @@ forbid_re "BCC addresses and attachments will be visible to every ticket reader"
 require_re "recipients_bcc" inc/timeline.class.php "timeline records BCC addresses"
 require_re "recipients_bcc" templates/log_entry.html.twig "audit detail displays BCC addresses"
 forbid_re "recipients_bcc_count|hidden recipient" templates/log_entry.html.twig "audit detail is not BCC count-only"
-require_re "Ticket::canViewItem|canViewItem" front/download.php "downloads require ticket read authorization"
+require_re "$ticket_read_guard" front/download.php "downloads require ticket read authorization"
+if sed -n '/function canReadTicket(/,/^    }/p' inc/logtab.class.php |
+    grep -F "return Session::haveAccessToEntity((int) \$ticket->getField('entities_id')) && \$ticket->canViewItem();" >/dev/null; then
+  ok "ticket read requires entity access and ticket visibility"
+else
+  fail "ticket read requires entity access and ticket visibility"
+fi
 require_re "safeResolveUnder|realpath" front/download.php "download resolves controlled storage path"
 forbid_re "href=\"{{[[:space:]]*a\.path" templates/log_entry.html.twig "detail never renders raw attachment paths"
 require_re "attachment" inc/timeline.class.php "timeline creates secure attachment links"
