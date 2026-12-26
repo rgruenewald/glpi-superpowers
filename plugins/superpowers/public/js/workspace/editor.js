@@ -212,7 +212,7 @@
         }
         const privacy = form.querySelector('input[type=checkbox][name=is_private]');
         if (features.private_task !== false && !editing && task && privacy && !privacy.disabled && !privacy.checked) {
-          privacy.checked = true;
+          privacy.defaultChecked = privacy.checked = true;
           privacy.dispatchEvent(new Event('change',{bubbles:true}));
         }
         if (!task) {
@@ -326,13 +326,62 @@
     },true);
   }
 
-  function editor(card, data, storage) {
+  // GLPI clears its global warning when the last answer collapses, even if
+  // the retained form still contains edits. Never reset other forms' flags.
+  function protectDrafts(left, forms, history, signal) {
+    const native = field => forms.contains(field) || history.contains(field) && field.closest('.edit-content');
+    const changed = new Set();
+    const track = ({target}) => {
+      if (native(target) && target.matches('input, textarea, select')) changed.add(target);
+    };
+    left.addEventListener('input',track,{signal});
+    left.addEventListener('change',track,{signal});
+    // Select2 also sends jQuery-only changes.
+    if (window.jQuery) {
+      jQuery(left).on('change.spDraft','select',track);
+      signal?.addEventListener('abort', () => jQuery(left).off('change.spDraft','select',track));
+    }
+    let submitting;
+    left.addEventListener('submit', event => {
+      if (!native(event.target)) return;
+      submitting = event;
+      setTimeout(() => { if (submitting === event) submitting = null; }, 0);
+    },{signal});
+    const dirty = () => {
+      if (!left.isConnected) return false;
+      const skip = field => submitting && !submitting.defaultPrevented && submitting.target.contains(field);
+      for (const root of [forms, history]) {
+        for (const field of root.querySelectorAll('textarea[id],input[name^="_filename"],input[type=file]')) {
+          if (!native(field) || skip(field)) continue;
+          if (field.tagName === 'INPUT' && field.value) return true;
+          const editor = window.tinymce?.get(field.id);
+          if (editor?.initialized && editor.isDirty() && editor.getContent() !== editor.startContent) return true;
+        }
+      }
+      for (const field of changed) {
+        if (!native(field) || skip(field)) continue;
+        if (field.matches('select')) {
+          if ([...field.options].some(option => option.selected !== option.defaultSelected)) return true;
+        } else if (field.matches('[type=checkbox],[type=radio]')) {
+          if (field.checked !== field.defaultChecked) return true;
+        } else if (field.value !== field.defaultValue) return true;
+      }
+      return false;
+    };
+    window.addEventListener('beforeunload',event => {
+      if (dirty()) { event.preventDefault(); event.returnValue = true; }
+    },{signal});
+    return dirty;
+  }
+
+  function editor(card, data, storage, signal) {
     const left = card.querySelector('#itil-timeline');
     const history = left.querySelector(':scope > .itil-timeline');
     const forms = card.querySelector('#new-itilobject-form');
     const actions = card.querySelector('#itil-footer .timeline-buttons');
     if (!forms || !actions || !history) return;
     singleEditor(left,history,forms);
+    data.nativeDraft = protectDrafts(left,forms,history,signal);
     const features = data.features || {};
     simplifyForms(forms,history,features,data.timeZone);
     inlineMail(left);
@@ -370,7 +419,7 @@
           const save = note.querySelector('[name=add]');
           if (!save) return false;
           if (!box || box.disabled) { save.disabled = true; return false; }
-          if (!box.checked) { box.checked = true; box.dispatchEvent(new Event('change',{bubbles:true})); }
+          if (!box.checked) { box.defaultChecked = box.checked = true; box.dispatchEvent(new Event('change',{bubbles:true})); }
           box.closest('.form-field')?.classList.add('sp-locked');
           return box.checked;
         }

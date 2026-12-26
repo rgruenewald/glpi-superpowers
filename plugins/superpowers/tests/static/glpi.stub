@@ -2,7 +2,16 @@
 // Analysis-only GLPI base types. Never require this in a runtime or PHPUnit.
 function __(string $str, string $domain = 'glpi'): string {}
 
+function countElementsInTable(string|array $table, array $condition = []): int {}
+class GLPIKey
+{
+    public function encrypt(string $string, ?string $key = null): string {}
+    public function decrypt(?string $string, ?string $key = null): ?string {}
+}
 const READ = 1;
+const UPDATE = 2;
+const CREATE = 4;
+const DELETE = 8;
 class Migration
 {
     public function __construct($version) {}
@@ -15,6 +24,7 @@ class Migration
 }
 class Session
 {
+    public static function isCron(): bool {}
     public static function checkLoginUser() {}
     public static function checkRight($module, $right) {}
     public static function haveRight(string $module, int $right): bool {}
@@ -44,6 +54,63 @@ class CommonGLPI
     public static function createTabEntry(string $text, int $count = 0, ?string $itemtype = null, ?string $icon = null): array|string {}
 }
 class CommonDBTM extends CommonGLPI {}
+class CommonITILObject_CommonITILObject
+{
+    public static function manageLinksOnChange($itemtype, $items_id, $changes): void {}
+}
+class Ticket extends CommonDBTM
+{
+    public const INCOMING = 1, ASSIGNED = 2, PLANNED = 3, WAITING = 4, SOLVED = 5, CLOSED = 6;
+    public const INCIDENT_TYPE = 1, ASSIGN = 8192, OWN = 32768, STEAL = 16384, CHANGEPRIORITY = 65536, READMY = 1, READALL = 1024;
+    public static function isAllowedStatus($old, $new) {}
+    public static function canView(): bool {}
+    public static function canCreate(): bool {}
+    public static function computePriority($urgency, $impact) {}
+    public static function getDefaultSearchRequest(): array {}
+    public static function getDefaultValues($entity = 0) {}
+    public static function getFormURLWithID($id = 0, $full = true) {}
+    public static function getImpactName($value) {}
+    public function canUserAddFollowups($user_id) {}
+    public static function getMergedTickets(int $id): array {}
+    public static function getPriorityName($value) {}
+    public static function getSearchURL($full = true) {}
+    public static function getSeveralFromDBByCrit(array $where = [], array $order = [], ?int $limit = null): iterable {}
+    public static function getAllStatusArray($withmetaforsearch = false): array {}
+    public static function getStatusClass($status): string {}
+    public static function getStatus($value) {}
+    public static function getTemplateFormFieldName() {}
+    public static function getTypes() {}
+    public static function getUrgencyName($value) {}
+    public static function isCategoryValid(array $input): bool {}
+}
+class Profile extends CommonDBTM
+{
+    public static function getTable($classname = null) {}
+    public static function haveUserRight($user_id, $rightname, $rightvalue, $entity_id) {}
+}
+class SolutionType extends CommonDBTM {}
+class User extends CommonDBTM
+{
+    public static function isUserReauthenticationNeeded(): bool {}
+    public static function canView(): bool {}
+    public static function getSqlSearchResult($count = true, $right = 'all', $entity_restrict = -1, $value = 0, array $used = [], $search = '', $start = 0, $limit = -1, $inactive_deleted = false, $with_no_right = false) {}
+    public static function getUsersIdByEmails(string $email, array $condition = []): array {}
+    public static function isValidUserForEntity(int $user_id, int|array $entity_restrict): bool {}
+}
+class CommonITILActor { public const REQUESTER = 1, ASSIGN = 2, OBSERVER = 3; }
+class CommonITILValidation { public const WAITING = 2, ACCEPTED = 3, REFUSED = 4; }
+class Group_User extends CommonDBTM { public static function getUserGroups($users_id, $condition = []): array {} }
+class RequestType extends CommonDBTM
+{
+    public static function getDefault($source) {}
+    public static function dropdown($options = []) {}
+}
+class ITILFollowup extends CommonDBTM
+{
+    public const SEEPUBLIC = 1, SEEPRIVATE = 8192;
+    public static function getIcon() {}
+}
+class ITILSolution extends CommonDBTM { public static function getTable($classname = null) {} }
 class Plugin extends CommonDBTM
 {
     public const ACTIVATED = 1;
@@ -56,4 +123,63 @@ class Plugin extends CommonDBTM
     public static function getWebDir(string $plugin_key, bool $full): string {}
     public static function registerClass($itemtype, $attrib = []) {}
     public static function loadLang($plugin_key, $forcelang = '', $coretrytoload = '') {}
+}
+class MailCollector extends CommonDBTM
+{
+    public string $addtobody;
+    public int $fetch_emails = 0;
+    public int $maxfetch_emails = 10;
+    public const REQUESTER_FIELD_FROM = 0;
+    public static function getTable($classname = null) {}
+    public array $fields;
+    public function getFromDB($ID) {}
+    public function getHeaders($message) {}
+    public function getItemFromHeaders(\Laminas\Mail\Storage\Message $message): ?CommonDBTM {}
+    public function buildTicket($uid, \Laminas\Mail\Storage\Message $message, $options = []) {}
+    public function collect($id, $display = false) {}
+}
+class Toolbox
+{
+    public static function logInFile($name, $text) {}
+    public static function parseMailServerConnectString($value, $forceport = false, $allow_plugins_protocols = true) {}
+}
+class Config extends CommonDBTM
+{
+    public static function getConfigurationValues($context, array $names = []) {}
+    public static function getConfigurationValue(string $context, string $name) {}
+    public static function setConfigurationValues($context, array $values = []) {}
+    public static function deleteConfigurationValues($context, array $values = []) {}
+    public static function getEmailSender(?int $entities_id = null, bool $no_reply = false): array {}
+}
+class CronTask extends CommonDBTM
+{
+    public function getFromDBbyName(string $itemtype, string $name): bool {}
+    public static function register(string $itemtype, string $name, int $frequency, array $options = []): bool {}
+    public static function unregister(string $plugin): bool {}
+    public function addVolume($volume) {}
+}
+const INFO = 0, ERROR = 1;
+class Html
+{
+    public static function header($title, $url = '', $sector = 'none', $item = 'none', $option = '', bool $add_id = true) {}
+    public static function footer() {}
+    public static function redirect($dest, $http_response_code = 302): never {}
+    public static function convDateTime($time, $format = null, bool $with_seconds = false) {}
+    public static function hidden($fieldName, $options = []) {}
+    public static function textarea($options = []) {}
+    public static function generateMenuSession($force = false) {}
+    public static function displayNotFoundError() {}
+    public static function displayRightError() {}
+}
+class Rule { public const PATTERN_IS = 0, REGEX_MATCH = 6; }
+class RuleMailCollector extends Rule {}
+class RuleMailCollectorCollection { public function getCollectionDatas(int $criteria, int $actions): void {} }
+class SingletonRuleList { public int $load; public static function getInstance(string $type, int $entity): self {} }
+class TicketValidation { public static function getTargetCriteriaForUser(int $users_id, bool $search_in_groups = true): array {} }
+class Supplier_Ticket { public function isSupplierEmail($items_id, $email) {} }
+
+class Entity extends CommonDBTM
+{
+    public static function getTable($classname = null) {}
+    public static function getUsedConfig($fieldref, $entities_id, $fieldval = '', $default_value = -2) {}
 }

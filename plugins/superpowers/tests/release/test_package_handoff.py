@@ -24,12 +24,25 @@ class HandoffTest(unittest.TestCase):
                         RELEASE_ARCHIVE_HASHES=str(self.hashes), COMMANDS=str(self.log),
                         PYTHON=sys.executable, RELEASE_GLPI_VERSION='12.0.3',
                         RELEASE_ASSET_DIR=str(self.work / 'package'))
-        for name in ('docker', 'node', 'npx', 'npm', 'python3'):
+        for name in ('docker', 'node', 'npx', 'npm', 'python3', 'curl'):
             stub = self.work / name
             stub.write_text(r'''#!/bin/bash
 printf '%s %s\n' "${0##*/}" "$*" >> "$COMMANDS"
 case "${0##*/}:$*" in
     python3:*) exec "$PYTHON" "$@" ;;
+    curl:*'/api/v1/messages?limit=1') echo '{"total":0}' ;;
+    node:'-p '*'.total') read -r response && [[ $response == '{"total":0}' ]] && echo 0 ;;
+    docker:*'compose down '*) exit "${DOWN_STATUS:-0}" ;;
+    npx:'playwright test'*)
+        [[ $SP_E2E_GLPI_ID == "$(printf '%064d' 1)" && $SP_E2E_DB_ID == "$(printf '%064d' 2)" ]] || exit 38 ;;
+    docker:*'ps -q glpi') printf '%064d\n' 1 ;;
+    docker:*'ps -q db') printf '%064d\n' 2 ;;
+    docker:*'mktemp -d /tmp/spam.XXXXXXXX') echo /tmp/spam.12345678 ;;
+    docker:*'timeout 40 php '*'/policy.php') echo 'OK rollback clean' ;;
+    docker:*'timeout 40 php '*'/mark.php') echo 'OK mark audit' ;;
+    docker:*'timeout 40 php '*'/transport.php') echo 'OK Laminas' ;;
+    docker:*'timeout 40 php '*'/collector.php') echo 'OK native attachment' ;;
+    docker:*'timeout 40 php '*'/inbound.php') echo 'OK disable guard'; echo 'OK purge source while disabled' ;;
     docker:*'bin/console --version') echo 'GLPI CLI 12.0.3' ;;
 esac
 ''')
@@ -54,6 +67,15 @@ esac
                 self.assertIn(f'{digest}  {archive}', self.integration(*args))
                 commands = self.log.read_text()
                 self.assertNotIn('.py build ', commands)
+                self.assertEqual(commands.count('ps -q glpi'), 1)
+                self.assertIn('exec -i --user www-data ' + '1'.zfill(64) + ' php', commands)
+                self.assertNotIn(' exec -T ', commands)
+                if args == (SHARD,):
+                    self.assertEqual(commands.count('ps -q db'), 1)
+                    self.env['DOWN_STATUS'] = '42'
+                    self.assertIn('Stack cleanup failed', self.integration(SHARD, success=False))
+                    del self.env['DOWN_STATUS']
+                    self.assertIn('exec -i ' + '2'.zfill(64) + ' mariadb', commands)
                 self.assertIn('release.py verify --out ' + str(out), commands)
                 for action in ('install', 'activate', 'deactivate', 'uninstall'):
                     self.assertIn(f'plugin:{action} superpowers', commands)
@@ -66,3 +88,10 @@ esac
         self.assertEqual(commands.count('release.py build --out '), 1)
         self.assertIn('release.py verify --out ', commands)
         self.assertFalse(Path(self.env['RELEASE_ASSET_DIR']).exists())
+        self.assertEqual(commands.count('/api/v1/messages?limit=1'), 2)
+        self.assertEqual(commands.count('timeout 40 php '), 5)
+        self.assertIn('ui.cjs spam-switches', commands)
+        self.assertEqual([line.split('ui.cjs ')[1] for line in commands.splitlines()
+                          if line.startswith('node scripts/integration/ui.cjs ')],
+                         ['fresh', 'on', 'both fallback', 'both fallback disable',
+                          'preferences', 'off', 'spam-switches'])

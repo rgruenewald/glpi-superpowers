@@ -1,23 +1,46 @@
-const fs=require('node:fs');
-const path=require('node:path');
-const {spawnSync}=require('node:child_process');
-const {assertBudgets}=require('./budgets.cjs');
-const pluginRoot=path.resolve(__dirname,'../..');
-const root=path.resolve(pluginRoot,'../..');
-const output=path.join(root,'test-results/performance');
-fs.mkdirSync(output,{recursive:true});
-function measure(name,script,observerChecks,stylesheet) {
- const destination=path.join(output,name+'.json');
- const result=spawnSync(process.execPath,[path.join(root,'scripts/benchmark-ui.cjs'),pluginRoot,destination],{
-  cwd:root,stdio:'inherit',env:{...process.env,REPETITIONS:'9',TIMELINE_SCRIPT:script,UI_STYLESHEET:stylesheet,OBSERVER_CHECKS:observerChecks?'1':'0',DOCK_CHECKS:name==='candidate'?'1':'0'}
- });
- if(result.error)throw result.error;
- if(result.status!==0)throw new Error(name+' browser measurement failed (exit '+result.status+')');
- return JSON.parse(fs.readFileSync(destination,'utf8'));
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { benchmark } = require('../../../../scripts/benchmark-ui.cjs');
+const { assertBudgets } = require('./budgets.cjs');
+const root = path.resolve(__dirname, '../..');
+const output = path.resolve(root, '../../test-results/performance');
+const repetitions = 9;
+
+function measurement(name, script, stylesheet) {
+ const destination = path.join(output, name + '.json');
+ const env = {...process.env, TIMELINE_SCRIPT: script, UI_STYLESHEET: stylesheet,
+  OBSERVER_CHECKS: '1', DOCK_CHECKS: name === 'candidate' ? '1' : '0'};
+ return benchmark({root, output: destination, env, repetitions});
 }
-// Immutable performance reference, not a historical slow implementation.
-// Update only after a deliberate baseline review, never automatically on failure.
-const reference=measure('reference',path.join(__dirname,'reference-timeline.js'),true,path.join(__dirname,'reference.css'));
-const candidate=measure('candidate',process.env.PERFORMANCE_CANDIDATE_SCRIPT || path.join(pluginRoot,'public/js/ticket-timeline.js'),true,path.join(pluginRoot,'public/css/superpowers.css'));
-assertBudgets(reference,candidate);
-console.log('PASS: UI performance budgets (9 samples per scenario), results: '+output);
+
+async function run() {
+ // Immutable reference. Alternate which browser runs first to distribute host load
+ // across both samples. No retries, discarded measured samples or budget changes.
+ const reference = measurement('reference', path.join(__dirname, 'reference-timeline.js'), path.join(__dirname, 'reference.css'));
+ const candidate = measurement('candidate', process.env.PERFORMANCE_CANDIDATE_SCRIPT || path.join(root, 'public/js/ticket-timeline.js'), path.join(root, 'public/css/superpowers.css'));
+ const pair = [reference, candidate];
+ try {
+  for (const phase of ['noise', 'active']) {
+   for (const browser of pair) assert.equal((await browser.next()).done, false, phase + ' warm-up');
+   for (let i = 0; i < repetitions; i++) {
+    for (const browser of pair) assert.equal((await browser.next()).done, false, phase + ' sample');
+    pair.reverse();
+   }
+  }
+  for (const browser of pair) assert.equal((await browser.next()).done, true, 'functional checks');
+ } finally {
+  await Promise.all(pair.map(browser => browser.return()));
+ }
+ const results = ['reference', 'candidate'].map(name => {
+  const result = JSON.parse(fs.readFileSync(path.join(output, name + '.json'), 'utf8'));
+  for (const key of ['samples', 'activeSamples']) {
+   assert.equal(result[key].length, repetitions);
+   console.log(name, key, 'script ms:', result[key].map(s => s.scriptMs.toFixed(3)).join(', '));
+  }
+  return result;
+ });
+ assertBudgets(...results);
+ console.log('PASS: UI performance budgets (9 samples per scenario), results: ' + output);
+}
+run().catch(error => { console.error(error); process.exitCode = 1; });

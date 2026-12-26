@@ -119,6 +119,13 @@ final class TicketDetails
             'name' => $editable ? $ticket->fields['name'] : null,
             'revision' => $editable ? self::revision($ticket, $relations) : null,
         ];
+        if ($editable && WorkspaceSettings::get('forwarded_requester') === '1') {
+            $candidate = ForwardedRequester::candidate($ticket, $data['revision']);
+            if ($candidate !== null) {
+                unset($candidate['id']);
+                $data['forwardedRequester'] = $candidate;
+            }
+        }
         if (TicketActivity::enabled('details')) {
             $data['activity'] = TicketActivity::state($ticket);
         }
@@ -128,15 +135,30 @@ final class TicketDetails
         return $data;
     }
 
+    public static function canUpdate(): bool
+    {
+        return Session::haveRight(Ticket::$rightname, UPDATE);
+    }
+
     private static function editable(Ticket $ticket): bool
     {
-        return Session::haveRight(Ticket::$rightname, UPDATE) && !$ticket->isDeleted() && !$ticket->isSolved(true)
+        return self::canUpdate() && !$ticket->isDeleted() && !$ticket->isSolved(true)
             && $ticket->can($ticket->getID(), UPDATE);
     }
 
     private static function claimable(Ticket $ticket): bool
     {
-        return $ticket->canAssignToMe() && !$ticket->getActorsForType(CommonITILActor::ASSIGN);
+        return $ticket->canAssignToMe() && !self::assignedToMe($ticket);
+    }
+
+    private static function assignedToMe(Ticket $ticket): bool
+    {
+        foreach ($ticket->getActorsForType(CommonITILActor::ASSIGN) as $actor) {
+            if ($actor['itemtype'] === 'User' && (int) $actor['items_id'] === (int) Session::getLoginUserID()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static function revision(Ticket $ticket, ?array &$relations = null): string
@@ -236,9 +258,49 @@ final class TicketDetails
 
     public static function save(int $id, string $revision, array $fields): array
     {
+        if (!Board::canUseDetails() || !$fields) {
+            throw new AccessDeniedHttpException();
+        }
+        return self::write($id, $revision, $fields);
+    }
+
+    /** The overview may claim or add private text, never submit arbitrary detail fields. */
+    public static function quick(int $id, string $action, string $revision, string $note): array
+    {
+        $settings = QuickSettings::context();
+        if (!$settings || (!$settings['row'] && !$settings['bulk']) || Session::getCurrentInterface() !== 'central'
+            || !in_array($action, [...$settings['primary'], ...$settings['more']], true)
+            || !in_array($action, ['claim', 'note'], true)) {
+            throw new AccessDeniedHttpException();
+        }
+        $ticket = new Ticket();
+        if ($id < 1 || !$ticket->can($id, READ)
+            || ($action === 'note' && (!self::editable($ticket) || !TicketTransfer::canNote($ticket)))) {
+            throw new AccessDeniedHttpException();
+        }
+        if ($action === 'claim' && !self::claimable($ticket)) {
+            if ($revision === '' && self::assignedToMe($ticket)) {
+                return ['unavailable' => __('Assigned to you', 'superpowers')];
+            }
+            throw new AccessDeniedHttpException();
+        }
+        if ($revision === '') {
+            return ['revision' => self::revision($ticket)];
+        }
+        if ($action === 'note' && ($note === '' || mb_strlen($note) > 4000)) {
+            throw new DomainException('note');
+        }
+        return $action === 'claim' ? self::write($id, $revision, ['_claim' => true])
+            : self::write($id, $revision, [], $note);
+    }
+
+    private static function write(int $id, string $revision, array $fields, ?string $note = null): array
+    {
         global $DB;
         $ticket = new Ticket();
-        if ($id < 1 || !$fields || !Board::canUseDetails() || !$ticket->can($id, READ) || !self::editable($ticket)) {
+        // Only the exact self-assignment payload uses GLPI's narrower permission.
+        $claim = $fields === ['_claim' => true] && $note === null;
+        if ($id < 1 || !$ticket->can($id, READ) || !($claim ? self::claimable($ticket) : self::editable($ticket))) {
             throw new AccessDeniedHttpException();
         }
         $DB->beginTransaction();
@@ -247,13 +309,35 @@ final class TicketDetails
                 $DB->doQuery("SELECT id FROM $table WHERE $column = $id FOR UPDATE");
             }
             $ticket = new Ticket();
-            if (!$ticket->can($id, READ) || !self::editable($ticket) || !hash_equals(self::revision($ticket), $revision)) {
+            if (!$ticket->can($id, READ) || !($claim ? self::claimable($ticket) : self::editable($ticket))
+                || !hash_equals(self::revision($ticket), $revision)) {
                 throw new DomainException('conflict');
             }
-            $claim = $fields === ['_claim' => true];
-            if ($claim && !self::claimable($ticket)) {
-                throw new DomainException('conflict');
+            if ($note !== null) {
+                if (!TicketTransfer::canNote($ticket, $note)) {
+                    throw new AccessDeniedHttpException();
+                }
+                $status = (int) $ticket->fields['status'];
+                TicketTransfer::addPrivateNote($id, $note);
+                if (!$ticket->getFromDB($id) || (int) $ticket->fields['status'] !== $status) {
+                    throw new DomainException('note');
+                }
+                $DB->commit();
+                return ['noted' => $id];
             }
+            if (array_key_exists('_confirmForwardedRequester', $fields)) {
+                $candidate = ForwardedRequester::candidate($ticket, $revision);
+                if ($candidate === null || $fields !== ['_confirmForwardedRequester' => $candidate['confirmation']]) {
+                    throw new DomainException('conflict');
+                }
+                $team = self::team($ticket);
+                $team['requester'][] = [
+                    'itemtype' => 'User', 'items_id' => $candidate['id'],
+                    'alternative_email' => $candidate['id'] ? '' : $candidate['email'], 'use_notification' => 1,
+                ];
+                $fields = ['_actors' => $team];
+            }
+            $previous = $claim ? $ticket->getActorsForType(CommonITILActor::ASSIGN) : [];
             $input = $claim ? ['id' => $id, '_users_id_assign' => (int) Session::getLoginUserID()]
                 : self::changes($ticket, $fields);
             if (!$ticket->update($ticket->enforceReadonlyFields($input)) || !$ticket->getFromDB($id)) {
@@ -261,9 +345,13 @@ final class TicketDetails
             }
             if ($claim) {
                 $owners = $ticket->getActorsForType(CommonITILActor::ASSIGN);
-                if (count($owners) !== 1 || $owners[0]['itemtype'] !== 'User'
-                    || (int) $owners[0]['items_id'] !== (int) Session::getLoginUserID()) {
+                if (!self::assignedToMe($ticket) || count($owners) !== count($previous) + 1) {
                     throw new DomainException('conflict');
+                }
+                foreach ($previous as $actor) {
+                    if (!in_array($actor, $owners, true)) {
+                        throw new DomainException('conflict');
+                    }
                 }
             }
             foreach ($claim ? [] : array_keys($fields) as $key) {

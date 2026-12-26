@@ -38,6 +38,20 @@ On the left side of the ticket list, filters are grouped into collapsible sectio
 
 ---
 
+#### Quick actions in the ticket list
+
+The bar applies to all selected tickets. The **…** menu in a row and the field pencil affect that ticket only. Menus sort actions alphabetically within each group. By default, transfer and trash are on the bar and internal notes are under **…**. Saved layouts are preserved. To use **Mark as spam**, enable spam protection and move the action to the bar in the ticket overview settings. It also appears in the row menu for authorized users. Check ticket IDs before confirming.
+
+- **Assign to me** assigns the ticket to you if GLPI allows it. Existing assignments are kept. Reload if another person changed the ticket first.
+
+Click a thumbnail to enlarge it. Drag actions between groups or use the placement menu and arrows. Alphabetical sorting applies within each group. The preview shows the new action bar.
+
+![Two selected tickets and the separate menu for ticket 7](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/quick-actions-en.png)
+
+Superpowers checks each ticket for self-assignment, private notes and entity transfers. Transfers preview the resulting status and retained assignments. Check unconfirmed changes before retrying. GLPI reports the results of other actions. The preview also warns if the ticket will lose its category.
+
+Under **Ticket Workspace → Ticket overview**, administrators can enable the bar, row menu and field editing separately, restrict profiles and reorder, move or hide actions. All three options default to off. GLPI permissions and transfer restrictions still apply.
+
 ### 2. Working inside a ticket
 
 Each heading shows the entry type, date and time, then the author. Icons and text distinguish incoming and outgoing email. Hover over an address to see its source. With Workspace ticket details enabled, Superpowers stores the From address of each newly imported email until the entry or ticket is purged. This address is not proof of identity. Requester refers to the current ticket requester; Email indicates a profile address. Older replies without attribution keep an unknown sender.
@@ -48,7 +62,6 @@ The **Unread** and **Reply required** sidebar views cover all tickets you can se
 - **Reply required** shows open initial requests and customer replies that need a response. **No public reply yet** narrows these to tickets that have never had a public team reply. Anonymous automated entries and internal notes do not count. The initial request counts when its creator is a requester. The filter recognizes requesters as customers, and assigned individuals or confirmed Ticketmailer deliveries as team replies. Ambiguous roles, unknown authors and private notes do not count as customer replies. Roles reflect current assignments. Automation using a personal account cannot always be distinguished.
 - **Unread customer replies** includes open tickets with a customer reply you have not read, even if the team has replied since then.
 - **Waiting for a reply** requires Pending status and a team reply as the last public followup. **Due today** checks the resolution deadline. Task filters use the scheduled start of your own open tasks instead. A notice flags customer replies since the task was last changed.
-- **Assign to me** claims an editable ticket with no assigned individual, group or supplier. Reload if another person changed the ticket first.
 - Under **Ticket options → Ticket display**, **Compact** reduces spacing, **Large** enlarges message text and field labels and **Standard** restores the original view. When remembering preferences is enabled, your browser keeps this choice per user. Under **Ticket details**, administrators can enter one HTTPS handbook link each for English, French, German, Italian, Brazilian Portuguese and Spanish. The quick guide uses the link for your GLPI language, or the English link if configured and no matching link is available.
 
 Use **Ticket options** at the top right for ticket views, related items and help. The three-dot menu at the bottom contains ticket actions.
@@ -87,6 +100,10 @@ Open a ticket from the overview and click **Worklist** in the top-left header.
 
 ---
 
+**Forwarded emails:** Enable suggestions in Ticket details (off by default). With a clear forwarded header, authorized agents can ignore the address or confirm it as an additional requester. Text is not proof of identity. Check the address and history first: notifications are enabled and a linked account may gain access. Without a unique, readable and eligible account, only the email address is added. Existing requesters stay in place.
+
+**Transfers:** Star destinations to pin them. With preference storage enabled, this browser remembers favorites and the last five successful destinations per user. Only currently available destinations appear, once each. Preview is still required.
+
 ## For administrators
 
 Open **Setup → Plugins → GLPI Superpowers**, click the **Ticket Workspace** tile, configure the tabs below, and enable the module switch. Reload open pages after changes.
@@ -102,7 +119,7 @@ Open **Setup → Plugins → GLPI Superpowers**, click the **Ticket Workspace** 
 - **Search filters:** Toggle any of the four preset groups or 26 built-in presets on or off (13 are enabled initially; *Closed* starts off). Drag handles (or use `Alt + ↑/↓`) to reorder entries within a group.
 - **Shared GLPI searches:** Drag or use **+** to assign shared GLPI saved ticket searches into preset or custom groups. **×** removes only the group assignment.
   - **Warning:** Under **Manage shared GLPI searches**, **Delete permanently** removes the shared search and its alerts for all users (requires purge permission; tickets remain untouched).
-  - Alternatively, edit **Search filters (JSON)** directly (each search ID may belong to one group) and click **Save**:
+  - Alternatively, edit **Search filters (JSON)** directly. Valid changes are saved automatically. Each search ID may belong to one group:
 
     ```json
     {"groups":[{"label":"Support","ids":[101,102]}]}

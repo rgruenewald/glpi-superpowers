@@ -9,3 +9,34 @@ final class FrontEnd
 {
     public static function getVersionCacheKey(string $version): string {}
 }
+
+namespace Laminas\Mail\Protocol;
+class Imap {}
+
+namespace Laminas\Mail\Protocol\Exception;
+class RuntimeException extends \RuntimeException {}
+
+namespace Laminas\Mail\Storage;
+class Message
+{
+    public function __construct(array $params) {}
+    public function getHeader($name, $format = null) {}
+}
+class Imap
+{
+    protected $protocol, $currentFolder, $iterationPos, $iterationMax;
+    public function __construct($params) {}
+    public function close() {}
+    public function countMessages($flags = null) {}
+    public function getUniqueId($id = null) {}
+}
+
+namespace Glpi\Application\View;
+class TemplateRenderer
+{
+    public static function getInstance(): self {}
+    public function render(string $template, array $variables = []): string {}
+}
+
+namespace Glpi\DBAL;
+class QueryExpression { public function __construct(string $expression, ?string $alias = null, array $values = []) {} }

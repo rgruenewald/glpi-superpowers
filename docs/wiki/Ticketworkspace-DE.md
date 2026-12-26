@@ -36,6 +36,20 @@ Links neben der Ticketliste sind Filter übersichtlich in klappbare Gruppen gegl
 
 ---
 
+#### Schnellaktionen in der Ticketliste
+
+Die Aktionsleiste gilt für alle markierten Tickets. Das Menü **…** in einer Zeile und der Stift am Feld gelten nur für dieses Ticket. Die Menüs sortieren Aktionen innerhalb jeder Gruppe alphabetisch. In der Standardbelegung stehen Transfer und Papierkorb direkt in der Leiste, die interne Notiz unter **…**. Bestehende Belegungen bleiben erhalten. Für **Als Spam markieren** den Spamschutz einschalten und die Aktion in den Einstellungen der Ticketübersicht in die Leiste verschieben. Sie erscheint dann bei entsprechender Berechtigung auch im Zeilenmenü. Prüfen Sie vor der Bestätigung die Ticketnummern.
+
+- **Ticket übernehmen** weist Ihnen das Ticket zu, wenn GLPI die Übernahme erlaubt. Bestehende Zuweisungen bleiben erhalten. Hat jemand das Ticket zwischenzeitlich geändert, laden Sie es neu.
+
+Klicken Sie zum Vergrößern auf ein Vorschaubild. Ziehen Sie Aktionen zwischen den Gruppen oder nutzen Sie Auswahlliste und Pfeile. Die alphabetische Sortierung gilt pro Gruppe. Die Vorschau zeigt die neue Aktionsleiste.
+
+![Zwei markierte Tickets und das separate Menü für Ticket 7](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/quick-actions-en.png)
+
+Bei der Übernahme, bei internen Notizen und beim Wechsel der Einheit prüft Superpowers jedes Ticket. Ein Wechsel zeigt vorab den künftigen Status und welche Zuweisungen erhalten bleiben. Prüfen Sie nicht bestätigte Änderungen vor einem erneuten Versuch. Für andere Aktionen meldet GLPI das Ergebnis. Die Vorschau warnt auch, wenn das Ticket seine Kategorie verliert.
+
+Unter **Ticket Workspace → Ticketübersicht** können Administratoren Leiste, Zeilenmenü und Feldbearbeitung getrennt einschalten, Profile einschränken und Aktionen sortieren, verschieben oder ausblenden. Alle drei Optionen sind anfangs aus. GLPI-Rechte und die Freigabe zur Weiterleitung gelten weiterhin.
+
 ### 2. Im Ticket arbeiten
 
 Jede Kopfzeile zeigt zuerst die Art des Eintrags, dann Datum und Uhrzeit und danach die Person. Bei E-Mails erkennen Sie die Richtung am Symbol und am Text. Zeigen Sie mit der Maus auf eine Adresse, um ihre Herkunft zu sehen. Bei aktiven Workspace-Ticketdetails speichert Superpowers für neue E-Mail-Importe die Absenderadresse aus dem Feld „Von“ pro Eintrag, bis der Eintrag oder das Ticket endgültig gelöscht wird. Die Adresse ist kein Identitätsnachweis. „Anforderer“ bezeichnet die aktuelle Ticketzuordnung, „E-Mail“ die Profiladresse. Fehlt bei früheren Antworten ein Beleg, bleibt der Absender unbekannt.
@@ -46,7 +60,6 @@ Jede Kopfzeile zeigt zuerst die Art des Eintrags, dann Datum und Uhrzeit und dan
 - **Antwort erforderlich** zeigt offene Erstanfragen und Kundenantworten, auf die das Team noch reagieren muss. **Noch keine öffentliche Antwort** zeigt davon nur die Tickets, auf die das Team noch nie öffentlich geantwortet hat. Anonyme technische Beiträge und interne Notizen zählen nicht. Die erste Anfrage zählt, wenn der Ersteller selbst Anforderer ist. Bei Beiträgen gelten Anforderer als Kunden und persönlich zugeteilte Bearbeiter oder bestätigte Ticketmailer-Sendungen als Antworten des Teams. Unklare Rollen, unbekannte Absender und private Notizen sind keine Kundenantworten. Die Zuordnung verwendet die heutigen Rollen. Ein automatischer Beitrag unter einem persönlichen Konto ist nicht immer zu erkennen.
 - **Ungelesene Kundenantworten** zeigt offene Tickets mit einer für Sie ungelesenen Kundenantwort, auch wenn das Team inzwischen geantwortet hat.
 - **Warte auf Rückmeldung** setzt den Status „Wartend“ und eine letzte öffentliche Teamantwort voraus. **Heute fällig** betrifft die Lösungsfrist. Die Aufgabenfilter prüfen stattdessen den geplanten Beginn eigener offener Aufgaben. Ein Hinweis macht auf Kundenantworten seit der letzten Aufgabenänderung aufmerksam.
-- **Ticket übernehmen** weist Ihnen ein bearbeitbares Ticket ohne zugeteilte Person, Gruppe oder Lieferanten zu. Hat jemand das Ticket zwischenzeitlich geändert, laden Sie es neu.
 - Unter **Ticketoptionen → Ticketdarstellung** verkleinert **Kompakt** die Abstände. **Groß** vergrößert Nachrichtentext und Feldbeschriftungen. **Standard** setzt die Ansicht zurück. Bei aktivierter Speicherung merkt sich der Browser die Wahl pro Benutzer. Die Administration kann unter **Ticketdetails** je einen HTTPS-Handbuchlink für Deutsch, Englisch, Französisch, Italienisch, Portugiesisch (Brasilien) und Spanisch eintragen. Die Kurzeinführung öffnet den Link für Ihre GLPI-Sprache. Fehlt er, verwendet sie den englischen Link, sofern hinterlegt.
 
 Oben rechts finden Sie unter **Ticketoptionen** die Ticketansichten, verknüpfte Einträge und die Hilfe. Das Drei-Punkte-Menü unten enthält Aktionen für das Ticket.
@@ -85,6 +98,10 @@ Unter **Ticketoptionen → Ansicht und Hilfe → Kurze Einführung** können Sie
 
 ---
 
+**Weitergeleitete E-Mails:** Die Option in den Ticketdetails ist zunächst aus. Bei einem eindeutigen Weiterleitungskopf können berechtigte Bearbeiter die Adresse ignorieren oder nach Prüfung als weiteren Antragsteller hinzufügen. Der Text ist kein Identitätsnachweis. Prüfen Sie vor der Bestätigung auch den bisherigen Verlauf: Benachrichtigungen werden aktiviert und ein verknüpftes Konto kann Zugriff erhalten. Ohne eindeutiges, lesbares und zulässiges Konto wird nur die E-Mail-Adresse hinzugefügt. Bestehende Antragsteller bleiben erhalten.
+
+**Weiterleitung an eine andere Einheit:** Markieren Sie Ziele mit dem Stern. Bei aktivierter Speicherung merkt sich dieser Browser pro Benutzer die Favoriten und die letzten fünf erfolgreichen Ziele. Angezeigt werden nur aktuell verfügbare Ziele, jeweils einmal. Die Vorschau bleibt verpflichtend.
+
 ## Für Administratoren
 
 Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers**, klicken Sie auf die Kachel **Ticket Workspace**, konfigurieren Sie die folgenden Reiter und schalten Sie das Modul ein. Laden Sie geöffnete Seiten danach neu.
@@ -100,7 +117,7 @@ Unter **Ticketoptionen → Ansicht und Hilfe → Kurze Einführung** können Sie
 - **Suchfilter:** Aktivieren oder deaktivieren Sie einzelne der vier Standardgruppen oder 26 Voreinstellungen (13 sind anfangs aktiviert; *Geschlossen* startet aus). Ziehen Sie die Griffe (oder nutzen Sie `Alt + ↑/↓`), um Einträge innerhalb einer Gruppe zu sortieren.
 - **Geteilte GLPI-Suchen:** Ziehen Sie geteilte gespeicherte Ticketsuchen per Drag-and-drop oder **+** in Standard- oder eigene Gruppen. **×** entfernt nur die Gruppenzuordnung.
   - **Warnung:** Unter **Geteilte GLPI-Suchen verwalten** löscht **Dauerhaft löschen** die geteilte Suche samt Alarmen für alle Benutzer (erfordert Löschrecht; Tickets bleiben erhalten).
-  - Alternativ bearbeiten Sie **Suchfilter (JSON)** direkt (jede Such-ID darf nur einer Gruppe angehören) und klicken auf **Speichern**:
+  - Alternativ bearbeiten Sie **Suchfilter (JSON)** direkt. Gültige Änderungen werden automatisch gespeichert. Jede Such-ID darf nur einer Gruppe angehören:
 
     ```json
     {"groups":[{"label":"Support","ids":[101,102]}]}

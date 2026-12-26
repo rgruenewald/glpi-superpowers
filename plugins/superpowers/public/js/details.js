@@ -111,6 +111,51 @@
     });
   }
 
+  function suggestRequester(card, data, status) {
+    const suggestion = data.forwardedRequester;
+    const form = card.querySelector('.itil-right-side form');
+    if (!suggestion || !form) return;
+    const {email, confirmation} = suggestion;
+    const revision = data.revision;
+    const key = 'superpowers.ignoreRequester.' + data.user + '.' + data.id;
+    try { if (sessionStorage.getItem(key) === confirmation) return; } catch { /* optional */ }
+    const box = element('div','card p-2 mb-2 text-break');
+    const label = t("Add as requester");
+    const add = button(label,'btn btn-sm btn-outline-primary');
+    const ignore = button(t("Ignore"),'btn btn-sm btn-ghost-secondary');
+    const actions = element('div','d-flex gap-2 flex-wrap');
+    actions.append(add,ignore);
+    box.append(element('strong','',t("Possible original sender")),element('span','mb-2',email),actions);
+    const dismiss = () => { delete data.forwardedRequester; box.remove(); };
+    ignore.onclick = () => {
+      try { sessionStorage.setItem(key,confirmation); } catch { /* optional */ }
+      dismiss();
+    };
+    card.addEventListener('sp-ticket-saved',dismiss,{once:true});
+    add.onclick = async () => {
+      if (!readyForReload(form, data, status)) return;
+      const warning = t("Verify the address first. Adding this requester may grant access to the ticket and its history and enables notifications. The page will reload.");
+      if (!await ask(email + ' · ' + warning,label) || !box.isConnected) return;
+      if (!readyForReload(form, data, status)) return;
+      add.disabled = ignore.disabled = true;
+      const unlock = lockForReload(form, data, status);
+      try {
+        const result = await post(data,'detail_update',{revision,fields:JSON.stringify({_confirmForwardedRequester:confirmation})});
+        if (!result.revision) throw Error();
+        dismiss();
+        requireReload(form, data, status);
+        location.reload();
+      } catch (error) {
+        box.setAttribute('role','alert');
+        box.textContent = error.message === 'conflict' ? t("Ticket changed. Reload before editing.")
+          : t("Save not confirmed. Check fields and permissions.");
+      } finally {
+        unlock();
+      }
+    };
+    form.prepend(box);
+  }
+
   function protectDrafts(card,header,signal) {
     const discard = t("Discard draft");
     card.addEventListener('click',async event => {
@@ -321,7 +366,8 @@
     };
     sidebar.before(resize(card,'side',true,360,280,620,storage));
     saveDetails(card,data,status,signal);
-    editor(card,data,storage);
+    suggestRequester(card,data,status);
+    editor(card,data,storage,signal);
     const fit = () => {
       if (!card.isConnected) { window.removeEventListener('resize',fit); observer.disconnect(); return; }
       if (card.offsetWidth) card.style.setProperty('--sp-space',Math.max(360,innerHeight-card.getBoundingClientRect().top-8)+'px');
@@ -497,7 +543,7 @@
 
   const modules = window.SuperpowersDetails;
   const ui = {t, element, icon, button, small};
-  const {arrange, saveDetails, styleDropdowns} = modules.fields({...ui, overview, post});
+  const {arrange, saveDetails, styleDropdowns, requireReload, lockForReload, readyForReload} = modules.fields({...ui, overview, post});
   const {worklist} = modules.worklist(ui);
   const {renderTimeline} = modules.timeline(ui);
   const {knowledgePreview, inlineMail, sharedTools} = modules.compose({...ui, context: () => ticket});

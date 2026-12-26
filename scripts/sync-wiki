@@ -21,14 +21,18 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/pages"
 for source in docs/handbook plugins/superpowers/docs/wiki; do
   [[ -d "$source" ]] || exit 1
+  entries=()
   for entry in "$source"/*; do
     [[ -e "$entry" ]] || continue
     if [[ -e "$tmp/pages/${entry##*/}" ]]; then
       echo "Duplicate wiki entry: $entry" >&2
       exit 1
     fi
-    cp -R "$entry" "$tmp/pages/"
+    entries+=("$entry")
   done
+  if (( ${#entries[@]} )); then
+    cp -R "${entries[@]}" "$tmp/pages/"
+  fi
 done
 
 [[ -f "$tmp/pages/Home.md" && -f "$tmp/pages/_Sidebar.md" ]] || {

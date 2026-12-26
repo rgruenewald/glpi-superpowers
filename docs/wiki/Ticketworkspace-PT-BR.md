@@ -38,6 +38,20 @@ A **Área de trabalho de chamados** facilita a busca, a organização e o atendi
 
 ---
 
+#### Ações rápidas na lista de chamados
+
+A barra afeta os chamados selecionados. O menu **…** da linha e o lápis afetam apenas esse chamado. As ações ficam em ordem alfabética em cada grupo. Por padrão, a transferência e a lixeira ficam na barra e a nota interna em **…**. As disposições salvas são mantidas. Para marcar spam, ative a proteção antispam e mova a ação para a barra nas configurações da lista. Ela também aparece no menu da linha conforme as permissões. Confira os números antes de confirmar.
+
+- **Atribuir a mim** atribui o chamado a você se o GLPI permitir. As atribuições existentes são mantidas. Recarregue a página se outra pessoa tiver alterado o chamado primeiro.
+
+Clique na imagem para ampliá-la. Arraste ações entre os grupos ou use a lista e as setas. A ordem alfabética vale por grupo. A prévia mostra a nova barra.
+
+![Dois chamados selecionados e o menu separado do chamado 7](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/quick-actions-en.png)
+
+O Superpowers verifica cada chamado ao assumir, adicionar notas internas ou transferir para outra entidade. A prévia mostra o status final e as atribuições mantidas. Verifique alterações não confirmadas antes de tentar novamente. O GLPI informa o resultado das outras ações. A prévia também avisa se o chamado perderá a categoria.
+
+Em **Ticket Workspace → Visão geral dos chamados**, ative separadamente a barra, o menu e a edição de campos, restrinja perfis e reordene ou oculte ações. As três opções vêm desativadas. As permissões do GLPI e as restrições de transferência continuam em vigor.
+
 ### 2. Trabalhar em um chamado
 
 Cada cabeçalho mostra o tipo de entrada, a data e a hora e, em seguida, o autor. Um ícone e um texto distinguem os e-mails recebidos e enviados. Passe o mouse sobre o endereço para ver sua origem. Com os detalhes do chamado do Workspace ativos, o Superpowers armazena o endereço do campo “De” de cada novo e-mail importado até a exclusão definitiva da entrada ou do chamado. Isso não comprova a identidade. O solicitante atual e o endereço do perfil são indicados separadamente. Sem dados confiáveis, o remetente das respostas antigas permanece desconhecido.
@@ -48,7 +62,6 @@ As visualizações **Não lidos** e **Resposta necessária** da barra lateral ab
 - **Resposta necessária** mostra solicitações iniciais em aberto e respostas de clientes que precisam de retorno. **Ainda sem resposta pública** restringe a lista aos chamados que nunca tiveram uma resposta pública da equipe. Registros automáticos anônimos e notas internas não contam. A solicitação inicial conta quando seu autor é um requerente. O filtro considera os requerentes como clientes e reconhece como respostas da equipe as mensagens das pessoas atribuídas ao chamado ou os envios confirmados do Ticketmailer. Papéis ambíguos, autores desconhecidos e notas privadas não contam como respostas de clientes. Os papéis refletem as atribuições atuais. Nem sempre é possível distinguir ações automáticas feitas com uma conta pessoal.
 - **Respostas de clientes não lidas** inclui chamados em aberto com uma resposta de cliente que você ainda não leu, mesmo que a equipe já tenha respondido depois disso.
 - **Aguardando resposta** exige o status Pendente e uma resposta da equipe como último acompanhamento público. **Vencem hoje** verifica o prazo de solução. Já os filtros de tarefas usam o início agendado das suas próprias tarefas em aberto. Um aviso indica se houve respostas de clientes desde a última alteração da tarefa.
-- **Atribuir a mim** permite assumir um chamado que você pode editar e que não tenha pessoa, grupo ou fornecedor atribuído. Recarregue a página se outra pessoa tiver alterado o chamado primeiro.
 - Em **Opções do chamado → Exibição do chamado**, **Compacta** reduz o espaçamento, **Grande** amplia o texto das mensagens e os rótulos dos campos e **Padrão** restaura a visualização original. Se a opção de memorizar preferências estiver ativa, o navegador guarda essa escolha por usuário. Em **Detalhes do chamado**, os administradores podem informar um link HTTPS do manual para cada idioma: inglês (EN), alemão (DE), francês (FR), espanhol (ES), italiano (IT) e português do Brasil (PT-BR). O guia rápido usa o link correspondente ao seu idioma no GLPI. Se não houver um link correspondente, usa o link em inglês, caso esteja configurado.
 
 Use **Opções do chamado** no canto superior direito para acessar visualizações do chamado, itens relacionados e ajuda. O menu de três pontos na parte inferior contém as ações do chamado.
@@ -87,6 +100,10 @@ Abra um chamado pela visão geral e clique em **Lista de trabalho** no canto sup
 
 ---
 
+**E-mails encaminhados:** ative a sugestão nos detalhes do chamado (desativada por padrão). Com um cabeçalho claro, agentes autorizados podem ignorar o endereço ou confirmar um requerente adicional. O texto não comprova identidade. Confira endereço e histórico: as notificações são ativadas e a conta vinculada pode obter acesso. Sem uma conta única, visível e válida, só o endereço é adicionado. Os requerentes existentes permanecem.
+
+**Transferências:** marque destinos com a estrela. Se o armazenamento estiver ativo, o navegador lembra por usuário os favoritos e os cinco últimos destinos usados com sucesso. Só aparecem destinos disponíveis, sem duplicação. A prévia continua obrigatória.
+
 ## Para administradores
 
 Acesse **Configurar → Plugins → GLPI Superpowers**, clique no cartão **Área de trabalho de chamados**, configure as guias abaixo e ative o módulo. Recarregue as páginas abertas depois de fazer alterações.
@@ -102,7 +119,7 @@ Acesse **Configurar → Plugins → GLPI Superpowers**, clique no cartão **Áre
 - **Filtros de pesquisa:** ative ou desative qualquer um dos quatro grupos predefinidos ou das 26 predefinições integradas. Inicialmente, 13 estão ativas. A predefinição *Fechados* começa desativada. Arraste as alças ou use `Alt + ↑/↓` para reordenar as entradas de um grupo.
 - **Pesquisas compartilhadas do GLPI:** arraste ou use **+** para atribuir pesquisas de chamados salvas e compartilhadas no GLPI a grupos predefinidos ou personalizados. **×** remove apenas a atribuição ao grupo.
   - **Atenção:** em **Gerenciar pesquisas compartilhadas do GLPI**, a ação **Excluir permanentemente** remove a pesquisa compartilhada e seus alertas para todos os usuários. A ação exige permissão de exclusão definitiva e não altera os chamados.
-  - Outra opção é editar **Filtros de pesquisa (JSON)** diretamente e clicar em **Salvar**. Cada ID de pesquisa pode pertencer a um único grupo:
+  - Outra opção é editar **Filtros de pesquisa (JSON)** diretamente. As alterações válidas são salvas automaticamente. Cada ID de pesquisa pode pertencer a um único grupo:
 
     ```json
     {"groups":[{"label":"Support","ids":[101,102]}]}

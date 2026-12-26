@@ -57,10 +57,12 @@ require __DIR__ . '/../../inc/audit.class.php';
 $DB = new class {
     public array $calls = [];
     public array $timelineIds = [];
+    public array $writes = [];
     public ?string $sender = null;
     public array $sizes = [];
     private int $affected = 1;
     public function insert(string $table, array $row): bool {
+        $this->writes[] = [$table, null, $row, PluginSuperpowersMailer::$attempts];
         $this->sender = $row['sender_email'] ?? null;
         foreach (['attachments', 'inline_images'] as $field) {
             $this->sizes[] = json_decode($row[$field], true)[0]['size'] ?? null;
@@ -72,6 +74,7 @@ $DB = new class {
     public function insertid(): int { return $GLOBALS['argv'][1] === 'audit-no-id' ? 0 : 8; }
     public function affectedRows(): int { return $this->affected; }
     public function update(string $table, array $row, array $where): bool {
+        $this->writes[] = [$table, $where, $row, PluginSuperpowersMailer::$attempts];
         $phase = isset($row['status']) ? 'smtp' : 'timeline';
         $this->calls[] = [$phase, $row['status'] ?? $row['timeline_status']];
         if ($phase === 'timeline') { $this->timelineIds[] = $row['followups_id']; }
@@ -87,7 +90,9 @@ class PluginSuperpowersMailer {
         self::$attempts++;
         if ($GLOBALS['argv'][1] === 'status-changed-during-smtp') Ticket::$status = 5;
         if ($GLOBALS['argv'][1] === 'rights-changed-during-smtp') Ticket::$allowed = false;
-        return ['status'=>($GLOBALS['argv'][1] ?? '') === 'smtp-failure' ? 'failed' : 'sent', 'error'=>null, 'msg_id'=>null];
+        return $GLOBALS['argv'][1] === 'smtp-failure'
+            ? ['status'=>'failed', 'error'=>'Unable to send email.', 'msg_id'=>null]
+            : ['status'=>'sent', 'error'=>null, 'msg_id'=>'<delivery@example.test>'];
     }
 }
 class PluginSuperpowersTimeline {
@@ -147,6 +152,6 @@ try {
     $result = ['audit_error'=>true, 'status'=>$e->smtpStatus];
 } catch (RuntimeException | LogicException $e) { $result = ['error'=>$e->getMessage()]; }
 echo json_encode(['result'=>$result, 'attempts'=>PluginSuperpowersMailer::$attempts,
-    'sizes'=>$DB->sizes, 'sender'=>$DB->sender, 'audit'=>$DB->calls, 'timeline_ids'=>$DB->timelineIds, 'authors'=>PluginSuperpowersTimeline::$authors,
+    'writes'=>$DB->writes, 'sizes'=>$DB->sizes, 'sender'=>$DB->sender, 'audit'=>$DB->calls, 'timeline_ids'=>$DB->timelineIds, 'authors'=>PluginSuperpowersTimeline::$authors,
     'phases'=>PluginSuperpowersActionstate::$phases, 'updates'=>Ticket::$updates,
     'solutions'=>ITILSolution::$added, 'ticket_status'=>Ticket::$status, 'messages'=>Session::$messages], JSON_THROW_ON_ERROR);

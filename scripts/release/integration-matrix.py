@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run isolated GLPI targets/shards; tests inside each instance remain serial."""
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 import json
 import os
 from pathlib import Path
@@ -12,6 +12,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'scripts'))
+import ci_resources
 
 def validate_config(jobs, shards):
     if jobs not in (1, 2, 3, 4):
@@ -19,7 +21,7 @@ def validate_config(jobs, shards):
     if shards not in (1, 2, 4):
         raise ValueError('SUPERPOWERS_INTEGRATION_SHARDS must be 1, 2 or 4')
 
-def test_ids(report):
+def test_ids(report, identities=None):
     if report.get('errors'):
         raise ValueError('Playwright discovery reported errors')
     result = set()
@@ -30,6 +32,8 @@ def test_ids(report):
                 if key in result:
                     raise ValueError('Duplicate test ID in Playwright discovery')
                 result.add(key)
+                if identities is not None:
+                    identities[key] = [spec['file'], spec['title']]
         for child in suite.get('suites', []):
             visit(child)
     visit(report)
@@ -50,8 +54,10 @@ def verify_inventory(shards, environment, jobs=1):
     command = ['node_modules/.bin/playwright', 'test', '--list', '--reporter=json']
     if shards > 1:
         command += ['--fully-parallel', '--workers=1']
+    identities = {}
     def discover(extra):
-        return test_ids(json.loads(subprocess.check_output(command + extra, cwd=ROOT, env=environment, text=True)))
+        return test_ids(json.loads(subprocess.check_output(command + extra, cwd=ROOT, env=environment, text=True)),
+                        identities if not extra else None)
     requests = [[]]
     if shards > 1:
         requests.extend([[f'--shard={i}/{shards}'] for i in range(1, shards + 1)])
@@ -62,7 +68,7 @@ def verify_inventory(shards, environment, jobs=1):
     validate_partitions(full, parts)
     destination = environment.get('SUPERPOWERS_EVIDENCE_DIR')
     if destination:
-        (Path(destination) / 'e2e-inventory.json').write_text(json.dumps({'all':sorted(full), 'shards':[sorted(p) for p in parts]}, indent=2) + '\n')
+        (Path(destination) / 'e2e-inventory.json').write_text(json.dumps({'all':sorted(full), 'identities':identities, 'shards':[sorted(p) for p in parts]}, indent=2) + '\n')
     print('E2E inventory: ' + str(len(full)) + ' tests; exhaustive disjoint shards ' + str([len(p) for p in parts]), flush=True)
 
 # Each task owns a Compose project, ports and output. Never split one stack's lifecycle.
@@ -71,13 +77,22 @@ EXTRA_STACKS = (
     ('workspace-smoke', ['bash', 'scripts/verify/workspace-smoke.sh']),
 )
 
-def run_matrix(jobs, targets, environment, command=None, shards=1, extras=()):
+def run_matrix(jobs, targets, environment, command=None, shards=1, extras=(), budget=None):
     validate_config(jobs, shards)
     command = command or ['bash', 'scripts/release/integration.sh']
     tasks = [(version, digest, shard) for shard in range(1, shards + 1) for version, digest in targets]
     running = []
     results = []
     previous = {}
+    def peer_failed():
+        for process, stream in running.copy():
+            if process.poll() is not None:
+                results.append(process.returncode)
+                if stream:
+                    stream.close()
+                running.remove((process, stream))
+        return any(results)
+
     def interrupted(signum, frame):
         raise KeyboardInterrupt
     try:
@@ -90,15 +105,8 @@ def run_matrix(jobs, targets, environment, command=None, shards=1, extras=()):
             ports = [sock.getsockname()[1] for sock in sockets]
             for index in range(len(tasks) + len(extras)):
                 # Refill a free slot immediately, not after the slowest peer.
-                while len(running) >= jobs:
-                    for process, stream in running.copy():
-                        if process.poll() is not None:
-                            results.append(process.returncode)
-                            if stream:
-                                stream.close()
-                            running.remove((process, stream))
-                    if len(running) >= jobs:
-                        time.sleep(0.1)
+                while not peer_failed() and len(running) >= jobs:
+                    time.sleep(0.1)
                 if any(results):
                     break
                 if index < len(tasks):
@@ -112,15 +120,26 @@ def run_matrix(jobs, targets, environment, command=None, shards=1, extras=()):
                     name, extra = extras[index - len(tasks)]
                     env = dict(environment, SP_HTTP_PORT=str(ports[index * 2]), SP_MAIL_PORT=str(ports[index * 2 + 1]))
                     args = ['bash', 'scripts/ci-timing.sh', name, *extra]
-                sockets[index * 2].close()
-                sockets[index * 2 + 1].close()
                 stream = None
-                if env.get('SUPERPOWERS_EVIDENCE_DIR'):
-                    stream = (Path(env['SUPERPOWERS_EVIDENCE_DIR']) / (name + '.log')).open('w')
-                print('Starting ' + name, flush=True)
                 try:
-                    process = subprocess.Popen(args, cwd=ROOT, env=env, stdout=stream,
-                                               stderr=subprocess.STDOUT, start_new_session=True)
+                    # Reserve before releasing the ports. Only the worker keeps
+                    # the lock through its EXIT trap, even if the scheduler dies.
+                    reservation = ci_resources.acquire(budget, 'stack', name, cancelled=peer_failed) if budget else nullcontext()
+                    if reservation is None:
+                        break
+                    with reservation as slot:
+                        if peer_failed():
+                            break
+                        if slot:
+                            env['SP_STACK_FD'] = str(slot.fileno())
+                        if env.get('SUPERPOWERS_EVIDENCE_DIR'):
+                            stream = (Path(env['SUPERPOWERS_EVIDENCE_DIR']) / (name + '.log')).open('w')
+                        sockets[index * 2].close()
+                        sockets[index * 2 + 1].close()
+                        print('Starting ' + name, flush=True)
+                        process = subprocess.Popen(args, cwd=ROOT, env=env, stdout=stream,
+                                                   stderr=subprocess.STDOUT, start_new_session=True,
+                                                   pass_fds=(slot.fileno(),) if slot else ())
                 except BaseException:
                     if stream:
                         stream.close()
@@ -148,9 +167,13 @@ def main():
     jobs = int(env.get('SUPERPOWERS_INTEGRATION_JOBS', '2'))
     shards = int(env.get('SUPERPOWERS_INTEGRATION_SHARDS', '2'))
     validate_config(jobs, shards)
+    if env.get('RELEASE_E2E_ALL') != '1' or not env.get('SUPERPOWERS_EVIDENCE_DIR'):
+        raise ValueError('Matrix requires full E2E execution and a report directory')
     verify_inventory(shards, env, jobs)
+    env['SP_E2E_INVENTORY'] = str(Path(env['SUPERPOWERS_EVIDENCE_DIR']) / 'e2e-inventory.json')
     targets = [(env['GLPI_PRIMARY'], env['GLPI_PRIMARY_SHA256'])]
-    return run_matrix(jobs, targets, env, shards=shards, extras=EXTRA_STACKS)
+    return run_matrix(jobs, targets, env, shards=shards, extras=EXTRA_STACKS,
+                      budget=ci_resources.budget_directory())
 
 if __name__ == '__main__':
     try:

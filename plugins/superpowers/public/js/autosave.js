@@ -40,8 +40,7 @@
         } else if (busy || pending.size || groupsChanged()) {
             notice.classList.add('bg-warning','text-dark');
             notice.textContent = busy || pending.size ? t("Saving…")
-                : manual ? t("Save JSON separately.")
-                    : t("Complete the search group.");
+                : manual ? t("Unsaved changes") : t("Complete the search group.");
         } else {
             notice.classList.add('bg-success','text-white');
             notice.textContent = t("✓ Saved");
@@ -339,7 +338,8 @@
         const input = event.target;
         const form = input.form;
         if (!form?.matches('[data-autosave]') || !input.name || input === raw) return;
-        const reloadLayout = input.hasAttribute('data-current-profile') || ['page_layout', 'header_mode', 'menu_source'].includes(input.name);
+        if (form.hasAttribute('data-reload-after-save') && !form.reportValidity()) return;
+        const reloadLayout = form.hasAttribute('data-reload-after-save') || input.hasAttribute('data-current-profile') || ['page_layout', 'header_mode', 'menu_source'].includes(input.name);
         if (input.hasAttribute('data-agent-template')) updateTemplateLink(input);
         const panel = input.closest('.sp-profiles');
         count(panel);
@@ -395,9 +395,12 @@
     });
     function init() {
         raw = document.getElementById('sp-searches');
-        const saveJson = document.querySelector('[data-save-json]');
         document.body.append(notice);
         document.querySelectorAll('form[data-autosave]').forEach(form => accepted.set(form, snapshot(form)));
+        document.querySelectorAll('form[data-autosave] [data-auto-notice]').forEach(label => {
+            label.hidden = false;
+            label.closest('form').querySelector('[data-fallback]')?.remove();
+        });
         document.querySelectorAll('#superpowers-settings [data-fallback]').forEach(el => { el.style.setProperty('display', 'none', 'important'); });
         document.querySelectorAll('.sp-profiles').forEach(count);
         restorePanels();
@@ -405,10 +408,24 @@
             savedGroups = raw.value;
             standards = raw.form.querySelector('[data-standard-editor]');
             savedStandards = standards?.value;
-            saveJson.hidden = false;
-            saveJson.onclick = () => schedule(raw.form, raw);
-            raw.addEventListener('input', () => { manual = raw.value !== savedGroups; updateStatus(); });
-            raw.addEventListener('change', updateStatus);
+            let debounce;
+            const commitJson = () => {
+                clearTimeout(debounce);
+                if (!manual || raw.disabled || !raw.validity.valid) return;
+                try { JSON.parse(raw.value); } catch { return; }
+                manual = false;
+                schedule(raw.form, raw);
+            };
+            raw.addEventListener('input', event => {
+                clearTimeout(debounce);
+                manual = true;
+                updateStatus();
+                if (!event.isComposing) debounce = setTimeout(commitJson, 600);
+            });
+            raw.addEventListener('change', event => {
+                if (event.isTrusted) commitJson();
+                updateStatus();
+            });
             raw.addEventListener('sp-group-commit', () => {
                 if (!manual && !raw.form.querySelector('#sp-groups :invalid')) schedule(raw.form, raw);
                 else updateStatus();

@@ -365,7 +365,8 @@ def info(e, as_json=False):
     check(not orphan(e), "Orphaned or incomplete stack")
     data = {field: e[field] for field in ("id", "key", "root", "snapshot", "version")}
     data["label"] = label(e["key"], root)
-    data.update(services=status, glpi=urls(e)[0], mailpit=urls(e)[1])
+    data.update(services=status, glpi=urls(e)[0], mailpit=urls(e)[1],
+                settle_holds=len(e.get("settle_holds", [])))
     if as_json:
         print(json.dumps(data))
         return
@@ -881,12 +882,15 @@ def parse(argv):
     )
     groups = parser.add_subparsers(dest="section", required=True)
     for section, actions in {
-        "worktree": "start restart status stop settle reset finish",
+        "worktree": "start restart status stop settle hold release reset finish",
         "fixtures": "seed start status stop finish",
         "snapshot": "create list validate restore",
     }.items():
         sub = groups.add_parser(section)
         sub.add_argument("action", choices=actions.split())
+        if section == "worktree":
+            sub.add_argument("--expect-id", help="only act on this managed stack")
+            sub.add_argument("--holder", help="distinct local usage label for hold/release")
         if section == "snapshot":
             sub.add_argument(
                 "name", nargs="?", help="snapshot ID (defaults to current)"
@@ -898,6 +902,17 @@ def parse(argv):
     for command in ["doctor", "environments", "cleanup", "stop-all"]:
         groups.add_parser(command)
     args = parser.parse_args(argv)
+    if args.section == "worktree":
+        if args.expect_id is not None and (
+            args.action not in ("hold", "release", "settle")
+            or not re.fullmatch("gsp-[0-9a-f]{16}", args.expect_id)
+        ):
+            parser.error("Expected a managed stack ID for hold, release or settle")
+        if args.action in ("hold", "release"):
+            if not args.expect_id or not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}", args.holder or ""):
+                parser.error("hold/release require --expect-id and --holder LABEL")
+        elif args.holder is not None:
+            parser.error("--holder requires hold or release")
     if getattr(args, "json", False) and args.action != "status":
         parser.error("--json requires status")
     if getattr(args, "name", None) and args.action not in ("validate", "restore"):
@@ -1016,6 +1031,23 @@ def dispatch(args, key="golden"):
         info(fresh)
         return
     check(e, "No managed stack; start it first")
+    if action in ("hold", "release", "settle"):
+        # The worktree lock covers both the identity check and the stop.
+        check(not args.expect_id or e["id"] == args.expect_id, "Worktree stack changed")
+        holds = set(e.get("settle_holds", []))
+        if action in ("hold", "release"):
+            if action == "hold":
+                holds.add(args.holder)
+            else:
+                check(args.holder in holds, "Unknown settle holder")
+                holds.remove(args.holder)
+            e["settle_holds"] = sorted(holds)
+            save(e)
+            print("Active settle holds:", len(holds))
+            return
+        if holds:
+            print("Still in use; settle skipped")
+            return
     if action == "finish":
         confirm(e)
         destroy(e)

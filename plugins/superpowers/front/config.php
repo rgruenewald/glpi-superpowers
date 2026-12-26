@@ -18,21 +18,28 @@ $url = $GLOBALS['CFG_GLPI']['root_doc'] . '/plugins/superpowers/front/config.php
 $labels = [
     'navigation' => __('Navigation & Appearance', 'superpowers'),
     'workspace' => 'Ticket Workspace',
+    'rules' => __('Ticket rules', 'superpowers'),
     'mailer' => 'Ticketmailer',
     'notifications' => __('Agent notifications', 'superpowers'),
     'knowledge' => __('Knowledge base', 'superpowers'),
 ];
 $icons = [
-    'navigation' => 'compass', 'workspace' => 'layout-dashboard',
+    'navigation' => 'compass', 'workspace' => 'layout-dashboard', 'rules' => 'adjustments',
     'mailer' => 'mail', 'notifications' => 'bell', 'knowledge' => 'book',
 ];
 $descriptions = [
+    'rules' => __('Protect opening dates and control status changes after replies and solutions.', 'superpowers'),
     'navigation' => __('Choose the menu position, shortcuts and start page for agents.', 'superpowers'),
     'workspace' => __('Group saved ticket searches in the sidebar. Agents can reply, create tasks and add documents directly in the ticket timeline.', 'superpowers'),
     'mailer' => __('Write emails and replies directly in a ticket. Sent messages appear in the timeline. Use private notes for internal discussions.', 'superpowers'),
     'notifications' => __('Choose which profiles can enable emails about new tickets, external replies and assignments in their personal settings.', 'superpowers'),
     'knowledge' => __('Articles and FAQs that start with a main heading no longer show an extra title. Update details appear below the text.', 'superpowers'),
 ];
+if (GlpiPlugin\Superpowers\Spam\Access::administrator()) {
+    $labels['spam'] = __('Spam protection', 'superpowers');
+    $icons['spam'] = 'shield-check';
+    $descriptions['spam'] = __('Filter all Superpowers IMAP receivers except those you exclude.', 'superpowers');
+}
 $section = $_GET['section'] ?? '';
 $posted = $_SERVER['REQUEST_METHOD'] === 'POST';
 $pages = [
@@ -50,9 +57,9 @@ if (!$posted && $tabs && ($tab === 'profiles' || ($_GET['section'] ?? '') === 'p
     $tab = $section === 'workspace' ? 'details' : 'layout';
 }
 $audiencePost = $posted && isset($_POST['feature']) && in_array($section, ['navigation', 'workspace', 'knowledge', 'mailer'], true);
-if (!is_string($section) || (!isset($labels[$section]) && $section !== '' && !($posted && $section === 'toggle'))
+if (!is_string($section) || $section === 'spam' || (!isset($labels[$section]) && $section !== '' && !($posted && $section === 'toggle'))
     || ($tab !== null && (!is_string($tab) || !isset($tabs[$tab])))
-    || ($posted && !$audiencePost && !$tabs && !in_array($section, ['toggle', 'notifications', 'knowledge'], true))) {
+    || ($posted && !$audiencePost && !$tabs && !in_array($section, ['toggle', 'notifications', 'knowledge', 'rules'], true))) {
     throw new Glpi\Exception\Http\BadRequestHttpException();
 }
 $inline = $posted && ($_POST['inline_save'] ?? '') === '1' && $section !== 'toggle';
@@ -108,6 +115,7 @@ if ($posted) {
                     __('Saving this change will disable the entire %s module.', 'superpowers'),
                     $labels[$confirmDisable === 'interface' ? 'navigation' : $confirmDisable]
                 ),
+            'receivers' => __('Resolve pending mail imports before disabling spam protection.', 'superpowers'),
             'branding' => __('Check the shape, color values and palette.', 'superpowers'),
             'image' => __('Choose a valid PNG, JPEG or WebP image up to 2 MB.', 'superpowers'),
             'stale' => __('Settings changed elsewhere. Reload the page before editing.', 'superpowers'),

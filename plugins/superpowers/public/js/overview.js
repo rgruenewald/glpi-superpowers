@@ -72,6 +72,7 @@
     // Keep per-page state across GLPI result card replacements.
     const modules = window.SuperpowersOverview;
     const ui = {t, element, button, root};
+    const quick = context.quick && modules.quickActions?.({...ui,context});
     const query = modules.search({...ui, context, storagePrefix});
     const {createTicketSearch, criteriaKey, saveViewButton} = query;
     const menus = modules.menus({...ui, listUrl: query.listUrl});
@@ -132,6 +133,7 @@
         }
       }
       updateResults(container);
+      if (quick) quick(output);
       rememberWorkGroup(output);
       if (middle && !middle.closest('form')) {
         const controls = middle.parentElement;

@@ -26,11 +26,23 @@ export COMPOSE_PROJECT_NAME
 export SUPERPOWERS_E2E_REPORT_DIR="${SUPERPOWERS_EVIDENCE_DIR:-$PWD/.cache}/$COMPOSE_PROJECT_NAME"
 work=$(mktemp -d)
 export RELEASE_PLUGIN_DIR="$work/superpowers" RELEASE_FIXTURE_DIR="$work/fixtures"
-dc() { timeout 600 docker --context "$SUPERPOWERS_DOCKER_CONTEXT" compose "$@"; }
+source scripts/release/stack-exec.sh
+stack_docker=(timeout 600 docker --context "$SUPERPOWERS_DOCKER_CONTEXT")
+dc() {
+    if [[ $1 == exec && $2 == -T && -n $stack_glpi_id ]]; then
+        stack_exec "${@:3}"
+        return
+    fi
+    "${stack_docker[@]}" compose "$@"
+}
 php() { dc exec -T --user www-data glpi php "$@"; }
 started=0
+cleanup_images=(--rmi local)
 cleanup() {
-    if (( started )) && ! dc down --volumes --rmi local >"$work/down" 2>&1; then
+    if [[ -n ${SUPERPOWERS_EVIDENCE_DIR:-} ]]; then
+      python3 scripts/ci-containers.py workspace-smoke "$SUPERPOWERS_DOCKER_CONTEXT" "$COMPOSE_PROJECT_NAME" || echo 'Container metrics unavailable' >&2
+    fi
+    if (( started )) && ! dc down --volumes "${cleanup_images[@]}" >"$work/down" 2>&1; then
         echo "Check cleanup of $COMPOSE_PROJECT_NAME: $work" >&2
         exit 1
     fi
@@ -44,7 +56,13 @@ cp -R plugins/superpowers/{ajax,bin,front,inc,locales,public,sql,src,templates,h
 cp docker/glpi/e2e-fixture.php scripts/release/migration.php "$RELEASE_FIXTURE_DIR/"
 chmod -R a+rX "$work"
 build=--build
-if [[ $# == 1 && $1 == --local-image ]]; then
+if [[ -n $image_id ]]; then
+    [[ $# == 0 && $RELEASE_GLPI_VERSION != 12.0.2 ]] || exit 2
+    use_glpi_image "$work/image.yml"
+    COMPOSE_FILE+=":$work/image.yml"
+    cleanup_images=()
+    build=--no-build
+elif [[ $# == 1 && $1 == --local-image ]]; then
     # Reuse only an existing GLPI image, never a running stack or its volumes.
     printf 'services:\n  glpi:\n    image: glpi-sp-local:%s\n' "$RELEASE_GLPI_VERSION" >"$work/local.yml"
     COMPOSE_FILE+=":$work/local.yml"
@@ -61,8 +79,14 @@ elif [[ $RELEASE_GLPI_VERSION == 12.0.2 ]]; then
 fi
 dc config -q >/dev/null 2>&1 || { echo 'Invalid Compose model' >&2; exit 1; }
 echo "$COMPOSE_PROJECT_NAME: $SUPERPOWERS_E2E_REPORT_DIR"
+register_stack "$SUPERPOWERS_DOCKER_CONTEXT" "$COMPOSE_PROJECT_NAME"
 started=1
-dc up -d "$build" --wait --wait-timeout 240 >"$work/start" 2>&1 || { echo 'Disposable stack startup failed' >&2; exit 1; }
+start_log=$(mktemp "$work/start.XXXXXXXX")
+dc up -d "$build" --wait --wait-timeout 240 >"$start_log" 2>&1 || {
+    python3 scripts/verify/stack_failure.py "$start_log" "$SUPERPOWERS_DOCKER_CONTEXT" "$COMPOSE_PROJECT_NAME"
+    exit 1
+}
+stack_bind_e2e dc
 php --version | grep -F 'PHP 8.'
 php bin/console --version | grep -Fx "GLPI CLI $RELEASE_GLPI_VERSION"
 php bin/console plugin:install superpowers --username=glpi --no-interaction
@@ -72,6 +96,4 @@ SUPERPOWERS_BASE_URL="http://$(dc port glpi 80)"
 SUPERPOWERS_MAIL_URL="http://$(dc port mailpit 8025)"
 export SP_WORKSPACE_FIXTURE SUPERPOWERS_BASE_URL SUPERPOWERS_MAIL_URL
 timeout 360 node_modules/.bin/playwright test workspace-smoke.spec.js --workers=1
-grep -Eq '<testsuites .*tests="([6-9]|[1-9][0-9]+)" failures="0" skipped="0" errors="0"' "$SUPERPOWERS_E2E_REPORT_DIR/junit.xml" || {
-    echo 'Incomplete workspace smoke report.' >&2; exit 1;
-}
+python3 scripts/verify/e2e_report.py "$SUPERPOWERS_E2E_REPORT_DIR/junit.xml"

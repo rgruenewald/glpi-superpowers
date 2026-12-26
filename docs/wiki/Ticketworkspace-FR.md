@@ -41,6 +41,20 @@ L’**Espace de travail des tickets** facilite la recherche, le tri et le traite
 
 ---
 
+#### Actions rapides dans la liste des tickets
+
+La barre agit sur les tickets sélectionnés. Le menu **…** de la ligne et le crayon ne concernent que ce ticket. Les actions sont classées par ordre alphabétique dans chaque groupe. Par défaut, le transfert et la corbeille figurent dans la barre, la note interne sous **…**. Les dispositions enregistrées sont conservées. Pour signaler un spam, activez la protection antispam et placez l’action dans la barre depuis les paramètres de la liste. Elle apparaît aussi dans le menu de la ligne selon vos droits. Vérifiez les numéros avant de confirmer.
+
+- **Me l’attribuer** vous attribue le ticket si GLPI le permet. Les affectations existantes sont conservées. Rechargez la page si quelqu’un d’autre a modifié le ticket avant vous.
+
+Cliquez sur une image pour l’agrandir. Déplacez les actions entre groupes ou utilisez la liste et les flèches. Le tri alphabétique concerne chaque groupe. L’aperçu affiche la nouvelle barre.
+
+![Deux tickets sélectionnés et le menu distinct du ticket 7](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/quick-actions-en.png)
+
+Superpowers vérifie chaque ticket pour l’auto-attribution, les notes internes et les transferts. L’aperçu indique le statut final et les attributions conservées. Vérifiez les changements non confirmés avant de réessayer. GLPI affiche les résultats des autres actions. L’aperçu signale aussi la perte éventuelle de la catégorie.
+
+Dans **Ticket Workspace → Vue d’ensemble des tickets**, activez séparément la barre, le menu et la modification des champs, limitez les profils et réorganisez ou masquez les actions. Ces trois options sont désactivées par défaut. Les droits GLPI et les restrictions de transfert restent applicables.
+
 ### 2. Travailler dans un ticket
 
 Chaque en-tête indique le type, la date et l’heure, puis l’auteur. Une icône et un libellé distinguent les e-mails reçus et envoyés. Survolez une adresse pour en connaître la source. Si la vue détaillée de Workspace est active, Superpowers conserve l’adresse du champ « De » de chaque nouveau courriel importé jusqu’à la suppression définitive de l’entrée ou du ticket. Elle ne prouve pas l’identité. Le demandeur actuel et l’adresse du profil sont indiqués séparément. Sans indication fiable, l’expéditeur des anciennes réponses reste inconnu.
@@ -51,7 +65,6 @@ Les vues **Non lus** et **Réponse requise** de la barre latérale couvrent tous
 - **Réponse requise** affiche les demandes initiales ouvertes et les réponses de clients qui attendent une réponse. **Aucune réponse publique pour le moment** limite cette sélection aux tickets qui n’ont jamais reçu de réponse publique de l’équipe. Les entrées automatiques anonymes et les notes internes ne comptent pas. La demande initiale compte si son auteur est un demandeur. Le filtre considère les demandeurs comme des clients. Les réponses des personnes chargées du ticket et les envois confirmés de Ticketmailer comptent comme des réponses de l’équipe. Les rôles ambigus, les auteurs inconnus et les notes privées ne comptent pas comme des réponses de clients. Les rôles dépendent des attributions actuelles. Il n’est pas toujours possible de distinguer les actions automatiques effectuées avec un compte personnel.
 - **Réponses de clients non lues** inclut les tickets ouverts comportant une réponse de client que vous n’avez pas lue, même si l’équipe a répondu depuis.
 - **En attente d’une réponse** exige le statut En attente et une réponse de l’équipe comme dernier suivi public. **Échéance aujourd’hui** vérifie la date limite de résolution. Les filtres de tâches utilisent quant à eux le début planifié de vos propres tâches ouvertes. Un avis signale les réponses de clients reçues depuis la dernière modification de la tâche.
-- **Me l’attribuer** vous attribue un ticket modifiable qui n’est encore attribué à aucune personne, aucun groupe et aucun fournisseur. Rechargez la page si quelqu’un d’autre a modifié le ticket avant vous.
 - Dans **Options du ticket → Affichage du ticket**, **Compact** réduit les espacements, **Grand** agrandit le texte des messages et les libellés des champs et **Standard** rétablit la vue d’origine. Lorsque la mémorisation des préférences est activée, le navigateur conserve ce choix par utilisateur. Dans **Détails du ticket**, les administrateurs peuvent ajouter un lien HTTPS vers le manuel pour chaque langue : français, allemand, anglais, espagnol, italien et portugais du Brésil. Le guide rapide utilise le lien correspondant à votre langue dans GLPI ou, à défaut, le lien anglais s’il est renseigné.
 
 Utilisez **Options du ticket** en haut à droite pour accéder aux vues du ticket, aux éléments liés et à l’aide. Le menu à trois points en bas contient les actions du ticket.
@@ -93,6 +106,10 @@ Ouvrez un ticket depuis la vue d’ensemble et cliquez sur **Liste de travail** 
 
 ---
 
+**Courriels transférés :** activez la suggestion dans les détails du ticket (désactivée par défaut). Si l’en-tête est clair, les agents autorisés peuvent ignorer l’adresse ou confirmer l’ajout d’un demandeur. Vérifiez l’adresse et l’historique : le texte ne prouve pas l’identité, les notifications sont activées et le compte lié peut obtenir un accès. Sans compte unique, lisible et admissible, seule l’adresse est ajoutée. Les demandeurs existants restent en place.
+
+**Transferts :** marquez les destinations avec l’étoile. Si la mémorisation est active, le navigateur conserve par utilisateur les favoris et les cinq dernières destinations utilisées avec succès. Seules les destinations disponibles apparaissent, sans doublons. L’aperçu reste obligatoire.
+
 ## Pour les administrateurs
 
 Ouvrez **Configuration → Plugins → GLPI Superpowers**, cliquez sur la vignette **Espace de travail des tickets**, configurez les onglets ci-dessous et activez le module avec son interrupteur. Rechargez les pages ouvertes après toute modification.
@@ -110,7 +127,7 @@ Ouvrez **Configuration → Plugins → GLPI Superpowers**, cliquez sur la vignet
 - **Filtres de recherche** : activez ou désactivez chacun des quatre groupes de préréglages ou des 26 préréglages intégrés. Au départ, 13 sont activés et *Clos* est désactivé. Faites glisser les poignées ou utilisez `Alt + ↑/↓` pour réorganiser les entrées d’un groupe.
 - **Recherches GLPI partagées** : faites glisser les recherches de tickets enregistrées et partagées dans GLPI ou utilisez **+** pour les affecter à des groupes prédéfinis ou personnalisés. **×** supprime uniquement l’association au groupe.
   - **Attention** : dans **Gérer les recherches GLPI partagées**, **Supprimer définitivement** efface la recherche partagée et ses alertes pour tous les utilisateurs. Cette opération exige le droit de suppression définitive et ne touche pas aux tickets.
-  - Vous pouvez aussi modifier directement les **Filtres de recherche (JSON)**, puis cliquer sur **Enregistrer**. Chaque identifiant de recherche ne peut appartenir qu’à un seul groupe :
+  - Vous pouvez aussi modifier les **Filtres de recherche (JSON)** directement. Les modifications valides sont enregistrées automatiquement. Chaque identifiant de recherche ne peut appartenir qu’à un seul groupe :
 
     ```json
     {"groups":[{"label":"Support","ids":[101,102]}]}

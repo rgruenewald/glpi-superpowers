@@ -78,8 +78,7 @@ test('autosave commits standard and custom assignments together and renews the d
     <fieldset id="sp-groups">
       <input type="hidden" disabled name="standards" data-standard-editor='{"groups":{"team":"Team"},"defaults":{},"matches":{},"deletable":{"9":"old"}}'>
       <div id="sp-group-editor" data-searches='{"5":"A","9":"B"}'></div>
-      <details id="sp-advanced"><summary>JSON</summary><textarea name="searches" id="sp-searches">{"groups":[]}</textarea>
-        <button type="button" data-save-json hidden>Save</button></details>
+      <details id="sp-advanced"><summary>JSON</summary><textarea name="searches" id="sp-searches">{"groups":[]}</textarea></details>
     </fieldset><div id="sp-search-management"></div></form></main>`);
   await page.evaluate(() => {
     window.sent = [];
@@ -96,10 +95,14 @@ test('autosave commits standard and custom assignments together and renews the d
   await page.waitForSelector('#sp-save-status.bg-success');
   await page.click('#sp-advanced summary');
   await page.fill('#sp-searches', '{ "groups": [] }');
-  await page.uncheck('#sp-shared-5');
-  await page.check('[name=sidebar_counts]');
+  // Keep the JSON field focused: a real blur commits immediately. Exercise
+  // unrelated edits during the debounce without forcing an early commit.
+  await page.evaluate(() => {
+    document.querySelector('#sp-shared-5').click();
+    document.querySelector('[name=sidebar_counts]').click();
+  });
   await page.waitForSelector('#sp-save-status.bg-warning');
-  await page.click('[data-save-json]');
+  await page.waitForFunction(() => window.sent.length >= 3);
   await page.waitForSelector('#sp-save-status.bg-success');
   const sent = await page.evaluate(() => window.sent);
   assert.equal(sent.length, 3);

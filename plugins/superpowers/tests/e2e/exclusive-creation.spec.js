@@ -266,7 +266,7 @@ test('expired session cannot create a ticket through the native form', async ({ 
   if (sql("SHOW TABLES LIKE 'glpi_users_sessions'")) {
     sql(`DELETE FROM glpi_users_sessions WHERE session_file='sess_${sid}'`);
   }
-  compose('exec', 'glpi', 'rm', '-f', '/var/www/html/files/_sessions/sess_' + sid);
+  compose('exec', '-T', 'glpi', 'rm', '-f', '/var/www/html/files/_sessions/sess_' + sid);
   const subject = 'Expired native ' + Date.now();
   const expired = await page.goto('/front/ticket.form.php');
   expect(expired.status()).toBe(200);

@@ -5,16 +5,15 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const root = path.resolve(process.argv[2] || 'plugins/superpowers');
-const output = path.resolve(process.argv[3] || '/tmp/ui-benchmark.json');
-const repetitions = Number(process.env.REPETITIONS || 9);
-assert.ok(Number.isInteger(repetitions) && repetitions >= 1, 'valid repetition count');
+
 function fixture() {
  return '<!doctype html><html><head></head><body><div id="itil-footer"><div class="main-actions"><button class="answer-action">Reply</button><button class="dropdown-toggle-split">More</button></div></div><div id="right-actions"></div><ul class="legacy-timeline-actions"><li><button class="superpowers-timeline-action">Email</button></li></ul><div id="new-itilobject-form"><div class="collapse" id="native"></div><div class="collapse show" id="plugin"><form class="superpowers-compose"><div class="superpowers-mail-panel"><div class="superpowers-mail-header">Email</div><div class="superpowers-mail-row"><label class="superpowers-mail-label">To</label><div class="superpowers-mail-field"><div class="superpowers-recipient-control"><div class="superpowers-recipient-chip"><span>Test</span><button>×</button></div><input class="superpowers-recipient-input" value="example@example.test"></div></div></div><div class="superpowers-mail-row superpowers-mail-row--editor"><div class="superpowers-mail-field"><div class="superpowers-editor" contenteditable="true">Message</div></div></div><div class="superpowers-forward-toolbar"><button class="superpowers-mode-button">Forward</button></div><div class="superpowers-send-row"><button class="btn">Send</button></div></div></form></div></div><div data-superpowers-panel="internal_note"><form><div class="superpowers-note-options"><div class="row"><div class="superpowers-note-meta"><label>Source</label><br><select><option>Phone</option></select></div></div></div><div class="superpowers-note-actions"><button>Cancel</button><div class="superpowers-note-private"><label><input type="checkbox">Private</label></div><button>Save</button></div></form></div><div id="noise">' + '<div class="noise">Timeline item</div>'.repeat(1500) + '</div></body></html>';
 }
-async function main() {
+// Yield after each sample so a paired run can alternate two isolated browsers.
+async function* benchmark({root, output, env, repetitions}) {
+ assert.ok(Number.isInteger(repetitions) && repetitions >= 1, 'valid repetition count');
  fs.mkdirSync(path.dirname(output), { recursive: true });
- const browser = await chromium.launch({headless:true, executablePath: process.env.CHROMIUM || undefined, args:['--no-sandbox']});
+ const browser = await chromium.launch({headless:true, executablePath: env.CHROMIUM || undefined, args:['--no-sandbox']});
  try {
  const page = await browser.newPage({viewport:{width:1280,height:900}});
  const pageErrors=[]; page.on('pageerror',error=>pageErrors.push(error.message));
@@ -23,7 +22,7 @@ async function main() {
  async function metrics() { return Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value])); }
  async function setup() {
   await page.goto('about:blank'); await page.setContent(fixture());
-  await page.addStyleTag({path:process.env.UI_STYLESHEET || path.join(root,'public/css/superpowers.css')});
+  await page.addStyleTag({path:env.UI_STYLESHEET || path.join(root,'public/css/superpowers.css')});
   await page.addScriptTag({path:require.resolve('jquery')});
   await page.evaluate(() => {
    window.uiCounts={queries:0,toggles:0};
@@ -33,10 +32,11 @@ async function main() {
    $.fn.toggle=function(...args){window.uiCounts.toggles++;return toggle.apply(this,args);};
    window.ajaxComplete=()=>$(document).trigger('ajaxComplete');
   });
-  await page.addScriptTag({path:process.env.TIMELINE_SCRIPT || path.join(root,'public/js/ticket-timeline.js')});
+  await page.addScriptTag({path:env.TIMELINE_SCRIPT || path.join(root,'public/js/ticket-timeline.js')});
   await page.waitForTimeout(400);
  }
  await setup(); // Discard a warm-up before collecting samples.
+ yield;
  const samples=[];
  for(let i=0;i<repetitions;i++) {
   await setup();
@@ -46,8 +46,10 @@ async function main() {
   await page.waitForTimeout(400);
   const after=await metrics();
   samples.push({...(await page.evaluate(()=>window.uiCounts)), scriptMs:(after.ScriptDuration-before.ScriptDuration)*1000,layoutMs:(after.LayoutDuration-before.LayoutDuration)*1000,styleMs:(after.RecalcStyleDuration-before.RecalcStyleDuration)*1000,taskMs:(after.TaskDuration-before.TaskDuration)*1000});
+  yield;
  }
  await setup(); // Warm up the active scenario independently.
+ yield;
  const activeSamples=[];
  for(let i=0;i<repetitions;i++) {
   await setup();
@@ -64,10 +66,11 @@ async function main() {
   await page.waitForTimeout(400);
   const after=await metrics();
   activeSamples.push({...(await page.evaluate(()=>window.uiCounts)),scriptMs:(after.ScriptDuration-before.ScriptDuration)*1000,layoutMs:(after.LayoutDuration-before.LayoutDuration)*1000,styleMs:(after.RecalcStyleDuration-before.RecalcStyleDuration)*1000,taskMs:(after.TaskDuration-before.TaskDuration)*1000});
+  yield;
  }
  // Interaction and dynamically inserted native/plugin forms, including unwrapped forms.
  await setup();
- async function state() {if(process.env.OBSERVER_CHECKS !== '1') await page.evaluate(()=>window.ajaxComplete()); await page.waitForTimeout(400); return page.evaluate(()=>({compose:document.body.classList.contains('superpowers-compose-active'),hidden:document.querySelector('.superpowers-timeline-action').hidden}));}
+ async function state() {if(env.OBSERVER_CHECKS !== '1') await page.evaluate(()=>window.ajaxComplete()); await page.waitForTimeout(400); return page.evaluate(()=>({compose:document.body.classList.contains('superpowers-compose-active'),hidden:document.querySelector('.superpowers-timeline-action').hidden}));}
  assert.deepEqual(await state(),{compose:true,hidden:false});
  await page.evaluate(()=>document.querySelector('#native').classList.add('show'));
  assert.deepEqual(await state(),{compose:true,hidden:true});
@@ -87,8 +90,8 @@ async function main() {
  assert.equal((await state()).compose,true);
  await page.evaluate(()=>document.querySelector('#renamed').classList.remove('superpowers-compose'));
  await page.waitForTimeout(400);
- if(process.env.BASELINE !== '1') assert.equal(await page.evaluate(()=>document.body.classList.contains('superpowers-compose-active')),false);
- if(process.env.OBSERVER_CHECKS === '1') {
+ if(env.BASELINE !== '1') assert.equal(await page.evaluate(()=>document.body.classList.contains('superpowers-compose-active')),false);
+ if(env.OBSERVER_CHECKS === '1') {
   await page.evaluate(()=>document.querySelector('#native').classList.add('show'));
   await page.waitForTimeout(80);
   assert.equal(await page.evaluate(()=>document.querySelector('.superpowers-timeline-action').hidden),true);
@@ -118,7 +121,7 @@ async function main() {
   await page.evaluate(()=>document.querySelector('#observed').remove());
 
  }
- if(process.env.DOCK_CHECKS === '1') {
+ if(env.DOCK_CHECKS === '1') {
   // A mounted or hidden dock must not suppress GLPI's native controls.
   await page.evaluate(() => {
    const host = document.createElement('main');
@@ -150,4 +153,13 @@ async function main() {
  console.log(JSON.stringify({noise:result.median,active:result.activeMedian}));
  } finally { await browser.close(); }
 }
-main().catch(e=>{console.error(e);process.exit(1);});
+module.exports = { benchmark };
+if (require.main === module) {
+ const options = {
+  root: path.resolve(process.argv[2] || 'plugins/superpowers'),
+  output: path.resolve(process.argv[3] || '/tmp/ui-benchmark.json'),
+  env: process.env, repetitions: Number(process.env.REPETITIONS || 9),
+ };
+ (async () => { for await (const _ of benchmark(options)) { /* standalone */ } })()
+  .catch(e=>{console.error(e);process.exit(1);});
+}

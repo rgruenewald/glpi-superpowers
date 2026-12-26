@@ -18,11 +18,13 @@
     const article = document.querySelector('[data-glpi-knowbase-article][data-glpi-kb-item-id="' + id + '"]');
     if (!article || article.classList.contains('pe-none')) return;
     const edit = article.querySelector('.kb-editor-actions [data-action="toggle-edit"]');
-    if (edit?.classList.contains('pointer-events-none')) return;
+    // GLPI can mount the article, its actions and their enabled state separately.
+    if (article.dataset.glpiKbCanEdit !== 'true' || !edit || edit.disabled
+        || edit.classList.contains('pointer-events-none') || !edit.getClientRects().length) return;
     stop();
-    if (article.dataset.glpiKbCanEdit === 'true' && edit?.getClientRects().length && !edit.disabled) edit.click();
+    edit.click();
   }
   document.addEventListener('click', stop, true);
-  observer.observe(document.documentElement, {subtree:true, childList:true, attributes:true, attributeFilter:['class']});
+  observer.observe(document.documentElement, {subtree:true, childList:true, attributes:true, attributeFilter:['class','disabled','hidden','style','data-glpi-kb-can-edit']});
   openEditor();
 })();

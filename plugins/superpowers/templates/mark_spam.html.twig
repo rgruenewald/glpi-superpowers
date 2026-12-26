@@ -1,0 +1,27 @@
+<form id="sp-mark-spam" method="post" action="mark_spam.php" class="card mx-auto col-xl-8">
+    <input type="hidden" name="token" value="{{ token }}">
+    <div class="card-header">
+        <h2 class="card-title"><i class="ti ti-shield-x me-2"></i>{{ __('Mark as spam', 'superpowers') }}</h2>
+    </div>
+    <div class="card-body">
+        <p>{{ __('This block applies to new emails in all entities. Other existing tickets stay unchanged.', 'superpowers') }}</p>
+        {% for id, row in rows %}
+            <fieldset class="border rounded p-3 mb-3">
+                <legend class="h3 text-break">{{ row.sender ?: __('Unknown') }}{% if rows|length > 1 %} <small>#{{ id }}</small>{% endif %}</legend>
+                <label class="form-check">
+                    <input type="checkbox" class="form-check-input" name="options[{{ id }}][trash]" value="1" {{ row.trash ? 'checked' : 'disabled' }}>
+                    {{ __('Move this ticket to trash', 'superpowers') }}
+                </label>
+                <label class="form-check">
+                    <input type="checkbox" class="form-check-input" name="options[{{ id }}][block]" value="1" {{ row.block ? 'checked' : 'disabled' }}>
+                    {{ __('Block this email address', 'superpowers') }}
+                </label>
+                {% if not row.block %}<p class="form-hint">{{ row.hasSender ? __('Protected or already listed. Check removed blocks too.', 'superpowers') : __('No unique From address. Blocking is unavailable.', 'superpowers') }}</p>{% endif %}
+            </fieldset>
+        {% endfor %}
+    </div>
+    <div class="card-footer d-flex gap-2 justify-content-end sticky-bottom bg-body">
+        <a class="btn btn-outline-secondary" href="{{ cancel }}">{{ __('Cancel') }}</a>
+        <button type="submit" class="btn btn-danger" name="confirmed" value="1">{{ __('Confirm selected actions', 'superpowers') }}</button>
+    </div>
+</form>

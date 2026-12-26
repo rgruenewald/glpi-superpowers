@@ -11,7 +11,9 @@ class PluginSuperpowersHook
         global $DB;
         try {
             // GLPI loads the plugin's fixed, idempotent greenfield DDL.
-            return $DB->runFile(__DIR__ . '/../sql/install.sql') && self::migrateSchema();
+            return $DB->runFile(__DIR__ . '/../sql/install.sql') && self::migrateSchema()
+                && GlpiPlugin\Superpowers\Spam\Ledger::initialize()
+                && GlpiPlugin\Superpowers\Spam\Retention::register();
         } catch (Throwable $error) {
             Toolbox::logInFile('php-errors', 'superpowers install: ' . $error->getMessage());
             return false;
@@ -108,7 +110,10 @@ class PluginSuperpowersHook
     {
         $migration = new Migration(PLUGIN_SUPERPOWERS_VERSION);
         try {
-            foreach (['logs', 'configs', 'reply_policies', 'readmarks', 'senders'] as $table) {
+            if (!CronTask::unregister('superpowers')) {
+                return false;
+            }
+            foreach (['logs', 'configs', 'reply_policies', 'readmarks', 'senders', 'spam_state', 'spam_events', 'spam_entries', 'spam_sources', 'spam_messages', 'spam_cursors'] as $table) {
                 $migration->dropTable('glpi_plugin_superpowers_' . $table);
             }
             return true;

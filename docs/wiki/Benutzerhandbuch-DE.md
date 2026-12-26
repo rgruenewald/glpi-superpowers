@@ -22,6 +22,20 @@ Mit **Ticketmailer** antworten Sie Kunden direkt aus einem Ticket per E-Mail, st
 
 ---
 
+## Als Spam markieren
+
+Prüfen Sie im Ticketmailer oder über die optionale Schnellaktion im Ticket Workspace Ticket und Absender. Beide verfügbaren Optionen sind vorausgewählt. Entfernen Sie einen Haken, wenn Sie nur dieses Ticket in den Papierkorb verschieben oder nur den genauen Absender für alle gefilterten Empfänger sperren möchten. Bestätigen Sie ausdrücklich. Andere Tickets bleiben unverändert. Prüfen Sie vor der Bestätigung die From-Adresse der eingegangenen E-Mail. Bei Weiterleitungen ist das die Adresse des Weiterleitenden, nicht die im Text zitierte Adresse.
+
+Wählen Sie höchstens 50 Tickets auf einmal aus.
+
+Filtern Sie nach Namen. Links öffnen Benutzer und Einheiten, sofern Sie darauf zugreifen dürfen. Die Quarantäne zeigt Betreff und Löschdatum. Die Textvorschau lädt keine Bilder oder Anhänge und gibt die Nachricht nicht frei. Große oder beschädigte Nachrichten haben unter Umständen keine Vorschau.
+
+Klicken Sie zum Sortieren auf einen Spaltentitel. Über das Trichtersymbol kombinieren Sie Filter. Zurücksetzen löscht alle Filter des Reiters.
+
+![Als Spam markieren](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/spam-mark-en.png)
+
+Unter **Support → Spamschutz** können Agenten Adressen sperren und auch fremde Adresssperren aufheben. Suchen Sie nach Adresse oder Domain, filtern Sie nach Agent, Einheit oder Datum und prüfen Sie Treffer, Verlauf und entfernte Sperren. Entsperren gilt nur für neue Nachrichten. Gesperrte Mails erzeugen weder Ticket noch automatische Antwort. Mit Zugriff auf die Einheit und alle ihre Tickets können Sie eine E-Mail einmal freigeben. GLPI prüft die Empfängerregeln und legt ein Ticket an oder fügt eine berechtigte Antwort einem offenen Ticket hinzu. Unsichere Zuordnungen bleiben in Quarantäne. Die Sperre bleibt bestehen. GLPIs Grenzen für Anhänge gelten weiter.
+
 ## Öffentlich speichern, ohne eine E-Mail zu senden
 
 Wenn **Öffentliche Antwort ohne E-Mail** aktiviert ist, wählen Sie unter **Antworten** zwischen **E-Mail** (vorausgewählt) und **Nur im Ticket**. Beim Wechsel bleiben Text und neu hochgeladene Dateien erhalten. Empfänger, Betreff, Versandoptionen, Verlauf und ausgewählte Ticketdateien gelten nur für die E-Mail und bleiben beim Zurückwechseln erhalten. Entfernen Sie eingebettete Bilder vor dem Veröffentlichen. Prüfen Sie den Status und wählen Sie **Öffentlich speichern ohne E-Mail**. Bei **Gelöst** wählen Sie **Öffentliche Lösung ohne E-Mail speichern**. Das legt eine Lösung an, keinen zusätzlichen Beitrag.

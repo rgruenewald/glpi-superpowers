@@ -1,0 +1,189 @@
+{% set actions = {
+    'block': __('Sender blocked', 'superpowers'),
+    'remove': __('Block removed', 'superpowers'),
+    'restore': __('Block restored', 'superpowers'),
+    'purge': __('Block deleted permanently', 'superpowers'),
+    'protect': __('Sender protected', 'superpowers'),
+    'protect_remove': __('Protection removed', 'superpowers'),
+    'protect_restore': __('Protection restored', 'superpowers'),
+    'protect_purge': __('Protection deleted permanently', 'superpowers'),
+    'toggle': __('Module status changed', 'superpowers'),
+    'setup': __('Receiver settings changed', 'superpowers'),
+    'participant': __('Participant reply allowed', 'superpowers'),
+    'malformed': __('Message skipped', 'superpowers'),
+    'hold': __('Message quarantined', 'superpowers'),
+    'expire': __('Original expired', 'superpowers'),
+    'release': __('Message released', 'superpowers'),
+    'mark': __('Marked as spam', 'superpowers')
+} %}
+{% macro reference(item) %}
+    {% if item.url %}<a href="{{ item.url }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}
+{% endmacro %}
+{% macro action(id, key, label, csrf) %}
+    <details class="mb-1">
+        <summary class="fw-semibold text-body text-decoration-underline">{{ label }}</summary>
+        <form method="post" class="mt-2">
+            <input type="hidden" name="_glpi_csrf_token" value="{{ csrf }}">
+            <input type="hidden" name="id" value="{{ id }}">
+            <input type="hidden" name="operation" value="{{ key }}">
+            <button class="btn btn-sm btn-secondary" name="confirmed" value="1">{{ __('Confirm', 'superpowers') }}: {{ label }}</button>
+        </form>
+    </details>
+{% endmacro %}
+<section id="sp-spam-management" class="card">
+    <div class="card-header gap-2 flex-wrap">
+        <h2 class="card-title"><i class="ti ti-shield-check me-2"></i>{{ __('Spam protection', 'superpowers') }}</h2>
+        {% if admin %}<a class="ms-auto" href="config.php#sp-spam">GLPI Superpowers</a>{% endif %}
+    </div>
+    <nav class="nav nav-tabs px-3 pt-2">
+        {% for key, label in tabs %}<a class="nav-link {{ tab == key ? 'active' : '' }}" href="?tab={{ key }}" {{ tab == key ? 'aria-current=page' : '' }}>{{ label }}</a>{% endfor %}
+    </nav>
+    <div class="card-body">
+    {% if tab == 'setup' %}
+        <form method="post" data-autosave data-own-revision autocomplete="off">
+            <input type="hidden" name="_glpi_csrf_token" value="{{ csrf }}">
+            <input type="hidden" name="operation" value="setup">
+            <input type="hidden" name="confirmed" value="1">
+            <input type="hidden" name="revision" value="{{ revision }}">
+            <div class="table-responsive"><table class="table table-vcenter">
+                <thead><tr><th>{{ __('Receiver') }}</th><th>{{ __('Status') }}</th><th>{{ __('Exclude from spam protection', 'superpowers') }}</th></tr></thead>
+                <tbody>{% for id, receiver in receivers %}
+                    {% set route = settings.receivers[id] ?? {} %}
+                    {% set bound = (route.binding ?? '') == receiver.binding and (route.entity ?? -1) == receiver.entity %}
+                    <tr><td>{{ _self.reference(refs.receiver[id]) }}</td>
+                        <td>{{ receiver.active ? __('Active') : __('Inactive') }}</td>
+                        <td>{% if receiver.valid %}
+                            <label class="form-check mb-0"><input type="checkbox" class="form-check-input" name="excluded[{{ id }}]" value="1" aria-label="{{ __('Exclude from spam protection', 'superpowers') }}: {{ receiver.name }}" {{ bound and (route.excluded ?? false) ? 'checked' : '' }}></label>
+                        {% elseif receiver.supported %}{{ __('Check the receiver settings.', 'superpowers') }}
+                        {% else %}{{ __('Not filtered: requires Superpowers IMAP.', 'superpowers') }}{% endif %}</td>
+                    </tr>
+                {% else %}<tr><td colspan="3">{{ __('No Superpowers IMAP receiver configured.', 'superpowers') }}</td></tr>{% endfor %}</tbody>
+            </table></div>
+            <input type="hidden" name="complete" value="1">
+            <small class="text-secondary" data-auto-notice hidden>{{ __('Changes are saved automatically.', 'superpowers') }}</small>
+            <button class="btn btn-secondary" data-fallback>{{ __('Save') }}</button>
+        </form>
+    {% else %}
+        {% if tab in ['block', 'protect'] %}
+            <form method="post" class="d-flex gap-2 flex-wrap align-items-end mb-3">
+                <input type="hidden" name="_glpi_csrf_token" value="{{ csrf }}">
+                <input type="hidden" name="operation" value="{{ tab }}">
+                <label class="form-label mb-0">{{ admin ? __('Address, domain or pattern', 'superpowers') : __('Email address') }}
+                    <input class="form-control" type="{{ admin ? 'text' : 'email' }}" name="target" required maxlength="254">
+                </label>
+                <label class="form-label mb-0 flex-grow-1">{{ __('Reason') }}<input class="form-control" name="reason" maxlength="255"></label>
+                <button class="btn btn-secondary" name="confirmed" value="1">{{ tab == 'block' ? __('Block globally', 'superpowers') : __('Protect globally', 'superpowers') }}</button>
+            </form>
+        {% endif %}
+        {% if admin and tab in ['block','protect'] %}
+            <p class="form-hint mb-3">{{ __('Use * as a wildcard. Protected senders always take priority.', 'superpowers') }}
+                <code>info@example.org</code> · <code>*@example.org</code> · <code>news-*@example.org</code> · <code>*@*.example.org</code> · <code>*@example.*</code></p>
+        {% endif %}
+        {% if tab == 'audit' and not intact %}<p role="alert" class="alert alert-danger">{{ __('Audit integrity check failed.', 'superpowers') }}</p>{% endif %}
+        {% if tab == 'held' %}
+            <div class="d-flex flex-wrap align-items-center gap-3 border rounded p-3 mb-3">
+                <div class="flex-grow-1">
+                    {{ __('Release individual emails. Unblocking only affects future mail.', 'superpowers') }}
+                </div>
+                {% if admin %}
+                    <form method="post" data-autosave data-own-revision data-reload-after-save autocomplete="off" class="d-flex flex-wrap align-items-center gap-2">
+                        <input type="hidden" name="_glpi_csrf_token" value="{{ csrf }}">
+                        <input type="hidden" name="operation" value="retention">
+                        <input type="hidden" name="revision" value="{{ revision }}">
+                        <label class="form-label mb-0" for="sp-retention">{{ __('Retention period', 'superpowers') }}</label>
+                        <input id="sp-retention" class="form-control w-auto" type="number" name="days" min="1" max="365" value="{{ days }}" required aria-label="{{ __('Quarantine retention in days', 'superpowers') }}">
+                        <span>{{ __('Days', 'superpowers') }}</span>
+                        <input type="hidden" name="confirmed" value="1">
+                        <input type="hidden" name="complete" value="1">
+                        <small class="visually-hidden" data-auto-notice hidden>{{ __('Changes are saved automatically.', 'superpowers') }}</small>
+                        <button class="btn btn-secondary" data-fallback>{{ __('Save') }}</button>
+                    </form>
+                {% else %}
+                    <span>{{ __('Retention period', 'superpowers') }}: {{ days }} {{ __('Days', 'superpowers') }}</span>
+                {% endif %}
+            </div>
+        {% endif %}
+        {% set labels = {
+            q: tab == 'held' ? __('Sender') : (tab in ['audit','history'] ? __('Details') : __('Address or domain', 'superpowers')),
+            date: __('Date'), agent: __('Agent', 'superpowers'), entity: __('Entity'), reason: __('Reason'),
+            hits: __('Hits', 'superpowers'), last: __('Last hit', 'superpowers'), ticket: __('Ticket'),
+            action: __('Action'), subject: __('Subject'), expiry: __('Expires', 'superpowers'), receiver: __('Receiver')
+        } %}
+        {% if filters|length > 2 %}<a class="btn btn-sm btn-outline-secondary mb-2" href="?tab={{ tab }}">{{ __('Reset') }}</a>{% endif %}
+        <form method="get" id="sp-filters">
+            <input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="sort" value="{{ filters.sort }}">
+            <input type="hidden" name="dir" value="{{ filters.dir }}">
+        </form>
+        <div class="table-responsive"><table class="table table-vcenter">
+            <thead><tr>
+            {% for key, field in columns %}
+                {% set prefix = key == 'date' ? '' : key %}
+                {% set active = filters[key] is defined or filters[prefix ~ 'from'] is defined or filters[prefix ~ 'until'] is defined %}
+                <th scope="col" {% if filters.sort == key %}aria-sort="{{ filters.dir == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
+                    {% if field %}
+                    <div class="d-flex align-items-start gap-1">
+                        <a class="text-body" href="{{ sortLinks[key] }}">{{ labels[key] }} <i class="ti ti-{{ filters.sort == key ? (filters.dir == 'asc' ? 'arrow-up' : 'arrow-down') : 'arrows-sort' }}"></i></a>
+                        <details class="text-start text-normal">
+                            <summary class="text-body list-unstyled" aria-label="{{ __('Filter') }}: {{ labels[key] }}" title="{{ __('Filter') }}: {{ labels[key] }}"><i class="ti ti-filter{{ active ? '-filled' : '' }}"></i></summary>
+                            <div class="p-2 text-body text-none">
+                            {% if key in ['date','last','expiry'] %}
+                                {% for bound, title in {from: __('From date', 'superpowers'), until: __('Through date', 'superpowers')} %}
+                                    <label class="form-label">{{ title }}<input form="sp-filters" type="date" class="form-control" name="{{ prefix ~ bound }}" value="{{ filters[prefix ~ bound] ?? '' }}"></label>
+                                {% endfor %}
+                            {% elseif key == 'action' %}
+                                <select form="sp-filters" name="action" class="form-select" aria-label="{{ labels[key] }}">
+                                    <option value="">{{ __('All') }}</option>
+                                    {% for value, label in actions %}{% if tab == 'audit' or value in ['block','remove','restore','purge'] %}<option value="{{ value }}" {{ (filters.action ?? '') == value ? 'selected' : '' }}>{{ label }}</option>{% endif %}{% endfor %}
+                                </select>
+                            {% else %}
+                                <input form="sp-filters" aria-label="{{ labels[key] }}" class="form-control" type="{{ key in ['hits','ticket'] ? 'number' : 'search' }}" name="{{ key }}" value="{{ filters[key] ?? '' }}" {% if choices[key] is defined %}list="sp-{{ key }}"{% endif %}>
+                                {% if choices[key] is defined %}<datalist id="sp-{{ key }}">{% for name in choices[key] %}<option value="{{ name }}"></option>{% endfor %}</datalist>{% endif %}
+                            {% endif %}
+                            <button form="sp-filters" class="btn btn-sm btn-secondary mt-2">{{ __('Search') }}</button>
+                            </div>
+                        </details>
+                    </div>
+                    {% else %}{{ labels[key] }}{% endif %}
+                </th>
+            {% endfor %}
+            {% if tab not in ['audit','history'] %}<th scope="col">{{ __('Action') }}</th>{% endif %}
+            </tr></thead>
+            <tbody>{% for row in rows %}<tr>
+                {% if tab in ['history','audit'] %}
+                    <td>{{ row.event_time|date('Y-m-d H:i:s') }}</td><td>{{ actions[row.action] ?? row.action }}</td><td>{{ _self.reference(refs.agent[row.users_id]) }}</td><td>{{ _self.reference(refs.entity[row.entities_id]) }}</td>
+                    {% if admin and tab == 'audit' %}<td>{{ row.tickets_id ?: '–' }}</td>{% endif %}<td class="text-break">
+                        {% if tab == 'history' %}{{ row.details }}
+                        {% elseif row.action == 'toggle' %}{{ row.details.to ? __('Enabled') : __('Disabled') }}
+                        {% elseif row.action == 'setup' %}{{ __('Quarantine retention in days', 'superpowers') }}: {{ row.details.from.days ?? 30 }} → {{ row.details.to.days ?? 30 }}
+                        {% elseif row.action == 'mark' %}{{ row.details.trash ? __('Move this ticket to trash', 'superpowers') : '' }} {{ row.details.block ? __('Block this email address', 'superpowers') : '' }}
+                        {% elseif row.details.target is defined %}{{ row.details.target }}{% if row.details.reason ?? '' %} · {{ row.details.reason }}{% endif %}
+                        {% else %}{{ actions[row.action] ?? '–' }}{% endif %}</td>
+                {% elseif tab == 'held' %}
+                    <td>{{ row.sender }}</td><td class="text-break">{{ row.mail.subject|default('–') }}<br>
+                        <a href="{{ url }}{{ page }}{{ row.open ? '' : '&preview=' ~ row.id }}#mail-{{ row.id }}" id="mail-{{ row.id }}">{{ row.open ? __('Close') : __('Text preview', 'superpowers') }}</a>
+                        {% if row.open %}<pre class="text-wrap text-break mt-2" dir="auto">{{ row.mail.body|default(__('No text preview available.', 'superpowers')) }}</pre>{% endif %}
+                    </td><td>{{ row.expiry|date('Y-m-d H:i') }}</td><td>{{ row.received_at|date('Y-m-d H:i:s') }}</td><td>{{ _self.reference(refs.entity[row.entities_id]) }}</td><td>{{ _self.reference(refs.receiver[row.mailcollectors_id]) }}</td>
+                    <td>{{ _self.action(row.id, 'release', __('Release email', 'superpowers'), csrf) }}
+                        {% set block = blocks[row.id] ?? null %}
+                        {% if block %}
+                            {% if admin or (block.kind == 'block' and '@' in block.target) %}
+                                {{ _self.action(block.id, 'remove', __('Remove block globally', 'superpowers') ~ ': ' ~ block.target, csrf) }}
+                            {% else %}{{ __('Blocked senders', 'superpowers') }}: {{ block.target }}{% endif %}
+                        {% endif %}
+                    </td>
+                {% else %}
+                    <td class="text-break">{{ row.target }}{% if tab == 'trash' and row.kind in ['protect','protect_glob'] %} ({{ tabs.protect }}){% endif %}</td><td>{{ row.created_at|date('Y-m-d H:i:s') }}</td><td>{{ _self.reference(refs.agent[row.users_id]) }}</td><td>{{ _self.reference(refs.entity[row.entities_id]) }}</td><td class="text-break">{{ row.reason }}</td><td>{{ row.hits }}</td><td>{{ row.last_hit ? row.last_hit|date('Y-m-d H:i:s') : '–' }}</td>
+                    <td>{% if tab == 'trash' %}
+                        {% if admin %}{{ _self.action(row.id, 'restore', __('Restore'), csrf) }}{{ _self.action(row.id, 'purge', __('Delete permanently'), csrf) }}{% endif %}
+                    {% elseif admin or (row.kind == 'block' and '@' in row.target) %}{{ _self.action(row.id, 'remove', __('Remove'), csrf) }}{% endif %}</td>
+                {% endif %}
+            </tr>{% else %}<tr><td colspan="8" class="text-center text-secondary p-4">{{ __('No matching entries.', 'superpowers') }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        <nav class="d-flex justify-content-between mt-2">
+            {% if page > 1 %}<a href="{{ url }}{{ page - 1 }}">{{ __('Previous') }}</a>{% endif %}
+            {% if more %}<a class="ms-auto" href="{{ url }}{{ page + 1 }}">{{ __('Next') }}</a>{% endif %}
+        </nav>
+    {% endif %}
+    </div>
+</section>

@@ -1,0 +1,22 @@
+.sp-selecting .massiveactions-control, .sp-selecting .sp-selection + .search-controls { display: none !important; }
+.sp-selection:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; width: 100%; padding: .35rem 0; }
+.sp-selection strong { color: var(--tblr-body-color); margin-inline-end: .5rem; }
+.sp-selection .btn, .sp-actions-column .btn { min-height: 2rem; min-width: 2rem; gap: .3rem; padding-inline: .5rem; font-size: .85rem; }
+.sp-actions-column .btn { color: var(--tblr-body-color); }
+.sp-actions-column .btn .ti { font-size: 1.15rem; }
+.sp-preset-action form > label[for^="dropdown_massiveaction"], .sp-preset-action form > br,
+.sp-preset-action .sp-locked-choice, .sp-preset-action .sp-locked-choice + .select2,
+.sp-preset-action .sp-field-choice tr:first-child:has(+ tr select[name="id_field"]) { display: none !important; }
+.sp-preset-action [type="submit"] { display: block; margin: 1rem auto 0; min-height: 2.25rem; }
+.sp-preset-action .modal-body > p { max-height: 7rem; overflow: auto; }
+.sp-preset-action .select2-container:not(.sp-locked-choice + .select2) { min-width: min(16rem,65vw); }
+.sp-selecting .sp-tickets tr:has(.massive_action_checkbox:checked) { background: var(--tblr-primary-lt); }
+.sp-actions-column { position: sticky; inset-inline-end: 0; width: 1%; background: var(--tblr-bg-surface) !important; }
+.sp-actions-pop:popover-open { display: block; position: fixed; inset: auto; margin: 0; max-height: calc(100dvh - 1rem); overflow: auto; max-width: calc(100vw - 1rem); }
+.sp-actions-pop .ti { margin-inline-end: .65rem; }
+.sp-cell-edit.btn { width: 1.6rem; height: 1.6rem; margin-inline-start: .2rem; vertical-align: middle; }
+@media (hover:hover) { .sp-cell-edit:not(:focus):not(td:hover .sp-cell-edit) { opacity: 0; } }
+.sp-quick-dialog { color: var(--tblr-body-color); background: var(--tblr-bg-surface); border: 1px solid var(--tblr-border-color); border-radius: .6rem; width: min(32rem,95vw); max-height: 85dvh; padding: 1.25rem; }
+.sp-quick-dialog[open] { display: grid; gap: .8rem; }
+.sp-quick-dialog::backdrop { background: rgb(0 0 0 / 35%); }
+.sp-quick-dialog .sp-impact { overflow-y: auto; max-height: 35dvh; }

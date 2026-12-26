@@ -77,7 +77,7 @@ case "${1:-help}" in
       trap "exit 130" INT
       trap "exit 143" TERM
       trap "exit 129" HUP
-      for unit in board standard-filters knowledge notifications modules legacy-migration; do
+      for unit in board standard-filters knowledge notifications modules quick-settings quick-write ticket-rules forwarded-requester legacy-migration; do
         php "plugins/superpowers/tests/$unit.php" &
         wait "$!"
       done

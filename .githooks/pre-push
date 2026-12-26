@@ -20,7 +20,7 @@ if $check; then
   }
   clean_tree || { echo 'Push rejected: commit changes and untracked source files before testing.' >&2; exit 1; }
   tested_head=$(git rev-parse HEAD)
-  bash scripts/check-local
+  SUPERPOWERS_CI_TRIGGER=pre-push bash scripts/check-local
   if ! clean_tree || [ "$(git rev-parse HEAD)" != "$tested_head" ]; then
     echo 'Push rejected: source changed while checks were running.' >&2
     exit 1

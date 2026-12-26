@@ -12,9 +12,9 @@ El complemento usa el idioma definido en las preferencias del usuario de GLPI. A
 
 ## Configurar los módulos
 
-Abre **Configuración → Complementos → GLPI Superpowers** (`front/config.php`) con permiso `UPDATE` sobre la configuración. Los **cinco módulos** están **desactivados** en una instalación nueva.
+Abre **Configuración → Complementos → GLPI Superpowers** (`front/config.php`) con permiso `UPDATE` sobre la configuración. Los **siete módulos** están **desactivados** en una instalación nueva.
 
-![Panel de módulos de GLPI Superpowers con los interruptores activos de Navegación y apariencia, Espacio de trabajo de tickets, Ticketmailer, Notificaciones para agentes y Base de conocimientos](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
+![Siete módulos, solo Ticket Workspace activo](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
 
 - Haz clic en una tarjeta para configurar sus opciones. Usa el interruptor de la tarjeta para activar o desactivar el módulo de inmediato.
 - Al desactivar un módulo se suspenden su interfaz y sus enlaces a eventos, pero se conservan todos los ajustes. Recarga las páginas abiertas en el navegador después de cambiar los módulos.
@@ -33,6 +33,17 @@ Abre **Configuración → Complementos → GLPI Superpowers** (`front/config.php
 - **Logotipo y colores:** Sube un logotipo PNG, JPG o WebP (hasta 2 MB) o impórtalo una sola vez mediante una URL HTTPS directa (solo se guarda una copia PNG local a escala). Elige un marco rectangular, redondeado o circular y configura las paletas de **Modo claro** y **Modo oscuro** con avisos de contraste integrados.
 - **Página de inicio y enlaces:** Define por separado para cada perfil el destino del logotipo y la página de inicio del agente que se abre una vez por sesión (`Vista general de tickets` o `GLPI estándar`). Para **Vista general de tickets**, GLPI Superpowers usa la primera opción disponible: la búsqueda personal predeterminada del agente, la búsqueda compartida configurada, el filtro predefinido configurado o la lista estándar de tickets. Los enlaces directos a tickets siguen abriendo el ticket.
 
+### Reglas de tickets
+
+Los cambios en las reglas se guardan de inmediato. Active el módulo por separado. Se aplican en el servidor a todas las entidades, independientemente de Ticket Workspace. Por defecto no cambian GLPI.
+![Reglas de fecha de apertura, respuestas de observadores, cierre y rechazo](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/ticket-rules-en.png)
+
+
+- Proteja la fecha de apertura tras la creación. Las excepciones dependen del perfil activo y no otorgan permisos.
+- Las respuestas públicas de observadores sin otro rol pueden mantener el ticket en espera o reanudarlo (Nuevo sin asignación). Se excluyen las notas privadas.
+- Seleccione los tipos de solución para el cierre inmediato sin cambiar el plazo de la entidad.
+- Para un rechazo explícito en el formulario de GLPI, seleccione tipos de solución y estado: Nuevo, En curso o Cerrado. No cambia la asignación. Sin selección o con respuestas normales se aplica GLPI. No se ofrece el rechazo tras el cierre.
+
 ### Guías de otros módulos
 
 - [Espacio de trabajo de tickets](https://github.com/rgruenewald/glpi-superpowers/wiki/Ticketworkspace-ES#para-administradores): barra lateral de la vista general, filtros estándar predefinidos, grupos de búsquedas en JSON, detalles del ticket y transferencia controlada entre entidades.
@@ -40,6 +51,22 @@ Abre **Configuración → Complementos → GLPI Superpowers** (`front/config.php
 - [Notificaciones para agentes](https://github.com/rgruenewald/glpi-superpowers/wiki/Agentnotifications-ES#para-administradores): avisos opcionales en cola sobre eventos de tickets y plantillas de GLPI.
 
 ---
+
+## Protección antispam
+
+Como Super-Admin, activa la protección y pausa la recogida. Dedica un receptor GLPI con puerto explícito, **Superpowers IMAP**, TLS con validación de certificado, UIDPLUS y From como solicitante. Antes de reglas incompatibles o dinámicas, crea una regla cuyo único criterio sea la igualdad con este receptor. Asigna la entidad solo en GLPI. Los nuevos receptores Superpowers IMAP se filtran por defecto. Excluye receptores en **Excepciones**. Revisa las excepciones tras cambiar el buzón o la entidad. Las rutas ambiguas detienen la recogida. El IMAP normal omite el filtro. Usa carpetas distintas para mensajes entrantes, aceptados y rechazados. Cada lote verifica todo el registro de auditoría. Vigila la duración de la recogida a medida que crece el registro.
+
+Usa solo reglas de rechazo sin respuesta. Pausa la recogida antes de cambiar reglas. El correo en cuarentena cuenta para el límite común de recogida. Si el registro de mailgate indica una importación interrumpida, pausa el receptor. Compara UIDVALIDITY y UID con el buzón y revisa los tickets y seguimientos antes de la recuperación manual. El mensaje queda en el buzón y no se vuelve a importar automáticamente.
+
+Las excepciones se guardan automáticamente. Superpowers usa From sin autenticarlo. Filtre la suplantación en el servidor de correo. Las respuestas directas de participantes autorizados por GLPI en un ticket abierto de la misma entidad evitan el bloqueo. El número de ticket no basta.
+
+Solo los Super-Admins gestionan dominios, protección prioritaria, restauración, eliminación definitiva y auditoría separada. Una cadena dañada impide escribir en el registro. Una restauración completa de la base no se detecta localmente. Supervisa **SpamRetention**: elimina originales cifrados, incluso liberados, tras 30 días por defecto (1–365). Pausa la recogida y resuelve las importaciones pendientes antes de desactivar el módulo. GLPI recogerá el correo sin filtrar. Vuelve a IMAP antes de desactivar todo el complemento. La desinstalación elimina los datos del complemento.
+
+Solo los superadministradores pueden gestionar comodines en ambas listas. La protección tiene prioridad. Ejemplos de dominio completo, prefijo, subdominios y terminaciones: `*@example.org`, `news-*@example.org`, `*@*.example.org`, `*@example.*`.
+
+Los superadministradores ajustan el plazo de conservación en la cuarentena.
+
+![Remitentes bloqueados](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/spam-list-en.png)
 
 ## Ticketmailer: alcance y permisos
 

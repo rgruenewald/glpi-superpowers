@@ -52,11 +52,14 @@ namespace {
 
     use GlpiPlugin\Superpowers\SharedSearchRemoval;
     require __DIR__ . '/../src/SharedSearchRemoval.php';
-    const PURGE = 8;
+    const PURGE = 8, CREATE = 4;
+    function htmlescape(string $text): string { return htmlspecialchars($text); }
     function getEntitiesRestrictCriteria(...$args): array { return []; }
     require __DIR__ . '/../setup.php';
     require __DIR__ . '/../hook.php';
-    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'TimelineAuthors', 'TicketActivity', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'Preferences', 'NotificationSettings', 'AgentTemplates', 'KnowledgeSettings'] as $class) {
+    require __DIR__ . '/../src/Spam/Quarantine.php';
+    require __DIR__ . '/../src/Spam/Receiver.php';
+    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'TimelineAuthors', 'TicketActivity', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'Preferences', 'NotificationSettings', 'AgentTemplates', 'KnowledgeSettings', 'TicketRules', 'TicketRuleSettings'] as $class) {
         require __DIR__ . '/../src/' . $class . '.php';
     }
     class PluginSuperpowersProactive {
@@ -71,7 +74,7 @@ namespace {
         public static function getNewCSRFToken(): string { return 'synthetic'; }
         public static function getLoginUserID(): int { return 1; }
         public static function getCurrentInterface(): string { return 'central'; }
-        public static function haveRight($key, $right): bool { return ($key === 'ticket' && $right === Ticket::READALL && self::$readsAllTickets) || ($key === 'ticket' && Ticket::$record && $right === UPDATE) || ($key === 'config' && $right === UPDATE) || ($key === 'bookmark_public' && $right === READ && SavedSearch::$record); }
+        public static function haveRight($key, $right): bool { return ($key === 'followup' && ITILFollowup::$visible) || ($key === 'ticket' && $right === Ticket::READALL && self::$readsAllTickets) || ($key === 'ticket' && Ticket::$record && $right === UPDATE) || ($key === 'config' && $right === UPDATE) || ($key === 'bookmark_public' && $right === READ && SavedSearch::$record); }
     }
     class Html {
         public static function hidden(string $name, array $options): string { return ''; }
@@ -102,7 +105,17 @@ namespace {
         public static function getTable(): string { return 'glpi_entities'; }
         public function getID(): int { return 34; }
     }
-    class ITILFollowup { public array|false $input = []; public static string $rightname = 'followup'; public const SEEPRIVATE = 1, SEEPUBLIC = 2; }
+    class ITILFollowup {
+        public array|false $input = [];
+        public static string $rightname = 'followup';
+        public const SEEPRIVATE = 1, SEEPUBLIC = 2;
+        public static bool $visible = false, $create = false;
+        public function can(int $id, int $right, array &$input): bool {
+            check($id === -1 && $right === CREATE && $input['itemtype'] === Ticket::class
+                && $input['items_id'] === 7 && $input['is_private'] === 1, 'specific private followup CREATE check');
+            return self::$create && (new Ticket())->canAddFollowups();
+        }
+    }
     class CommonITILActor { public const ASSIGN = 2; }
     class Ticket_User {
         public static array $rows = [];
@@ -139,6 +152,8 @@ namespace {
         public function getField(string $field): int { return $field === 'id' ? $this->getID() : ($field === 'entities_id' ? 1 : 0); }
         public static string $rightname = 'ticket';
         public const READALL = 1024;
+        public function canAddFollowups(): bool { return true; } // Requested approver
+        public static function getMergedTickets(int $id): array { return []; }
         public static function isCategoryValid(array $input): bool {
             // Category 9 accepts incidents only.
             return (int) $input['itilcategories_id'] !== 9 || (int) $input['type'] === 1;
@@ -163,6 +178,9 @@ namespace {
             return $key === 'superpowers' || $key === self::$legacy;
         }
         public static function registerClass(...$args): void {}
+    }
+    class SolutionType {
+        public function find(array $criteria, string $order): array { return [['id' => 3, 'name' => 'Duplicate']]; }
     }
     class Profile {
         public function find(array $criteria, string $order): array {
@@ -211,6 +229,7 @@ namespace {
             if (($query['FROM'] ?? '') === 'glpi_notificationtemplates') {
                 return [['id'=>42, 'name'=>'Ticket', 'language'=>'', 'subject'=>'Update', 'content_text'=>'Ticket', 'content_html'=>'']];
             }
+            if (($query['FROM'] ?? '') === 'glpi_mailcollectors') { return []; }
             if (($query['FROM'] ?? '') === 'glpi_entities') {
                 ++$this->entityReads;
                 return array_map(static fn($id) => ['id'=>$id, 'name'=>"Site $id", 'completename'=>"Site $id", 'entities_id'=>0], $this->entityIds);
@@ -238,15 +257,19 @@ namespace {
     $_SESSION['glpiactiveprofile']['id'] = 5;
     plugin_init_superpowers();
     $base = $PLUGIN_HOOKS;
-    check(array_keys($base) === ['csrf_compliant', 'config_page', 'item_purge']
+    check(array_keys($base) === ['csrf_compliant', 'secured_fields', 'config_page', 'mail_server_protocols', 'item_purge']
+        && $base['secured_fields']['superpowers'] === [
+            'glpi_plugin_superpowers_spam_state.signing_key', 'glpi_plugin_superpowers_spam_messages.payload',
+        ]
         && array_keys($base['item_purge']['superpowers']) === [Ticket::class, User::class, ITILFollowup::class, Entity::class],
-        'only administration and purge hooks on a clean install');
+        'only administration, key rotation, transport compatibility and purge hooks on a clean install');
     $base['item_purge']['superpowers'][Ticket::class](new Ticket());
     check($DB->deletes === [
         ['glpi_plugin_superpowers_readmarks', ['tickets_id' => 7]],
         ['glpi_plugin_superpowers_senders', ['tickets_id' => 7]],
+        ['glpi_plugin_superpowers_spam_sources', ['id' => 7]],
         ['glpi_plugin_superpowers_logs', ['tickets_id' => 7]],
-    ], 'Ticket purge must clean up both read marks and audit rows with mailer disabled');
+    ], 'Ticket purge must clean up read marks, sender source and mailer logs with modules disabled');
     $_SERVER['REQUEST_URI'] = '/plugins/superpowers/front/config.php?section=navigation';
     $PLUGIN_HOOKS = [];
     plugin_init_superpowers();
@@ -273,6 +296,7 @@ namespace {
         $PLUGIN_HOOKS = [];
         Plugin::$checks = 0;
         plugin_init_superpowers();
+        check(Modules::selected()['spam'] === $active['spam'], 'independent spam selection');
         check(Plugin::$checks <= 1, 'at most one activation check without predecessors');
         $purge = $PLUGIN_HOOKS['item_purge']['superpowers'];
         $DB->deletes = [];
@@ -300,15 +324,26 @@ namespace {
         check(!in_array('css/compact.css', $css, true), 'legacy appearance never overrides native table spacing');
         check(in_array('public/js/compose-dock.js', $scripts, true) === $active['mailer'], 'mailer');
         check(!in_array('css/knowledge.css', $css, true), 'no article CSS on tickets');
+        $protocols = $PLUGIN_HOOKS['mail_server_protocols']['superpowers']([]);
+        check(isset($protocols['spimap']) === $active['spam'] && !isset($protocols['imap']), 'opt-in IMAP');
+        $beforeSpam = static fn($handler) => $active['spam'] ? (new ReflectionFunction($handler))->getStaticVariables()['previous'] : $handler;
         $callbacks = $PLUGIN_HOOKS['item_add']['superpowers'] ?? [];
         foreach ([Ticket::class, ITILFollowup::class] as $type) {
-            check((($callbacks[$type] ?? null) instanceof Closure) === $active['workspace'], 'sender capture');
             if ($active['workspace']) {
+                check(($callbacks[$type] ?? null) instanceof Closure, 'sender capture');
+
                 $callbacks[$type] = (new ReflectionFunction($callbacks[$type]))->getStaticVariables()['previous'];
             }
+            $callbacks[$type] = $beforeSpam($callbacks[$type] ?? null);
+            check(!($callbacks[$type] instanceof Closure), 'no additional sender capture');
         }
         check(isset($callbacks[Ticket::class]) === $active['notifications'], 'queue');
         $guard = $PLUGIN_HOOKS['pre_item_add']['superpowers'][ITILFollowup::class] ?? null;
+        $beforeUpdate = $PLUGIN_HOOKS['pre_item_update']['superpowers'][Ticket::class] ?? null;
+        check(isset($PLUGIN_HOOKS['item_update']['superpowers'][Ticket::class]) === $active['rules'], 'independent ticket rules');
+        $original = static function ($handler) use ($active) {
+            return $active['rules'] ? (new ReflectionFunction($handler))->getStaticVariables()['previous'] : $handler;
+        };
         if (!$active['mailer']) {
             $note = new ITILFollowup();
             $note->input = $_POST;
@@ -320,10 +355,10 @@ namespace {
             $guard($note);
             check($note->input === ['content' => 'Native reply'], 'leave native followups alone');
         } else {
-            check($guard === 'plugin_superpowers_force_internal_note_private', 'keep active note validation');
+            check($original($guard) === 'plugin_superpowers_force_internal_note_private', 'keep active note validation');
         }
         if ($active['mailer'] && $active['notifications']) {
-            check($PLUGIN_HOOKS['pre_item_update']['superpowers'][Ticket::class] === 'plugin_superpowers_before_update', 'update collision');
+            check($original($beforeUpdate) === 'plugin_superpowers_before_update', 'update collision');
             check($callbacks[ITILFollowup::class] === 'plugin_superpowers_followup_added', 'followup collision');
         }
     }
@@ -341,6 +376,22 @@ namespace {
     check(Modules::enabled('mailer'), 'live state after conflict clears');
     $baseline = Config::$values;
     $save = static fn($section, $input) => Modules::save($section, $input + ['complete'=>'1', 'revision'=>Modules::revision()]);
+    $save('toggle', ['module'=>'rules', 'enabled'=>'0']);
+    $settings = ['observer'=>'wait', 'rejection'=>'close', 'protect_date'=>'1', 'date_profiles'=>['5'], 'reject_types'=>['3']];
+    $save('rules', $settings);
+    check(!Modules::active('rules'), 'editing rules does not activate them');
+    foreach (['observer'=>'yes', 'reject_types'=>['9'], 'date_profiles'=>['abc'], 'close_types'=>'3'] as $key => $invalid) {
+        $before = Config::$values;
+        try {
+            $save('rules', [$key => $invalid] + $settings);
+            throw new RuntimeException('invalid rule accepted');
+        } catch (InvalidArgumentException $expected) {
+            check($before === Config::$values, 'reject invalid rules atomically');
+        }
+    }
+    $save('toggle', ['module'=>'rules', 'enabled'=>'1']);
+    check(Modules::active('rules') && GlpiPlugin\Superpowers\TicketRuleSettings::get('reject_types') === '3', 'retained rules');
+    Config::$values = $baseline;
     $confirm = static function ($section, $input, $key) use ($save) {
         $before = Config::$values;
         try {
@@ -804,8 +855,15 @@ namespace {
 
     require __DIR__ . '/../src/TicketTransfer.php';
     require __DIR__ . '/../src/Audience.php';
+    require __DIR__ . '/../src/QuickSettings.php';
     require __DIR__ . '/../src/SettingsView.php';
     $_SESSION['glpiactiveprofile']['id'] = 5;
+    ITILFollowup::$visible = true;
+    check(!GlpiPlugin\Superpowers\TicketTransfer::canNote(new Ticket()), 'approver without CREATE cannot preview');
+    check(!GlpiPlugin\Superpowers\TicketTransfer::canNote(new Ticket(), 'Private'), 'approver without CREATE cannot write');
+    ITILFollowup::$create = true;
+    check(GlpiPlugin\Superpowers\TicketTransfer::canNote(new Ticket(), 'Private'), 'native private note allowed');
+    ITILFollowup::$visible = ITILFollowup::$create = false;
     $targets = GlpiPlugin\Superpowers\TicketTransfer::choices(new Ticket())['targets'];
     check(array_column($targets, 'outside', 'id') === [2=>false, 3=>true], 'transfer uses active profile, not all grants');
     check($targets[0]['mayLoseAccess'], 'removing assignments may revoke access even within profile');
@@ -986,5 +1044,5 @@ namespace {
     SavedSearch::$record = [];
     check($overview() === [[], []], 'no shared search read right yields no matches or tokens');
     check($reads === [1, 1, 1, 0], 'overview matching reads: ' . json_encode($reads));
-    echo "64 module combinations and predecessor exclusions passed.\n";
+    echo (1 << count(Modules::KEYS)) . " module combinations and predecessor exclusions passed.\n";
 }

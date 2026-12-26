@@ -6,6 +6,12 @@
 
 Queste note spiegano cosa è cambiato per utenti e amministratori rispetto alla wiki precedente, che descriveva la versione 2.4.0. Non sostituiscono i file di rilascio né il registro completo delle modifiche. Prima di dare per disponibile una funzione non ancora pubblicata, controlla la versione installata.
 
+## GLPI Superpowers 3.4.0
+
+Il modulo opzionale protegge la data di apertura e gestisce risposte degli osservatori, chiusura e rifiuto delle soluzioni. Ticket Workspace aggiunge azioni rapide facoltative, destinazioni preferite e suggerimenti di richiedenti da confermare.
+
+La protezione antispam facoltativa mette in quarantena i messaggi bloccati. Filtra solo i ricevitori Superpowers IMAP. Il rilascio di un messaggio non rimuove il blocco.
+
 ## Novità non ancora pubblicate: risposte nel pannello del ticket
 
 Le email e le note private native usano lo stesso pannello, ma mantengono testi separati. L’importazione offline diretta da Ticketmailer 2.11.0 conserva l’opzione per pubblicare senza inviare email. Seleziona **Solo ticket** invece di **Email** e conferma la risposta pubblica o la soluzione. Scegli lo stato separatamente. Per inviare una soluzione, scegli **Risolto** in modalità Email invece di cercare un pulsante Soluzione di Ticketmailer.

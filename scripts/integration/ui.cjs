@@ -1,7 +1,7 @@
 // Standalone Playwright probe against the isolated release stack only.
 const { chromium, expect } = require('@playwright/test');
 const { ticket, search, article } = JSON.parse(process.env.SP_FIXTURE);
-const mode = process.argv[2];
+const { runScenarios } = require('./scenarios.cjs');
 const baseURL = 'http://127.0.0.1:' + Number(process.env.RELEASE_HTTP_PORT);
 const config = '/plugins/superpowers/front/config.php';
 
@@ -46,7 +46,7 @@ async function settings(page, enable) {
     await saved(page);
     await expect(form.locator('[role=alert].alert-danger:visible')).toHaveCount(0);
     await form.locator('a[href^="config.php#sp-"]').click();
-    await expect(root.locator('article')).toHaveCount(5);
+    await expect(root.locator('article')).toHaveCount(7);
   };
   if (enable) {
     await expect(root.locator('[aria-checked=true]')).toHaveCount(0);
@@ -58,7 +58,9 @@ async function settings(page, enable) {
     await page.reload();
     await expect(root.locator('[aria-checked=true]')).toHaveCount(0);
     const tiles = root.locator('article');
-    await expect(tiles).toHaveCount(5);
+    await expect(tiles).toHaveCount(7);
+    await expect(root.locator('article#sp-spam [role=switch]')).toHaveAttribute('aria-checked', 'false');
+    await expect(root.locator('article#sp-rules')).toBeVisible();
     for (const [width, columns] of [[1440,3], [390,1], [1440,3]]) {
       await page.setViewportSize({width, height:900});
       const boxes = await tiles.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()));
@@ -209,7 +211,8 @@ async function settings(page, enable) {
   await expect(form.locator('.sp-view [data-feature=details]')).toHaveCount(1);
   if (enable) {
     const options = form.locator('#sp-workspace-options');
-    await expect(options.locator('section.sp-card')).toHaveCount(7);
+    await expect(options.locator('section.sp-card')).toHaveCount(8);
+    await expect(options.locator('section.sp-card [name=forwarded_requester]')).not.toBeChecked();
     await expect(options.locator('section.sp-card > .sp-layout-canvas')).toHaveCount(1);
     await expect(options.locator('section.sp-card > .sp-action-settings .sp-ticket-example')).toHaveCount(7);
     await expect(options.locator('#sp-transfer [name="transfer_profiles[]"]').first()).toBeVisible();
@@ -243,7 +246,9 @@ async function settings(page, enable) {
     await json.fill('{');
     await expect(json).toHaveAttribute('aria-invalid', 'true');
     await json.fill('{"groups":[]}');
-    await form.locator('[data-save-json]').click();
+    await expect(form.locator('[data-save-json]')).toHaveCount(0);
+    await json.blur();
+    await expect(page.locator('#sp-save-status.bg-success')).toBeVisible();
     await saved(page);
     await form.locator('#sp-add-group').click();
     await form.locator('#sp-label-0').fill('Sample team');
@@ -625,7 +630,14 @@ async function library(page, ticket) {
       const popup = page.waitForEvent('popup');
       await edit.click();
       const article = await popup;
-      await expect(article.locator('#kb-tiptap-editor [contenteditable=true]')).toBeVisible();
+      const id = new URL(await edit.getAttribute('href'), page.url()).searchParams.get('id');
+      const reader = article.locator('[data-glpi-knowbase-article][data-glpi-kb-item-id="' + id + '"]');
+      await expect(reader).toHaveAttribute('data-glpi-kb-can-edit', 'true');
+      await expect(article.locator('.kb-editor-actions [data-action=cancel]')).toBeVisible();
+      const editor = article.locator('#kb-tiptap-editor [contenteditable=true]');
+      await expect(editor).toBeVisible();
+      await expect(editor).toBeEditable();
+      await expect(editor).toContainText('Synthetic '+kind);
       await article.locator('.kb-editor-actions [data-action=cancel]').click();
       await article.reload();
       await expect(article.locator('.kb-editor-actions [data-action=toggle-edit]')).toBeVisible();
@@ -649,9 +661,48 @@ async function library(page, ticket) {
   await expect(dock.locator('.superpowers-status select').first()).toHaveValue(original);
 }
 
-async function check(browser) {
+async function check(browser, mode) {
   const page = await login(browser);
+  if (mode === 'spam-switches') {
+    await page.goto(config);
+    await toggle(page, 'spam', true);
+    await page.goto('/plugins/superpowers/front/spam.php?tab=held');
+    const days = page.locator('#sp-retention');
+    const previous = await days.inputValue();
+    await expect(page.locator('form:has(#sp-retention) button')).toHaveCount(0);
+    for (const value of [previous === '31' ? '32' : '31', previous]) {
+      await days.fill(value);
+      await Promise.all([page.waitForEvent('load'), days.blur()]);
+      await expect(days).toHaveValue(value);
+    }
+    await page.goto('/plugins/superpowers/front/spam.php?tab=setup');
+    const form = page.locator('#sp-spam-management form[data-autosave]');
+    await expect(form.locator('[data-auto-notice]')).toBeVisible();
+    await expect(form.locator('button')).toHaveCount(0);
+    const excluded = form.locator('input[name^="excluded["]').first();
+    await expect(form.locator('input[name^="trusted["], details')).toHaveCount(0);
+    const initial = await excluded.isChecked();
+    for (const restore of [false, true]) {
+      await excluded.click();
+      await saved(page);
+      await page.reload();
+      await expect(excluded).toBeChecked({checked: restore === initial});
+    }
+    await page.goto(config);
+    await toggle(page, 'spam', false);
+    return;
+  }
   if (mode === 'fresh') {
+    await page.goto(config + '?section=rules');
+    const protect = page.locator('form[data-autosave] [name=protect_date][type=checkbox]');
+    await expect(page.locator('[data-fallback] button')).not.toBeVisible();
+    const original = await protect.isChecked();
+    for (const value of [!original, original]) {
+      await protect.click();
+      await saved(page);
+      await page.reload();
+      await expect(protect).toBeChecked({checked:value});
+    }
     await page.goto(config);
     await page.locator('#sp-mailer a').click();
     const root = page.locator('#superpowers-settings');
@@ -808,10 +859,7 @@ async function check(browser) {
   }
 }
 
-(async () => {
-  const browser = await chromium.launch();
-  try {
-    await check(browser);
-    console.log('Superpowers UI:', mode, 'OK');
-  } finally { await browser.close(); }
-})();
+runScenarios(chromium, process.argv.slice(2), check).catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

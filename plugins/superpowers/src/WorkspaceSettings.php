@@ -142,6 +142,9 @@ final class WorkspaceSettings
             $values['overview'] = $checked('overview');
             self::saveSidebar($values, $input);
             if ($values['overview'] === '1') {
+                if (($input['quick_present'] ?? '') === '1') {
+                    QuickSettings::apply($values, $input);
+                }
                 if (isset($input['searches'])) {
                     $values['searches'] = self::mergeGroups($input['searches']);
                 }
@@ -271,6 +274,9 @@ final class WorkspaceSettings
                 throw new InvalidArgumentException('guide');
             }
             $values[$name] = $url;
+        }
+        if (($input['forwarded_present'] ?? '') === '1') {
+            $values['forwarded_requester'] = ($input['forwarded_requester'] ?? '') === '1' ? '1' : '0';
         }
         $transfer = self::get('transfer_profiles');
         if (($input['transfer_present'] ?? '') === '1') {

@@ -12,76 +12,8 @@
     launch.setAttribute('aria-haspopup','dialog');
     launch.setAttribute('aria-expanded','false');
     if (badge) badge.replaceWith(launch); else host.append(launch);
-    const info = (href, name) => {
-      const link = element('a','btn btn-icon btn-ghost-secondary');
-      link.href = href;
-      link.target = '_blank'; link.rel = 'noopener';
-      link.title = t("Entity details: ") + name;
-      link.setAttribute('aria-label',link.title);
-      link.append(icon('info-circle'));
-      return link;
-    };
-    const current = badge?.querySelector('a[href]');
+    const rememberMove = window.SuperpowersEntityPicker(dependencies, data, launch, confirmMove, badge?.querySelector('a[href]'));
 
-    launch.onclick = () => {
-      const menu = element('div','sp-entity-choices dropdown-menu');
-      menu.popover = 'auto';
-      menu.setAttribute('role','dialog'); menu.setAttribute('aria-label',label);
-      const search = element('input', 'form-control');
-      search.type = 'search';
-      search.placeholder = t("Find entity");
-      search.setAttribute('aria-label', search.placeholder);
-      const tree = element('div','sp-target-tree');
-      const empty = element('div','p-2 text-secondary',t("No matches"));
-      const {targets,source} = data.transfer;
-      const here = element('div','sp-destination');
-      const selected = button(source + t(" (current)"), 'dropdown-item');
-      selected.disabled = true;
-      selected.title = source;
-      selected.prepend(icon('check'));
-      here.append(selected);
-      if (current) here.append(info(current.href,source));
-      tree.append(here);
-      const parents = new Set(targets.map(row => Number(row.parent)));
-      for (const row of targets) {
-        const line = element('div','sp-destination');
-        const option = button(row.label || row.name, 'dropdown-item');
-        option.title = row.name;
-        option.style.paddingInlineStart = (8 + 16 * Math.min(7, row.name.split(' > ').length - 1)) + 'px';
-        option.prepend(icon(parents.has(row.id) ? 'building-community' : 'building'));
-        option.onclick = () => { menu.hidePopover(); confirmMove(row); };
-        line.append(option);
-        if (!row.outside) line.append(info(data.root + '/front/entity.form.php?id=' + row.id, row.name));
-        tree.append(line);
-      }
-      search.oninput = () => {
-        const query = search.value.trim().toLowerCase();
-        for (const line of tree.children) line.hidden = !line.firstChild.title.toLowerCase().includes(query);
-        empty.hidden = !!tree.querySelector(':not([hidden]).sp-destination');
-      };
-      search.oninput();
-      menu.append(search,tree,empty);
-      document.body.append(menu);
-      const place = () => {
-        const rect = launch.getBoundingClientRect();
-        const below = innerHeight - rect.bottom;
-        const above = below < 300 && rect.top > below;
-        menu.style.maxHeight = Math.max(100, (above ? rect.top : below) - 12) + 'px';
-        menu.style.left = Math.max(8,Math.min(innerWidth - 8,rect.right) - menu.offsetWidth) + 'px';
-        menu.style.top = above ? 'auto' : rect.bottom + 4 + 'px';
-        menu.style.bottom = above ? innerHeight - rect.top + 4 + 'px' : 'auto';
-      };
-      menu.ontoggle = () => {
-        if (menu.matches(':popover-open')) return;
-        window.removeEventListener('resize',place);
-        window.removeEventListener('scroll',place,true);
-        launch.setAttribute('aria-expanded','false'); menu.remove();
-      };
-      menu.showPopover({source:launch}); place();
-      window.addEventListener('resize',place);
-      window.addEventListener('scroll',place,true);
-      launch.setAttribute('aria-expanded','true'); search.focus();
-    };
     function confirmMove(row) {
       const {source, note, revision} = data.transfer;
       const modal = element('dialog', 'sp-transfer-dialog');
@@ -106,9 +38,21 @@
       impact.setAttribute('role', 'status');
       confirm.disabled = true;
       modal.append(title, element('div','text-secondary', t("From: ") + source), destination, impact, reason, warning, error, footer);
-      cancel.onclick = () => modal.close();
-      modal.oncancel = e => { if (cancel.disabled) e.preventDefault(); };
-      modal.onclose = () => { modal.remove(); launch.focus(); };
+      const dirty = () => modal.open && reason.value !== '';
+      const warn = event => {
+        if (dirty()) { event.preventDefault(); event.returnValue = true; }
+      };
+      const close = () => {
+        if (!cancel.disabled && (!dirty() || window.confirm(t("Discard your changes?")))) modal.close();
+      };
+      if (note) window.addEventListener('beforeunload', warn);
+      cancel.onclick = close;
+      modal.oncancel = e => { e.preventDefault(); close(); };
+      modal.onclose = () => {
+        window.removeEventListener('beforeunload', warn);
+        modal.remove();
+        launch.focus();
+      };
       document.body.append(modal);
       modal.showModal();
       cancel.focus();
@@ -121,6 +65,7 @@
           element('div', '', t("Groups kept: %d of %d").replace('%d', plan.groups).replace('%d', plan.totalGroups)),
           element('div', '', t("Status after transfer: ") + plan.status),
         );
+        if (plan.losesCategory) impact.append(element('strong','text-danger',t("The current category will be removed.")));
         confirm.disabled = false;
       }).catch(() => {
         impact.remove();
@@ -132,6 +77,7 @@
         try {
           const result = await post(data,'transfer',{action:'move',target:row.id,note:reason.value,revision,confirmation});
           if (result.moved !== data.id) throw Error();
+          rememberMove(row.id);
           // A draft's beforeunload prompt can keep the agent on this page.
           modal.close();
           const status = element('span', '', t("Ticket #%d transferred.").replace('%d', data.id));
@@ -221,7 +167,7 @@
     field.setAttribute('aria-label',t("Edit title"));
     field.hidden = true;
     subject.after(field);
-    signal.addEventListener('abort', () => {
+    const stopEditing = () => {
       field.onblur = null;
       field.remove();
       subject.hidden = false;
@@ -229,9 +175,12 @@
       subject.removeAttribute('role');
       subject.removeAttribute('tabindex');
       subject.title = subject.textContent = data.name;
-    });
+    };
+    signal.addEventListener('abort', stopEditing);
+    header.addEventListener('sp-reload-required', stopEditing, {once:true,signal});
     let value = data.name;
     subject.onclick = () => {
+      if (data.reloadPending || data.needsReload) return;
       subject.hidden = true;
       field.hidden = false;
       field.value = value;
@@ -256,7 +205,41 @@
       subject.title = subject.textContent = value;
       schedule();
     };
-    return () => value;
+    return (includeDraft = false) => includeDraft && !field.hidden ? field.value : value;
+  }
+
+  const sidebarDirty = new WeakMap();
+  function readyForReload(form, data, status) {
+    if (data.reloadPending || data.needsReload) return false;
+    if (sidebarDirty.get(form)?.() === false && !data.nativeDraft?.()) return true;
+    status.textContent = t("Save your changes first.");
+    return false;
+  }
+
+  // Both writes replace the actor list. The header is outside the native form.
+  function lockForReload(form, data, status) {
+    const subject = status.parentElement?.querySelector('.sp-subject');
+    const inert = form.inert;
+    data.reloadPending = true;
+    form.inert = true;
+    if (subject) subject.inert = true;
+    return () => {
+      data.reloadPending = false;
+      if (subject) subject.inert = false;
+      if (!data.needsReload) form.inert = inert;
+    };
+  }
+
+  // A draft elsewhere can cancel navigation. Never submit the pre-change actor list.
+  function requireReload(form, data, status) {
+    data.needsReload = true;
+    status.parentElement?.dispatchEvent(new Event('sp-reload-required'));
+    form.inert = true;
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, {capture:true});
+    status.textContent = t("Ticket changed. Reload before editing.");
   }
 
   // The page owns the request even if GLPI replaces its card before the response.
@@ -264,7 +247,17 @@
   async function saveDetails(card, data, status, signal) {
     const form = card.querySelector('.itil-right-side form');
     const update = card.querySelector('#right-actions [name=update]');
+    if (form && data.needsReload) return requireReload(form, data, status);
     if (!form || !data.revision || !update || !window.jQuery) return;
+    if (data.dateProtected) {
+      const date = form.querySelector('#item-main [name=date]');
+      const field = date?.closest('.form-field') || date;
+      if (field) {
+        field.inert = true;
+        field.querySelectorAll('input,button,select').forEach(input => { input.disabled = true; });
+        date.disabled = true;
+      }
+    }
     if (inFlight) {
       const inert = form.inert;
       form.inert = true;
@@ -275,6 +268,7 @@
       window.removeEventListener('beforeunload', warn);
       form.inert = inert;
       if (signal.aborted || !card.isConnected) return;
+      if (data.needsReload) return requireReload(form, data, status);
       if (error) {
         status.classList.add('text-danger');
         status.textContent = error;
@@ -283,35 +277,38 @@
       status.textContent = t("Saved");
     }
     const keys = new Set([...Object.keys(data.layout.fields),'_actors']);
+    if (data.dateProtected) keys.delete('date');
     const title = data.features?.title !== false && titleEditor(status.parentElement,data,() => run(),signal);
-    const read = () => {
+    const read = (includeDraft = false) => {
       const fields = Object.fromEntries([...new FormData(form)].filter(([k]) => keys.has(k)));
-      if (title) fields.name = title();
+      if (title) fields.name = title(includeDraft);
       return fields;
     };
     let saved = read(), pending = false, timer, blocked = false;
     const launch = form.querySelector('.sp-transfer');
     const native = () => { update.hidden = false; update.classList.add('sp-extra-save'); };
     update.hidden = true;
-    const claim = data.claim ? button(t("Assign to me"),'btn btn-sm btn-outline-primary mb-2') : null;
-    if (claim) {
-      claim.prepend(icon('user-plus'));
-      claim.onclick = () => run(true);
-      form.prepend(claim);
+    // GLPI edits notification preferences in a modal, then serializes them into
+    // _actors on Save or Enter. Closing without saving discards just this draft.
+    const actors = form.querySelector('#_actors[name="_actors"]:enabled');
+    const preferences = actors && form.querySelector('#editActorNotifySettings');
+    const address = preferences?.querySelector('[name="_notifications_alternative_email"]');
+    const notify = preferences?.querySelector('[name="_notifications_use_notification"]');
+    let originalPreferences;
+    const preferenceValues = () => JSON.stringify([address.value, notify.checked]);
+    if (address && notify) {
+      preferences.addEventListener('show.bs.modal', () => { originalPreferences = preferenceValues(); }, {signal});
+      preferences.addEventListener('hidden.bs.modal', () => { originalPreferences = undefined; }, {signal});
     }
-    const run = async (take = false) => {
-      if (pending || blocked || !card.isConnected) return;
+    const dirty = () => pending || (originalPreferences !== undefined && preferenceValues() !== originalPreferences)
+      || Object.entries(read(true)).some(([key,value]) => value !== saved[key]);
+    sidebarDirty.set(form, () => blocked || !update.hidden || dirty());
+    signal.addEventListener('abort', () => sidebarDirty.delete(form));
+    const run = async () => {
+      if (pending || blocked || data.reloadPending || data.needsReload || !card.isConnected) return;
       const current = read();
       const changes = Object.fromEntries(Object.entries(current).filter(([k,v]) => v !== saved[k]));
-      if (take) {
-        if (Object.keys(changes).length || !update.hidden) {
-          status.textContent = t("Save your changes first.");
-          return;
-        }
-        changes._claim = true;
-      }
       if (!Object.keys(changes).length) return;
-      if (claim) claim.disabled = true;
       pending = true;
       let finish;
       inFlight = new Promise(resolve => { finish = resolve; });
@@ -324,16 +321,6 @@
         if (!result.revision) throw Error();
         saved = current;
         data.revision = result.revision;
-        if (take || changes._actors) {
-          data.claim = false;
-          claim?.remove();
-        }
-        if (take) {
-          status.textContent = t("Assigned to you");
-          // Finish this save first; keep the unload guard for unrelated drafts.
-          requestAnimationFrame(() => location.reload());
-          return;
-        }
         if (changes.name) data.name = changes.name;
         for (const key of ['priority','status']) {
           const control = form.querySelector('select[name=' + key + ']');
@@ -359,19 +346,47 @@
         pending = false;
         inFlight = null;
         finish(blocked ? status.textContent : null);
-        if (claim && !blocked) claim.disabled = false;
         if (!blocked) run();
       }
     };
     const schedule = () => { clearTimeout(timer); timer = setTimeout(run,180); };
-    jQuery(form).on('change.sp', '#item-main [name], #actors select[data-actor-type]', schedule);
-    form.querySelector('#saveActorNotifySettings')?.addEventListener('click',schedule);
-    const actors = form.querySelector('#_actors');
-    if (actors) new MutationObserver(schedule).observe(actors,{attributes:true,attributeFilter:['value']});
+    // GLPI 12 tracks edits at document level until a native submit. Opt out only
+    // controls covered by our unload guard, never clear another form's draft flag.
+    const managed = '#item-main [name], #actors select[data-actor-type], #_actors, #editActorNotifySettings input';
+    const overrides = new Map();
+    function track(event) {
+      const preference = this === address || this === notify;
+      if (!preference && event.type === 'change') schedule();
+      if (this.form !== form || overrides.has(this) || this.disabled) return;
+      if (preference && originalPreferences === undefined) return;
+      const actor = this.matches('select[data-actor-type]') && actors;
+      if (!preference && !actor && (!keys.has(this.name) || !Object.hasOwn(saved, this.name))) return;
+      overrides.set(this, this.getAttribute('data-track-changes'));
+      this.dataset.trackChanges = this.tagName === 'TEXTAREA' ? 'false' : '';
+    }
+    jQuery(form).on('input.sp change.sp', managed, track);
+    signal.addEventListener('abort', () => {
+      jQuery(form).off('input.sp change.sp', managed, track);
+      for (const [field, original] of overrides) {
+        if (original === null) field.removeAttribute('data-track-changes');
+        else field.setAttribute('data-track-changes', original);
+      }
+    });
+    if (actors) {
+      const observer = new MutationObserver(schedule);
+      observer.observe(actors,{attributes:true,attributeFilter:['value']});
+      signal.addEventListener('abort', () => observer.disconnect());
+    }
     jQuery(form).on('change.sp', '#items :input,#service-levels :input,#linked_itilobjects :input',native);
-    form.addEventListener('submit',e => { if (update.hidden && (!e.submitter || e.submitter === update)) { e.preventDefault(); schedule(); } });
+    form.addEventListener('submit', e => {
+      if (!update.hidden || (e.submitter && e.submitter !== update)) return;
+      e.preventDefault();
+      // GLPI clears all draft warnings on document-level submit, even when cancelled.
+      e.stopPropagation();
+      schedule();
+    }, {signal});
     window.addEventListener('beforeunload', e => {
-      if (card.isConnected && (pending || blocked || Object.entries(read()).some(([k,v])=>v !== saved[k]))) { e.preventDefault(); e.returnValue = true; }
+      if (card.isConnected && dirty()) { e.preventDefault(); e.returnValue = true; }
     }, {signal});
     signal.addEventListener('abort', () => clearTimeout(timer));
   }
@@ -426,5 +441,5 @@
     });
   }
 
-  return {arrange, saveDetails, styleDropdowns};
+  return {arrange, saveDetails, styleDropdowns, requireReload, lockForReload, readyForReload};
 };

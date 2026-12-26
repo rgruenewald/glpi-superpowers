@@ -25,10 +25,34 @@ final class SendserviceTest extends TestCase
         self::assertSame(1, $result['attempts']);
     }
 
+    private function assertAuditWrites(array $writes, bool $sent): void
+    {
+        self::assertCount($sent ? 3 : 2, $writes);
+        foreach ($writes as $index => [$table, $where, $row, $attempts]) {
+            self::assertSame('glpi_plugin_superpowers_logs', $table);
+            self::assertSame($index === 0 ? null : ['id' => 8], $where);
+            self::assertSame($index === 0 ? 0 : 1, $attempts);
+        }
+        $intent = $writes[0][2];
+        self::assertSame('pending', $intent['status']);
+        self::assertSame('pending', $intent['timeline_status']);
+        self::assertNull($intent['remote_msg_id']);
+        self::assertNull($intent['followups_id']);
+        $smtp = $writes[1][2];
+        self::assertSame($sent ? 'sent' : 'failed', $smtp['status']);
+        self::assertSame($sent ? '<delivery@example.test>' : null, $smtp['remote_msg_id']);
+        self::assertSame($sent ? null : 'Unable to send email.', $smtp['error_message']);
+        if ($sent) {
+            self::assertSame('recorded', $writes[2][2]['timeline_status']);
+            self::assertSame(9, $writes[2][2]['followups_id']);
+        }
+    }
+
     public function testDeliveryPreservesTheAuthenticatedAuthorAndOrder(): void
     {
         $result = $this->probe('success');
         self::assertSame(1, $result['attempts']);
+        $this->assertAuditWrites($result['writes'], true);
         self::assertSame([7], $result['authors']);
         self::assertSame('helpdesk@example.test', $result['sender']);
         self::assertSame([['intent',7], ['smtp','sent'], ['timeline','recorded']], $result['audit']);
@@ -145,6 +169,7 @@ final class SendserviceTest extends TestCase
     public function testSmtpFailureHasNoSuccessfulFollowup(): void
     {
         $result = $this->probe('smtp-failure');
+        $this->assertAuditWrites($result['writes'], false);
         self::assertSame(1, $result['attempts']);
         self::assertSame([], $result['authors']);
         self::assertFalse($result['result']['timelineRecorded']);

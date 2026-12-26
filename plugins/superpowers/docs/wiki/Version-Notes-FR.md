@@ -6,6 +6,12 @@
 
 Ces notes présentent les changements qui concernent les utilisateurs et les administrateurs depuis le wiki précédent, consacré à la version 2.4.0. Elles ne remplacent ni les fichiers publiés avec chaque version ni le journal complet des modifications. Vérifiez la version installée avant de compter sur une fonctionnalité qui n’a pas encore été publiée.
 
+## GLPI Superpowers 3.4.0
+
+Le module facultatif de règles protège la date d’ouverture et gère les réponses des observateurs, la clôture et les refus de solution. Ticket Workspace ajoute des actions rapides facultatives, des destinations favorites et des suggestions de demandeurs à confirmer.
+
+La protection antispam facultative place les messages bloqués en quarantaine. Elle ne filtre que les collecteurs Superpowers IMAP. Libérer un message ne lève pas le blocage.
+
 ## À paraître : réponses dans le volet de rédaction du ticket
 
 Les courriels et les notes privées de GLPI partagent le même volet, mais leurs textes restent séparés. L’importation directe hors ligne depuis Ticketmailer 2.11.0 conserve l’option de publication sans courriel. Sélectionnez **Dans le ticket uniquement** au lieu de **Courriel**, puis confirmez la publication de la réponse ou de la solution. Choisissez le statut séparément. Pour envoyer une solution, choisissez **Résolu** en mode Courriel plutôt que de chercher un bouton Solution de Ticketmailer.

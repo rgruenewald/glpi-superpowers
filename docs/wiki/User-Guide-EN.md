@@ -22,6 +22,20 @@ With **Ticketmailer**, you can reply to customers by email, start a new email co
 
 ---
 
+## Mark as spam
+
+In Ticketmailer or the optional Workspace quick action, check each ticket and sender. Both available choices start selected. Uncheck either to move only this ticket to trash or block only the exact sender across all filtered receivers. Confirm explicitly. Other tickets do not change. Check the incoming From address before confirming. For forwarded mail this is the forwarding address, not one quoted in the body.
+
+Select up to 50 tickets at a time.
+
+Filter by name. Links open users and entities when permitted. Quarantine shows the subject and deletion date. Text preview does not load images or attachments or release the message. Large or damaged messages may have no preview.
+
+Click a column title to sort. Use the funnel icons to combine filters. Reset clears all filters on the tab.
+
+![Mark as spam](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/spam-mark-en.png)
+
+Under **Assistance → Spam protection**, agents can add or remove any address block. Search by address or domain, filter by agent, entity or date and check hits, history and removed blocks. Unblocking affects future mail only. Blocked mail creates no ticket or automatic reply. With access to the entity and all its tickets, release an email once. GLPI applies receiver rules and creates a ticket or appends an authorized reply to an open ticket. Unsafe matches remain in quarantine. The block stays in place. GLPI attachment limits still apply.
+
 ## Post publicly without email
 
 If **Public reply without email** is enabled, open **Answer** and choose **Email** (default) or **Ticket only**. Both share the text and new uploads. Recipients, subject, sending options, history and selected ticket files apply only to email and are retained when you switch back. Remove embedded images before posting. Check the status, then choose **Post publicly without email**. With **Solved**, choose **Save public solution without email** instead. This records a solution, not a second reply.

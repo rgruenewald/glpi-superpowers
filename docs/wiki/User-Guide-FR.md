@@ -22,6 +22,20 @@ Avec **Ticketmailer**, vous pouvez répondre aux clients par courriel, engager u
 
 ---
 
+## Marquer comme indésirable
+
+Dans Ticketmailer ou via l’action rapide facultative de Ticket Workspace, vérifiez le ticket et l’expéditeur. Les deux options disponibles sont cochées. Décochez l’une pour mettre uniquement ce ticket à la corbeille ou bloquer uniquement cette adresse pour tous les collecteurs filtrés. Confirmez. Les autres tickets ne changent pas. Vérifiez l’adresse From avant de confirmer. En cas de transfert, il s’agit de la personne qui transfère le message et non de l’adresse citée.
+
+Sélectionnez au maximum 50 tickets à la fois.
+
+Filtrez par nom. Selon vos droits, les liens ouvrent les utilisateurs et les entités. La quarantaine indique l’objet et la date de suppression. L’aperçu texte ne charge ni images ni pièces jointes et ne libère pas le message. Il peut manquer pour les messages volumineux ou endommagés.
+
+Cliquez sur un titre pour trier. Combinez les filtres avec les entonnoirs. Réinitialiser efface les filtres de l’onglet.
+
+![Marquer comme indésirable](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/spam-mark-en.png)
+
+Dans **Assistance → Protection antispam**, les agents peuvent bloquer ou débloquer toute adresse. Recherchez une adresse ou un domaine, filtrez par agent, entité ou date et consultez les correspondances, l’historique et les blocages retirés. Le déblocage concerne les futurs courriels. Un message bloqué ne crée ni ticket ni réponse automatique. Avec accès à l’entité et à tous ses tickets, libérez un message une fois. GLPI applique les règles et crée un ticket ou ajoute une réponse autorisée à un ticket ouvert. Les cas incertains restent en quarantaine. Le blocage reste actif. Les limites de pièces jointes de GLPI restent applicables.
+
 ## Publier une réponse publique sans courriel
 
 Si l’option **Réponse publique sans courriel** est activée, ouvrez **Répondre** et choisissez **Courriel** (par défaut) ou **Dans le ticket uniquement**. Les deux modes partagent le texte et les nouveaux fichiers téléversés. Les destinataires, l’objet, les options d’envoi, l’historique et les fichiers du ticket sélectionnés ne s’appliquent qu’au courriel. Vous les retrouvez en revenant à ce mode. Supprimez les images intégrées avant la publication. Vérifiez le statut, puis choisissez **Publier une réponse publique sans courriel**. Avec **Résolu**, choisissez plutôt **Enregistrer la solution publique sans envoyer de courriel**. Cette action enregistre une solution, pas une deuxième réponse.

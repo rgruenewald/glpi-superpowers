@@ -17,6 +17,7 @@
     {% for key, label in labels %}
         {% set enabled = saved[key] %}
         {% set href = key == 'mailer' ? 'config.form.php' : '?section=' ~ key %}
+        {% if key == 'spam' %}{% set href = enabled ? 'spam.php?tab=setup' : '#sp-spam' %}{% endif %}
         <article class="card card-body gap-3" id="sp-{{ key }}">
             <h3 class="m-0"><a class="stretched-link text-reset d-flex align-items-center gap-2" href="{{ href }}">
                 <i class="ti ti-{{ icons[key] }} fs-2" aria-hidden="true"></i>{{ label }}

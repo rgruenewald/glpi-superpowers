@@ -6,6 +6,12 @@
 
 These notes explain the behavior relevant to users and administrators since the previous wiki, which described 2.4.0. They are not a replacement for release artifacts or the full changelog. Check your installed version before assuming an unreleased feature is available.
 
+## GLPI Superpowers 3.4.0
+
+The optional Ticket rules module protects opening dates and handles observer replies, closure and rejected solutions. Ticket Workspace adds optional quick actions, favorite transfer destinations and requester suggestions that require confirmation.
+
+Optional spam protection holds blocked messages in quarantine. It only filters Superpowers IMAP receivers. Releasing a message processes just that message without removing the block.
+
 ## Unreleased: replies in the ticket dock
 
 Email and native private notes use the same dock but keep separate text. Direct offline import from Ticketmailer 2.11.0 preserves the option to post publicly without email. Select **Ticket only** instead of **Email** and confirm the public reply or solution. Choose status separately. To send a solution, choose **Solved** in Email mode instead of looking for a Ticketmailer Solution button.

@@ -22,6 +22,20 @@ Com o **Ticketmailer**, você pode responder aos clientes por e-mail, iniciar um
 
 ---
 
+## Marcar como spam
+
+No Ticketmailer ou pela ação rápida opcional do Ticket Workspace, confira o chamado e o remetente. As duas opções disponíveis vêm marcadas. Desmarque uma para mover apenas este chamado para a lixeira ou bloquear apenas o endereço exato em todos os coletores filtrados. Confirme. Os outros chamados não mudam. Confira From antes de confirmar. Em encaminhamentos é o endereço de quem encaminhou, não o citado no texto.
+
+Selecione até 50 chamados por vez.
+
+Filtre por nome. Os links abrem usuários e entidades conforme as permissões. A quarentena mostra assunto e data de exclusão. A prévia de texto não carrega imagens nem anexos e não libera a mensagem. Pode faltar para mensagens grandes ou danificadas.
+
+Clique no título da coluna para ordenar. Combine filtros pelos funis. Redefinir limpa os filtros da aba.
+
+![Marcar como spam](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/spam-mark-en.png)
+
+Em **Assistência → Proteção antispam**, os agentes podem bloquear ou desbloquear qualquer endereço. Pesquise por endereço ou domínio, filtre por agente, entidade ou data e consulte ocorrências, histórico e bloqueios removidos. O desbloqueio vale só para novos e-mails. Uma mensagem bloqueada não gera chamado nem resposta automática. Com acesso à entidade e a todos os seus chamados, libere uma mensagem uma vez. O GLPI aplica as regras e cria um chamado ou adiciona uma resposta autorizada a um chamado aberto. Casos incertos ficam em quarentena. O bloqueio permanece. Os limites de anexos do GLPI continuam valendo.
+
 ## Publicar sem enviar e-mail
 
 Se **Resposta pública sem e-mail** estiver ativa, abra **Responder** e escolha **E-mail** (padrão) ou **Somente no chamado**. Os dois modos compartilham o texto e os novos arquivos carregados. Os destinatários, o assunto, as opções de envio, o histórico e os arquivos do chamado selecionados só se aplicam ao e-mail e são mantidos quando você volta a esse modo. Remova as imagens incorporadas antes de publicar. Confira o status e escolha **Publicar sem enviar e-mail**. Com **Solucionado**, escolha **Salvar solução pública sem enviar e-mail**. Isso registra uma solução, não uma segunda resposta.
