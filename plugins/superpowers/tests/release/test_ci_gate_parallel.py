@@ -142,7 +142,18 @@ class GateSchedulingTest(unittest.TestCase):
             scripts = folder / 'scripts'
             scripts.mkdir()
             (scripts / 'ci-parallel.py').write_text((ROOT / 'scripts/ci-parallel.py').read_text())
+            (scripts / 'release').mkdir()
+            for source in ('ci-php.sh', 'release/glpi-image.sh'):
+                (scripts / source).write_bytes((ROOT / 'scripts' / source).read_bytes())
             (scripts / 'ci').write_text('''set -euo pipefail
+source scripts/ci-php.sh
+docker() {
+  case "$3" in
+    run) printf '%064d\n' 1 ;;
+    rm) return 0 ;;
+    *) return 1 ;;
+  esac
+}
 context=synthetic
 COMPOSER_IMAGE=test
 PHP_MATRIX=(8.3)
@@ -153,6 +164,7 @@ timed() {
   case "$name" in
     dependencies|package-contracts|parallel-gates|security|php-matrix) "$@" ;;
     package-build) echo fixture > "$RELEASE_ASSET_DIR/test.tar.gz" ;;
+    glpi-image-build) echo fixture > "$SUPERPOWERS_EVIDENCE_DIR/glpi.iid" ;;
     codeql) test "${FAIL_SCAN:-0}" = 0 ;;
   esac
 }
@@ -166,10 +178,12 @@ timed() {
                 subprocess.run(['bash', 'scripts/ci', mode], cwd=folder, env=env,
                                check=True, capture_output=True, timeout=30)
                 steps = events.read_text().splitlines()
-                for name in ('ui-performance', 'parallel-gates', 'codeql', 'phpstan', 'php-8.3-unit'):
+                for name in ('composer-audit', 'npm-audit', 'release-contracts', 'ui-contracts', 'score',
+                             'ui-performance', 'parallel-gates', 'codeql', 'phpstan', 'php-8.3-unit', 'php-8.3-modules'):
                     self.assertEqual(steps.count(name), 1, (name, steps))
                 self.assertLess(steps.index('ui-performance'), steps.index('parallel-gates'))
                 self.assertLess(steps.index('parallel-gates'), steps.index('codeql'))
+                self.assertEqual(steps.count('glpi-image-build'), int(mode == 'all'))
                 self.assertEqual(steps.count('integration-matrix'), int(mode == 'all'))
             failed = subprocess.run(['bash', 'scripts/ci', 'quick'], cwd=folder,
                                     env=dict(env, FAIL_SCAN='1'), capture_output=True, timeout=30)
