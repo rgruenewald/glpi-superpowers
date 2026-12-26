@@ -5,6 +5,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 SMOKE = [
+    'Compact worklist requires disabled queue tools and preserves ticket access',
     'Group-only ticket is unassigned in both overview and worklist',
     'Private search switches to its saved entity and limits results',
     'Readable ticket does not grant worklist access: other profile',
