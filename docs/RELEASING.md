@@ -207,7 +207,11 @@ Local CI records monotonic durations and exit codes per step in the private
 `.cache/ci/run-*/timings/` directory and collects them in `summary.json` alongside
 wall-clock elapsed duration (`duration_seconds`, not the sum of overlapping steps).
 Command arguments are not recorded in timing files. PHPStan JSON stays separate
-from timing diagnostics.
+from timing diagnostics. The CI entrypoint duplicates output to the console and
+private `ci.log` without relying on system tee. It waits for the logger before
+finalizing evidence. A failed output stream fails the run, even if the tests
+passed. On failure, the article editor check reports only readiness flags in
+its additional diagnostic, never article contents, URLs or JavaScript errors.
 
 Each full run builds and verifies a single candidate under `package/`. It records
 its SHA-256 digest in `archives.sha256` and asset hashes in `summary.json` under

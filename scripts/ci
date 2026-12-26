@@ -65,17 +65,31 @@ if [ "${1:-}" != _worker ]; then
     if [[ $result == 0 && $mode =~ ^(all|quick|package|integration)$ ]]; then
       sha256sum --check "$SUPERPOWERS_EVIDENCE_DIR/archives.sha256" || result=1
     fi
-    python3 scripts/ci-evidence.py finish "$SUPERPOWERS_EVIDENCE_DIR" "$result" || result=1
-    echo "CI evidence: $SUPERPOWERS_EVIDENCE_DIR"
+    # A broken console must not interrupt finalization or replace a gate error.
+    trap '' PIPE
+    exec 1>&4 2>&5 4>&- 5>&-
+    if ! wait "$log_pid"; then
+      echo 'CI log capture failed' >&2 || :
+      if [[ $result == 0 ]]; then result=1; fi
+    fi
+    # Evidence also returns 1 for a recorded gate failure. Keep the gate's code.
+    if ! python3 scripts/ci-evidence.py finish "$SUPERPOWERS_EVIDENCE_DIR" "$result"; then
+      if [[ $result == 0 ]]; then result=1; fi
+    fi
+    if ! echo "CI evidence: $SUPERPOWERS_EVIDENCE_DIR"; then
+      if [[ $result == 0 ]]; then result=1; fi
+    fi
     if [[ $result == 0 && $print_run == true ]]; then
       echo "$SUPERPOWERS_EVIDENCE_DIR" >&3 || result=1
     fi
     exit "$result"
   }
+  exec 4>&1 5>&2
+  exec > >(python3 scripts/ci-log.py "$SUPERPOWERS_EVIDENCE_DIR/ci.log") 2>&1
+  log_pid=$!
   trap finish EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  exec > >(tee "$SUPERPOWERS_EVIDENCE_DIR/ci.log") 2>&1
 fi
 
 composer_cmd() {
@@ -164,7 +178,8 @@ gate_php_matrix() {
 build_packages() {
   timed package-build python3 scripts/release/release.py build --out "$RELEASE_ASSET_DIR"
   timed package-verify python3 scripts/release/release.py verify --out "$RELEASE_ASSET_DIR"
-  sha256sum "$RELEASE_ASSET_DIR"/*.tar.gz | tee "$SUPERPOWERS_EVIDENCE_DIR/archives.sha256"
+  sha256sum "$RELEASE_ASSET_DIR"/*.tar.gz > "$SUPERPOWERS_EVIDENCE_DIR/archives.sha256"
+  cat "$SUPERPOWERS_EVIDENCE_DIR/archives.sha256"
 }
 
 gate_package_and_contracts() {
