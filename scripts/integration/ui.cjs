@@ -1,7 +1,7 @@
 // Standalone Playwright probe against the isolated release stack only.
 const { chromium, expect } = require('@playwright/test');
 const { ticket, search, article } = JSON.parse(process.env.SP_FIXTURE);
-const mode = process.argv[2];
+const { runScenarios } = require('./scenarios.cjs');
 const baseURL = 'http://127.0.0.1:' + Number(process.env.RELEASE_HTTP_PORT);
 const config = '/plugins/superpowers/front/config.php';
 
@@ -654,7 +654,7 @@ async function library(page, ticket) {
   await expect(dock.locator('.superpowers-status select').first()).toHaveValue(original);
 }
 
-async function check(browser) {
+async function check(browser, mode) {
   const page = await login(browser);
   if (mode === 'spam-switches') {
     await page.goto(config);
@@ -852,10 +852,7 @@ async function check(browser) {
   }
 }
 
-(async () => {
-  const browser = await chromium.launch();
-  try {
-    await check(browser);
-    console.log('Superpowers UI:', mode, 'OK');
-  } finally { await browser.close(); }
-})();
+runScenarios(chromium, process.argv.slice(2), check).catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

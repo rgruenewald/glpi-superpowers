@@ -32,6 +32,11 @@ case "${0##*/}:$*" in
     python3:*) exec "$PYTHON" "$@" ;;
     curl:*'/api/v1/messages?limit=1') echo '{"total":0}' ;;
     node:'-p '*'.total') read -r response && [[ $response == '{"total":0}' ]] && echo 0 ;;
+    docker:*'compose down '*) exit "${DOWN_STATUS:-0}" ;;
+    npx:'playwright test'*)
+        [[ $SP_E2E_GLPI_ID == "$(printf '%064d' 1)" && $SP_E2E_DB_ID == "$(printf '%064d' 2)" ]] || exit 38 ;;
+    docker:*'ps -q glpi') printf '%064d\n' 1 ;;
+    docker:*'ps -q db') printf '%064d\n' 2 ;;
     docker:*'mktemp -d /tmp/spam.XXXXXXXX') echo /tmp/spam.12345678 ;;
     docker:*'timeout 40 php '*'/policy.php') echo 'OK rollback clean' ;;
     docker:*'timeout 40 php '*'/mark.php') echo 'OK mark audit' ;;
@@ -62,6 +67,15 @@ esac
                 self.assertIn(f'{digest}  {archive}', self.integration(*args))
                 commands = self.log.read_text()
                 self.assertNotIn('.py build ', commands)
+                self.assertEqual(commands.count('ps -q glpi'), 1)
+                self.assertIn('exec -i --user www-data ' + '1'.zfill(64) + ' php', commands)
+                self.assertNotIn(' exec -T ', commands)
+                if args == (SHARD,):
+                    self.assertEqual(commands.count('ps -q db'), 1)
+                    self.env['DOWN_STATUS'] = '42'
+                    self.assertIn('Stack cleanup failed', self.integration(SHARD, success=False))
+                    del self.env['DOWN_STATUS']
+                    self.assertIn('exec -i ' + '2'.zfill(64) + ' mariadb', commands)
                 self.assertIn('release.py verify --out ' + str(out), commands)
                 for action in ('install', 'activate', 'deactivate', 'uninstall'):
                     self.assertIn(f'plugin:{action} superpowers', commands)
@@ -77,3 +91,7 @@ esac
         self.assertEqual(commands.count('/api/v1/messages?limit=1'), 2)
         self.assertEqual(commands.count('timeout 40 php '), 5)
         self.assertIn('ui.cjs spam-switches', commands)
+        self.assertEqual([line.split('ui.cjs ')[1] for line in commands.splitlines()
+                          if line.startswith('node scripts/integration/ui.cjs ')],
+                         ['fresh', 'on', 'both fallback', 'both fallback disable',
+                          'preferences', 'off', 'spam-switches'])

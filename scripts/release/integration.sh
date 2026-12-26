@@ -24,7 +24,8 @@ if [ -z "$context" ]; then
   fi
 fi
 export COMPOSE_FILE="$PWD/scripts/release/compose.yml"
-export COMPOSE_PROJECT_NAME="superpowers-release-$$"
+COMPOSE_PROJECT_NAME="superpowers-release-$(od -An -N8 -tu8 /dev/urandom | tr -d ' ')"
+export COMPOSE_PROJECT_NAME
 if [ -n "${SUPERPOWERS_EVIDENCE_DIR:-}" ]; then
   export SUPERPOWERS_E2E_REPORT_DIR="$SUPERPOWERS_EVIDENCE_DIR/$prefix"
   mkdir -p "$SUPERPOWERS_E2E_REPORT_DIR"
@@ -36,7 +37,15 @@ tmp=$(mktemp -d)
 chmod 755 "$tmp"
 export RELEASE_PLUGIN_DIR="$tmp/plugin"
 mkdir -p "$RELEASE_PLUGIN_DIR"
-compose() { docker --context "$context" compose "$@"; }
+source scripts/release/stack-exec.sh
+stack_docker=(docker --context "$context")
+compose() {
+    if [[ $1 == exec && $2 == -T && -n $stack_glpi_id ]]; then
+        stack_exec "${@:3}"
+        return
+    fi
+    "${stack_docker[@]}" compose "$@"
+}
 cleanup() {
   status=$?
   trap - EXIT
@@ -48,7 +57,13 @@ cleanup() {
       done
     ' >&2 || true
   fi
-  compose down --volumes --remove-orphans >/dev/null 2>&1 || true
+  if [[ -n ${SUPERPOWERS_EVIDENCE_DIR:-} ]]; then
+    python3 scripts/ci-containers.py "$prefix" "$context" "$COMPOSE_PROJECT_NAME" || echo 'Container metrics unavailable' >&2
+  fi
+  if ! compose down --volumes --remove-orphans >/dev/null 2>&1; then
+    echo "Stack cleanup failed: $COMPOSE_PROJECT_NAME" >&2
+    if [[ $status == 0 ]]; then status=1; fi
+  fi
   rm -rf "$tmp"
   exit "$status"
 }
@@ -63,7 +78,15 @@ export RELEASE_FIXTURE_DIR="$tmp/fixtures"
 mkdir -p "$RELEASE_FIXTURE_DIR"
 cp docker/glpi/e2e-fixture.php scripts/release/migration.php "$RELEASE_FIXTURE_DIR/"
 chmod -R a+rX "$tmp"
-timed "$prefix-startup" compose up -d --build --wait --wait-timeout 360 glpi mailpit
+build=--build
+if [[ -n $image_id ]]; then
+  use_glpi_image "$tmp/image.yml"
+  COMPOSE_FILE+=":$tmp/image.yml"
+  build=--no-build
+fi
+register_stack "$context" "$COMPOSE_PROJECT_NAME"
+timed "$prefix-startup" compose up -d "$build" --wait --wait-timeout 360 glpi mailpit
+stack_bind_e2e compose
 # Read actual bindings, including Docker-assigned ports (requested port 0).
 SUPERPOWERS_BASE_URL="http://$(compose port glpi 80)"
 SUPERPOWERS_MAIL_URL="http://$(compose port mailpit 8025)"
