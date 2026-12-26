@@ -73,3 +73,9 @@ class ExecutionTests(unittest.TestCase):
         self.assertIn('mailpit=missing', message)
         self.assertIn('network-overlap', describe('Pool overlaps with other one', None))
         self.assertIn('glpi=unavailable', describe('private', None))
+
+    def test_proxy_timeout_is_distinct_without_exposing_log(self):
+        proxy = describe('private: Timed out proxy starting the userland proxy', None)
+        self.assertIn('failed: docker-proxy-timeout;', proxy)
+        self.assertNotIn('private', proxy)
+        self.assertIn('failed: timeout;', describe('operation timed out', None))

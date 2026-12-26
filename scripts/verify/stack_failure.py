@@ -9,6 +9,7 @@ def describe(log, output):
     reason = 'unknown'
     for term, label in [('overlap', 'network-overlap'), ('address pools', 'network-pool'),
                         ('port is already allocated', 'port-conflict'), ('no space left', 'storage'),
+                        ('timed out proxy starting the userland proxy', 'docker-proxy-timeout'),
                         ('unhealthy', 'healthcheck'), ('timeout', 'timeout'), ('timed out', 'timeout'),
                         ('failed to build', 'build'), ('pull access denied', 'image-pull')]:
         if term in log.lower():

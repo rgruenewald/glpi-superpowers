@@ -37,24 +37,24 @@ If PHP/GLPI stubs are incomplete in a bare checkout, still keep score.sh green; 
 
 ## 3. Real Docker / browser verification
 
-Use [the local E2E recipe](../../../docs/verification/docker-e2e.md).
-From the worktree to mount:
+For automated integration checks, run disposable stacks from the repository root:
 
 ```bash
-scripts/dev up
-scripts/dev test
-scripts/dev e2e
+SUPERPOWERS_CI_TRIGGER=agent scripts/ci integration
 ```
 
-The helper selects the rootless Docker context explicitly. GLPI and Mailpit bind
-only to loopback. No external SMTP credentials are needed. Use synthetic data;
-never point this suite at a real SMTP server. The SMTP-outage test stops and
-restarts Mailpit, clearing captured mail. Run serially against the shared stack.
+For manual T3 checks, follow the [isolated worktree lifecycle](../../../docs/development/local-environment.md)
+and the repository AGENTS.md. Do not switch a shared instance or run data-changing
+tests against a developer stack or template.
+
+Use rootless Docker, synthetic data and loopback-only services. Never point tests
+at a real SMTP server. SMTP-outage checks restart Mailpit and clear captured mail.
+Keep mutable mail state isolated between stacks.
 
 The browser suite covers login, ticket composition, To/CC/BCC, attachment
 upload/download, one captured delivery, audit and timeline, denied access and
 SMTP failure, public-history privacy, CID images, mailbox override, entity
-boundaries and entity/profile policy precedence. See the recipe for remaining coverage limits. PHPUnit and JS
+boundaries and entity/profile policy precedence. See the [E2E recipe](../../../docs/verification/docker-e2e.md) for coverage limits. PHPUnit and JS
 checks are separate from browser tests; report each result explicitly.
 
 ### Workspace smoke inventory
