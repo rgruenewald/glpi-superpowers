@@ -1,5 +1,27 @@
 # Changelog
 
+## [3.4.2]
+
+### Ticket Workspace and Ticketmailer
+
+* Changing the placement of a quick action now saves the layout once. A delayed grouping response no longer brings a transferred ticket back into the list.
+* If a selected history attachment is missing or cannot be copied, Ticketmailer reports the problem before sending any email and cleans up partial copies.
+* The administrator guides now clarify that **Show Answer button** controls whether Ticketmailer replaces GLPI’s native Answer menu entry. The saved reply mode does not change button visibility.
+* After you save a ticket, a closed worklist refreshes the next time you open it. If loading fails, use **Retry** instead of following outdated links. With queue tools disabled, the worklist requests less data.
+
+### Knowledge base and Agent Notifications
+
+* Knowledge base filters load the article index only when needed. If you change filters while it loads, the latest selection applies.
+* Agent Notifications rechecks inherited settings for the next recipient if a GLPI queue hook changes the entity hierarchy.
+
+### Spam protection
+
+* Date filters now accept valid calendar dates and include the entire end date. The audit view shows changes to receiver exceptions even when the retention period stays the same, without listing internal receiver assignments.
+
+### Upgrade from 3.4.1
+
+* Back up the database and files, run the standard plugin update and reload open GLPI tabs. No schema migration or settings changes are required. The supported GLPI range remains 12.0.x.
+
 ## [3.4.1]
 
 ### Ticket Workspace
