@@ -21,4 +21,30 @@ async function runScenarios(chromium, modes, check) {
   }
 }
 
-module.exports = {runScenarios};
+// Only inspect the popup on failure. Never include a URL, page content or JS errors.
+async function checkArticle(article, id, check, report = console.error) {
+  try {
+    await check();
+  } catch (error) {
+    let summary = 'unavailable';
+    try {
+      const flags = await article.evaluate(itemId => {
+        const reader = document.querySelector('[data-glpi-knowbase-article][data-glpi-kb-item-id="' + itemId + '"]');
+        const action = name => !!reader?.querySelector('.kb-editor-actions [data-action="' + name + '"]');
+        return {
+          reader: !!reader,
+          allowed: reader?.dataset.glpiKbCanEdit === 'true',
+          toggle: action('toggle-edit'),
+          cancel: action('cancel'),
+          editor: !!document.querySelector('#kb-tiptap-editor [contenteditable=true]'),
+        };
+      }, id);
+      summary = ['reader', 'allowed', 'toggle', 'cancel', 'editor']
+        .map(key => key + '=' + (flags[key] === true)).join(' ');
+    } catch { /* The popup may already be gone. */ }
+    report('Article readiness: ' + summary);
+    throw error;
+  }
+}
+
+module.exports = {runScenarios, checkArticle};

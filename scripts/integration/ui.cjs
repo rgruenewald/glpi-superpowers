@@ -1,7 +1,7 @@
 // Standalone Playwright probe against the isolated release stack only.
 const { chromium, expect } = require('@playwright/test');
 const { ticket, search, article } = JSON.parse(process.env.SP_FIXTURE);
-const { runScenarios } = require('./scenarios.cjs');
+const { runScenarios, checkArticle } = require('./scenarios.cjs');
 const baseURL = 'http://127.0.0.1:' + Number(process.env.RELEASE_HTTP_PORT);
 const config = '/plugins/superpowers/front/config.php';
 
@@ -631,16 +631,18 @@ async function library(page, ticket) {
       await edit.click();
       const article = await popup;
       const id = new URL(await edit.getAttribute('href'), page.url()).searchParams.get('id');
-      const reader = article.locator('[data-glpi-knowbase-article][data-glpi-kb-item-id="' + id + '"]');
-      await expect(reader).toHaveAttribute('data-glpi-kb-can-edit', 'true');
-      await expect(article.locator('.kb-editor-actions [data-action=cancel]')).toBeVisible();
-      const editor = article.locator('#kb-tiptap-editor [contenteditable=true]');
-      await expect(editor).toBeVisible();
-      await expect(editor).toBeEditable();
-      await expect(editor).toContainText('Synthetic '+kind);
-      await article.locator('.kb-editor-actions [data-action=cancel]').click();
-      await article.reload();
-      await expect(article.locator('.kb-editor-actions [data-action=toggle-edit]')).toBeVisible();
+      await checkArticle(article, id, async () => {
+        const reader = article.locator('[data-glpi-knowbase-article][data-glpi-kb-item-id="' + id + '"]');
+        await expect(reader).toHaveAttribute('data-glpi-kb-can-edit', 'true');
+        await expect(article.locator('.kb-editor-actions [data-action=cancel]')).toBeVisible();
+        const editor = article.locator('#kb-tiptap-editor [contenteditable=true]');
+        await expect(editor).toBeVisible();
+        await expect(editor).toBeEditable();
+        await expect(editor).toContainText('Synthetic '+kind);
+        await article.locator('.kb-editor-actions [data-action=cancel]').click();
+        await article.reload();
+        await expect(article.locator('.kb-editor-actions [data-action=toggle-edit]')).toBeVisible();
+      });
       await article.close();
       await dialog.getByText('Report an error',{exact:true}).click();
       await text.fill('Synthetic correction');

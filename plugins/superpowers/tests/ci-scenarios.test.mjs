@@ -2,6 +2,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import scenarios from '../../../scripts/integration/scenarios.cjs';
 
+test('article diagnostics only report fixed readiness flags, preserving the original error', async () => {
+  const messages = [];
+  const failure = new Error('fixture failed');
+  for (const closed of [false, true]) {
+    const article = {evaluate: async () => {
+      if (closed) throw new Error('private page data');
+      return {reader: true, allowed: true, toggle: false, cancel: false, editor: false, secret: 'private'};
+    }};
+    await assert.rejects(scenarios.checkArticle(article, '12', async () => { throw failure; },
+      message => messages.push(message)), error => error === failure);
+  }
+  assert.deepEqual(messages, ['Article readiness: reader=true allowed=true toggle=false cancel=false editor=false',
+    'Article readiness: unavailable']);
+});
+
 for (const failing of [false, true]) {
   test('UI batches isolate contexts and close the browser, failure=' + failing, async () => {
     const events = [];
