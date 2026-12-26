@@ -18,6 +18,30 @@ const ticket = id => '/front/ticket.form.php?id=' + id;
 const queue = id => '/plugins/superpowers/ajax/worklist.php?recent=1&id=' + id;
 const rows = page => page.locator('.sp-open-ticket');
 
+test('Compact worklist requires disabled queue tools and preserves ticket access', async ({page}) => {
+    await login(page);
+    await page.goto(ticket(fixture.ownTicket));
+    const where = "WHERE context='plugin:superpowers' AND name='workspace'";
+    const original = sql('SELECT HEX(value) FROM glpi_configs ' + where);
+    expect(original).toMatch(/^[A-F0-9]+$/);
+    const request = id => page.request.get(queue(id) + '&compact=1');
+    const full = await (await page.request.get(queue(fixture.ownTicket))).json();
+    expect(full.page.find(row => row.id === fixture.ownTicket)).toHaveProperty('priority');
+    expect(await (await request(fixture.ownTicket)).json()).toEqual(full);
+    try {
+        sql(`UPDATE glpi_configs SET value=JSON_SET(value, '$.detail_features', '{"queue_tools":false}') ${where}`);
+        const compact = await (await request(fixture.ownTicket)).json();
+        for (const part of ['page', 'recent']) {
+            expect(compact[part]).toEqual(full[part].map(({id, title, status, state}) => ({id, title, status, state})));
+        }
+        expect(compact.viewKey).toBe(full.viewKey);
+        expect((await request(fixture.foreignTicket)).status()).toBe(403);
+        expect(await (await page.request.get(queue(fixture.ownTicket))).json()).toEqual(full);
+    } finally {
+        sql("UPDATE glpi_configs SET value=UNHEX('" + original + "') " + where);
+    }
+});
+
 test('Group-only ticket is unassigned in both overview and worklist', async ({page}) => {
     await login(page);
     await page.goto('/front/ticket.php?reset=reset');

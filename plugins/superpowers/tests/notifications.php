@@ -203,9 +203,13 @@ namespace {
     class NotificationMailing {
         public static array $last = [];
         public static array $queue = [];
+        public static ?Closure $afterQueue = null;
         public function sendNotification(array $mail): bool {
             self::$last = $mail;
             self::$queue[] = [$mail['event'], (int) $mail['to']];
+            if (self::$afterQueue !== null) {
+                (self::$afterQueue)();
+            }
             return true;
         }
     }
@@ -460,7 +464,16 @@ namespace {
     Notifications::added($ticket);
     expectQueue('new', []);
     check($DB->parentReads === [4, 6], 'fresh path on next notification');
-    unset($DB->rows[12][6], $DB->rows[13][7]);
+    // A queue hook can move the ticket entity before the next recipient.
+    $DB->rows[12][6]['notify_new'] = 1;
+    $DB->rows[13][6] = $DB->rows[12][6];
+    NotificationMailing::$afterQueue = static function () use ($DB): void {
+        $DB->parents[4] = 0;
+    };
+    Notifications::added($ticket);
+    expectQueue('new', [12]);
+    NotificationMailing::$afterQueue = null;
+    unset($DB->rows[12][6], $DB->rows[13][6], $DB->rows[13][7]);
     $DB->parents = [4 => 0];
     $collected = clone $ticket;
     $collected->fields['users_id_recipient'] = 0;

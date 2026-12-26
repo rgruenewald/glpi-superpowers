@@ -249,6 +249,8 @@ final class Notifications
                 'to' => $recipient['email'], 'toname' => $recipient['username'],
                 'attach_documents' => NotificationSetting::ATTACH_NO_DOCUMENT,
             ]);
+            // Queue hooks can change the entity hierarchy before the next recipient.
+            $parents = [];
         }
     }
 
