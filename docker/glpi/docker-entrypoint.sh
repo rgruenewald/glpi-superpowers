@@ -18,7 +18,7 @@ if ! grep -Eq '^[[:space:]]*precedence[[:space:]]+::ffff:0:0/96[[:space:]]+100' 
 fi
 
 echo "[glpi] waiting for database ${GLPI_DB_HOST} …"
-for i in {1..30}; do
+for _ in {1..30}; do
   # MariaDB client in Debian trixie defaults to SSL; our
   # compose db has no TLS — disable for the health wait.
   if mysqladmin ping -h "${GLPI_DB_HOST}" -u "${GLPI_DB_USER}" -p"${GLPI_DB_PASSWORD}" --ssl=OFF --silent; then
@@ -73,7 +73,8 @@ fi
 
 # Migrate database schema if an existing database is attached.
 if [ "${glpi_schema_exists}" != "0" ]; then
-  php /var/www/html/bin/console db:update --allow-superuser --no-interaction || true
+  # GLPI returns zero even when no migration is needed. Stop on any failure.
+  php /var/www/html/bin/console db:update --allow-superuser --no-interaction
 fi
 
 # Configure GLPI core SMTP from the container environment on every boot.

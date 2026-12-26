@@ -50,6 +50,10 @@ With Docker Engine 25+ and Compose 2.25+, newly created stacks check database
 and GLPI readiness every second during startup. Normal health intervals and
 existing stacks stay unchanged. There is no need to reset existing data.
 
+On an existing database, the GLPI entrypoint runs `db:update` before starting
+the web server. A nonzero exit stops startup. Check the migration error before
+retrying. An up-to-date database returns zero and needs no intervention.
+
 Each worktree has its own Compose project, ports, database, config, files and
 Mailpit. Starting again resumes the existing stack. Stop retains the volumes;
 Mailpit messages are ephemeral. Use `worktree restart` to restart services,

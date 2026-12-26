@@ -236,6 +236,34 @@ class EnvironmentTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             dev.folder({"id": "../production"})
 
+    def test_doctor_validates_one_snapshot_for_compatibility_and_counts(self):
+        path = self.snaps / "v1"
+        path.mkdir()
+        for name in ("catalog.json", "database.sql", "data.tar.gz"):
+            (path / name).write_text("fixture")
+        manifest = {"hashes": {p.name: dev.digest(p) for p in path.iterdir()}, "counts": {"users": 9}}
+        dev.write(path / "manifest.json", manifest)
+        dev.write(self.current, path.name)
+        with (
+            patch.object(dev.shutil, "which", return_value="available"),
+            patch.object(dev, "run"), patch.object(dev, "load_model"),
+            patch.object(dev, "identity"), patch.object(dev, "version"),
+            patch.object(dev, "verified_records", return_value=[]),
+            patch.object(dev, "digest", wraps=dev.digest) as digest,
+            patch.object(dev, "compatible") as compatible,
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
+            dev.system("doctor", dev.ROOT)
+            compatible.assert_called_once_with(dev.ROOT, manifest)
+            self.assertIn("Default: v1 {'users': 9}", output.getvalue())
+            self.assertEqual(digest.call_count, 3)
+            (path / "database.sql").write_text("corrupt")
+            with self.assertRaisesRegex(RuntimeError, "checksum"):
+                dev.system("doctor", dev.ROOT)
+            self.current.unlink()
+            dev.system("doctor", dev.ROOT)
+            compatible.assert_called_once()
+
     def test_snapshot_is_local_and_checked(self):
         path = self.snaps / "v1"
         path.mkdir()
@@ -327,9 +355,11 @@ class EnvironmentTest(unittest.TestCase):
             patch.object(dev, "validate") as validate,
         ):
             for key in ("probe", "golden"):
+                boot.reset_mock()
+                validate.reset_mock()
                 dev.create(key, dev.ROOT, self.snaps)
-                boot.assert_called_with(self.stack, self.snaps, archive=None, pending=None)
-                validate.assert_called_with(self.stack, self.snaps)
+                boot.assert_called_once_with(self.stack, self.snaps, archive=None, pending=None)
+                validate.assert_called_once_with(self.stack, self.snaps)
             cache_key.assert_not_called()
 
     def test_failed_probe_does_not_promote_snapshot(self):
