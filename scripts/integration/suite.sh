@@ -70,7 +70,10 @@ extract_package "$RELEASE_ASSET_DIR/superpowers-$(<plugins/superpowers/VERSION).
 # Only the verified package mount must be readable by www-data, even with umask 077.
 chmod -R a+rX "$SP_PACKAGES"
 register_stack "${stack_docker[2]}" "$project"
-dc up -d "$build" --wait --wait-timeout 120 >"$work/start.log" 2>&1 || { echo 'Disposable stack startup failed' >&2; exit 1; }
+dc up -d "$build" --wait --wait-timeout 120 >"$work/start.log" 2>&1 || {
+    python3 scripts/verify/stack_failure.py "$work/start.log" "${stack_docker[2]}" "$project"
+    exit 1
+}
 stack_bind dc glpi
 install superpowers
 lifecycle superpowers:active
