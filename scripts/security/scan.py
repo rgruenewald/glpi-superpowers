@@ -128,7 +128,7 @@ def snapshot_project(destination):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
 
-def scan_tree(source, output, cli):
+def scan_tree(source, output, cli, *, pass_fds=()):
     findings = []
     counts = {}
     coverage = {}
@@ -143,11 +143,11 @@ def scan_tree(source, output, cli):
         with (output / (language + '.log')).open('w') as log:
             subprocess.run([str(cli), 'database', 'create', str(database),
                             '--language=' + language, '--build-mode=none',
-                            '--source-root=' + str(source), '--threads=2', '--ram=3072'],
+                            '--source-root=' + str(source), '--threads=2', '--ram=3072'], pass_fds=pass_fds,
                            stdout=log, stderr=subprocess.STDOUT, check=True)
             subprocess.run([str(cli), 'database', 'analyze', str(database), str(suite),
                             '--format=sarif-latest', '--output=' + str(sarif),
-                            '--threads=2', '--ram=3072'],
+                            '--threads=2', '--ram=3072'], pass_fds=pass_fds,
                            stdout=log, stderr=subprocess.STDOUT, check=True)
         coverage[language] = {}
         detected = evaluate_sarif(sarif, language, expected_sources(source, language),
@@ -175,9 +175,12 @@ def main():
         output.mkdir(mode=0o700, parents=True, exist_ok=False)
     output.chmod(0o700)
     print('Private local CodeQL artifacts: ' + str(output), flush=True)
-    with tempfile.TemporaryDirectory(prefix='source-', dir=output) as snapshot:
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import ci_resources
+    with (ci_resources.acquire(ci_resources.budget_directory(), 'codeql', 'codeql') as slot,
+          tempfile.TemporaryDirectory(prefix='source-', dir=output) as snapshot):
         snapshot_project(Path(snapshot))
-        scan_tree(Path(snapshot), output, cli)
+        scan_tree(Path(snapshot), output, cli, pass_fds=(slot.fileno(),))
     print('PASS: local CodeQL security gate (no uploads)', flush=True)
 
 if __name__ == '__main__':

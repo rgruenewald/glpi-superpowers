@@ -16,6 +16,7 @@ fi
 
 source scripts/toolchain.env
 source scripts/ci-timing.sh
+source scripts/ci-php.sh
 PHP_MATRIX=("8.3" "8.4" "8.5" "8.6")
 
 # Pin host tools without changing the user-wide environment.
@@ -87,8 +88,8 @@ php_image() {
 }
 
 build_php_test() {
-  docker --context "$context" build --build-arg "PHP_IMAGE=$(php_image "$1")" \
-    -t "superpowers/test-php:$1" docker/test
+  BUILDKIT_PROGRESS=plain docker --context "$context" build --build-arg "PHP_IMAGE=$(php_image "$1")" \
+    -t "superpowers/test-php:$1" docker/test 2>&1 | python3 scripts/ci-timing.py build-cache "php-$1-build"
 }
 
 run_php_lint() {
@@ -127,12 +128,24 @@ npm_deps() {
 gate_security() {
   echo "=== Gate: Local CodeQL Security Analysis ==="
   timed codeql python3 scripts/security/scan.py
-  # Docker cannot create a nested mountpoint inside the read-only source mount.
-  mkdir -p .cache/phpstan "$SUPERPOWERS_EVIDENCE_DIR/phpstan-cache"
-  timed phpstan docker --context "$context" run --rm -v "$PWD:/app:ro" -w /app \
-    -v "$SUPERPOWERS_EVIDENCE_DIR/phpstan-cache:/app/.cache/phpstan" "$COMPOSER_IMAGE" \
-    php vendor/bin/phpstan analyse --no-progress --error-format=json --memory-limit=512M > "$SUPERPOWERS_EVIDENCE_DIR/phpstan.json"
 }
+
+gate_phpstan() {
+  echo "PHPStan report: $SUPERPOWERS_EVIDENCE_DIR/phpstan.json" >&2
+  timed phpstan run_phpstan > "$SUPERPOWERS_EVIDENCE_DIR/phpstan.json"
+}
+
+run_phpstan() (
+  # Docker cannot create a nested mountpoint inside the read-only source mount.
+  mkdir -p .cache/phpstan
+  local scratch
+  scratch=$(mktemp -d "$SUPERPOWERS_EVIDENCE_DIR/phpstan-XXXXXX")
+  trap 'rm -rf -- "$scratch"' EXIT
+  python3 scripts/ci-phpstan.py "$scratch" \
+    docker --context "$context" run --rm -v "$PWD:/app:ro" -w /app \
+    -v "$scratch:/app/.cache/phpstan" "$COMPOSER_IMAGE" \
+    php vendor/bin/phpstan analyse -vv --no-progress --error-format=json --memory-limit=512M
+)
 
 gate_security_and_php() {
   timed parallel-gates python3 scripts/ci-parallel.py quick
@@ -144,10 +157,7 @@ gate_php_matrix() {
     timed "php-$ver-build" build_php_test "$ver"
     timed "php-$ver-lint" run_php_lint "$ver"
     timed "php-$ver-unit" run_php_unit "$ver"
-    for test in board standard-filters notifications knowledge modules quick-settings quick-write ticket-rules forwarded-requester legacy-migration; do
-      timed "php-$ver-${test##*/}" docker --context "$context" run --rm -v "$PWD:/app:ro" -w /app \
-        "superpowers/test-php:$ver" php "plugins/superpowers/tests/$test.php"
-    done
+    run_php_scripts "$ver"
   done
 }
 
@@ -190,6 +200,10 @@ gate_integration() {
   test -s "$RELEASE_ARCHIVE_HASHES"
   export GLPI_PRIMARY GLPI_PRIMARY_SHA256
   export SUPERPOWERS_DOCKER_CONTEXT="$context"
+  source scripts/release/glpi-image.sh
+  timed glpi-image-build build_glpi_image
+  export SUPERPOWERS_MATRIX_IMAGE
+  SUPERPOWERS_MATRIX_IMAGE=$(<"$SUPERPOWERS_EVIDENCE_DIR/glpi.iid")
   timed integration-matrix python3 scripts/release/integration-matrix.py
 }
 
@@ -219,6 +233,7 @@ case "$mode" in
   all)
     preflight
     timed dependencies gate_deps
+    gate_phpstan
     prepare_browser
     timed package-contracts gate_package_and_contracts
     # Keep UI timing measurements isolated from CodeQL, PHP and GLPI workloads.
@@ -228,6 +243,7 @@ case "$mode" in
   quick)
     preflight
     timed dependencies gate_deps
+    gate_phpstan
     prepare_browser
     timed package-contracts gate_package_and_contracts
     gate_security_and_php
@@ -237,6 +253,7 @@ case "$mode" in
     gate_deps
     ;;
   security)
+    gate_phpstan
     gate_security
     ;;
   matrix)
@@ -256,7 +273,7 @@ case "$mode" in
     echo "  all         Run all gates including PHP matrix and disposable integration (default)"
     echo "  quick       Run all non-integration gates (network access required)"
     echo "  deps        Validate composer, npm, and run security audits"
-    echo "  security    Run pinned local CodeQL default suites for JS/TS and Python"
+    echo "  security    Run PHPStan and pinned local CodeQL suites for JS/TS and Python"
     echo "  matrix      Run syntax lint and PHPUnit on PHP 8.3, 8.4, 8.5, 8.6"
     echo "  package     Run score.sh, contract tests, UI tests, and performance benchmarks"
     echo "  integration Run disposable packaged GLPI Docker E2E and migration tests"

@@ -1,9 +1,17 @@
 # Shared by local CI and disposable integration; timings never contain arguments.
-timed() (
-  name=$1
-  shift
-  started=$(python3 -c 'import time; print(time.monotonic_ns())')
-  trap 'result=$?; python3 scripts/ci-timing.py "$name" "$started" "$result" || exit 1; exit "$result"' EXIT
+timed() {
+  local stamp
+  stamp=$(python3 scripts/ci-timing.py start)
+  timed_subshell "$stamp" "$@"
+}
+
+# Keep the timer identity inside this subshell: a nested failure can trigger
+# EXIT before Bash unwinds the inner function's dynamically scoped locals.
+# exec preserves waited-for child usage, excluding the clock probe above.
+timed_subshell() (
+  ci_started=$1 ci_step=$2
+  shift 2
+  trap 'exec python3 scripts/ci-timing.py "$ci_step" "$ci_started" "$?"' EXIT
   "$@"
 )
 

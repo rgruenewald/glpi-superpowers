@@ -112,6 +112,31 @@ class EnvironmentTest(unittest.TestCase):
             compose.assert_called_once_with(self.stack, "stop")
             self.assertEqual(dev.records(), [self.stack])
 
+    def test_settle_respects_each_user_and_replacement(self):
+        args = ["--expect-id", self.stack["id"]]
+        with (
+            patch.object(dev, "configure"),
+            patch.object(dev, "identity", return_value="worktree"),
+            patch.object(dev, "run", return_value="name=rootless"),
+            patch.object(dev, "verify"),
+            patch.object(dev, "compose") as compose,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            for user in ("agent", "manual", "agent"):
+                dev.main(["worktree", "hold", *args, "--holder", user])
+            dev.main(["worktree", "release", *args, "--holder", "agent"])
+            dev.main(["worktree", "settle"])
+            dev.main(["worktree", "settle", *args])
+            with self.assertRaisesRegex(RuntimeError, "Unknown settle holder"):
+                dev.main(["worktree", "release", *args, "--holder", "other"])
+            self.assertEqual(dev.records()[0]["settle_holds"], ["manual"])
+            dev.main(["worktree", "release", *args, "--holder", "manual"])
+            with self.assertRaisesRegex(RuntimeError, "stack changed"):
+                dev.main(["worktree", "settle", "--expect-id", "gsp-" + "b" * 16])
+            compose.assert_not_called()
+            dev.main(["worktree", "settle", *args])
+            compose.assert_called_once_with(dev.records()[0], "stop")
+
     def test_old_urls_and_new_labels(self):
         self.assertIn(self.stack["id"] + ".localhost", dev.urls(self.stack)[0])
         with patch.object(dev, "git", return_value="Feature/Example_2" * 8):

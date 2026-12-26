@@ -30,7 +30,9 @@ def main():
     action, destination, value = sys.argv[1:]
     path = Path(destination) / 'summary.json'
     if action == 'start':
+        trigger = os.environ.get('SUPERPOWERS_CI_TRIGGER', 'direct')
         report = {
+            'trigger': trigger if trigger in ('direct', 'check-local', 'pre-push', 'publisher', 'agent') else 'other',
             'status': 'running', 'mode': value,
             'started_monotonic_ns': time.monotonic_ns(),
             'integration_jobs': int(os.environ.get('SUPERPOWERS_INTEGRATION_JOBS', '2')),
@@ -49,6 +51,9 @@ def main():
         report['exit_code'] = int(value)
         report['duration_seconds'] = (time.monotonic_ns() - report['started_monotonic_ns']) / 1_000_000_000
         report['timings'] = sorted((json.loads(item.read_text()) for item in (Path(destination) / 'timings').glob('*.json')), key=lambda item: item['step'])
+        for section in ('reservations', 'containers', 'build_cache'):
+            report[section] = sorted((json.loads(item.read_text()) for item in (Path(destination) / section).glob('*.json')),
+                                     key=lambda item: item['step'])
         report['release_assets'] = {item.name: hashlib.sha256(item.read_bytes()).hexdigest()
                                     for item in sorted(Path(os.environ.get('RELEASE_ASSET_DIR', ROOT / 'dist')).glob('*')) if item.is_file()}
         report['source_unchanged'] = fingerprint() == report['source_sha256'] and command('git', 'rev-parse', 'HEAD') == report['revision']
