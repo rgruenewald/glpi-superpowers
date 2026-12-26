@@ -1,9 +1,10 @@
 const { test, expect } = require('@playwright/test');
 const { compose } = require('./status-helpers');
 let ticket;
-test.beforeEach(() => {
-  ticket = JSON.parse(compose('exec', '-T', '--user', 'www-data', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php', 'basic')).ticket;
-});
+function createTicket() {
+  return JSON.parse(compose('exec', '-T', '--user', 'www-data', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php', 'basic')).ticket;
+}
+test.beforeEach(() => { ticket = createTicket(); });
 async function login(page) {
   await page.goto('/');
   await page.locator('#login_name').fill('glpi');
@@ -78,11 +79,11 @@ for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
     const requests = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('request', request => { if (isWorkspaceRequest(request)) requests.push(request); });
-    const preload = () => Promise.all([
+    const preload = id => Promise.all([
       page.waitForEvent('requestfinished', isWorkspaceRequest),
-      page.goto('/front/ticket.form.php?id=' + ticket),
+      page.goto('/front/ticket.form.php?id=' + id),
     ]);
-    await preload();
+    await preload(ticket);
     await expect(page.locator('.superpowers-dock')).toHaveCount(0);
     await expect(page.locator('[data-superpowers-entry]')).toBeHidden();
     await expect(page.locator('.modal-backdrop')).toHaveCount(0);
@@ -117,12 +118,39 @@ for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
     expect(page.url()).toBe(url);
     expect(requests).toHaveLength(1);
     expect(errors).toEqual([]);
-    // A ticket navigation must not reuse the previous ticket's draft.
-    await preload();
+    // Reloading the same ticket must discard the in-memory draft.
+    await preload(ticket);
     await expect(page.locator('.superpowers-dock')).toHaveCount(0);
     await reply.click();
-    await expect(dock.locator('[name=subject]')).not.toHaveValue('Synthetic retained preload draft');
+    const subject = dock.locator('[name=subject]');
+    await expect(subject).not.toHaveValue('Synthetic retained preload draft');
     expect(requests).toHaveLength(2);
+
+    const other = createTicket();
+    expect(other).not.toBe(ticket);
+    const editor = mode => dock.locator('[data-superpowers-panel=' + mode + ']').frameLocator('iframe').first().locator('body');
+    const select = mode => dock.locator('[data-delivery-mode][value=' + mode + ']').check();
+    const markers = ['Subject', 'Email', 'Private note'].map(label => label + ' draft for ticket ' + ticket);
+    await subject.fill(markers[0]);
+    await editor('email').fill(markers[1]);
+    await select('internal_note');
+    await editor('internal_note').fill(markers[2]);
+    await expect(editor('internal_note')).toHaveText(markers[2]);
+    await select('email');
+    await expect(subject).toHaveValue(markers[0]);
+    await expect(editor('email')).toHaveText(markers[1]);
+
+    await preload(other);
+    await reply.click();
+    await expect(dock.locator('form.superpowers-compose [name=tickets_id]')).toHaveValue(String(other));
+    await expect(editor('email')).toBeVisible();
+    const contents = [await subject.inputValue(), await editor('email').innerText()];
+    await select('internal_note');
+    await expect(editor('internal_note')).toBeVisible();
+    contents.push(await editor('internal_note').innerText());
+    for (const marker of markers) expect(contents.join('\n')).not.toContain(marker);
+    expect(requests).toHaveLength(3);
+    expect(errors).toEqual([]);
   });
 }
 test('early click shares the in-flight preload', async ({ page }) => {

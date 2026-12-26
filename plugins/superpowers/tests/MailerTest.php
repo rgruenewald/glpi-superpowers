@@ -54,11 +54,16 @@ namespace {
     use PHPUnit\Framework\TestCase;
     use Symfony\Component\Mime\Address;
 
+    if (!function_exists('__')) {
+        function __(string $message, string $domain = ''): string { return $message; }
+    }
+
     if (!class_exists('GLPIMailer')) {
         final class GLPIMailer
         {
             public static ?self $lastInstance = null;
-            public bool $willSend = true;
+            public static bool|Throwable $outcome = true;
+            public static int $attempts = 0;
             public int $sendCalls = 0;
             private string $error = 'SMTP unavailable';
             private FakeEmail $email;
@@ -76,8 +81,12 @@ namespace {
 
             public function send(): bool
             {
+                ++self::$attempts;
                 ++$this->sendCalls;
-                return $this->willSend;
+                if (self::$outcome instanceof Throwable) {
+                    throw self::$outcome;
+                }
+                return self::$outcome;
             }
 
             public function getError(): string
@@ -213,11 +222,38 @@ namespace {
             self::assertInstanceOf(FakeEmail::class, $email);
             self::assertSame('sender@example.test', $email->from?->address);
             self::assertSame('Sender', $email->from?->name);
-            self::assertSame(['to', 'cc', 'bcc'], array_column($email->recipients, 'kind'));
+            self::assertSame([
+                ['to', 'to@example.test'],
+                ['cc', 'cc@example.test'],
+                ['bcc', 'bcc@example.test'],
+            ], array_map(static fn (array $recipient): array => [
+                $recipient['kind'], $recipient['address']->address,
+            ], $email->recipients));
             self::assertSame('<p>HTML</p>', $email->html);
             self::assertSame('Text', $email->text);
             self::assertCount(2, $email->parts);
             self::assertSame('image-1@superpowers', $email->parts[1]->contentId);
+        }
+
+        #[Test]
+        public function transport_failures_are_generic_and_never_retried(): void
+        {
+            foreach ([false, new RuntimeException('Private SMTP diagnostic')] as $outcome) {
+                GLPIMailer::$outcome = $outcome;
+                $before = GLPIMailer::$attempts;
+                try {
+                    $result = PluginSuperpowersMailer::send([
+                        'from' => 'sender@example.test', 'to' => ['to@example.test'],
+                        'subject' => 'Subject', 'body_text' => 'Text',
+                    ]);
+                    self::assertSame($before + 1, GLPIMailer::$attempts);
+                    self::assertSame([
+                        'status' => 'failed', 'msg_id' => null, 'error' => 'Unable to send email.',
+                    ], $result);
+                } finally {
+                    GLPIMailer::$outcome = true;
+                }
+            }
         }
 
         #[Test]
