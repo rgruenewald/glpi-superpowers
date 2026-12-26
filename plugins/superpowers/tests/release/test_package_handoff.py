@@ -38,6 +38,11 @@ case "${0##*/}:$*" in
     docker:*'timeout 40 php '*'/transport.php') echo 'OK Laminas' ;;
     docker:*'timeout 40 php '*'/collector.php') echo 'OK native attachment' ;;
     docker:*'timeout 40 php '*'/inbound.php') echo 'OK disable guard'; echo 'OK purge source while disabled' ;;
+    docker:*'compose up '* )
+        if [[ -n $RELEASE_PLUGIN_DIR ]]; then
+            [[ $RELEASE_PLUGIN_DIR == */superpowers && -r $RELEASE_PLUGIN_DIR/setup.php ]] || exit 1
+            echo 'mounted extracted package' >> "$COMMANDS"
+        fi ;;
     docker:*'bin/console --version') echo 'GLPI CLI 12.0.3' ;;
 esac
 ''')
@@ -62,6 +67,8 @@ esac
                 self.assertIn(f'{digest}  {archive}', self.integration(*args))
                 commands = self.log.read_text()
                 self.assertNotIn('.py build ', commands)
+                if args[0] == SHARD:
+                    self.assertIn('mounted extracted package', commands)
                 self.assertIn('release.py verify --out ' + str(out), commands)
                 for action in ('install', 'activate', 'deactivate', 'uninstall'):
                     self.assertIn(f'plugin:{action} superpowers', commands)

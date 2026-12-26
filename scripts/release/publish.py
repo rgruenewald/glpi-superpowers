@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Publish superpowers release assets to GitHub. Python 3.11+.
 
-Strictly release-gated: default is dry-run mode (offline verification).
+Strictly release-gated: default is dry-run mode (verification without publication).
 Actual publishing to GitHub requires the explicit --publish flag.
 """
 import argparse
@@ -112,6 +112,17 @@ def check_asset_hashes(assets: list[Path], hashes: dict[str, str]) -> None:
             raise ValueError(f"CI asset changed: {asset.name}")
 
 
+def remote_tag_commit(root: Path, ref: str) -> str | None:
+    remote = subprocess.check_output(
+        ["git", "ls-remote", "--tags", release.REPOSITORY, ref, ref + "^{}"], cwd=root, text=True,
+    )
+    # Annotated tags point at a tag object; compare the peeled commit instead.
+    tags = {name: sha for sha, name in (line.split() for line in remote.splitlines())}
+    if tags and ref not in tags:
+        raise ValueError("Unexpected response to release tag lookup.")
+    return tags.get(ref + "^{}", tags.get(ref))
+
+
 def plan_or_publish(
     root: Path = ROOT,
     out: Path = ROOT / "dist",
@@ -123,6 +134,7 @@ def plan_or_publish(
 ) -> dict:
     if publish and ci_mode != "all":
         raise ValueError("Publication requires --ci-mode all; quick omits packaged integration.")
+    out = out.resolve()  # gh runs from root, not necessarily the caller’s directory.
     meta = release.check(root, tag)
     version = meta["version"]
     release_tag = tag or f"v{version}"
@@ -190,8 +202,12 @@ def plan_or_publish(
         "published": False,
     }
 
+    notes_file = out / f"RELEASE_NOTES_{version}.tmp"
+    cmd = ["gh", "release", "create", release_tag, *(str(asset) for asset in expected_assets),
+           "--repo", release.REPOSITORY, "--verify-tag", "--target", candidate_head or "<VERIFIED_HEAD>",
+           "--title", release_tag, "--notes-file", str(notes_file)]
     if not publish:
-        print("=== RELEASE DRY-RUN (OFFLINE / SAFE) ===")
+        print("=== RELEASE DRY-RUN (NO PUBLICATION) ===")
         print(f"Version:      {version}")
         print(f"Tag:          {release_tag}")
         print(f"Git Status:   {git_msg}")
@@ -205,35 +221,36 @@ def plan_or_publish(
         print("----------------------------------------")
         print(notes[:400] + ("..." if len(notes) > 400 else ""))
         print("----------------------------------------")
-        print("\nCommand that would be executed to publish:")
-        print(shlex.join(["gh", "release", "create", release_tag,
-                          *(str(asset) for asset in expected_assets),
-                          "--title", release_tag, "--notes-file", "<CHANGELOG_NOTES>"]))
+        print("\nPublication creates a missing tag at the verified commit, then verifies it.")
+        print("Release command:")
+        print(shlex.join(cmd))
         print("\nDRY-RUN COMPLETE: No changes were made to GitHub.")
         print("To publish, re-run with explicit --publish flag.")
         return result
 
     # Publishing mode
     print(f"Publishing release {release_tag} to GitHub...")
-    notes_file = out / f"RELEASE_NOTES_{version}.tmp"
-    notes_file.write_text(notes, encoding="utf-8")
-    try:
-        cmd = [
-            "gh",
-            "release",
-            "create",
-            release_tag,
-            str(out / f"superpowers-{version}.tar.gz"),
-            str(out / "superpowers.xml"),
-            str(out / "superpowers.spdx.json"),
-            str(out / "SHA256SUMS"),
-            "--title",
-            release_tag,
-            "--notes-file",
-            str(notes_file),
-        ]
+    verify_release_candidate(root, candidate_head)
+    ref = f"refs/tags/{release_tag}"
+    existing = remote_tag_commit(root, ref)
+    if existing is None:
+        # POST creates only. A concurrent creator or ambiguous failure aborts
+        # publication, even if another publisher chose the same commit.
         verify_release_candidate(root, candidate_head)
         check_asset_hashes(expected_assets, hashes)
+        repo = release.REPOSITORY.removeprefix("https://github.com/")
+        subprocess.run([
+            "gh", "api", "--hostname", "github.com", "--method", "POST",
+            f"repos/{repo}/git/refs", "-f", f"ref={ref}", "-f", f"sha={candidate_head}", "--silent",
+        ], cwd=root, check=True)
+    elif existing != candidate_head:
+        raise ValueError("Release tag points to a different commit; refusing publication.")
+    notes_file.write_text(notes, encoding="utf-8")
+    try:
+        verify_release_candidate(root, candidate_head)
+        check_asset_hashes(expected_assets, hashes)
+        if remote_tag_commit(root, ref) != candidate_head:
+            raise ValueError("Release tag missing or points to a different commit; refusing publication.")
         subprocess.run(cmd, cwd=root, check=True)
         result["published"] = True
         print(f"Successfully published release {release_tag} to GitHub!")
@@ -245,16 +262,16 @@ def plan_or_publish(
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--publish",
         action="store_true",
         help="Perform actual release publication to GitHub (default is dry-run)",
     )
-    parser.add_argument(
+    mode.add_argument(
         "--dry-run",
-        action="store_true",
-        default=True,
+        dest="publish", action="store_false",
         help="Simulate release preparation, assets build and verification without publishing",
     )
     parser.add_argument(
@@ -277,21 +294,16 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
     args = parser.parse_args()
 
-    # If --publish is given, disable dry-run
-    publish_mode = args.publish
-
     try:
-        res = plan_or_publish(
+        plan_or_publish(
             root=ROOT,
             out=args.out,
-            publish=publish_mode,
+            publish=args.publish,
             skip_ci=args.skip_ci,
             ci_mode=args.ci_mode,
             allow_dirty=args.allow_dirty,
             tag=args.tag,
         )
-        if not publish_mode:
-            sys.exit(0)
     except Exception as error:
         print(f"Error: {error}", file=sys.stderr)
         sys.exit(1)

@@ -7,10 +7,12 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
-from unittest.mock import patch
+from contextlib import chdir
+from unittest.mock import call, patch
 
 ROOT = Path(__file__).resolve().parents[4]
 spec = importlib.util.spec_from_file_location("release", ROOT / "scripts/release/release.py")
@@ -96,6 +98,76 @@ class ReleaseTest(unittest.TestCase):
             'mode': 'all', 'status': 'passed', 'release_assets': hashes,
         }))
         return run
+
+    def test_publisher_cli_modes(self):
+        spec = importlib.util.spec_from_file_location('publish', ROOT / 'scripts/release/publish.py')
+        publisher = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(publisher)
+        for flags, publish in [([], False), (['--dry-run'], False), (['--publish'], True)]:
+            with patch.object(sys, 'argv', ['publish', *flags]), patch.object(publisher, 'plan_or_publish') as plan:
+                publisher.main()
+                self.assertEqual(plan.call_args.kwargs['publish'], publish)
+        for flags in [['--publish', '--dry-run'], ['--p'], ['--pub']]:
+            with (self.subTest(flags=flags), patch.object(sys, 'argv', ['publish', *flags]),
+                  patch.object(publisher, 'plan_or_publish') as plan):
+                with self.assertRaises(SystemExit) as error:
+                    publisher.main()
+                self.assertEqual(error.exception.code, 2)
+                plan.assert_not_called()
+
+    def test_publish_targets_verified_commit(self):
+        spec = importlib.util.spec_from_file_location('publish', ROOT / 'scripts/release/publish.py')
+        publisher = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(publisher)
+        run = self.make_run()
+        head = 'a' * 40
+        version = (self.plugin / 'VERSION').read_text().strip()
+        tag = 'v' + version
+        ref = 'refs/tags/' + tag
+        other = 'b' * 40
+        with (patch.object(publisher, 'git_head', return_value=head),
+              patch.object(publisher, 'check_git_status', return_value=(True, 'clean')),
+              patch.object(publisher, 'check_gh_auth', return_value=(True, 'ok')),
+              patch.object(publisher, 'run_local_ci', return_value=run),
+              patch.object(publisher.subprocess, 'check_output') as lookup,
+              patch.object(publisher.subprocess, 'run') as invoke):
+            read_tag = call(['git', 'ls-remote', '--tags', release.REPOSITORY,
+                             ref, ref + '^{}'], cwd=self.root, text=True)
+            create_tag = call(['gh', 'api', '--hostname', 'github.com', '--method', 'POST',
+                               'repos/rgruenewald/glpi-superpowers/git/refs', '-f', 'ref=' + ref,
+                               '-f', 'sha=' + head, '--silent'], cwd=self.root, check=True)
+            matching = f'{head}\t{ref}'
+            for refs in ['', matching, f'{other}\t{ref}\n{head}\t{ref}^{{}}']:
+                lookup.side_effect = [refs, refs or matching]
+                # Run outside the repository. Even relative --out must point gh
+                # to the absolute paths that the publisher actually verified.
+                with chdir(self.out.parent):
+                    result = publisher.plan_or_publish(self.root, Path('out'), publish=True)
+                self.assertEqual(lookup.call_args_list, [read_tag, read_tag])
+                publish = call(['gh', 'release', 'create', tag,
+                    *(str(self.out / name) for name in result['assets']), '--repo', release.REPOSITORY,
+                    '--verify-tag', '--target', head, '--title', tag, '--notes-file', str(self.out / f'RELEASE_NOTES_{version}.tmp')],
+                    cwd=self.root, check=True)
+                self.assertEqual(invoke.call_args_list, [publish] if refs else [create_tag, publish])
+                lookup.reset_mock()
+                invoke.reset_mock()
+            for refs in [[f'{other}\t{ref}'], [matching, f'{other}\t{ref}'], [matching, '']]:
+                lookup.side_effect = refs
+                with self.assertRaisesRegex(ValueError, 'different commit|missing'):
+                    publisher.plan_or_publish(self.root, self.out, publish=True)
+                invoke.assert_not_called()
+            for after in ['', f'{other}\t{ref}']:
+                lookup.side_effect = ['', after]
+                with self.assertRaisesRegex(ValueError, 'different commit|missing'):
+                    publisher.plan_or_publish(self.root, self.out, publish=True)
+                self.assertEqual(invoke.call_args_list, [create_tag])
+                invoke.reset_mock()
+            # Someone won the race to create the tag: never overwrite or retry.
+            lookup.side_effect = ['']
+            invoke.side_effect = subprocess.CalledProcessError(1, 'gh api')
+            with self.assertRaises(subprocess.CalledProcessError):
+                publisher.plan_or_publish(self.root, self.out, publish=True)
+            self.assertEqual(invoke.call_args_list, [create_tag])
 
     def test_publisher_stages_only_current_verified_bytes(self):
         spec = importlib.util.spec_from_file_location('publish', ROOT / 'scripts/release/publish.py')
@@ -243,10 +315,11 @@ class ReleaseTest(unittest.TestCase):
         archive = release.build(self.root, self.out, 1700000000)
         with tarfile.open(archive, "w:gz") as stream:
             member = tarfile.TarInfo("../unsafe")
+            member.mtime = 1700000000
             member.size = 4
             stream.addfile(member, io.BytesIO(b"test"))
         release.write_checksums(self.out)
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "Unexpected.*archive members"):
             release.verify(self.root, self.out)
 
     def test_catalog_contains_exact_version_and_download(self):
@@ -338,11 +411,13 @@ class ReleaseTest(unittest.TestCase):
         (self.root / "untracked.txt").write_text("untracked")
         is_clean_dirty, _ = publish_mod.check_git_status(self.root)
         self.assertFalse(is_clean_dirty)
-        with self.assertRaises(ValueError):
-            publish_mod.plan_or_publish(self.root, publish=True, skip_ci=True, allow_dirty=True)
+        with (patch.object(publish_mod, 'check_gh_auth') as auth,
+              self.assertRaisesRegex(ValueError, 'not clean')):
+            publish_mod.plan_or_publish(self.root, publish=True, allow_dirty=True)
+        auth.assert_not_called()
 
         (self.root / "untracked.txt").unlink()
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "--skip-ci"):
             publish_mod.plan_or_publish(self.root, publish=True, skip_ci=True)
 
 

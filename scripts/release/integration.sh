@@ -34,8 +34,7 @@ export SUPERPOWERS_BASE_URL="http://127.0.0.1:${RELEASE_HTTP_PORT:-18080}"
 export SUPERPOWERS_MAIL_URL="http://127.0.0.1:${RELEASE_MAIL_PORT:-18025}"
 tmp=$(mktemp -d)
 chmod 755 "$tmp"
-export RELEASE_PLUGIN_DIR="$tmp/plugin"
-mkdir -p "$RELEASE_PLUGIN_DIR"
+export RELEASE_PLUGIN_DIR="$tmp/superpowers"
 compose() { docker --context "$context" compose "$@"; }
 cleanup() {
   status=$?
@@ -58,7 +57,6 @@ trap 'exit 143' TERM
 # Candidate archive was validated above, including all paths and entry types.
 source scripts/release/extract.sh
 extract_package "$asset_dir/superpowers-$version.tar.gz" "$tmp"
-cp -R "$tmp/superpowers/." "$RELEASE_PLUGIN_DIR/"
 export RELEASE_FIXTURE_DIR="$tmp/fixtures"
 mkdir -p "$RELEASE_FIXTURE_DIR"
 cp docker/glpi/e2e-fixture.php scripts/release/migration.php "$RELEASE_FIXTURE_DIR/"

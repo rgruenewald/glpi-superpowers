@@ -61,6 +61,7 @@ class ToolchainTest(unittest.TestCase):
         images = []
         for name in ('docker-compose.yml', 'scripts/release/compose.yml'):
             images.append(re.findall(r'image: ((?:mariadb|axllent/mailpit):[^\s]+)', (ROOT / name).read_text()))
+        self.assertCountEqual([image.split(':')[0] for image in images[0]], ['mariadb', 'axllent/mailpit'])
         self.assertEqual(images[0], images[1])
         self.assertTrue(all('@sha256:' in item for item in images[0]))
 
