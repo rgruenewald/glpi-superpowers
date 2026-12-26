@@ -12,21 +12,38 @@ class Session {
 }
 class Ticket { public const READMY = 4; public const READALL = 8; }
 class Profile_User {
-    public static function getEntitiesForProfileByUser(...$args) { return [0, 4, 5]; }
+    public static function getEntitiesForProfileByUser(...$args) { return [0, 4, 5, 6, 7, 8]; }
 }
 class Config {
     public static array $settings = [];
+    public static array $calls = [];
     public static function getConfigurationValues($context, $keys) { return self::$settings; }
     public static function setConfigurationValues($context, $values) { self::$settings = $values; }
-    public static function getEmailSender($id) { return ['email' => $id === 5 ? '' : 'sender@example.test']; }
+    public static function getEmailSender($id) {
+        self::$calls[] = "sender:$id";
+        return ['email' => match ($id) {
+            5 => '', 8 => 'invalid', default => 'sender@example.test',
+        }];
+    }
 }
 class Dropdown {
-    public static function getDropdownName($table, $id) { return $id === 0 ? 'Root' : 'Root > _ > Bund.IT-Betrieb'; }
+    public static function getDropdownName($table, $id) {
+        Config::$calls[] = "dropdown:$id";
+        return match ($id) {
+            0 => 'Root', 4 => 'Root > _ > Bund.IT-Betrieb', 6 => 'Root > Missing', 7 => 'Root > Empty',
+        };
+    }
 }
 class Entity {
     private int $id;
-    public function getFromDB($id) { $this->id = $id; return true; }
-    public function getField($key) { return $this->id === 0 ? 'Root' : 'Bund.IT-Betrieb'; }
+    public function getFromDB($id) {
+        Config::$calls[] = "entity:$id";
+        $this->id = $id;
+        return $id !== 6;
+    }
+    public function getField($key) {
+        return match ($this->id) { 0 => 'Root', 4 => 'Bund.IT-Betrieb', 7 => '' };
+    }
 }
 require_once __DIR__ . '/../inc/config.class.php';
 require_once __DIR__ . '/../inc/proactive.class.php';
@@ -37,15 +54,31 @@ $full = PluginSuperpowersProactive::senderOptions();
 expectSame([
     ['id' => 0, 'label' => 'Root <sender@example.test>'],
     ['id' => 4, 'label' => 'Root > _ > Bund.IT-Betrieb <sender@example.test>'],
+    ['id' => 6, 'label' => 'Root > Missing <sender@example.test>'],
+    ['id' => 7, 'label' => 'Root > Empty <sender@example.test>'],
 ], $full);
+$fullCalls = [
+    'sender:0', 'dropdown:0', 'sender:4', 'dropdown:4', 'sender:5',
+    'sender:6', 'dropdown:6', 'sender:7', 'dropdown:7', 'sender:8',
+];
+expectSame($fullCalls, Config::$calls);
+Config::$calls = [];
 PluginSuperpowersConfig::saveInterfaceSettings([]);
 expectSame(false, PluginSuperpowersConfig::interfaceSettings()['show_sender_entity_hierarchy']);
 expectSame([
     ['id' => 0, 'label' => 'Root <sender@example.test>'],
     ['id' => 4, 'label' => 'Bund.IT-Betrieb <sender@example.test>'],
+    ['id' => 6, 'label' => 'Root > Missing <sender@example.test>'],
+    ['id' => 7, 'label' => ' <sender@example.test>'],
 ], PluginSuperpowersProactive::senderOptions());
+expectSame([
+    'sender:0', 'entity:0', 'sender:4', 'entity:4', 'sender:5',
+    'sender:6', 'entity:6', 'dropdown:6', 'sender:7', 'entity:7', 'sender:8',
+], Config::$calls);
+Config::$calls = [];
 PluginSuperpowersConfig::saveInterfaceSettings(['show_sender_entity_hierarchy' => 1]);
 expectSame($full, PluginSuperpowersProactive::senderOptions());
+expectSame($fullCalls, Config::$calls);
 // Opening New email must resolve the ticket fields for the visible sender.
 const GLPI_ROOT = __DIR__;
 $GLOBALS['DB'] = new stdClass();

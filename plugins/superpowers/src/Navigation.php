@@ -150,7 +150,7 @@ final class Navigation
         }
         $preset = WorkspaceSettings::get('landing_preset');
         if ($target === '/front/ticket.php' && $preset !== '' && class_exists(StandardFilters::class)) {
-            $filter = StandardFilters::available()[$preset] ?? null;
+            $filter = StandardFilters::available([])[$preset] ?? null;
             if ($filter) {
                 $target .= '?reset=reset&' . http_build_query($filter['query']);
             }

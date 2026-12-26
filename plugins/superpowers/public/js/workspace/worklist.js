@@ -33,7 +33,7 @@
     return {groups, descending, count:items.length, hasMatches:matched.length > 0};
   }
 
-  function queueView(list, result, data, storage) {
+  function queueView(list, result, data, storage, message) {
     let {page: rows, recent} = result;
     let groupHeading = window.SuperpowersView?.heading(data, result);
     const tools = element('div','sp-queue-tools');
@@ -173,6 +173,8 @@
         wrap.append(chip);
       }
 
+      // Controls can change during a deferred load, but must not restore stale links.
+      if (message.parentNode) return;
       list.replaceChildren();
       if (features.recent !== false) {
         const last = section('recent',t("Recently opened"),recent.length);
@@ -226,7 +228,8 @@
   }
 
   async function loadQueue(data) {
-    const res = await fetch(data.root + '/plugins/superpowers/ajax/worklist.php?recent=1&id=' + data.id,
+    const compact = data.features?.queue_tools === false ? '&compact=1' : '';
+    const res = await fetch(data.root + '/plugins/superpowers/ajax/worklist.php?recent=1&id=' + data.id + compact,
       {cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
     if (!res.ok) throw Error();
     return res.json();
@@ -244,31 +247,45 @@
     toggle.append(t("Worklist"));
     toggle.classList.remove('btn-icon');
     toggle.firstChild.className = 'ti ti-list-details me-1';
-    let started = false, refreshId = 0, update;
-    card.addEventListener('sp-ticket-saved', () => { if (started) refresh(); });
+    const message = element('div','p-2');
+    message.setAttribute('role','status');
+    let needsRefresh = true, refreshId = 0, update;
+    card.addEventListener('sp-ticket-saved', () => {
+      if (!nav.hidden) return refresh();
+      if (needsRefresh) return;
+      ++refreshId;
+      needsRefresh = true;
+    });
     function show(open) {
       toggle.setAttribute('aria-expanded',open);
       nav.hidden = !open;
       header.classList.toggle('sp-queue-open',open);
-      if (!open || started) return;
-      started = true;
-      list.textContent = t("Loading…");
-      refresh();
+      if (open && needsRefresh) refresh();
     }
     async function refresh() {
+      if (needsRefresh || message.parentNode) {
+        needsRefresh = false;
+        message.textContent = t("Loading…");
+        list.replaceChildren(message);
+      }
       const id = ++refreshId;
       try {
         const rows = await loadQueue(data);
         if (id !== refreshId) return;
+        message.remove();
         if (update) return update(rows);
-        list.replaceChildren();
-        update = queueView(list,rows,data,storage);
+        update = queueView(list,rows,data,storage,message);
         const active = list.querySelector('.sp-list-part:last-child[open] [aria-current]');
         if (active && active.offsetTop > list.clientHeight - active.offsetHeight) list.scrollTop = active.offsetTop - list.clientHeight / 3;
       } catch {
-        if (id !== refreshId || update) return;
-        started = false;
-        list.textContent = t("Open a ticket from the ticket list first.");
+        if (id !== refreshId) return;
+        needsRefresh = true;
+        message.textContent = update ? t("Cannot read the current view. Reload the list and try again.")
+          : t("Open a ticket from the ticket list first.");
+        const retry = button(t("Retry"),'btn btn-sm');
+        retry.onclick = () => { toggle.focus(); refresh(); };
+        message.append(retry);
+        list.replaceChildren(message);
       }
     }
     toggle.onclick = () => {

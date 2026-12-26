@@ -1444,12 +1444,20 @@ setImmediate(() => {
 				knowledgeToast = { message, caption, options };
 			};
 			const responses = [];
-			global.window.fetch = () =>
+			const signals = [];
+			global.window.fetch = (url, { signal }) =>
 				new Promise((resolve) => {
+					signals.push(signal);
 					responses.push(resolve);
 				});
 			const first = selectKnowledgeArticle(knowledgeModal, "1");
+			const firstId = knowledgeModal.superpowersKnowledgeRequestId;
+			let idAtAbort;
+			signals[0]?.addEventListener("abort", () => { idAtAbort = knowledgeModal.superpowersKnowledgeRequestId; });
 			const second = selectKnowledgeArticle(knowledgeModal, "2");
+			assert.equal(signals[0]?.aborted, true);
+			assert.equal(idAtAbort, firstId + 1);
+			assert.equal(signals[1].aborted, false);
 			responses[1]({
 				ok: true,
 				text: () => Promise.resolve("<p>Newest article</p>"),
@@ -1471,6 +1479,7 @@ setImmediate(() => {
 			);
 			const dismissed = selectKnowledgeArticle(knowledgeModal, "11");
 			knowledgeModal.handlers["hidden.bs.modal"][0]({ target: knowledgeModal });
+			assert.equal(signals[2].aborted, true, "hidden alone cancels the request");
 			responses[2]({
 				ok: true,
 				text: () => Promise.resolve("<p>Dismissed article</p>"),
@@ -1482,6 +1491,20 @@ setImmediate(() => {
 				"Closing the picker invalidates pending copies before they overwrite the clipboard",
 			);
 			assert.equal(dismissedResult, false);
+			const other = selectKnowledgeArticle({}, "4");
+			const late = selectKnowledgeArticle(knowledgeModal, "5");
+			knowledgeModal.handlers["hide.bs.modal"][0]({ target: knowledgeModal });
+			const current = selectKnowledgeArticle(knowledgeModal, "6");
+			responses[4]({ ok: true, text: async () => "Late article" });
+			assert.equal(await late, false);
+			assert.equal(signals[5].aborted, false, "old hide microtask leaves the new request alone");
+			bindKnowledgeModal(knowledgeModal, parentB);
+			assert.equal(signals[5].aborted, true, "late cleanup preserves the controller for rebind");
+			assert.equal(signals[3].aborted, false, "another picker is independent");
+			responses[5]({ ok: false });
+			assert.equal(await current, false);
+			responses[3]({ ok: false });
+			await assert.rejects(other, /Unable to load knowledge article/);
 			let rejectStaleRequest;
 			global.window.fetch = () =>
 				new Promise((resolve, reject) => {

@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !$id || $event === false
 header('Cache-Control: private, no-store');
 header('Content-Type: application/json; charset=utf-8');
 if ($_POST['read'] === 'status') {
-    echo json_encode(['answered' => TicketActivity::state($ticket)['answered']], JSON_THROW_ON_ERROR);
+    echo json_encode(['answered' => TicketActivity::answered($id)], JSON_THROW_ON_ERROR);
 } else {
     $cursor = ($_POST['cursor'] ?? '') === 'none' ? null : filter_var($_POST['cursor'] ?? null,
         FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => TicketActivity::MAX_EVENT]]);

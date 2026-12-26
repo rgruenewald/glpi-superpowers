@@ -27,7 +27,7 @@ if (isset($_GET['activity'])) {
     }
     $available = GlpiPlugin\Superpowers\TicketActivity::filters();
     foreach (['unread', 'reply'] as $name) {
-        if (!isset($available[$name])) {
+        if (!isset($available[$name]) || ($requested !== null && !isset($requested[$name]))) {
             continue;
         }
         $activity = $input;
@@ -44,9 +44,9 @@ if (isset($_GET['activity'])) {
         }
     }
     echo json_encode((object) $counts, JSON_THROW_ON_ERROR);
-    exit;
+    return;
 }
-foreach (StandardFilters::available() as $key => $preset) {
+foreach (StandardFilters::available($requested === null ? null : []) as $key => $preset) {
     // An explicit key can represent a generated fallback when GLPI omitted the native row.
     if ($requested === null ? $preset['saved'] : !isset($requested[$key])) {
         continue;

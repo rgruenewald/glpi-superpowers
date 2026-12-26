@@ -421,6 +421,113 @@ test('saving ticket status refreshes the task reminder without changing the read
     assert.deepEqual(await page.evaluate(() => window.reads), ['status','status']);
 });
 
+async function logTimeline(t, visible = false) {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(2500);
+    await page.setContent(`<meta name="sp-ticket-details" content='{"id":1,"user":1,"root":"","layout":{"fields":{},"groups":{}},"features":{"logs":${visible},"agenda":false}}'>
+        <div id="navigationheader"></div><div class="card-tabs"><nav id="tabspanel">
+        <button class="active" data-bs-toggle="tab" data-bs-target="#tab-Ticket_main-1">Ticket</button></nav>
+        <div class="tab-content"><div id="tab-Ticket_main-1"><div id="itil-object-container">
+        <aside class="itil-right-side"><div id="itil-data"></div></aside>
+        <div id="itil-timeline"><div class="itil-timeline"><div class="timeline-item Log" data-itemtype="Log" id="Log_1"></div></div></div>
+        <div id="new-itilobject-form"></div><div id="itil-footer"><div class="timeline-buttons">
+        <input type="checkbox" id="timeline-filter-logs"><label for="timeline-filter-logs">Logs</label></div></div></div></div></div></div>`);
+    await page.evaluate(() => {
+        window.bootstrap = {Dropdown:class {},Tab:class {}};
+        window.card = document.querySelector('#itil-object-container');
+        window.calls = [];
+        document.addEventListener('click', event => {
+            if (event.target.id === 'timeline-filter-logs') {
+                card.querySelectorAll('.Log').forEach(log => log.classList.toggle('d-none', !event.target.checked));
+            }
+        });
+        // Deliberately allow responses after abort to exercise stale response handling.
+        window.fetch = (url, options) => new Promise(resolve => {
+            if (url.startsWith('/ajax/common.tabs.php?')) calls.push({resolve,signal:options.signal});
+        });
+    });
+    await loadWorkspace(page, 'details');
+    await page.waitForSelector('.sp-work',{state:'attached'});
+    return {
+        page, filter:page.locator('#timeline-filter-logs'), status:page.locator('.sp-log-status'),
+        save:() => page.evaluate(() => card.dispatchEvent(new Event('sp-ticket-saved'))),
+        count:() => page.evaluate(() => calls.length),
+        ids:() => page.evaluate(() => [...card.querySelectorAll('.Log')].map(log => log.id)),
+        reply:(index, ids) => page.evaluate(([i, logs]) => {
+            const entries = logs?.map(id => `<div class="timeline-item Log" data-itemtype="Log" id="Log_${id}" data-items-id="${id}">
+                <div class="timeline-content"><div class="card-body"><b>Change ${id}</b><script>unexpected()</script></div></div></div>`).join('');
+            calls[i].resolve({ok:!!logs,text:async () => `<div id="itil-timeline"><div class="itil-timeline">${entries}</div></div>`});
+        }, [index,ids]),
+    };
+}
+
+test('timeline logs coalesce hidden saves and refresh once on label or keyboard activation', async t => {
+    const {page,filter,status,save,count,ids,reply} = await logTimeline(t);
+    await save();
+    await save();
+    assert.equal(await count(),0);
+    await page.getByText('Logs',{exact:true}).click();
+    assert.equal(await count(),1);
+    assert.equal(await status.innerText(),'Loading …');
+    await filter.press('Space');
+    await filter.press('Space');
+    assert.equal(await count(),1);
+    await reply(0,[3,2,1]);
+    assert.deepEqual(await ids(),['Log_3','Log_2','Log_1']);
+    assert.equal(await page.locator('#Log_3 .sp-log-update > span').textContent(),'Change 3');
+    assert.equal(await page.locator('.Log :is(b,script),.Log.d-none').count(),0);
+    await filter.press('Space');
+    await filter.press('Space');
+    assert.equal(await count(),1);
+    await filter.press('Space');
+    await save();
+    assert.equal(await count(),1);
+    await filter.press('Space');
+    assert.equal(await count(),2);
+});
+
+test('timeline logs invalidate superseded responses and ignore a removed card', async t => {
+    const {page,filter,save,count,ids,reply} = await logTimeline(t,true);
+    await save();
+    assert.equal(await count(),1);
+    await save();
+    assert.equal(await count(),2);
+    assert.equal(await page.evaluate(() => calls[0].signal.aborted),true);
+    await reply(1,[3,1]);
+    await reply(0,[2,1]);
+    assert.deepEqual(await ids(),['Log_3','Log_1']);
+    await save();
+    await filter.click();
+    await save();
+    assert.equal(await count(),3);
+    assert.equal(await page.evaluate(() => calls[2].signal.aborted),true);
+    await reply(2,[4,3,1]);
+    await filter.click();
+    assert.equal(await count(),4);
+    await page.evaluate(() => card.remove());
+    await reply(3,[5,3,1]);
+    assert.deepEqual(await ids(),['Log_3','Log_1']);
+});
+
+test('timeline logs retry on reopening without replacing a newer conflict message', async t => {
+    const {page,filter,status,save,count,ids,reply} = await logTimeline(t,true);
+    await save();
+    const global = page.locator('#navigationheader .sp-save-state');
+    await global.evaluate(node => node.textContent = 'Conflict');
+    await reply(0,null);
+    assert.equal(await global.textContent(),'Conflict');
+    assert.equal(await status.innerText(),'Saved. Reload for history.');
+    await filter.click();
+    await filter.click();
+    assert.equal(await count(),2);
+    await reply(1,[2,1]);
+    assert.deepEqual(await ids(),['Log_2','Log_1']);
+    assert.equal(await status.isVisible(),false);
+    assert.equal(await global.textContent(),'Conflict');
+});
+
 test('timeline uses accessible icons, a separate sidebar agenda and native task controls', async t => {
     const browser = await chromium.launch();
     t.after(() => browser.close());
@@ -582,4 +689,90 @@ test('shared picker searches all allowed sources, preserves the query and insert
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog',{state:'detached'});
     assert.deepEqual(await page.evaluate(()=>window.writes), [['internal_note','solution body']]);
+});
+
+test('shared picker keeps previews at arrow boundaries but reloads on retry, activation and selection changes', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(3500);
+    await page.setContent('<section data-superpowers-panel="email"><footer></footer>' +
+        '<div><select name="itilfollowuptemplates_id"></select></div></section>');
+    await loadWorkspace(page, 'details');
+    await page.evaluate(() => {
+        const element = (tag, cls, text = '') => Object.assign(document.createElement(tag), {className:cls, textContent:text});
+        const button = (text, cls) => element('button',cls,text);
+        const {sharedTools} = window.SuperpowersDetails.compose({element,button,small:button,t:en=>en,icon:()=>element('i',''),context:()=>({})});
+        let failMore = true;
+        window.jQuery = () => ({data:()=>({dataAdapter:{query({page},done) {
+            if (page === 2 && failMore) {
+                failMore = false;
+                throw Error('source unavailable');
+            }
+            done({results:[{id:page,text:page === 1 ? 'A':'B'}],pagination:{more:page === 1}});
+        }}})});
+        window.requests = [];
+        window.writes = [];
+        sharedTools(document.querySelector('footer'),[document.querySelector('div')],null,{
+            superpowersInsertionTarget:()=>html=>{window.writes.push(html);return true;},
+            superpowersPreviewTemplate:(id,type,signal)=>new Promise((resolve,reject)=>{
+                window.requests.push({id,signal,resolve,reject});
+            }),
+        });
+        document.addEventListener('keydown',event=>{ window.prevented = event.defaultPrevented; });
+    });
+    const calls = () => page.evaluate(()=>window.requests.map(r=>r.id));
+    const insert = page.getByText('Insert',{exact:true});
+    await page.locator('.sp-content-picker').click();
+    await page.waitForSelector('.sp-hit');
+    assert.equal(await page.locator('dialog input:focus').count(),1);
+    await page.keyboard.press('ArrowUp');
+    assert.equal(await page.evaluate(()=>window.prevented),true);
+    assert.equal(await page.locator('.sp-hit:focus').innerText(),'A');
+    await page.keyboard.press('ArrowDown');
+    assert.deepEqual(await calls(),[1]);
+    assert.equal(await page.evaluate(()=>window.requests[0].signal.aborted),false);
+    await page.evaluate(()=>window.requests[0].resolve('first'));
+    await page.keyboard.press('ArrowDown');
+    assert.deepEqual(await calls(),[1]);
+    assert.equal(await insert.isEnabled(),true);
+
+    await page.locator('.sp-hit').click();
+    await page.keyboard.press('Enter');
+    assert.deepEqual(await calls(),[1,1,1]);
+    assert.equal(await page.evaluate(()=>window.requests[1].signal.aborted),true);
+    await page.keyboard.down('ArrowDown');
+    await page.evaluate(()=>window.requests[2].reject(Error('preview unavailable')));
+    await page.waitForSelector('.sp-excerpt:has-text("Preview unavailable")');
+    await page.keyboard.down('ArrowDown');
+    await page.keyboard.up('ArrowDown');
+    assert.deepEqual(await calls(),[1,1,1]);
+    assert.equal(await insert.isDisabled(),true);
+    await page.keyboard.press('ArrowDown');
+    assert.deepEqual(await calls(),[1,1,1,1]);
+    await page.evaluate(()=>window.requests[3].resolve('retried'));
+    assert.equal(await page.locator('.sp-excerpt').innerText(),'retried');
+
+    await page.getByText('Show more · Answer templates').click();
+    await page.getByText('Retry · Answer templates').click();
+    await page.locator('dialog input').focus();
+    assert.deepEqual(await calls(),[1,1,1,1,1,1]);
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.locator('.sp-hit:focus').innerText(),'B');
+    assert.deepEqual(await calls(),[1,1,1,1,1,1,2]);
+    await page.keyboard.press('ArrowUp');
+    assert.deepEqual(await calls(),[1,1,1,1,1,1,2,1]);
+    assert.deepEqual(await page.evaluate(()=>window.requests.slice(4).map(r=>r.signal.aborted)),[true,true,true,false]);
+    await page.evaluate(()=>window.requests[7].resolve('<p>fresh A</p>'));
+    await page.evaluate(()=>{
+        window.requests[5].resolve('old A');
+        window.requests[6].reject(Error('late B'));
+    });
+    await page.keyboard.press('ArrowUp');
+    assert.equal(await page.locator('.sp-excerpt').innerText(),'fresh A');
+    assert.equal((await calls()).length,8);
+    await insert.click();
+    assert.deepEqual(await page.evaluate(()=>window.writes),['<p>fresh A</p>']);
 });

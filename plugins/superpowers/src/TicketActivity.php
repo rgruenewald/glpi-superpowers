@@ -105,6 +105,15 @@ final class TicketActivity
     }
 
     /** Only for a ticket already checked with Ticket::can(READ). */
+    public static function answered(int $id): bool
+    {
+        global $DB;
+        $answered = str_replace('TABLE.', 't.', self::expressions((int) Session::getLoginUserID())['answered']);
+        $result = $DB->doQuery("SELECT $answered AS answered FROM glpi_tickets t WHERE t.id=$id");
+        return (bool) $DB->fetchAssoc($result)['answered'];
+    }
+
+    /** Only for a ticket already checked with Ticket::can(READ). */
     public static function state(Ticket $ticket): array
     {
         global $DB;

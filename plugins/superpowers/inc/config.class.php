@@ -114,7 +114,7 @@ class PluginSuperpowersConfig
                 || (bool) $global['timeline_newest_first'];
             $settings['hide_native_answer'] = (bool) ($global['hide_native_answer'] ?? false);
         }
-        $entity = $DB->request([
+        $entity = $entities_id === 0 ? $global : $DB->request([
             'FROM'  => 'glpi_plugin_superpowers_configs',
             'WHERE' => ['entities_id' => $entities_id],
         ])->current();
@@ -239,8 +239,24 @@ class PluginSuperpowersConfig
         );
     }
 
+    private static function timelineNewestFirst(): bool
+    {
+        global $DB;
+        $table = 'glpi_plugin_superpowers_configs';
+        if (!$DB->tableExists($table) || !$DB->fieldExists($table, 'timeline_newest_first')) {
+            return true;
+        }
+
+        $global = $DB->request([
+            'SELECT' => ['timeline_newest_first'],
+            'FROM'   => $table,
+            'WHERE'  => ['entities_id' => 0],
+        ])->current();
+        return (bool) ($global['timeline_newest_first'] ?? true);
+    }
+
     /**
-     * Apply the configured entity order before GLPI obtains timeline entries.
+     * Apply the configured global order before GLPI obtains timeline entries.
      * This updates only the current session and never writes user preferences.
      */
     public static function applyTimelineOrderForCurrentTicket(): void
@@ -260,9 +276,7 @@ class PluginSuperpowersConfig
             return;
         }
 
-        $timeline_order = self::forEntity(
-            (int) $ticket->getField('entities_id'),
-        )['timeline_newest_first']
+        $timeline_order = self::timelineNewestFirst()
             ? CommonITILObject::TIMELINE_ORDER_REVERSE
             : CommonITILObject::TIMELINE_ORDER_NATURAL;
 
@@ -348,25 +362,67 @@ class PluginSuperpowersConfig
     }
 
     /**
+     * @param list<int> $entityIds
+     * @param array<int,array{itemtype:string}> $templates
+     * @return array{orders:array<int,list<int>>, assigned:array<int,int>, valid:array<int,true>}
+     */
+    public static function templateAssignmentPage(array $entityIds, array $templates): array
+    {
+        global $DB;
+        $orders = $assigned = $valid = [];
+        if ($entityIds !== [] && $DB->tableExists('glpi_plugin_superpowers_configs')) {
+            $ids = [];
+            foreach ($entityIds as $id) {
+                $orders[$id] = self::entityLookupOrder($id);
+                $ids += array_fill_keys($orders[$id], true);
+            }
+            foreach ($DB->request([
+                'SELECT' => ['entities_id', 'notificationtemplates_id'],
+                'FROM' => 'glpi_plugin_superpowers_configs',
+                'WHERE' => ['entities_id' => array_keys($ids)],
+            ]) as $row) {
+                $templateId = (int) ($row['notificationtemplates_id'] ?? 0);
+                $assigned[(int) $row['entities_id']] = $templateId;
+                // SQL collation can match item types that fail the single-template check.
+                if (self::isTicketTemplateType($templates[$templateId]['itemtype'] ?? null)) {
+                    $valid[$templateId] = true;
+                }
+            }
+        }
+        return compact('orders', 'assigned', 'valid');
+    }
+
+    /**
+     * @param array{orders:array<int,list<int>>, assigned:array<int,int>, valid:array<int,true>}|null $page
      * @return array{direct:int, effective:int, source_entities_id:int}
      */
-    public static function notificationTemplateAssignmentForEntity(int $entities_id): array
+    public static function notificationTemplateAssignmentForEntity(int $entities_id, ?array $page = null): array
     {
         global $DB;
         $direct = 0;
-        if (!$DB->tableExists('glpi_plugin_superpowers_configs')) {
-            return ['direct' => 0, 'effective' => 0, 'source_entities_id' => $entities_id];
+        if ($page !== null) {
+            $order = $page['orders'][$entities_id] ?? [];
+        } else {
+            $order = $DB->tableExists('glpi_plugin_superpowers_configs') ? self::entityLookupOrder($entities_id) : [];
         }
-        foreach (self::entityLookupOrder($entities_id) as $entityId) {
-            $row = $DB->request([
-                'FROM'  => 'glpi_plugin_superpowers_configs',
-                'WHERE' => ['entities_id' => $entityId],
-            ])->current();
-            $templateId = (int) ($row['notificationtemplates_id'] ?? 0);
+        foreach ($order as $entityId) {
+            if ($page !== null) {
+                $templateId = $page['assigned'][$entityId] ?? 0;
+            } else {
+                $row = $DB->request([
+                    'SELECT' => ['notificationtemplates_id'],
+                    'FROM'   => 'glpi_plugin_superpowers_configs',
+                    'WHERE'  => ['entities_id' => $entityId],
+                ])->current();
+                $templateId = (int) ($row['notificationtemplates_id'] ?? 0);
+            }
             if ($entityId === $entities_id) {
                 $direct = $templateId;
             }
-            if ($templateId > 0 && self::validTicketTemplateId($templateId) > 0) {
+            $valid = $page !== null
+                ? isset($page['valid'][$templateId])
+                : self::validTicketTemplateId($templateId) > 0;
+            if ($templateId > 0 && $valid) {
                 return [
                     'direct' => $direct,
                     'effective' => $templateId,
@@ -397,6 +453,11 @@ class PluginSuperpowersConfig
         );
     }
 
+    private static function isTicketTemplateType(mixed $type): bool
+    {
+        return $type === Ticket::class;
+    }
+
     private static function validTicketTemplateId(int $notificationtemplates_id): int
     {
         if ($notificationtemplates_id <= 0) {
@@ -404,7 +465,7 @@ class PluginSuperpowersConfig
         }
         $template = new NotificationTemplate();
         return $template->getFromDB($notificationtemplates_id)
-            && $template->getField('itemtype') === Ticket::class
+            && self::isTicketTemplateType($template->getField('itemtype'))
             ? $notificationtemplates_id
             : 0;
     }
@@ -518,8 +579,9 @@ class PluginSuperpowersConfig
         }
         foreach (self::entityLookupOrder($entities_id) as $entityId) {
             $row = $DB->request([
-                'FROM'  => 'glpi_plugin_superpowers_configs',
-                'WHERE' => ['entities_id' => $entityId],
+                'SELECT' => ['signature_html'],
+                'FROM'   => 'glpi_plugin_superpowers_configs',
+                'WHERE'  => ['entities_id' => $entityId],
             ])->current();
             $signature = trim((string) ($row['signature_html'] ?? ''));
             if ($signature !== '') {
@@ -560,46 +622,59 @@ class PluginSuperpowersConfig
 
     private static function expandTicketVariables(string $template, Ticket $ticket, bool $html): string
     {
+        if (!str_contains($template, '##')) {
+            return $template;
+        }
+
         $escape = static fn(mixed $text): string => $html
             ? htmlspecialchars((string) $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
             : (string) $text;
-        $value = static fn(string $field): string => $escape($ticket->getField($field));
+        $values = [];
+        $fields = [
+            'ticket' => [
+                'id' => 'id', 'title' => 'name', 'description' => 'content',
+                'creationdate' => 'date', 'lastupdate' => 'date_mod', 'status' => 'status',
+                'priority' => 'priority', 'urgency' => 'urgency', 'impact' => 'impact',
+            ],
+            'agent' => [
+                'firstname' => 'firstname', 'lastname' => 'realname', 'name' => 'name',
+                'phone' => 'phone', 'phone2' => 'phone2', 'mobile' => 'mobile',
+            ],
+            'entity' => [
+                'name' => 'name', 'fullname' => 'completename', 'email' => 'email',
+                'phone' => 'phonenumber', 'fax' => 'fax', 'address' => 'address',
+                'postcode' => 'postcode', 'town' => 'town', 'state' => 'state', 'country' => 'country',
+            ],
+        ];
+        foreach ($fields as $source => $mapping) {
+            $item = null;
+            foreach ($mapping as $name => $field) {
+                $token = "##{$source}.{$name}##";
+                if (!str_contains($template, $token)) {
+                    continue;
+                }
+                if ($item === null) {
+                    if ($source === 'agent') {
+                        $item = new User();
+                        $item->getFromDB((int) Session::getLoginUserID());
+                    } elseif ($source === 'entity') {
+                        $item = new Entity();
+                        $item->getFromDB((int) $ticket->getField('entities_id'));
+                    } else {
+                        $item = $ticket;
+                    }
+                }
+                $values[$token] = $escape($item->getField($field));
+            }
+        }
+        if (str_contains($template, '##ticket.url##')) {
+            $values['##ticket.url##'] = $escape(method_exists($ticket, 'getLinkURL') ? $ticket->getLinkURL() : '');
+        }
+        if (str_contains($template, '##agent.email##')) {
+            $values['##agent.email##'] = $escape(UserEmail::getDefaultForUser((int) Session::getLoginUserID()));
+        }
 
-        $agent = new User();
-        $agent->getFromDB((int) Session::getLoginUserID());
-        $entity = new Entity();
-        $entity->getFromDB((int) $ticket->getField('entities_id'));
-        $agentEmail = UserEmail::getDefaultForUser((int) Session::getLoginUserID());
-
-        return strtr($template, [
-            '##ticket.id##'           => $value('id'),
-            '##ticket.title##'        => $value('name'),
-            '##ticket.description##'  => $value('content'),
-            '##ticket.creationdate##' => $value('date'),
-            '##ticket.lastupdate##'   => $value('date_mod'),
-            '##ticket.status##'       => $value('status'),
-            '##ticket.priority##'     => $value('priority'),
-            '##ticket.urgency##'      => $value('urgency'),
-            '##ticket.impact##'       => $value('impact'),
-            '##ticket.url##'          => $escape(method_exists($ticket, 'getLinkURL') ? $ticket->getLinkURL() : ''),
-            '##agent.firstname##'     => $escape($agent->getField('firstname')),
-            '##agent.lastname##'      => $escape($agent->getField('realname')),
-            '##agent.name##'          => $escape($agent->getField('name')),
-            '##agent.email##'         => $escape($agentEmail),
-            '##agent.phone##'         => $escape($agent->getField('phone')),
-            '##agent.phone2##'        => $escape($agent->getField('phone2')),
-            '##agent.mobile##'        => $escape($agent->getField('mobile')),
-            '##entity.name##'         => $escape($entity->getField('name')),
-            '##entity.fullname##'     => $escape($entity->getField('completename')),
-            '##entity.email##'        => $escape($entity->getField('email')),
-            '##entity.phone##'        => $escape($entity->getField('phonenumber')),
-            '##entity.fax##'          => $escape($entity->getField('fax')),
-            '##entity.address##'      => $escape($entity->getField('address')),
-            '##entity.postcode##'     => $escape($entity->getField('postcode')),
-            '##entity.town##'         => $escape($entity->getField('town')),
-            '##entity.state##'        => $escape($entity->getField('state')),
-            '##entity.country##'      => $escape($entity->getField('country')),
-        ]);
+        return strtr($template, $values);
     }
 
     public static function setWaitingAfterSend(Ticket $ticket): bool

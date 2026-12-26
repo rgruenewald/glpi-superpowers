@@ -82,7 +82,8 @@ final class Preferences
         return array_map('intval', array_intersect($ids, array_keys(NotificationSettings::profiles())));
     }
 
-    public static function entities(int $user): array
+    /** @param array<int, int|null>|null $parents Optional parent map for this render only. */
+    public static function entities(int $user, ?array &$parents = null): array
     {
         global $DB;
         $profiles = self::profiles();
@@ -91,6 +92,7 @@ final class Preferences
         }
         $ids = [];
         foreach ($DB->request([
+            'SELECT' => ['entities_id', 'is_recursive'],
             'FROM' => 'glpi_profiles_users',
             'WHERE' => ['users_id' => $user, 'profiles_id' => $profiles],
         ]) as $grant) {
@@ -102,8 +104,15 @@ final class Preferences
         }
         $entities = [];
         if ($ids) {
-            foreach ($DB->request(['FROM' => Entity::getTable(), 'WHERE' => ['id' => array_values($ids)]]) as $row) {
-                $entities[(int) $row['id']] = $row['completename'];
+            foreach ($DB->request([
+                'SELECT' => ['id', 'completename', 'entities_id'],
+                'FROM' => Entity::getTable(), 'WHERE' => ['id' => array_values($ids)],
+            ]) as $row) {
+                $id = (int) $row['id'];
+                $entities[$id] = $row['completename'];
+                if ($parents !== null) {
+                    $parents[$id] = (int) $row['entities_id'];
+                }
             }
         }
         natcasesort($entities);
@@ -120,14 +129,15 @@ final class Preferences
         return $rows;
     }
 
-    public static function effective(array $rows, int $entity): array
+    /** @param array<int, int|null> $parents Child to parent ID for one operation; null means missing. */
+    public static function effective(array $rows, int $entity, array &$parents = []): array
     {
-        $source = self::source($rows, $entity);
+        $source = self::source($rows, $entity, $parents);
         return $source === null ? self::DEFAULTS : $rows[$source];
     }
 
     /** Nearest saved row, including inaccessible ancestors. Only display names from entities(). */
-    public static function source(array $rows, int $entity): ?int
+    public static function source(array $rows, int $entity, array &$parents = []): ?int
     {
         global $DB;
         $seen = [];
@@ -139,13 +149,16 @@ final class Preferences
                 break;
             }
             $seen[$entity] = true;
-            $parent = $DB->request([
-                'SELECT' => ['entities_id'], 'FROM' => Entity::getTable(), 'WHERE' => ['id' => $entity],
-            ])->current();
-            if (!$parent) {
+            if (!array_key_exists($entity, $parents)) {
+                $parent = $DB->request([
+                    'SELECT' => ['entities_id'], 'FROM' => Entity::getTable(), 'WHERE' => ['id' => $entity],
+                ])->current();
+                $parents[$entity] = $parent ? (int) $parent['entities_id'] : null;
+            }
+            if ($parents[$entity] === null) {
                 break;
             }
-            $entity = (int) $parent['entities_id'];
+            $entity = $parents[$entity];
         }
         return null;
     }
@@ -184,6 +197,11 @@ final class Preferences
         }
         if (!$input) {
             return false;
+        }
+        // A single target cannot have another selected ancestor.
+        if (count($input) === 1) {
+            self::save($user, $input);
+            return true;
         }
         // A selected ancestor already covers inherited children. An intervening
         // unselected override (even outside the current grants) breaks that chain.

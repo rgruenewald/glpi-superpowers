@@ -329,6 +329,8 @@ test('quoted history keeps the message but not previous BCC or delivery metadata
   expect(preview.body_html).toContain('Ticketmailer browser E2E content');
   expect(preview.body_html).not.toContain('blind@example.test');
   expect(preview.body_text).not.toContain('blind@example.test');
+  const text = await page.request.get('/plugins/superpowers/ajax/forward_preview.php?tickets_id=' + ticket + '&format=text');
+  expect(await text.json()).toEqual({ body_text: preview.body_text });
 
   await openDock(page);
   const form = page.locator('form.superpowers-compose:visible');
@@ -362,6 +364,12 @@ test('public history and selected attachment forward without private or unselect
   const history = await preview.json();
   expect(history.body_html).toContain('E2E_PUBLIC_CONTEXT');
   expect(history.body_html).not.toContain('E2E_PRIVATE_CONTEXT');
+  expect(Object.keys(history).sort()).toEqual(['body_html', 'body_text', 'mode', 'subject']);
+  expect(history.body_text).toContain('E2E_PUBLIC_CONTEXT');
+  expect(history.body_text).not.toContain('E2E_PRIVATE_CONTEXT');
+  const url = '/plugins/superpowers/ajax/forward_preview.php?tickets_id=' + f.ticket;
+  expect(await (await page.request.get(url + '&format=unknown')).json()).toEqual(history);
+  expect(await (await page.request.get(url + '&format=text')).json()).toEqual({ body_text: history.body_text });
   await page.locator('.superpowers-options > summary').click();
   await page.locator('[name=new_conversation]').check();
   await page.locator('.superpowers-options > summary').click();
@@ -397,6 +405,9 @@ test('history endpoints and send reject private and foreign document IDs', async
     expect(denied.status()).toBe(404);
     const preview = await post(page, '/plugins/superpowers/ajax/forward_preview.php', { tickets_id: String(f.ticket), 'history_attachments[]': String(id) });
     expect(preview.status()).toBe(400);
+    const text = await post(page, '/plugins/superpowers/ajax/forward_preview.php?format=text', { tickets_id: String(f.ticket), 'history_attachments[]': String(id) });
+    expect(text.status()).toBe(400);
+    expect(await text.json()).toEqual(await preview.json());
     await page.locator('form.superpowers-compose').evaluate((form, documentId) => {
       const input = document.createElement('input');
       input.type = 'hidden'; input.name = 'history_attachments[]'; input.value = documentId; form.appendChild(input);
@@ -518,6 +529,8 @@ test('entity boundaries, recursive grants and profile reply policy protect direc
   expect(foreignLog.status()).toBe(403);
   const foreignDocument = await page.request.get('/plugins/superpowers/front/history_attachment.php?tickets_id=' + f.foreignTicket + '&documents_id=' + f.foreignDocument);
   expect(foreignDocument.status()).toBe(403);
+  const foreignPreview = await page.request.get('/plugins/superpowers/ajax/forward_preview.php?format=text&tickets_id=' + f.foreignTicket);
+  expect(foreignPreview.status()).toBe(403);
   for (const endpoint of ['front/send.php', 'ajax/upload.php', 'ajax/upload_image.php', 'ajax/forward_preview.php', 'ajax/validate_recipients.php', 'ajax/autocomplete_users.php']) {
     const denied = await post(page, '/plugins/superpowers/' + endpoint, { tickets_id: String(f.foreignTicket), recipients_to: 'recipient@example.test' });
     expect(denied.status()).toBe(403);

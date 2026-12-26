@@ -30,19 +30,59 @@ test('knowledge picker never copies a login page after a redirect or an article 
         const redirected = await picker.selectKnowledgeArticle(modal, '2').catch(() => false);
         picker.bindKnowledgeModal(modal);
         const selectWhileClosing = async cancel => {
-            let respond;
-            window.fetch = () => new Promise(resolve => { respond = resolve; });
+            let respond, signal;
+            window.fetch = (_, options) => new Promise(resolve => {
+                signal = options.signal;
+                respond = resolve;
+            });
             const selection = picker.selectKnowledgeArticle(modal, '3');
             if (cancel) modal.addEventListener('hide.bs.modal', event => event.preventDefault(), { once: true });
             modal.dispatchEvent(new Event('hide.bs.modal', { cancelable: true }));
             respond(new Response(cancel ? 'Still open' : 'Dismissed'));
-            return selection;
+            return [await selection, signal?.aborted];
         };
         const retained = await selectWhileClosing(true);
         const dismissed = await selectWhileClosing(false);
         return { copies, hidden, redirected, retained, dismissed };
     });
-    assert.deepEqual(result, { copies: ['Article', 'Still open'], hidden: 2, redirected: false, retained: true, dismissed: false });
+    assert.deepEqual(result, { copies: ['Article', 'Still open'], hidden: 2, redirected: false, retained: [true, false], dismissed: [false, true] });
+});
+
+test('knowledge picker aborts an in-progress response body on dismissal', { timeout: 10000 }, async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    const server = require('node:http').createServer((req, res) => {
+        if (req.url !== '/Knowbase/KnowbaseItem/1/Content') return res.end('Ready');
+        res.setHeader('Content-Type', 'text/html');
+        res.write('Partial article'); // Keep the body open until the browser cancels it.
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    t.after(() => server.close());
+    await page.goto('http://127.0.0.1:' + server.address().port);
+    await page.addScriptTag({ path: 'plugins/superpowers/public/js/ticketmailer/knowledge.js' });
+    const result = await page.evaluate(async () => {
+        window.CFG_GLPI = { root_doc: '' };
+        const picker = window.superpowersKnowledge();
+        const modal = document.createElement('div');
+        picker.bindKnowledgeModal(modal);
+        const read = Response.prototype.text;
+        let errorName;
+        Response.prototype.text = function () {
+            const body = read.call(this);
+            modal.dispatchEvent(new Event('hide.bs.modal', { cancelable: true }));
+            return body.catch(error => {
+                errorName = error.name;
+                throw error;
+            });
+        };
+        const selected = await Promise.race([
+            picker.selectKnowledgeArticle(modal, '1'),
+            new Promise(resolve => setTimeout(() => resolve('still reading'), 3000)),
+        ]);
+        return { selected, errorName };
+    });
+    assert.deepEqual(result, { selected: false, errorName: 'AbortError' });
 });
 
 test('knowledge preview separates all heading levels when switching between identically titled articles', async (t) => {

@@ -172,6 +172,19 @@ class PluginSuperpowersAudit
         return $id;
     }
 
+    public static function findTicketId(int $id): ?int
+    {
+        global $DB;
+        foreach ($DB->request([
+            'SELECT' => ['tickets_id'],
+            'FROM' => 'glpi_plugin_superpowers_logs',
+            'WHERE' => ['id' => $id],
+        ]) as $row) {
+            return (int) $row['tickets_id'];
+        }
+        return null;
+    }
+
     /** @return array<string, mixed>|null */
     public static function find(int $id): ?array
     {
@@ -185,13 +198,21 @@ class PluginSuperpowersAudit
         return null;
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * Log tab summaries only. Use find() for the complete audit entry.
+     *
+     * @return list<array{id: int|string, subject: string, sent_at: string, recipients_to: string,
+     *     recipients_cc: ?string, recipients_bcc: ?string, status: string, timeline_status: string}>
+     */
     public static function listForTicket(int $tickets_id): array
     {
         global $DB;
         $rows = [];
         foreach (
             $DB->request([
+                'SELECT' => [
+                    'id', 'subject', 'sent_at', 'recipients_to', 'recipients_cc', 'recipients_bcc', 'status', 'timeline_status',
+                ],
                 'FROM' => 'glpi_plugin_superpowers_logs',
                 'WHERE' => ['tickets_id' => $tickets_id],
                 'ORDER' => 'sent_at DESC',

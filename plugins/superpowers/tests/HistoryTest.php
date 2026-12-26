@@ -75,30 +75,66 @@ final class HistoryTest extends TestCase
         global $DB;
         function __(string $message, string $domain): string { return $message; }
         $ticket = new class {
+            public string $content = 'Question';
             public function getField(string $field): mixed
             {
                 return ['id' => 1, 'name' => 'Example', 'users_id_recipient' => 7,
-                    'date_creation' => '2026-01-01', 'content' => 'Question'][$field] ?? null;
+                    'date_creation' => '2026-01-01', 'content' => $this->content][$field] ?? null;
             }
         };
         class_alias($ticket::class, 'Ticket');
         $user = new class {
+            public static array $lookups = [];
             private int $id;
-            public function getFromDB(int $id): bool { $this->id = $id; return true; }
-            public function getFriendlyName(): string { return 'Writer ' . $this->id; }
+            public function getFromDB(int $id): bool
+            {
+                self::$lookups[] = $id;
+                $this->id = $id;
+                return $id !== 99;
+            }
+            public function getFriendlyName(): string
+            {
+                return $this->id === 9 ? 'A & <B>' : 'Writer ' . $this->id;
+            }
         };
         class_alias($user::class, 'User');
         $DB = new class {
+            public array $followups = [['id' => 2, 'date' => '2026-01-02', 'users_id' => 8, 'content' => 'Answer']];
+            public array $logs = [];
             public function request(array $query): array
             {
-                return $query['FROM'] === 'glpi_itilfollowups'
-                    ? [['id' => 2, 'date' => '2026-01-02', 'users_id' => 8, 'content' => 'Answer']]
-                    : [];
+                return $query['FROM'] === 'glpi_itilfollowups' ? $this->followups : $this->logs;
             }
         };
         $history = PluginSuperpowersHistory::render($ticket);
         self::assertStringContainsString('Writer 7 wrote:</small></p><blockquote>Question', $history);
         self::assertStringContainsString('Writer 8 wrote:</small></p><blockquote>Answer', $history);
+        self::assertSame([7, 8], $user::$lookups);
+
+        $user::$lookups = [];
+        $ticket->content = '<div class="superpowers-followup">metadata</div>';
+        $DB->logs = [['followups_id' => 2], ['followups_id' => 3]];
+        $DB->followups = [
+            ['id' => 2, 'date' => 'D2', 'users_id' => 8, 'content' => 'Lost marker'],
+            ['id' => 3, 'date' => 'D3', 'users_id' => 9, 'content' => 'Lost marker'],
+            ['id' => 4, 'date' => 'D4', 'users_id' => 9, 'content' => '0'],
+            ['id' => 5, 'date' => 'D5', 'users_id' => 9, 'content' => '<p>Again</p>'],
+            ['id' => 6, 'date' => 'D6', 'users_id' => 99, 'content' => 'Missing'],
+            ['id' => 7, 'date' => 'D7', 'users_id' => 99, 'content' => 'Still missing'],
+            ['id' => 8, 'date' => 'D8', 'users_id' => 0, 'content' => 'Zero'],
+            ['id' => 9, 'date' => 'D9', 'users_id' => -1, 'content' => 'Negative'],
+        ];
+        self::assertSame(
+            '<p>Ticket #1: Example</p>'
+            . '<p><small>On D4, A &amp; &lt;B&gt; wrote:</small></p><blockquote>0</blockquote>'
+            . '<p><small>On D5, A &amp; &lt;B&gt; wrote:</small></p><blockquote><p>Again</p></blockquote>'
+            . '<p><small>On D6, Unknown wrote:</small></p><blockquote>Missing</blockquote>'
+            . '<p><small>On D7, Unknown wrote:</small></p><blockquote>Still missing</blockquote>'
+            . '<p><small>On D8, Unknown wrote:</small></p><blockquote>Zero</blockquote>'
+            . '<p><small>On D9, Unknown wrote:</small></p><blockquote>Negative</blockquote>',
+            PluginSuperpowersHistory::render($ticket),
+        );
+        self::assertSame([9, 99], $user::$lookups);
     }
 
     #[Test]

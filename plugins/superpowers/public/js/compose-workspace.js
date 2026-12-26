@@ -90,16 +90,18 @@
                 const excerpt = document.createElement('pre');
                 excerpt.hidden = true;
                 picker.append(preview,excerpt);
-                let selected, pending;
+                let selected, pending, hoverTimer;
+                const cancelHover = () => clearTimeout(hoverTimer);
+                picker.querySelector('input[type=search]')?.addEventListener('input',cancelHover);
                 picker.addEventListener('beforetoggle',event => {
                     if (event.newState === 'closed') {
+                        cancelHover();
                         pending?.abort();
                         selected = null;
                         excerpt.hidden = preview.hidden = true;
                     }
                 });
-                const inspect = event => {
-                    const row = event.target.closest('li');
+                const inspect = row => {
                     if (!row || row === selected) return;
                     selected = row;
                     pending?.abort();
@@ -124,8 +126,24 @@
                     preview.hidden = !preview.hasAttribute('src');
                 };
                 preview.onerror = () => { preview.hidden = true; };
-                picker.addEventListener('mouseover',inspect);
-                picker.addEventListener('focusin',inspect);
+                picker.addEventListener('mouseover',event => {
+                    const row = event.target.closest('li');
+                    if (!row || row.contains(event.relatedTarget)) return;
+                    cancelHover();
+                    if (row === selected) return;
+                    hoverTimer = setTimeout(() => {
+                        if (files.open && picker.matches(':popover-open') && picker.contains(row)
+                            && row.isConnected && !row.hidden && row.getClientRects().length) inspect(row);
+                    },150);
+                });
+                picker.addEventListener('mouseout',event => {
+                    const row = event.target.closest('li');
+                    if (row && !row.contains(event.relatedTarget)) cancelHover();
+                });
+                picker.addEventListener('focusin',event => {
+                    cancelHover();
+                    inspect(event.target.closest('li'));
+                });
             }
             const filter = files.querySelector('input[type=search]');
             filter?.addEventListener('keydown', event => {
@@ -152,6 +170,7 @@
             output.textContent = '…';
             const url = new URL('forward_preview.php', new URL(form.dataset.uploadUrl, document.baseURI));
             url.searchParams.set('tickets_id', form.elements.tickets_id.value);
+            url.searchParams.set('format', 'text');
             try {
                 const response = await fetch(url, { signal: pending.signal, cache: 'no-store' });
                 if (!response.ok) throw new Error();

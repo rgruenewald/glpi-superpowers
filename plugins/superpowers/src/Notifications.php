@@ -19,7 +19,6 @@ use Profile;
 use Session;
 use Ticket;
 use Ticket_User;
-use User;
 
 final class Notifications
 {
@@ -193,10 +192,19 @@ final class Notifications
         $target->setMode(Notification_NotificationTemplate::MODE_MAIL)->setEvent(NotificationEventMailing::class);
         $target->setAllowResponse(true);
         if ($assigned) {
+            global $DB;
             foreach ($assigned as $id) {
-                $user = new User();
-                if ($id > 0 && $user->getFromDB($id)) {
-                    $target->addToRecipientsList(['users_id' => $id, 'language' => $user->fields['language'] ?? '']);
+                if ($id <= 0) {
+                    continue;
+                }
+                // A recipient hook can change the next user before GLPI resolves them.
+                foreach ($DB->request([
+                    'SELECT' => ['id', 'language'],
+                    'FROM' => 'glpi_users',
+                    'WHERE' => ['id' => $id],
+                    'LIMIT' => 1,
+                ]) as $user) {
+                    $target->addToRecipientsList(['users_id' => $id, 'language' => $user['language'] ?? '']);
                 }
             }
         } else {
@@ -210,13 +218,14 @@ final class Notifications
         $messages = [];
         // GLPI deduplicates addresses, but a hook can add aliases for the same agent.
         $notified = [];
+        $parents = [];
         $template = AgentTemplates::selected($switch);
         foreach ($target->target as $recipient) {
             $user = (int) ($recipient['users_id'] ?? 0);
             // GLPI hooks can extend even a profile-based target after its initial lookup.
             if ($user <= 0 || $user === $actor || !empty($notified[$user])
                 || ($assigned && !in_array($user, $assigned, true))
-                || empty($recipient['email']) || !Preferences::effective(Preferences::all($user), $entity)[$switch]
+                || empty($recipient['email']) || !Preferences::effective(Preferences::all($user), $entity, $parents)[$switch]
                 || !self::hasAgentProfile($user, $entity)) {
                 continue;
             }

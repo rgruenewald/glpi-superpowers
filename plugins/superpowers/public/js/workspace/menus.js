@@ -81,10 +81,17 @@
     return url;
   }
 
-  async function summary(native, field, ids = []) {
+  async function summary(native, field, ids = null) {
     const params = listUrl(native).searchParams;
     params.set('dimension', field);
-    if (ids.length) params.set('visible', ids.join(','));
+    params.delete('summary_view');
+    // Only the grouping caller supplies a page of IDs, which may be empty.
+    if (field === '80' && ids !== null) params.set('summary_view', 'groups');
+    if (field === '4' || field === '5') {
+      params.delete('visible');
+      if (ids === null) params.set('summary_view', 'people');
+    }
+    if (ids?.length) params.set('visible', ids.join(','));
     const response = await fetch(root + '/plugins/superpowers/ajax/ticket_groups.php?' + params, {cache: 'no-store'});
     if (!response.ok) throw new Error('Ticket groups unavailable');
     return response.json();

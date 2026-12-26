@@ -346,12 +346,13 @@
       dialog.append(heading,search,filters,body,footer);
       document.body.append(dialog);
       const author = authoring({dialog, heading, close, mail, panel, sources, target, status, search, reset});
-      let timer, lookup, reading, filter, chosen, content;
+      let timer, lookup, reading, filter, chosen, content, previewFailed;
       const loading = t("Loading…");
       const empty = t("No results");
       const clear = () => {
         reading?.abort();
         chosen = content = null;
+        previewFailed = false;
         preview.replaceChildren();
         insert.disabled = true;
       };
@@ -384,7 +385,9 @@
           }
           insert.disabled = false;
         } catch {
-          if (!controller.signal.aborted) text.textContent = t("Preview unavailable");
+          if (controller.signal.aborted) return;
+          previewFailed = true;
+          text.textContent = t("Preview unavailable");
         }
       }
       function render(previous) {
@@ -507,7 +510,7 @@
         const index = hits.findIndex(hit=>hit.getAttribute('aria-pressed')==='true');
         const hit = hits[Math.max(0,Math.min(hits.length-1,index+(event.key==='ArrowDown'?1:-1)))];
         hit.focus();
-        hit.click();
+        if (hit !== hits[index] || (previewFailed && !event.repeat)) hit.click();
       };
       close.onclick = dismiss;
       dialog.onclose = () => { author.destroy?.(); clearTimeout(timer); lookup?.abort(); clear(); dialog.remove(); trigger.focus(); };

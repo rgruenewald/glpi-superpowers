@@ -67,12 +67,14 @@ namespace {
     require __DIR__ . '/../inc/config.class.php';
     function __($text, $domain) { return $text; }
     class Session {
+        public static bool $readsAllTickets = false;
         public static function getNewCSRFToken(): string { return 'synthetic'; }
         public static function getLoginUserID(): int { return 1; }
         public static function getCurrentInterface(): string { return 'central'; }
-        public static function haveRight($key, $right): bool { return ($key === 'config' && $right === UPDATE) || ($key === 'bookmark_public' && $right === READ && SavedSearch::$record); }
+        public static function haveRight($key, $right): bool { return ($key === 'ticket' && $right === Ticket::READALL && self::$readsAllTickets) || ($key === 'ticket' && Ticket::$record && $right === UPDATE) || ($key === 'config' && $right === UPDATE) || ($key === 'bookmark_public' && $right === READ && SavedSearch::$record); }
     }
     class Html {
+        public static function hidden(string $name, array $options): string { return ''; }
         public static function generateMenuSession(): array { return $_SESSION['glpimenu'] ?? []; }
     }
     class SavedSearch {
@@ -87,9 +89,12 @@ namespace {
         public function delete(array $input, bool $force): bool { self::$record = []; return true; }
     }
     class Profile_User {
+        public static int $profileReads = 0;
+        public static array $entities = [1, '2'];
         public static function getUserEntities(int $user): array { return [1, 2, 3]; }
         public static function getEntitiesForProfileByUser(int $user, int $profile, bool $recursive): array {
-            return $user === 1 && $profile === 5 && $recursive ? [1, '2'] : [];
+            ++self::$profileReads;
+            return $user === 1 && $profile === 5 && $recursive ? self::$entities : [];
         }
     }
     class User { public function getID(): int { return 12; } }
@@ -99,11 +104,38 @@ namespace {
     }
     class ITILFollowup { public array|false $input = []; public static string $rightname = 'followup'; public const SEEPRIVATE = 1, SEEPUBLIC = 2; }
     class CommonITILActor { public const ASSIGN = 2; }
-    class Ticket_User { public function find($where, $order): array { return []; } }
+    class Ticket_User {
+        public static array $rows = [];
+        public static int $reads = 0;
+        public function find($where, $order): array {
+            check($where === ['tickets_id'=>7, 'type'=>CommonITILActor::ASSIGN] && $order === 'id', 'ordered assignments');
+            ++self::$reads;
+            return self::$rows[static::class] ?? [];
+        }
+    }
     class Group_Ticket extends Ticket_User {}
     class CommonITILObject { public const TIMELINE_ORDER_REVERSE = 'reverse', TIMELINE_ORDER_NATURAL = 'natural'; }
     class Ticket {
-        public function getFromDB(int $id): bool { return $id === 42; }
+        public static array $record = [];
+        public function getFromDB(int $id): bool {
+            if ($id === 7 && self::$record) {
+                $this->fields = self::$record;
+                return true;
+            }
+            return $id === 42;
+        }
+        public function isDeleted(): bool { return false; }
+        public function isSolved(bool $closed): bool { return false; }
+        public function enforceReadonlyFields(array $input): array { return $input; }
+        public function canAssignToMe(): bool { return false; }
+        public static ?Closure $afterUpdate = null;
+        public function update(array $input): bool {
+            self::$record = $input + self::$record;
+            if (self::$afterUpdate) {
+                (self::$afterUpdate)();
+            }
+            return true;
+        }
         public function getField(string $field): int { return $field === 'id' ? $this->getID() : ($field === 'entities_id' ? 1 : 0); }
         public static string $rightname = 'ticket';
         public const READALL = 1024;
@@ -114,7 +146,7 @@ namespace {
         public array $fields = [];
         public function getID(): int { return 7; }
         public function getEntityID(): int { return 1; }
-        public function can(int $id, int $right): bool { return false; }
+        public function can(int $id, int $right): bool { return $id === 7 && $this->getFromDB($id); }
         public static function canCreate(): bool { return true; }
         public static function canView(): bool { return true; }
     }
@@ -140,7 +172,13 @@ namespace {
     class Config {
         public static function setConfigurationValues($context, array $values): void { self::$values = $values + self::$values; }
         public static array $values = [];
-        public static function getConfigurationValues($context, $keys = []): array { return self::$values; }
+        public static int $templateDefaultReads = 0;
+        public static function getConfigurationValues($context, $keys = []): array {
+            if (in_array('agent_template_defaults', $keys, true)) {
+                ++self::$templateDefaultReads;
+            }
+            return self::$values;
+        }
     }
     $DB = new class {
         public function tableExists(string $table): bool { return $table !== 'glpi_plugin_superpowers_configs'; }
@@ -154,13 +192,28 @@ namespace {
         public function commit(): void { $this->transaction = false; }
         public function rollBack(): void { $this->transaction = false; }
         public function doQuery(string $sql): void { check($this->locked && $this->transaction, 'lock before row reads'); }
+        public int $entityReads = 0;
+        public array $entityIds = [1,2,3];
         public array $extraSearches = [];
+        public int $matchingReads = 0;
+        public array $relations = ['glpi_tickets_users'=>[], 'glpi_groups_tickets'=>[], 'glpi_suppliers_tickets'=>[]];
+        public array $relationReads = [];
         public function request($query): array {
+            $table = $query['FROM'] ?? '';
+            if (is_string($table) && isset($this->relations[$table])) {
+                check($query === ['FROM'=>$table, 'WHERE'=>['tickets_id'=>7], 'ORDERBY'=>'id'], 'full ordered relation rows');
+                $this->relationReads[] = $table;
+                return $this->relations[$table];
+            }
+            if (($query['FROM'] ?? '') === SavedSearch::getTable() && ($query['SELECT'] ?? []) === ['id', 'query']) {
+                ++$this->matchingReads;
+            }
             if (($query['FROM'] ?? '') === 'glpi_notificationtemplates') {
                 return [['id'=>42, 'name'=>'Ticket', 'language'=>'', 'subject'=>'Update', 'content_text'=>'Ticket', 'content_html'=>'']];
             }
             if (($query['FROM'] ?? '') === 'glpi_entities') {
-                return array_map(static fn($id) => ['id'=>$id, 'name'=>"Site $id", 'completename'=>"Site $id", 'entities_id'=>0], [1,2,3]);
+                ++$this->entityReads;
+                return array_map(static fn($id) => ['id'=>$id, 'name'=>"Site $id", 'completename'=>"Site $id", 'entities_id'=>0], $this->entityIds);
             }
             return SavedSearch::$record ? [...$this->extraSearches, SavedSearch::$record] : [];
         }
@@ -757,6 +810,112 @@ namespace {
     check(array_column($targets, 'outside', 'id') === [2=>false, 3=>true], 'transfer uses active profile, not all grants');
     check($targets[0]['mayLoseAccess'], 'removing assignments may revoke access even within profile');
 
+    $transfer = GlpiPlugin\Superpowers\TicketTransfer::class;
+    $DB->entityIds = [0,1,2,3];
+    foreach ([false, true] as $readsAll) {
+        Session::$readsAllTickets = $readsAll;
+        Profile_User::$entities = ['0', '02', 0, '02'];
+        $targets = $transfer::choices(new Ticket())['targets'];
+        check(array_column($targets, 'outside', 'id') === [0=>false, 2=>false, 3=>true], 'normalize duplicate profile IDs including root');
+        check(array_column($targets, 'mayLoseAccess') === [!$readsAll, !$readsAll, true], 'READALL only protects accessible targets');
+
+        Profile_User::$entities = [];
+        $targets = $transfer::choices(new Ticket())['targets'];
+        check(array_column($targets, 'outside', 'id') === [0=>true, 2=>true, 3=>true], 'empty profile excludes root too');
+        check(array_column($targets, 'mayLoseAccess') === [true, true, true], 'empty profile always warns');
+    }
+    Session::$readsAllTickets = false;
+    Profile_User::$entities = [1, '2'];
+    $DB->entityIds = [1,2,3];
+
+    $ticket = new Ticket();
+    $ticket->fields = Ticket::$record = ['id'=>7, 'status'=>2, 'priority'=>3, 'name'=>'Before'];
+    Config::$values = ['modules'=>'{"workspace":true}', 'workspace'=>'{"details":"1","profiles_details":"5","transfer_profiles":"5"}'];
+    $savedSearch = SavedSearch::$record;
+    SavedSearch::$record = [];
+    $DB->locked = true;
+    $before = hash('sha256', serialize([Ticket::$record, [], [], []]));
+    $entities = $DB->entityReads;
+    $profiles = Profile_User::$profileReads;
+    Ticket_User::$reads = 0;
+    GlpiPlugin\Superpowers\Core\Settings\SettingsSnapshot::load(Config::$values);
+    $result = $details::save(7, $before, ['name'=>'After']);
+    $DB->locked = false;
+    SavedSearch::$record = $savedSearch;
+    $actors = [Ticket_User::class=>[], Group_Ticket::class=>[]];
+    check($result['transferRevision'] === hash('sha256', serialize([Ticket::$record, $actors])), 'saved transfer revision');
+    $reads = [$DB->entityReads - $entities, Profile_User::$profileReads - $profiles, Ticket_User::$reads];
+    check($reads === [0, 0, 0], 'save entity/profile/assignment reads: ' . implode('/', $reads));
+    $user = ['id'=>'14', 'tickets_id'=>'7', 'users_id'=>'12', 'type'=>'2', 'use_notification'=>'1', 'alternative_email'=>'a@example.org'];
+    $other = array_replace($user, ['id'=>81, 'users_id'=>16]);
+    $group = ['id'=>39, 'tickets_id'=>7, 'groups_id'=>3, 'type'=>2];
+    $mixed = [
+        'glpi_tickets_users'=>[array_replace($user, ['id'=>3, 'type'=>1]), $user, $other],
+        'glpi_groups_tickets'=>[$group, array_replace($group, ['id'=>44, 'type'=>'3'])],
+        'glpi_suppliers_tickets'=>[['id'=>51, 'tickets_id'=>7, 'suppliers_id'=>9, 'type'=>2, 'use_notification'=>1, 'alternative_email'=>'']],
+    ];
+    $changed = $mixed;
+    $changed['glpi_tickets_users'][1]['users_id'] = '22';
+    $changed['glpi_groups_tickets'][0]['groups_id'] = 6;
+    $tables = array_keys($mixed);
+    $empty = array_fill_keys($tables, []);
+    foreach ([[$empty, $empty, true], [$mixed, $changed, true], [$mixed, $changed, false]] as [$initial, $updated, $enabled]) {
+        Config::$values['workspace'] = json_encode(['details'=>'1', 'profiles_details'=>'5', 'transfer_profiles'=>$enabled ? '5' : '6']);
+        GlpiPlugin\Superpowers\Core\Settings\SettingsSnapshot::load(Config::$values);
+        $ticket->fields = Ticket::$record = ['id'=>7, 'status'=>2, 'priority'=>3, 'name'=>'Before'];
+        $DB->relations = $initial;
+        $DB->relationReads = [];
+        Ticket_User::$reads = 0;
+        $expectedActors = $initial === $empty ? $actors : [Ticket_User::class=>[14=>$user, 81=>$other], Group_Ticket::class=>[39=>$group]];
+        Ticket_User::$rows = $expectedActors;
+        $view = $details::context($ticket, '');
+        $before = hash('sha256', serialize([Ticket::$record, ...array_values($initial)]));
+        check($view['revision'] === $before && array_key_exists('transfer', $view) === $enabled, 'detail revision and transfer visibility');
+        if ($enabled) {
+            check($view['transfer']['revision'] === hash('sha256', serialize([Ticket::$record, $expectedActors])), 'context transfer hash');
+        }
+        check($DB->relationReads === $tables && Ticket_User::$reads === 0, 'context reads: ' . json_encode([$DB->relationReads, Ticket_User::$reads]));
+        $DB->locked = true;
+        Ticket_User::$reads = 0;
+        $DB->relationReads = [];
+        Ticket::$afterUpdate = static function () use ($DB, $updated, $empty, $actors): void {
+            $DB->relations = $updated;
+            Ticket_User::$rows = $updated === $empty ? $actors : [
+                Ticket_User::class=>[14=>$updated['glpi_tickets_users'][1], 81=>$updated['glpi_tickets_users'][2]],
+                Group_Ticket::class=>[39=>$updated['glpi_groups_tickets'][0]],
+            ];
+        };
+        $result = $details::save(7, $before, ['name'=>'After']);
+        Ticket::$afterUpdate = null;
+        check($result['revision'] === hash('sha256', serialize([Ticket::$record, ...array_values($updated)])), 'post-update detail hash');
+        check(array_key_exists('transferRevision', $result) === $enabled, 'save transfer visibility');
+        if ($enabled) {
+            check($result['transferRevision'] === hash('sha256', serialize([Ticket::$record, Ticket_User::$rows])), 'post-update transfer hash');
+        }
+        check($DB->relationReads === [...$tables, ...$tables] && Ticket_User::$reads === 0, 'save reads: ' . json_encode([$DB->relationReads, Ticket_User::$reads]));
+        if ($updated !== $initial) {
+            $DB->relations = $initial;
+            try {
+                $details::save(7, $result['revision'], ['name'=>'Stale']);
+                throw new RuntimeException('accepted stale relation revision');
+            } catch (DomainException $error) {
+                check($error->getMessage() === 'conflict' && !$DB->transaction && Ticket::$record['name'] === 'After', 'stale assignment conflict');
+            }
+        }
+        $DB->locked = false;
+    }
+    $DB->relations = $empty;
+    Ticket::$record = [];
+    Ticket_User::$reads = 0;
+    foreach ([$actors, [Ticket_User::class=>[4=>['users_id'=>12]], Group_Ticket::class=>[6=>['groups_id'=>3]]]] as $rows) {
+        Ticket_User::$rows = $rows;
+        $expected = hash('sha256', serialize([$ticket->fields, $rows]));
+        check($transfer::choices($ticket)['revision'] === $expected, 'choices transfer revision');
+        check($transfer::revision($ticket) === $expected, 'current transfer revision');
+    }
+    check(Ticket_User::$reads === 8, 'standalone choices and revision each read both assignment tables afresh');
+    Ticket_User::$rows = [];
+
     $CFG_GLPI['root_doc'] = '';
     Config::$values = ['notifications' => '{"agent_profiles":"5","template_notify_new":"99"}'];
     $post = ['complete'=>'1', 'revision'=>Modules::revision(), 'recipients'=>['6','7'],
@@ -776,5 +935,56 @@ namespace {
     $reload = $render(null);
     check($reload['selections']['notify_new'] === 99 && $reload['recipientCount'] === 1 && $reload['selected'][5],
         'reload shows stored settings, not rejected edits');
+    $templateReads = [];
+    $selections = static function (?array $templates) use ($render, &$templateReads): array {
+        Config::$templateDefaultReads = 0;
+        $data = $render($templates === null ? null : ['templates' => $templates]);
+        $templateReads[] = Config::$templateDefaultReads;
+        return $data['selections'];
+    };
+    $keys = array_keys($reload['events']);
+    $settings = GlpiPlugin\Superpowers\NotificationSettings::class;
+    $settings::loadSnapshot(['notifications' => json_encode(array_fill_keys(
+        array_map(static fn($key) => 'template_' . $key, $keys), '99'
+    ))]);
+    check($selections(null) === array_fill_keys($keys, 99), 'keep incompatible saved template IDs');
+    $settings::loadSnapshot(Config::$values);
+    check($selections(array_fill_keys($keys, '42')) === array_fill_keys($keys, 42), 'valid POST overrides saved and default IDs');
+    Config::$values['agent_template_defaults'] = json_encode(array_combine($keys, [10, 11, 12, 13]));
+    check($selections(['notify_new'=>'999', 'notify_unassigned'=>'42', 'notify_assigned'=>['42'], 'notify_assignment'=>''])
+        === array_combine($keys, [99, 42, 12, 13]), 'invalid POST uses saved ID before defaults');
+    Config::$values['agent_template_defaults'] = json_encode(array_fill_keys($keys, 42));
+    check($selections(null) === array_combine($keys, [99, 42, 42, 42]), 'reload reads fresh defaults');
+    Config::$values['agent_template_defaults'] = '{';
+    check($selections(null) === array_combine($keys, [99, 0, 0, 0]), 'broken defaults leave fallback selections empty');
+    unset(Config::$values['agent_template_defaults']);
+    check($templateReads === [0, 0, 1, 1, 1], 'template default reads: ' . json_encode($templateReads));
+
+    $reads = [];
+    $overview = static function () use ($DB, $snapshot, &$reads): array {
+        $DB->matchingReads = 0;
+        $data = (new GlpiPlugin\Superpowers\SettingsView(null))
+            ->detail('overview', '', $snapshot['revision'], $snapshot['branding']);
+        $reads[] = $DB->matchingReads;
+        $editor = json_decode($data['editor'], true, flags: JSON_THROW_ON_ERROR);
+        check(array_keys($editor) === ['groups', 'labels', 'defaults', 'matches', 'deletable'], 'overview editor key order');
+        return [$editor['matches'], $editor['deletable']];
+    };
+    $filters = GlpiPlugin\Superpowers\StandardFilters::class;
+    $disabled = $filters::settings('');
+    $disabled['new']['enabled'] = false;
+    $disabled['_groups'] = $filters::groups('');
+    $disabled['_groups'][$disabled['new']['group']]['enabled'] = false;
+    $workspace::loadSnapshot(['workspace' => json_encode(['standards' => json_encode($disabled)])]);
+    SavedSearch::$record = ['id'=>42, 'name'=>'Recursive', 'query'=>'q=first', 'entities_id'=>0, 'is_recursive'=>1];
+    $expected = hash('sha256', serialize([SavedSearch::$record, ...SharedSearchRemoval::assignments()]));
+    check($overview() === [[], [42 => $expected]], 'no preset match keeps the deletion token');
+    SavedSearch::$record['query'] = http_build_query(['criteria' => $filters::criteria('new', 0)]);
+    check($overview() === [['new' => 42], []], 'disabled preset and group still protect the representative');
+    $DB->extraSearches = [['id'=>10, 'name'=>'Local', 'query'=>SavedSearch::$record['query'], 'entities_id'=>1, 'is_recursive'=>0]];
+    check($overview() === [['new' => 10], []], 'first representative and protected recursive duplicate');
+    SavedSearch::$record = [];
+    check($overview() === [[], []], 'no shared search read right yields no matches or tokens');
+    check($reads === [1, 1, 1, 0], 'overview matching reads: ' . json_encode($reads));
     echo "64 module combinations and predecessor exclusions passed.\n";
 }

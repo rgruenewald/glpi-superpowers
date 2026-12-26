@@ -251,7 +251,8 @@ function initKnowledgeReader() {
         }
         const defaults = { type: 'all', entity: '', children: true, favorite: false };
         const state = { ...defaults };
-        const hasFilters = () => state.type !== 'all' || Boolean(state.entity) || state.favorite;
+        const needsIndex = filter => ['internal', 'faq'].includes(filter?.type) || Boolean(filter?.entity);
+        const hasFilters = () => needsIndex(state) || state.favorite;
         const types = element('fieldset', 'm-0 p-0 border-0');
         types.append(element('legend', 'visually-hidden', labels.kind));
         const segments = element('div', 'btn-group w-100');
@@ -293,7 +294,6 @@ function initKnowledgeReader() {
             const byId = new Map(entities.map(item => [item.id, item]));
             const alphabet = new Intl.Collator(language, { numeric: true });
             function choice(id, name, depth, icon) {
-                names.set(id, name);
                 const row = button('', () => {
                     state.entity = id;
                     picker.hidePopover();
@@ -326,6 +326,10 @@ function initKnowledgeReader() {
         };
         picker.onbeforetoggle = event => {
             if (event.newState !== 'open') return;
+            if (!choices.firstChild) {
+                buildChoices(data.entities);
+                syncControls();
+            }
             find.value = '';
             find.oninput();
             const rect = entity.getBoundingClientRect();
@@ -365,18 +369,18 @@ function initKnowledgeReader() {
         resetFilters.append(element('i', 'ti ti-filter-off'));
         resetFilters.title = labels.reset;
         resetFilters.setAttribute('aria-label', labels.reset);
-        async function apply() {
-            if (!data.articles && (state.type !== 'all' || state.entity)) {
+        async function apply(initial = false) {
+            let indexFailed = false;
+            if (!data.articles && needsIndex(state)) {
+                // The first caller applies the latest shared state when the index arrives.
+                if (pendingIndex) return;
                 try {
-                    pendingIndex ??= fetchFilters(false);
+                    pendingIndex = fetchFilters(false);
                     data.articles = (await pendingIndex).articles;
                 } catch {
                     pendingIndex = null;
-                    notice.textContent = labels.filterError;
-                    Object.assign(state, defaults);
-                    syncControls();
-                    resetFilters.hidden = false;
-                    return;
+                    indexFailed = true;
+                    Object.assign(state, defaults, { favorite: state.favorite });
                 }
             }
             syncControls();
@@ -422,18 +426,22 @@ function initKnowledgeReader() {
             }
             notice.textContent = !count && hasFilters() && !tree.querySelector('[data-glpi-kb-children-unloaded]')
                 ? labels.noMatch : '';
+            if (indexFailed) notice.textContent = labels.filterError;
             if (home) refresh();
+            // The restored first page will use the new matches predicate when it arrives.
+            if (initial && pending && pending === restoredRequest && !pending.signal.aborted
+                && input.value.trim() === restored.query.trim()) return;
             if (input.value.trim()) search();
         }
-        async function load() {
+        async function load(initial = false) {
             if (data) return;
             filters.textContent = '…';
             try {
                 const stored = read(':filters');
-                const index = await fetchFilters(!stored);
+                const index = await fetchFilters(!needsIndex(stored));
                 filters.replaceChildren();
                 if (index.entities.length > 1) {
-                    buildChoices(index.entities);
+                    for (const { id, name } of index.entities) names.set(id, name);
                     filters.append(entity, picker);
                 }
                 if (index.types) filters.append(types);
@@ -458,12 +466,12 @@ function initKnowledgeReader() {
                 });
                 syncControls();
                 resetFilters.hidden = true;
-                if (stored) apply();
+                if (stored) apply(initial);
             } catch {
-                filters.replaceChildren(button(labels.filterError, load));
+                filters.replaceChildren(button(labels.filterError, () => load()));
             }
         }
-        load();
+        load(true);
     }
     if (home) panel.append(shortcuts);
     if (enhancedSearch) panel.append(results);
@@ -499,7 +507,7 @@ function initKnowledgeReader() {
         });
     }
 
-    let timer, pending, next;
+    let timer, pending, pendingFirstQuery, restoredRequest, next;
     function reset() {
         clearTimeout(timer);
         pending?.abort();
@@ -549,12 +557,14 @@ function initKnowledgeReader() {
     }
     async function search(offset = null, skip = 0) {
         if (offset === null) reset();
-        if (!input.value.trim()) return;
+        const term = input.value.trim();
+        if (!term) return;
         const request = new AbortController();
         pending = request;
+        pendingFirstQuery = offset === null ? term : null;
         more.hidden = true;
         status.textContent = labels.search + ' …';
-        const params = new URLSearchParams({ contains: input.value.trim(), current_id: id });
+        const params = new URLSearchParams({ contains: term, current_id: id });
         if (offset !== null) params.set('offset', offset);
         try {
             const response = await fetch(window.CFG_GLPI.root_doc + '/Knowbase/Aside/Search?' + params,
@@ -576,6 +586,8 @@ function initKnowledgeReader() {
             if (request.signal.aborted) return;
             status.textContent = labels.error;
             more.hidden = !offset;
+        } finally {
+            if (pending === request) pending = null;
         }
     }
     input.oninput = () => {
@@ -589,7 +601,7 @@ function initKnowledgeReader() {
         else if (event.target === input && event.key === 'Enter') {
             event.preventDefault();
             if (list.firstChild) list.firstChild.focus();
-            else search();
+            else if (!pending || pending.signal.aborted || pendingFirstQuery !== input.value.trim()) search();
         } else if (['ArrowDown', 'ArrowUp'].includes(event.key) && (event.target === input || list.contains(event.target))) {
             event.preventDefault();
             const down = event.key === 'ArrowDown';
@@ -602,10 +614,12 @@ function initKnowledgeReader() {
     if (header) bar.onkeydown = keyboard;
     reset();
     const restored = history.state?.spKnowledge;
-    if (remember && restored?.key === key && typeof restored.query === 'string') {
-        input.value = restored.query;
+    const fromHistory = remember && restored?.key === key && typeof restored.query === 'string';
+    if (fromHistory) input.value = restored.query;
+    if (input.value.trim()) {
+        search();
+        if (fromHistory) restoredRequest = pending;
     }
-    if (input.value.trim()) search();
 
     const footer = article.querySelector('.kb-documents-footer');
     const tabs = footer?.querySelectorAll('#kb-documents-tab-btn, #kb-items-tab-btn');

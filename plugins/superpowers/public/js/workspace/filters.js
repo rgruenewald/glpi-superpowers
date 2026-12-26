@@ -186,7 +186,8 @@
     if (context.activity && context.showCounts && context.sidebar?.counts
       && [...params.keys()].some(key => key.startsWith('criteria['))) {
       trigger.addEventListener('shown.bs.dropdown', async () => {
-        const input = new URLSearchParams({activity:'1'});
+        if (!counters.size) return;
+        const input = new URLSearchParams({activity:'1', keys:[...counters.keys()].join(',')});
         copyView(native,input);
         try {
           const response = await fetch(root + '/plugins/superpowers/ajax/standard_counts.php?' + input);

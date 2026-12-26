@@ -54,7 +54,6 @@ final class Board
             $context = [
                 'agent' => $agent,
                 'user' => (int) Session::getLoginUserID(),
-                'groups' => WorkspaceSettings::storedSearches()['groups'] ?? [],
             ];
             if ($list) {
                 $context += self::entities();
@@ -65,6 +64,7 @@ final class Board
                     $context['activityLabels'] = array_intersect_key(StandardFilters::editor()['labels'], $activity);
                 }
                 $context['privateScopes'] = self::privateScopes();
+                $context['groups'] = WorkspaceSettings::storedSearches()['groups'] ?? [];
                 $context += StandardFilters::catalog($context['groups']);
                 foreach ($context['standards'] as $key => $preset) {
                     $context['standards'][$key]['query'] = http_build_query($preset['query']);

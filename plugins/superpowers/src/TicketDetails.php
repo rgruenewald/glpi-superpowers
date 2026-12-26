@@ -117,13 +117,13 @@ final class TicketDetails
             'claim' => $editable && self::claimable($ticket),
             'guide' => WorkspaceSettings::get('guide_' . Language::current()) ?: WorkspaceSettings::get('guide_en'),
             'name' => $editable ? $ticket->fields['name'] : null,
-            'revision' => $editable ? self::revision($ticket) : null,
+            'revision' => $editable ? self::revision($ticket, $relations) : null,
         ];
         if (TicketActivity::enabled('details')) {
             $data['activity'] = TicketActivity::state($ticket);
         }
         if ($editable && in_array((string) ($_SESSION['glpiactiveprofile']['id'] ?? 0), explode(',', WorkspaceSettings::get('transfer_profiles')), true)) {
-            $data['transfer'] = TicketTransfer::choices($ticket);
+            $data['transfer'] = TicketTransfer::choices($ticket, TicketTransfer::assignments($id, $relations));
         }
         return $data;
     }
@@ -139,14 +139,14 @@ final class TicketDetails
         return $ticket->canAssignToMe() && !$ticket->getActorsForType(CommonITILActor::ASSIGN);
     }
 
-    private static function revision(Ticket $ticket): string
+    private static function revision(Ticket $ticket, ?array &$relations = null): string
     {
         global $DB;
-        $state = [$ticket->fields];
+        $relations = [];
         foreach (['glpi_tickets_users', 'glpi_groups_tickets', 'glpi_suppliers_tickets'] as $table) {
-            $state[] = iterator_to_array($DB->request(['FROM' => $table, 'WHERE' => ['tickets_id' => $ticket->getID()], 'ORDERBY' => 'id']), false);
+            $relations[$table] = iterator_to_array($DB->request(['FROM' => $table, 'WHERE' => ['tickets_id' => $ticket->getID()], 'ORDERBY' => 'id']), false);
         }
-        return hash('sha256', serialize($state));
+        return hash('sha256', serialize([$ticket->fields, ...array_values($relations)]));
     }
 
     private static function actors(array $rows): array
@@ -271,10 +271,10 @@ final class TicketDetails
                     throw new DomainException('update');
                 }
             }
-            $result = ['revision' => self::revision($ticket), 'status' => $ticket->fields['status'], 'priority' => $ticket->fields['priority']];
+            $result = ['revision' => self::revision($ticket, $relations), 'status' => $ticket->fields['status'], 'priority' => $ticket->fields['priority']];
             if (in_array((string) ($_SESSION['glpiactiveprofile']['id'] ?? 0), explode(',', WorkspaceSettings::get('transfer_profiles')), true)
                 && !$ticket->isSolved(true) && $ticket->can($id, READ)) {
-                $result['transferRevision'] = TicketTransfer::choices($ticket)['revision'];
+                $result['transferRevision'] = TicketTransfer::revision($ticket, TicketTransfer::assignments($id, $relations));
             }
             $DB->commit();
             return $result;

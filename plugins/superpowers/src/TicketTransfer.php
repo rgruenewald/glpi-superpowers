@@ -40,17 +40,34 @@ final class TicketTransfer
         return $ticket;
     }
 
-    private static function assignments(int $id): array
+    // Match CommonDBTM::find(): keep complete rows keyed by relation ID.
+    private static function assignedRows(array $rows, int $type): array
+    {
+        $assigned = [];
+        foreach ($rows as $row) {
+            if ((int) $row['type'] === $type) {
+                $assigned[$row['id']] = $row;
+            }
+        }
+        return $assigned;
+    }
+
+    public static function assignments(int $id, ?array $relations = null): array
     {
         $where = ['tickets_id' => $id, 'type' => CommonITILActor::ASSIGN];
         return [
-            Ticket_User::class => (new Ticket_User())->find($where, 'id'),
-            Group_Ticket::class => (new Group_Ticket())->find($where, 'id'),
+            Ticket_User::class => $relations === null
+                ? (new Ticket_User())->find($where, 'id')
+                : self::assignedRows($relations['glpi_tickets_users'], $where['type']),
+            Group_Ticket::class => $relations === null
+                ? (new Group_Ticket())->find($where, 'id')
+                : self::assignedRows($relations['glpi_groups_tickets'], $where['type']),
         ];
     }
 
-    private static function revision(Ticket $ticket, array $actors): string
+    public static function revision(Ticket $ticket, ?array $actors = null): string
     {
+        $actors ??= self::assignments((int) $ticket->getID());
         return hash('sha256', serialize([$ticket->fields, $actors]));
     }
 
@@ -60,13 +77,13 @@ final class TicketTransfer
             && $ticket->canAddFollowups() && !Ticket::getMergedTickets((int) $ticket->getID());
     }
 
-    public static function choices(Ticket $ticket): array
+    public static function choices(Ticket $ticket, ?array $actors = null): array
     {
         global $DB;
         $from = (int) $ticket->getEntityID();
-        $accessible = array_map('intval', Profile_User::getEntitiesForProfileByUser(
+        $accessible = array_fill_keys(array_map('intval', Profile_User::getEntitiesForProfileByUser(
             (int) Session::getLoginUserID(), (int) ($_SESSION['glpiactiveprofile']['id'] ?? 0), true,
-        ));
+        )), true);
         // Entity access alone cannot guarantee ticket visibility after a move.
         $readsAll = Session::haveRight(Ticket::$rightname, Ticket::READALL);
         $targets = [];
@@ -76,7 +93,7 @@ final class TicketTransfer
             if ($id === $from) {
                 $source = $row['completename'];
             } else {
-                $outside = !in_array($id, $accessible, true);
+                $outside = !isset($accessible[$id]);
                 $targets[] = [
                     'id' => $id, 'name' => $row['completename'], 'label' => $row['name'],
                     'parent' => $row['entities_id'], 'outside' => $outside,
@@ -86,7 +103,7 @@ final class TicketTransfer
         }
         return [
             'source' => $source, 'targets' => $targets, 'note' => self::canNote($ticket),
-            'revision' => self::revision($ticket, self::assignments((int) $ticket->getID())),
+            'revision' => self::revision($ticket, $actors),
         ];
     }
 

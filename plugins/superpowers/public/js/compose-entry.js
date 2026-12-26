@@ -2,6 +2,7 @@
     // One prepared form per ticket view. Never pre-mount editors or validate recipients.
     const requests = new WeakMap();
     const scheduled = new WeakSet();
+    const mountStarted = new WeakSet();
 
     function preload(entry) {
         if (!requests.has(entry)) {
@@ -18,6 +19,7 @@
     }
 
     async function mount(entry, state) {
+        mountStarted.add(entry);
         // Retry only the read-only form request, never a submission.
         const html = await preload(entry).catch(error => {
             if (!entry.isConnected || !state.body.isConnected) throw error;
@@ -73,10 +75,10 @@
     function schedule() {
         if (document.readyState !== 'complete') return;
         document.querySelectorAll('[data-superpowers-entry]').forEach(entry => {
-            if (scheduled.has(entry)) return;
+            if (scheduled.has(entry) || mountStarted.has(entry)) return;
             scheduled.add(entry);
             const load = () => {
-                if (entry.isConnected) preload(entry).catch(() => {});
+                if (entry.isConnected && !mountStarted.has(entry)) preload(entry).catch(() => {});
             };
             if (window.requestIdleCallback) window.requestIdleCallback(load, { timeout: 2000 });
             else window.setTimeout(load, 250);

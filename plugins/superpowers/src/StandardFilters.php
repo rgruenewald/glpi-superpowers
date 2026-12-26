@@ -264,15 +264,22 @@ final class StandardFilters
         return $signature === false ? null : $signature;
     }
 
-    /** Only the sidebar selects a single representative per filter. */
     public static function matches(): array
     {
-        return array_map(static fn(array $ids): int => $ids[0], self::matchingIds());
+        return self::representatives(self::matchingIds());
     }
 
-    public static function protectedSearchIds(): array
+    private static function representatives(array $matches): array
     {
-        return array_merge(...array_values(self::matchingIds()));
+        return array_map(static fn(array $ids): int => $ids[0], $matches);
+    }
+
+    /** @param-out array<string, int> $representatives */
+    public static function protectedSearchIds(?array &$representatives = null): array
+    {
+        $matches = self::matchingIds();
+        $representatives = self::representatives($matches);
+        return array_merge(...array_values($matches));
     }
 
     private static function matchingIds(): array

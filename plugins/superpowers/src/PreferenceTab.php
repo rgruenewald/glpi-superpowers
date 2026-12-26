@@ -29,7 +29,8 @@ final class PreferenceTab extends CommonGLPI
             return false;
         }
         $user = (int) Session::getLoginUserID();
-        $entities = Preferences::entities($user);
+        $parents = [];
+        $entities = Preferences::entities($user, $parents);
         if (!$entities) {
             return false;
         }
@@ -72,7 +73,7 @@ final class PreferenceTab extends CommonGLPI
         }
         echo '</tr></thead><tbody>';
         foreach ($entities as $id => $name) {
-            $effective = Preferences::effective($saved, $id);
+            $effective = Preferences::effective($saved, $id, $parents);
             echo '<tr class="d-block d-lg-table-row border-bottom"><th scope="row" class="d-block d-lg-table-cell text-wrap text-break">'
                 . htmlescape($name) . '<span class="d-block fw-normal">'
                 . htmlescape(isset($saved[$id]) ? __('Custom settings', 'superpowers') : __('Inherited or default', 'superpowers'))

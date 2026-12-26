@@ -50,3 +50,55 @@ test('badges request only exposed presets, once; native counts and hidden groups
     assert.equal(await panel.locator('[data-standard=waiting] .badge').textContent(), '2');
     assert.deepEqual(calls, ['open,all', 'waiting']);
 });
+
+test('quick filters count only remaining activity choices once per menu', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(2500);
+    const activity = {unread:87101, reply:87102};
+    for (const [active, expected, available = activity] of [
+        [[87101,87102], []], [[87101], ['reply']], [[87102], ['unread']], [[], ['reply','unread']],
+        [[], ['reply'], {reply:87102}], // Details disabled.
+    ]) {
+        let query = 'criteria[0][field]=12&criteria[1][link]=OR&criteria[1][field]=5';
+        for (const field of active) {
+            query = query.replaceAll('criteria[', 'criteria[0][criteria][')
+                + '&criteria[0][link]=AND&criteria[1][link]=AND&criteria[1][field]=' + field
+                + '&criteria[1][searchtype]=equals&criteria[1][value]=1';
+        }
+        const context = {user:7, showCounts:true, sidebar:{counts:true}, activity:available,
+            activityLabels:{unread:'Unread', reply:'Reply'}};
+        await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType:'text/html', body:
+            `<meta name="ticketworkspace-overview" content='${JSON.stringify(context)}'>
+            <div class="search_page"><div data-glpi-search-container><div class="search-display-data">
+            <div class="search-card"><div class="search-controls">
+            <form class="search-form-container" action="?${query}"><input type="hidden" name="is_deleted" value="1"></form>
+            <button class="show-search-filters"></button><div class="dropdown-menu"></div>
+            </div></div></div></div></div>`}), {times:1});
+        await page.goto('https://glpi.invalid/front/ticket.php');
+        await page.evaluate(() => {
+            window.bootstrap = {Dropdown:{}};
+            window.calls = [];
+            window.fetch = async url => {
+                window.calls.push(url);
+                return Response.json({unread:0});
+            };
+        });
+        await loadWorkspace(page, 'overview');
+        const menu = page.locator('.sp-quick-filters');
+        const calls = await menu.locator('.sp-list-button').evaluate(button => {
+            button.dispatchEvent(new Event('shown.bs.dropdown'));
+            button.dispatchEvent(new Event('shown.bs.dropdown'));
+            return window.calls;
+        });
+        assert.equal(calls.length, expected.length ? 1 : 0);
+        if (!expected.length) continue;
+        const input = new URL(calls[0], page.url()).searchParams;
+        assert.equal(input.get('activity'), '1');
+        assert.equal(input.get('is_deleted'), '1');
+        assert.equal(input.get('criteria' + '[0][criteria]'.repeat(active.length + 1) + '[1][link]'), 'OR');
+        assert.deepEqual(input.get('keys')?.split(',').sort(), expected);
+        assert.deepEqual(await menu.locator('span.ms-auto').allTextContents(), expected.includes('unread') ? ['0'] : []);
+    }
+});

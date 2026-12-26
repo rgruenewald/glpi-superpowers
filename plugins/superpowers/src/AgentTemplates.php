@@ -92,9 +92,14 @@ final class AgentTemplates
         }
     }
 
-    public static function selected(string $key): int
+    public static function selected(string $key, ?array &$defaults = null): int
     {
-        return (int) (NotificationSettings::get('template_' . $key) ?: (self::defaults()[$key] ?? 0));
+        $saved = NotificationSettings::get('template_' . $key);
+        if ($saved) {
+            return (int) $saved;
+        }
+        $defaults ??= self::defaults();
+        return (int) ($defaults[$key] ?? 0);
     }
 
     // Do not build native Ticket template data: profile recipients may not see the ticket contents.

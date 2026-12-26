@@ -14,6 +14,18 @@ namespace Glpi\Plugin {
 }
 
 namespace GlpiPlugin\Superpowers {
+    final class TicketGroups
+    {
+        public static array $calls = [];
+        public static function countPreset(array $query): ?int
+        {
+            self::$calls[] = $query;
+            return match ($query['criteria'][1]['field'] ?? null) {
+                '87101' => 0, '87102' => null, default => 7,
+            };
+        }
+    }
+
     final class Modules
     {
         public static function enabled(string $key): bool { return false; }
@@ -42,6 +54,7 @@ namespace GlpiPlugin\Superpowers {
 
 namespace {
     use GlpiPlugin\Superpowers\Board;
+    use GlpiPlugin\Superpowers\TicketGroups;
     use GlpiPlugin\Superpowers\StandardFilters;
     use GlpiPlugin\Superpowers\Navigation;
     require __DIR__ . '/../src/Language.php';
@@ -51,11 +64,18 @@ namespace {
     require __DIR__ . '/../src/Board.php';
     require __DIR__ . '/../src/TicketActivity.php';
 
+    const GLPI_ROOT = __DIR__;
     const READ = 1;
     const UPDATE = 2;
     final class Session
     {
-        public static function haveRight(string $key, int $right): bool { return ($key === 'config' && $right === UPDATE && !empty($_SESSION['admin'])) || ($key === 'bookmark_public' && $right === READ); }
+        public static function checkLoginUser(): void { check(self::getLoginUserID() > 0, 'logged in'); }
+        public static function haveRight(string $key, int $right): bool
+        {
+            return ($key === 'followup' && $right === ITILFollowup::SEEPUBLIC && !empty($_SESSION['followup']))
+                || ($key === 'config' && $right === UPDATE && !empty($_SESSION['admin']))
+                || ($key === 'bookmark_public' && $right === READ);
+        }
         public static function getLoginUserID(): int { return $_SESSION['user']; }
         public static function getCurrentInterface(): string { return $_SESSION['interface']; }
         public static function getActiveEntities(): array { return $_SESSION['active'] ?? [0, 1]; }
@@ -76,13 +96,17 @@ namespace {
     require __DIR__ . '/../src/StandardFilters.php';
     final class Search
     {
+        public static function manageParams(string $type, array $params, bool $store): array { return $params; }
         public static function getCleanedOptions(string $type): array { return array_fill(1, 82, []); }
     }
     function getEntitiesRestrictCriteria(...$args): array { return []; }
     $GLOBALS['DB'] = new class {
+        public int $sharedReads = 0;
+        public function tableExists(string $table): bool { return $table === 'glpi_plugin_superpowers_readmarks'; }
         public function request(array $request): array
         {
             if ($request['WHERE'] === ['itemtype' => 'Ticket', 'is_private' => 0]) {
+                ++$this->sharedReads;
                 $open = http_build_query(['criteria' => StandardFilters::criteria('open', 0)]);
                 // A URL-encoded non-UTF-8 value must not break matching for other shared searches.
                 return [['id'=>66, 'query'=>str_replace('notold', '%FF', $open)],
@@ -228,14 +252,70 @@ namespace {
     check(!$disabledCatalog['standardGroups'] && !array_diff([12,13,67,70], $disabledCatalog['hiddenSearches']),
         'disabled sections hide assigned searches and preset representatives');
     WorkspaceSettings::$config['standards'] = json_encode($standards);
-    WorkspaceSettings::$config['landing_preset'] = 'free';
     SavedSearch::$type = 'Ticket';
+    $_SESSION['glpishow_count_on_tabs'] = true;
+    foreach ([
+        [['keys' => 'open,new'], ['open' => 7], 0],
+        [['keys' => 'free'], ['free' => 7], 0],
+        [[], ['free' => 7], 1],
+        [['keys' => ['open']], ['free' => 7], 1],
+    ] as [$input, $expected, $reads]) {
+        $_GET = $input;
+        $DB->sharedReads = 0;
+        ob_start();
+        require __DIR__ . '/../ajax/standard_counts.php';
+        check(json_decode(ob_get_clean(), true, flags: JSON_THROW_ON_ERROR) === $expected, 'enabled counts and native fallback');
+        check($DB->sharedReads === $reads, 'match shared searches only without explicit keys');
+    }
+    $_GET = [];
+    $_SESSION['followup'] = true;
+    $base = [['field'=>'12', 'value'=>'1'], ['link'=>'OR', 'field'=>'12', 'value'=>'2']];
+    $view = ['criteria'=>[['link'=>'AND', 'criteria'=>$base]], 'is_deleted'=>'1', 'browse'=>'0'];
+    foreach ([
+        ['reply,unread,reply', true, ['unread','reply']],
+        ['unread', true, ['unread']],
+        ['reply,unknown', true, ['reply']],
+        ['unknown,customer', true, []],
+        ['', true, []],
+        [null, true, ['unread','reply']],
+        [['reply'], true, ['unread','reply']],
+        ['unread,reply', false, ['reply']],
+        ['unread', false, []],
+    ] as [$selection, $details, $wanted]) {
+        WorkspaceSettings::$modules = $details ? ['overview','details'] : ['overview'];
+        $_GET = ['activity'=>'1'] + $view;
+        if ($selection !== null) {
+            $_GET['keys'] = $selection;
+        }
+        TicketGroups::$calls = [];
+        ob_start();
+        require __DIR__ . '/../ajax/standard_counts.php';
+        $json = ob_get_clean();
+        $queries = [];
+        foreach ($wanted as $key) {
+            $query = $view;
+            $query['criteria'][] = StandardFilters::criteria($key, 0)[1];
+            $queries[] = $query;
+        }
+        $actual = TicketGroups::$calls;
+        check($actual === $queries, 'activity count calls: ' . json_encode($selection) . ' got ' . count($actual));
+        check($json === (in_array('unread', $wanted, true) ? '{"unread":0}' : '{}'), 'zero vs unavailable');
+    }
+    $_GET = [];
+    unset($_SESSION['followup'], $_SESSION['glpishow_count_on_tabs']);
+    WorkspaceSettings::$config['landing_preset'] = 'free';
     $preset = '/test/front/ticket.php?reset=reset&' . http_build_query(StandardFilters::available()['free']['query']);
     foreach ([0 => $preset, 42 => '/test/front/savedsearch.php?action=load&id=42'] as $favorite => $expected) {
         unset($_SESSION['ticketworkspace_landed']);
         SavedSearch_User::$favorite = $favorite;
+        $DB->sharedReads = 0;
         check(Navigation::landingUrl() === $expected, 'preset fallback after personal default');
+        check($DB->sharedReads === 0, 'landing does not scan shared searches');
     }
+    unset($_SESSION['ticketworkspace_landed']);
+    SavedSearch_User::$favorite = 0;
+    WorkspaceSettings::$config['landing_preset'] = 'new';
+    check(Navigation::landingUrl() === '/test/front/ticket.php' && $DB->sharedReads === 0, 'disabled preset landing');
     unset(WorkspaceSettings::$config['landing_preset'], WorkspaceSettings::$config['standards']);
     WorkspaceSettings::$config['searches'] = $original;
     WorkspaceSettings::$modules = ['details'];
@@ -258,7 +338,14 @@ namespace {
     WorkspaceSettings::$modules = ['overview', 'details'];
     check(Board::canUseDetails() && registerPage('ticket') === [], 'details grant independent of overview and legacy audience');
     check(registerPage('ticket.form', ['id' => 42])['js']['superpowers'] === $assets['details'], 'no overview context for excluded profile');
-    unset(WorkspaceSettings::$config['profiles_details'], WorkspaceSettings::$config['profiles_overview']);
+    unset(WorkspaceSettings::$config['profiles_overview']);
+    foreach ([[], ['id' => 42]] as $query) {
+        $meta = registerPage('ticket.form', $query)['header']['superpowers'][0]['properties'];
+        check($meta['name'] === 'ticketworkspace-overview' && $meta['data-list'] === '0', 'form overview marker');
+        $formContext = json_decode($meta['content'], true, flags: JSON_THROW_ON_ERROR);
+        check($formContext['user'] === 72 && $formContext['agent'] === true && !array_key_exists('groups', $formContext), 'form overview without groups');
+    }
+    unset(WorkspaceSettings::$config['profiles_details']);
     WorkspaceSettings::$modules = ['overview'];
     $hooks = registerPage('ticket');
     check($hooks['js']['superpowers'] === ['js/workspace-view.js', 'js/overview-sidebar.js', ...$assets['overview']], 'independent overview');

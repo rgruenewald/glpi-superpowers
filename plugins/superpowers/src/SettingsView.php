@@ -125,9 +125,10 @@ final class SettingsView
         $dashboard = WorkspaceSettings::systemDefault('default_dashboard_mini_ticket');
         $groups = ['groups' => WorkspaceSettings::storedSearches()['groups'] ?? []];
         $sharedNames = WorkspaceSettings::sharedSearches();
+        $deletable = SharedSearchRemoval::choices(names: $sharedNames, representatives: $matches);
         $editor = StandardFilters::editor() + [
-            'matches' => StandardFilters::matches(),
-            'deletable' => SharedSearchRemoval::choices(names: $sharedNames),
+            'matches' => $matches,
+            'deletable' => $deletable,
         ];
         $sidebar = [];
         foreach (['sidebar_compact', 'sidebar_tabs', 'sidebar_counts', 'sidebar_width', 'sidebar_visibility'] as $key) {
@@ -241,10 +242,11 @@ final class SettingsView
             'notify_assignment' => ['user-check', __('Assignments to me', 'superpowers'), __('Someone else assigns a ticket to you.', 'superpowers')],
         ];
         $templates = AgentTemplates::choices();
+        $defaults = null;
         $selections = [];
         foreach (array_keys($events) as $key) {
             $id = $this->submission['templates'][$key] ?? null;
-            $selections[$key] = is_string($id) && isset($templates[$id]) ? (int) $id : AgentTemplates::selected($key);
+            $selections[$key] = is_string($id) && isset($templates[$id]) ? (int) $id : AgentTemplates::selected($key, $defaults);
         }
         return compact('profiles', 'events', 'selections', 'templates') + [
             'recipientCount' => count(array_filter($selected)),

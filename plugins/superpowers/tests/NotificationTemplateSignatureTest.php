@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 if (!function_exists('__')) {
@@ -14,6 +15,7 @@ if (!function_exists('getAncestorsOf')) {
     /** @return array<int, int> */
     function getAncestorsOf(string $table, int $id): array
     {
+        ++SignatureTestState::$ancestorCalls;
         return SignatureTestState::$ancestors;
     }
 }
@@ -21,6 +23,10 @@ final class SignatureTestState
 {
     /** @var array<int, int> */
     public static array $ancestors = [];
+    public static int $ancestorCalls = 0;
+    public static int $templateLoads = 0;
+    /** @var array<string, int> */
+    public static array $loads = [];
 }
 if (!class_exists('Entity')) {
     class Entity
@@ -32,12 +38,13 @@ if (!class_exists('Entity')) {
 
         public function getFromDB(int $id): bool
         {
+            ++SignatureTestState::$loads['entity'];
             return $id >= 0;
         }
 
         public function getField(string $field): string
         {
-            return '';
+            return $field === 'name' ? 'R&D' : '';
         }
     }
 }
@@ -76,12 +83,13 @@ if (!class_exists('User')) {
 
         public function getFromDB(int $id): bool
         {
+            ++SignatureTestState::$loads['user'];
             return true;
         }
 
         public function getField(string $field): string
         {
-            return '';
+            return $field === 'firstname' ? 'A <B>' : '';
         }
     }
 }
@@ -122,7 +130,8 @@ if (!class_exists('UserEmail')) {
     {
         public static function getDefaultForUser(int $id): string
         {
-            return '';
+            ++SignatureTestState::$loads['email'];
+            return 'agent@example.test';
         }
     }
 }
@@ -189,6 +198,7 @@ if (!class_exists('NotificationTemplate')) {
 
         public function getFromDB(int $id): bool
         {
+            ++SignatureTestState::$templateLoads;
             if (!isset(self::$templates[$id])) {
                 return false;
             }
@@ -250,25 +260,29 @@ final class NotificationTemplateSignatureDatabase
 {
     /** @var array<int, array<string, mixed>> */
     public array $rows = [];
-    /** @var array<string, mixed>|null */
-    private ?array $currentRow = null;
+    public bool $exists = true;
+    /** @var list<array<string, mixed>> */
+    public array $queries = [];
 
     public function tableExists(string $table): bool
     {
-        return $table === 'glpi_plugin_superpowers_configs';
+        return $this->exists && $table === 'glpi_plugin_superpowers_configs';
     }
 
     /** @param array<string, mixed> $query */
-    public function request(array $query): self
+    public function request(array $query): ArrayIterator
     {
-        $this->currentRow = $this->rows[(int) $query['WHERE']['entities_id']] ?? null;
-        return $this;
-    }
-
-    /** @return array<string, mixed>|null */
-    public function current(): ?array
-    {
-        return $this->currentRow;
+        $this->queries[] = $query;
+        $rows = [];
+        foreach ((array) $query['WHERE']['entities_id'] as $id) {
+            if (isset($this->rows[$id])) {
+                $row = ['entities_id' => $id] + $this->rows[$id];
+                $rows[] = isset($query['SELECT'])
+                    ? array_intersect_key($row, array_flip($query['SELECT']))
+                    : $row;
+            }
+        }
+        return new ArrayIterator($rows);
     }
 
     /** @param array<string, mixed> $values @param array{entities_id:int} $where */
@@ -290,6 +304,8 @@ final class NotificationTemplateSignatureTest extends TestCase
         $this->database = new NotificationTemplateSignatureDatabase();
         $GLOBALS['DB'] = $this->database;
         SignatureTestState::$ancestors = [];
+        SignatureTestState::$ancestorCalls = SignatureTestState::$templateLoads = 0;
+        SignatureTestState::$loads = ['user' => 0, 'entity' => 0, 'email' => 0];
         NotificationTemplate::$templates = [];
         NotificationTarget::$instance = new NotificationTargetTicket();
         $_SESSION['glpilanguage'] = 'de_DE';
@@ -300,6 +316,74 @@ final class NotificationTemplateSignatureTest extends TestCase
         SignatureRenderProbe::$target = null;
         SignatureRenderProbe::$signature = '';
         LegacySignatureProbe::$template = '';
+    }
+
+    #[Test]
+    #[TestWith([[0, 9, 4]])]
+    #[TestWith([[4, 9, 0]])]
+    public function page_reuses_parent_assignments_for_twenty_siblings(array $ancestors): void
+    {
+        SignatureTestState::$ancestors = $ancestors;
+        $ids = range(11, 30);
+        $this->database->rows = [
+            0 => ['notificationtemplates_id' => 10],
+            9 => ['notificationtemplates_id' => 20],
+            4 => ['notificationtemplates_id' => 30],
+        ];
+        NotificationTemplate::$templates = [
+            10 => ['itemtype' => Ticket::class],
+            20 => ['itemtype' => Ticket::class],
+            30 => ['itemtype' => 'ticket'],
+        ];
+        $expected = [];
+        foreach ($ids as $id) {
+            $expected[$id] = PluginSuperpowersConfig::notificationTemplateAssignmentForEntity($id);
+        }
+        self::assertCount(60, $this->database->queries);
+        self::assertSame(40, SignatureTestState::$templateLoads);
+        self::assertSame(20, SignatureTestState::$ancestorCalls);
+
+        $this->database->queries = [];
+        SignatureTestState::$ancestorCalls = SignatureTestState::$templateLoads = 0;
+        $page = PluginSuperpowersConfig::templateAssignmentPage($ids, NotificationTemplate::$templates);
+        foreach ($ids as $id) {
+            self::assertSame($expected[$id], PluginSuperpowersConfig::notificationTemplateAssignmentForEntity($id, $page));
+        }
+        self::assertCount(1, $this->database->queries);
+        $query = $this->database->queries[0];
+        self::assertSame('glpi_plugin_superpowers_configs', $query['FROM']);
+        self::assertSame(['entities_id', 'notificationtemplates_id'], $query['SELECT']);
+        self::assertEqualsCanonicalizing([...$ids, 0, 9, 4], $query['WHERE']['entities_id']);
+        self::assertSame(0, SignatureTestState::$templateLoads);
+        self::assertSame(20, SignatureTestState::$ancestorCalls);
+    }
+
+    #[Test]
+    public function page_preserves_invalid_direct_values_and_handles_root_and_missing_table(): void
+    {
+        $this->database->rows = [
+            0 => ['notificationtemplates_id' => 10],
+            7 => ['notificationtemplates_id' => 99],
+            8 => ['notificationtemplates_id' => 20],
+        ];
+        NotificationTemplate::$templates = [10 => ['itemtype' => Ticket::class], 20 => ['itemtype' => Ticket::class]];
+        PluginSuperpowersConfig::templateAssignmentPage([], NotificationTemplate::$templates);
+        self::assertSame([], $this->database->queries);
+        foreach ([true, false] as $exists) {
+            $this->database->exists = $exists;
+            $this->database->queries = [];
+            $ids = [0, 7, 8];
+            $page = PluginSuperpowersConfig::templateAssignmentPage($ids, NotificationTemplate::$templates);
+            foreach ($ids as $id) {
+                self::assertSame(
+                    PluginSuperpowersConfig::notificationTemplateAssignmentForEntity($id),
+                    PluginSuperpowersConfig::notificationTemplateAssignmentForEntity($id, $page),
+                );
+            }
+            if (!$exists) {
+                self::assertSame([], $this->database->queries);
+            }
+        }
     }
 
     #[Test]
@@ -389,6 +473,77 @@ final class NotificationTemplateSignatureTest extends TestCase
     }
 
     #[Test]
+    #[TestWith([[0, 9, 4]])]
+    #[TestWith([[4, 9, 0]])]
+    public function valid_parent_template_precedes_local_signature_without_reading_it(array $ancestors): void
+    {
+        SignatureTestState::$ancestors = $ancestors;
+        $this->database->rows = [
+            7 => ['notificationtemplates_id' => 30, 'signature_html' => 'Local'],
+            4 => ['notificationtemplates_id' => 20],
+        ];
+        NotificationTemplate::$templates = [
+            30 => ['id' => 30, 'itemtype' => 'Problem'],
+            20 => ['id' => 20, 'itemtype' => Ticket::class, 'rendered_html' => '<body><p>Parent</p></body>'],
+        ];
+
+        $content = PluginSuperpowersConfig::contentForTicket(new Ticket(['id' => 42, 'entities_id' => 7]));
+
+        self::assertTrue($content['native_template_selected']);
+        self::assertSame('<p>Parent</p>', $content['signature']);
+        $this->assertLookupQueries([7, 4], []);
+    }
+
+    #[Test]
+    #[TestWith([[0, 9, 4]])]
+    #[TestWith([[4, 9, 0]])]
+    public function legacy_lookup_restarts_locally_after_all_templates_fail(array $ancestors): void
+    {
+        SignatureTestState::$ancestors = $ancestors;
+        $this->database->rows = [
+            7 => ['notificationtemplates_id' => 30, 'signature_html' => " \t"],
+            4 => ['notificationtemplates_id' => null, 'signature_html' => null],
+            9 => ['signature_html' => ' 0 '],
+            0 => ['signature_html' => 'Root'],
+        ];
+
+        $content = PluginSuperpowersConfig::contentForTicket(new Ticket(['id' => 42, 'entities_id' => 7]));
+
+        self::assertFalse($content['native_template_selected']);
+        self::assertSame('0', $content['signature']);
+        $this->assertLookupQueries([7, 4, 9, 0], [7, 4, 9]);
+    }
+
+    #[Test]
+    public function root_reads_each_column_once_and_missing_table_skips_both_reads(): void
+    {
+        $this->database->rows[0] = ['signature_html' => 'Root'];
+        $ticket = new Ticket(['id' => 42, 'entities_id' => 0]);
+        self::assertSame('Root', PluginSuperpowersConfig::signatureForTicket($ticket));
+        $this->assertLookupQueries([0], [0]);
+
+        $this->database->queries = [];
+        $this->database->exists = false;
+        self::assertSame('', PluginSuperpowersConfig::signatureForTicket($ticket));
+        self::assertSame([], $this->database->queries);
+    }
+
+    /** @param list<int> $templates @param list<int> $signatures */
+    private function assertLookupQueries(array $templates, array $signatures): void
+    {
+        $expected = [];
+        foreach (['notificationtemplates_id' => $templates, 'signature_html' => $signatures] as $column => $ids) {
+            foreach ($ids as $id) {
+                $expected[] = [[$column], $id];
+            }
+        }
+        self::assertSame($expected, array_map(
+            static fn(array $query): array => [$query['SELECT'] ?? ['*'], $query['WHERE']['entities_id']],
+            $this->database->queries,
+        ));
+    }
+
+    #[Test]
     public function native_renderer_returns_current_language_subject_and_sanitized_body_fragment(): void
     {
         $this->database->rows[7] = ['notificationtemplates_id' => 20];
@@ -470,6 +625,74 @@ final class NotificationTemplateSignatureTest extends TestCase
         ];
 
         self::assertSame('', PluginSuperpowersConfig::signatureForTicket(new Ticket(['entities_id' => 7])));
+    }
+
+    #[Test]
+    #[TestWith([''])]
+    #[TestWith(['<p title="Support">Grüße #1 &amp; #2</p>'])]
+    public function static_legacy_signature_skips_variable_lookups(string $signature): void
+    {
+        $this->database->rows[7] = ['signature_html' => $signature];
+        $ticket = new Ticket(['id' => 42, 'entities_id' => 7]);
+
+        self::assertSame($signature, PluginSuperpowersConfig::signatureForTicket($ticket));
+        self::assertSame(['user' => 0, 'entity' => 0, 'email' => 0], SignatureTestState::$loads);
+    }
+
+    #[Test]
+    public function dynamic_legacy_signature_escapes_values_and_preserves_unknown_variables(): void
+    {
+        $this->database->rows[7] = ['signature_html' => '<p>##ticket.title## ##unknown##</p>'];
+        $ticket = new Ticket(['id' => 42, 'entities_id' => 7, 'name' => 'A & <B> "C"']);
+
+        self::assertSame(
+            '<p>A &amp; &lt;B&gt; &quot;C&quot; ##unknown##</p>',
+            PluginSuperpowersConfig::signatureForTicket($ticket),
+        );
+        self::assertSame(['user' => 0, 'entity' => 0, 'email' => 0], SignatureTestState::$loads);
+    }
+
+    #[Test]
+    #[TestWith(['##agent.firstname##', 'A &lt;B&gt;', [1, 0, 0]])]
+    #[TestWith(['##agent.email##', 'agent@example.test', [0, 0, 1]])]
+    #[TestWith(['##entity.name##', 'R&amp;D', [0, 1, 0]])]
+    #[TestWith([
+        '##agent.firstname####entity.name####agent.email##/##agent.firstname####entity.name####agent.email##',
+        'A &lt;B&gt;R&amp;Dagent@example.test/A &lt;B&gt;R&amp;Dagent@example.test',
+        [1, 1, 1],
+    ])]
+    #[TestWith(['##agent.other## ##entity.names## ##agent.email#', '##agent.other## ##entity.names## ##agent.email#', [0, 0, 0]])]
+    #[TestWith(['##unknown##ticket.id##', '##unknown42', [0, 0, 0]])]
+    #[TestWith(['##ticket.id##ticket.title##', '42ticket.title##', [0, 0, 0]])]
+    #[TestWith(['##ticket.title##', '##agent.email## &amp; ##ticket.description##', [0, 0, 0]])]
+    #[TestWith(['##ticket.description####ticket.description##', '&lt;p&gt;&amp;&lt;p&gt;&amp;', [0, 0, 0], 1])]
+    public function legacy_signature_only_reads_requested_values(
+        string $template,
+        string $expected,
+        array $loads,
+        int $descriptionReads = 0,
+    ): void {
+        $this->database->rows[7] = ['signature_html' => $template];
+        $ticket = new class ([
+            'id' => 42,
+            'entities_id' => 7,
+            'name' => '##agent.email## & ##ticket.description##',
+            'content' => '<p>&',
+        ]) extends Ticket {
+            public int $descriptionReads = 0;
+
+            public function getField(string $field): mixed
+            {
+                if ($field === 'content') {
+                    ++$this->descriptionReads;
+                }
+                return parent::getField($field);
+            }
+        };
+
+        self::assertSame($expected, PluginSuperpowersConfig::signatureForTicket($ticket));
+        self::assertSame($loads, array_values(SignatureTestState::$loads));
+        self::assertSame($descriptionReads, $ticket->descriptionReads);
     }
 
     #[Test]

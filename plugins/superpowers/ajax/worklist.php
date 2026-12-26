@@ -23,6 +23,8 @@ $position = array_search($id, $ids, true);
 $start = max(0, min(count($ids) - 100, (int) $position - 49));
 $page = $position !== false ? array_slice($ids, $start, 100) : [$id];
 $recent = $features['recent'] ? array_slice($_SESSION['superpowers_recent_tickets'][Session::getLoginUserID()] ?? [], 0, 10) : [];
+// Older clients and stale feature snapshots must still receive complete rows.
+$compact = ($_GET['compact'] ?? null) === '1' && ($features['queue_tools'] ?? null) === false;
 $rows = [];
 $keys = array_filter(array_unique([...$page, ...$recent]), static fn(int $key): bool => $key > 0);
 // GLPI buffers complete rows including descriptions. Bound memory on long pages.
@@ -41,15 +43,19 @@ foreach ($tickets($keys) as $ticket) {
         'title' => $ticket->fields['name'],
         'status' => Ticket::getStatus($ticket->fields['status']),
         'state' => (int) $ticket->fields['status'],
-        'priority' => (int) $ticket->fields['priority'],
-        'priorityLabel' => Ticket::getPriorityName($ticket->fields['priority']),
-        'updated' => $ticket->fields['date_mod'],
-        'created' => $ticket->fields['date'],
     ];
+    if (!$compact) {
+        $rows[$key] += [
+            'priority' => (int) $ticket->fields['priority'],
+            'priorityLabel' => Ticket::getPriorityName($ticket->fields['priority']),
+            'updated' => $ticket->fields['date_mod'],
+            'created' => $ticket->fields['date'],
+        ];
+    }
 }
 // Only the personal assignments of readable tickets affect these presentation flags.
-$assignees = [];
-if ($rows) {
+if (!$compact && $rows) {
+    $assignees = [];
     foreach ($GLOBALS['DB']->request([
         'SELECT' => ['tickets_id', 'users_id'],
         'FROM' => 'glpi_tickets_users',
@@ -57,10 +63,10 @@ if ($rows) {
     ]) as $actor) {
         $assignees[$actor['tickets_id']][] = (int) $actor['users_id'];
     }
-}
-$user = (int) Session::getLoginUserID();
-foreach ($rows as $key => $row) {
-    $rows[$key] += StandardFilters::worklistFlags($row['priority'], $assignees[$key] ?? [], $user);
+    $user = (int) Session::getLoginUserID();
+    foreach ($rows as $key => $row) {
+        $rows[$key] += StandardFilters::worklistFlags($row['priority'], $assignees[$key] ?? [], $user);
+    }
 }
 header('Content-Type: application/json');
 $visible = static fn(array $keys): array => array_values(array_filter(array_map(

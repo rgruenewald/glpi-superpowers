@@ -79,6 +79,9 @@ final class TicketGroups
         $membership = [];
         $offset = 0;
         $users = [];
+        $peopleOnly = ($field === 4 || $field === 5) && ($request['summary_view'] ?? null) === 'people'
+            && ($request['visible'] ?? '') === '';
+        $unassigned = null;
         $today = date('Y-m-d');
         $yesterday = date('Y-m-d', strtotime('yesterday'));
         $monday = date('Y-m-d', strtotime('monday this week'));
@@ -96,11 +99,20 @@ final class TicketGroups
                 };
             } elseif ($field === 4 || $field === 5) {
                 $ids = array_filter(array_map('intval', explode(Search::LONGSEP, $raw)));
+                // Keep the user lookup in the same order for both response views.
                 sort($ids, SORT_NUMERIC);
-                $key = implode(',', $ids);
                 foreach ($ids as $id) {
                     $users[$id] = ($users[$id] ?? 0) + 1;
                 }
+                if ($peopleOnly) {
+                    if (!$ids) {
+                        $unassigned ??= ['key' => '', 'start' => $offset, 'count' => 0];
+                        $unassigned['count']++;
+                    }
+                    $offset++;
+                    continue;
+                }
+                $key = implode(',', $ids);
             }
             $groups[$key] ??= ['key' => $key, 'start' => $offset, 'count' => 0];
             $id = $aggregate ? $row['member_id'] : $row['id'];
@@ -125,15 +137,20 @@ final class TicketGroups
         }
         if ($field === 4 || $field === 5) {
             $people = [];
-            if (isset($groups[''])) {
-                $people[] = $groups[''] + ['label' => ''];
+            $unassigned ??= $groups[''] ?? null;
+            if ($unassigned !== null) {
+                $people[] = $unassigned + ['label' => ''];
             }
             foreach ($names as $id => $name) {
                 $people[] = ['key' => (string) $id, 'label' => $name, 'count' => $users[$id]];
             }
         }
+        if ($peopleOnly) {
+            return ['people' => $people];
+        }
         $entities = [];
-        if ($field === 80 && Session::getActiveEntities()) {
+        $includeEntityValues = $field === 80 && ($request['summary_view'] ?? null) !== 'groups';
+        if ($includeEntityValues && Session::getActiveEntities()) {
             foreach ($db->request(['SELECT' => ['id', 'completename'], 'FROM' => 'glpi_entities',
                 'WHERE' => ['id' => array_values(Session::getActiveEntities())]]) as $entity) {
                 $entities[$entity['completename']] = $entity['id'];
@@ -147,7 +164,7 @@ final class TicketGroups
                 4, 5 => implode(', ', array_map(static fn(string $id): string => $names[$id] ?? '', explode(',', $key))),
                 default => $key,
             };
-            if ($field === 80) {
+            if ($includeEntityValues) {
                 $group['value'] = $entities[$key] ?? null;
             }
         }

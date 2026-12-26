@@ -210,15 +210,17 @@ if ($fragment !== 'creation') {
         echo '<div class="col-4">' . $escape($heading) . '</div>';
     }
     echo '</div><div data-entity-rows>';
-    $templates = [];
+    $templates = $templateRows = [];
     foreach ($DB->request([
-        'SELECT' => ['id', 'name'], 'FROM' => 'glpi_notificationtemplates',
+        'SELECT' => ['id', 'name', 'itemtype'], 'FROM' => 'glpi_notificationtemplates',
         'WHERE' => ['itemtype' => Ticket::class], 'ORDERBY' => ['name', 'id'],
     ]) as $template) {
         $templates[(int) $template['id']] = $template['name'];
+        $templateRows[(int) $template['id']] = $template;
     }
+    $assignmentPage = PluginSuperpowersConfig::templateAssignmentPage(array_keys($list['rows']), $templateRows);
     foreach ($list['rows'] as $matrix_entities_id => $entity) {
-        $assignment = PluginSuperpowersConfig::notificationTemplateAssignmentForEntity($matrix_entities_id);
+        $assignment = PluginSuperpowersConfig::notificationTemplateAssignmentForEntity($matrix_entities_id, $assignmentPage);
         $source = $entities[$assignment['source_entities_id']]['completename']
             ?? $entities[$assignment['source_entities_id']]['name']
             ?? (string) $assignment['source_entities_id'];

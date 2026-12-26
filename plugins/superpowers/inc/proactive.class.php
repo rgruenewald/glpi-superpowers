@@ -37,13 +37,14 @@ class PluginSuperpowersProactive
             if (!self::canUse($entity)) { continue; }
             $sender = Config::getEmailSender($entity);
             if (!filter_var($sender['email'] ?? '', FILTER_VALIDATE_EMAIL)) { continue; }
-            $name = Dropdown::getDropdownName('glpi_entities', $entity);
+            $name = null;
             if (!$showHierarchy) {
                 $item = new Entity();
                 if ($item->getFromDB($entity)) {
                     $name = (string) $item->getField('name');
                 }
             }
+            $name ??= Dropdown::getDropdownName('glpi_entities', $entity);
             $options[] = ['id'=>$entity, 'label'=>$name . ' <' . $sender['email'] . '>'];
         }
         return $options;

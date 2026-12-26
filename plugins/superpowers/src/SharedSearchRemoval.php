@@ -15,10 +15,13 @@ final class SharedSearchRemoval
         return [WorkspaceSettings::get('searches'), WorkspaceSettings::get('standards')];
     }
 
-    /** Renew only the assignment component. Both tokens must describe the very same GLPI record. */
-    public static function choices(?array $before = null, ?array $names = null): array
+    /**
+     * Renew only the assignment component. Both tokens must describe the very same GLPI record.
+     * @param-out array<string, int> $representatives
+     */
+    public static function choices(?array $before = null, ?array $names = null, ?array &$representatives = null): array
     {
-        $protected = StandardFilters::protectedSearchIds();
+        $protected = StandardFilters::protectedSearchIds($representatives);
         $result = [];
         foreach (($names ?? WorkspaceSettings::sharedSearches()) as $id => $name) {
             $search = new SavedSearch();

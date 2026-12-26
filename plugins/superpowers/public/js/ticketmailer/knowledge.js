@@ -115,20 +115,36 @@ window.superpowersKnowledge = function (showCopySuccess) {
 		});
 	}
 
+	function invalidateKnowledgeRequest(knowledgeModal) {
+		const requestId = (knowledgeModal.superpowersKnowledgeRequestId || 0) + 1;
+		knowledgeModal.superpowersKnowledgeRequestId = requestId;
+		const controller = knowledgeModal.superpowersKnowledgeController;
+		knowledgeModal.superpowersKnowledgeController = null;
+		controller?.abort();
+		return requestId;
+	}
+
 	function selectKnowledgeArticle(knowledgeModal, itemId) {
 		const apply = knowledgeModal.superpowersInsert || copyKnowledgeArticleContent;
-		var requestId = (knowledgeModal.superpowersKnowledgeRequestId || 0) + 1;
-		knowledgeModal.superpowersKnowledgeRequestId = requestId;
+		const requestId = invalidateKnowledgeRequest(knowledgeModal);
+		const controller = new AbortController();
+		knowledgeModal.superpowersKnowledgeController = controller;
 		return window
 			.fetch(CFG_GLPI.root_doc + "/Knowbase/KnowbaseItem/" + itemId + "/Content", {
 				headers: { "X-Requested-With": "XMLHttpRequest" },
 				redirect: "error",
+				signal: controller.signal,
 			})
 			.then((response) => {
 				if (!response.ok) {
 					throw new Error("Unable to load knowledge article");
 				}
 				return response.text();
+			})
+			.finally(() => {
+				if (knowledgeModal.superpowersKnowledgeController === controller) {
+					knowledgeModal.superpowersKnowledgeController = null;
+				}
 			})
 			.then((content) => {
 				if (knowledgeModal.superpowersKnowledgeRequestId !== requestId) {
@@ -192,8 +208,7 @@ window.superpowersKnowledge = function (showCopySuccess) {
 			knowledgeModal.superpowersCopySucceededMessage ||
 			(window.SuperpowersTranslate || (text => text))("Text copied");
 		knowledgeModal.superpowersParentModal = parentModal;
-		knowledgeModal.superpowersKnowledgeRequestId =
-			(knowledgeModal.superpowersKnowledgeRequestId || 0) + 1;
+		invalidateKnowledgeRequest(knowledgeModal);
 		if (knowledgeModal.dataset.superpowersBound) {
 			return;
 		}
@@ -233,7 +248,7 @@ window.superpowersKnowledge = function (showCopySuccess) {
 			var requestId = knowledgeModal.superpowersKnowledgeRequestId;
 			queueMicrotask(() => {
 				if (!event.defaultPrevented && knowledgeModal.superpowersKnowledgeRequestId === requestId) {
-					knowledgeModal.superpowersKnowledgeRequestId += 1;
+					invalidateKnowledgeRequest(knowledgeModal);
 				}
 			});
 		});
@@ -243,7 +258,7 @@ window.superpowersKnowledge = function (showCopySuccess) {
 				if (event.target !== knowledgeModal) {
 					return;
 				}
-				knowledgeModal.superpowersKnowledgeRequestId += 1;
+				invalidateKnowledgeRequest(knowledgeModal);
 				window.setTimeout(() => {
 					if (knowledgeModal.superpowersParentModal?.matches(".modal.show")) {
 						document.body.classList.add("modal-open");

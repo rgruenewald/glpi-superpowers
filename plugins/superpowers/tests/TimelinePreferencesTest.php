@@ -127,18 +127,37 @@ final class TimelinePreferencesDatabase
     /** @var array<int, array<string, mixed>> */
     public array $rows = [];
 
+    /** @var list<int> */
+    public array $requestedEntityIds = [];
+
+    /** @var list<list<string>|null> */
+    public array $projections = [];
+    public bool $hasTable = true;
+    public bool $hasTimelineColumn = true;
+
     /** @var array<string, mixed>|null */
     private ?array $currentRow = null;
 
     public function tableExists(string $table): bool
     {
-        return $table === 'glpi_plugin_superpowers_configs';
+        return $this->hasTable && $table === 'glpi_plugin_superpowers_configs';
     }
 
-    /** @param array{WHERE: array{entities_id: int}} $query */
+    public function fieldExists(string $table, string $field): bool
+    {
+        if (!$this->tableExists($table)) {
+            throw new LogicException('Cannot inspect fields of a missing table');
+        }
+        return $this->hasTimelineColumn && $field === 'timeline_newest_first';
+    }
+
+    /** @param array{WHERE: array{entities_id: int}, SELECT?: list<string>} $query */
     public function request(array $query): self
     {
-        $this->currentRow = $this->rows[$query['WHERE']['entities_id']] ?? null;
+        $id = $query['WHERE']['entities_id'];
+        $this->requestedEntityIds[] = $id;
+        $this->projections[] = $query['SELECT'] ?? null;
+        $this->currentRow = $this->rows[$id] ?? null;
         return $this;
     }
 
@@ -192,7 +211,12 @@ final class TimelinePreferencesTest extends TestCase
     {
         TimelineActionTicket::$itemUpdate = false;
         try {
-            self::assertFalse(PluginSuperpowersTimelineAction::canUse(new TimelineActionTicket()));
+            $ticket = new TimelineActionTicket();
+            self::assertFalse(PluginSuperpowersTimelineAction::canUse($ticket));
+            self::assertSame([], PluginSuperpowersTimelineAction::getAnswerActions(['item' => $ticket]));
+            $this->expectOutputString('');
+            PluginSuperpowersTimelineAction::displayActions(['item' => $ticket]);
+            self::assertSame([], $this->database->requestedEntityIds);
         } finally {
             TimelineActionTicket::$itemUpdate = true;
         }
@@ -232,6 +256,59 @@ final class TimelinePreferencesTest extends TestCase
     }
 
     #[Test]
+    public function missing_root_row_uses_defaults_after_one_lookup(): void
+    {
+        self::assertSame([
+            'notificationtemplates_id' => 0,
+            'signature_html' => '',
+            'set_waiting' => true,
+            'timeline_newest_first' => true,
+            'hide_native_answer' => false,
+        ] + PluginSuperpowersConfig::interfaceSettings(), PluginSuperpowersConfig::forEntity(0));
+        self::assertSame([0], $this->database->requestedEntityIds);
+    }
+
+    #[Test]
+    public function root_settings_are_read_once_per_call_and_reflect_changes(): void
+    {
+        $this->database->rows[0] = [
+            'notificationtemplates_id' => 12,
+            'signature_html' => 'Global',
+            'set_waiting' => 0,
+            'timeline_newest_first' => 0,
+            'hide_native_answer' => 1,
+        ];
+        self::assertSame([
+            'notificationtemplates_id' => 12,
+            'signature_html' => 'Global',
+            'set_waiting' => false,
+            'timeline_newest_first' => false,
+            'hide_native_answer' => true,
+        ] + PluginSuperpowersConfig::interfaceSettings(), PluginSuperpowersConfig::forEntity(0));
+        $this->database->rows[0]['notificationtemplates_id'] = 15;
+        self::assertSame(15, PluginSuperpowersConfig::forEntity(0)['notificationtemplates_id']);
+        self::assertSame([0, 0], $this->database->requestedEntityIds);
+    }
+
+    #[Test]
+    public function non_root_inherits_signature_but_not_template_without_a_local_row(): void
+    {
+        $this->database->rows[0] = ['notificationtemplates_id' => 12, 'signature_html' => 'Global', 'set_waiting' => 0];
+        $settings = PluginSuperpowersConfig::forEntity(7);
+        self::assertSame(0, $settings['notificationtemplates_id']);
+        self::assertSame('Global', $settings['signature_html']);
+        self::assertFalse($settings['set_waiting']);
+        self::assertSame([0, 7], $this->database->requestedEntityIds);
+
+        $this->database->rows[7] = ['notificationtemplates_id' => 20, 'signature_html' => 'Local', 'set_waiting' => 1];
+        $settings = PluginSuperpowersConfig::forEntity(7);
+        self::assertSame(20, $settings['notificationtemplates_id']);
+        self::assertSame('Local', $settings['signature_html']);
+        self::assertFalse($settings['set_waiting']);
+        self::assertSame([0, 7, 0, 7], $this->database->requestedEntityIds);
+    }
+
+    #[Test]
     public function defaults_show_newest_entries(): void
     {
         self::assertSame([
@@ -256,7 +333,10 @@ final class TimelinePreferencesTest extends TestCase
         self::assertFalse($settings['show_action_reply']);
         self::assertFalse($settings['show_solution_templates']);
         $this->database->rows[0] = ['set_waiting'=>1, 'hide_native_answer'=>1];
+        self::assertSame([0, 7], $this->database->requestedEntityIds);
+        $this->database->requestedEntityIds = [];
         $actions = PluginSuperpowersTimelineAction::getAnswerActions(['item'=>new TimelineActionTicket()]);
+        self::assertSame([], $this->database->requestedEntityIds);
         self::assertArrayNotHasKey('answer', $actions);
         self::assertArrayNotHasKey('solution', $actions);
         self::assertArrayNotHasKey('document', $actions);
@@ -294,6 +374,7 @@ final class TimelinePreferencesTest extends TestCase
         $html = ob_get_clean();
         self::assertStringContainsString('data-pin-native="solution validation"', $html);
         self::assertStringNotContainsString('<button', $html);
+        self::assertSame([], $this->database->requestedEntityIds);
     }
 
     #[Test]
@@ -308,6 +389,7 @@ final class TimelinePreferencesTest extends TestCase
         self::assertStringContainsString('>Task</button>', $html);
         preg_match_all('/superpowers-action-(reply|solution|internal_note|task|document)"/', $html, $matches);
         self::assertSame(['reply', 'internal_note', 'task', 'document'], $matches[1]);
+        self::assertSame([], $this->database->requestedEntityIds);
     }
 
     #[Test]
@@ -352,6 +434,7 @@ final class TimelinePreferencesTest extends TestCase
         $defaults = PluginSuperpowersTimelineAction::getAnswerActions(['item' => $ticket]);
         self::assertTrue($defaults['answer']['hide_in_menu']);
         self::assertTrue($defaults['task']['hide_in_menu']);
+        self::assertSame([], $this->database->requestedEntityIds);
 
         $this->database->rows[0] = [
             'set_waiting' => 1,
@@ -396,6 +479,32 @@ final class TimelinePreferencesTest extends TestCase
     }
 
     #[Test]
+    public function timeline_defaults_to_newest_without_querying_a_missing_table_or_column(): void
+    {
+        $this->database->hasTimelineColumn = false;
+        foreach ([false, true] as $hasTable) {
+            $this->database->hasTable = $hasTable;
+            $_SESSION = [];
+            PluginSuperpowersConfig::applyTimelineOrderForCurrentTicket();
+            self::assertSame(CommonITILObject::TIMELINE_ORDER_REVERSE, $_SESSION['glpitimeline_order']);
+            self::assertSame([], $this->database->requestedEntityIds);
+        }
+    }
+
+    #[Test]
+    public function timeline_defaults_to_newest_for_missing_or_null_global_value(): void
+    {
+        $this->database->rows[7] = ['timeline_newest_first' => 0];
+        PluginSuperpowersConfig::applyTimelineOrderForCurrentTicket();
+        self::assertSame(CommonITILObject::TIMELINE_ORDER_REVERSE, $_SESSION['glpitimeline_order']);
+
+        $this->database->rows[0] = ['set_waiting' => 1, 'timeline_newest_first' => null];
+        PluginSuperpowersConfig::applyTimelineOrderForCurrentTicket();
+        self::assertSame(CommonITILObject::TIMELINE_ORDER_REVERSE, $_SESSION['glpitimeline_order']);
+        self::assertSame([0, 0], $this->database->requestedEntityIds);
+    }
+
+    #[Test]
     public function configured_order_controls_glpi_timeline_before_rendering(): void
     {
         $this->database->rows[0] = [
@@ -408,6 +517,14 @@ final class TimelinePreferencesTest extends TestCase
 
         self::assertSame(CommonITILObject::TIMELINE_ORDER_NATURAL, $_SESSION['glpitimeline_order']);
         self::assertSame(CommonITILObject::TIMELINE_ORDER_NATURAL, $GLOBALS['CFG_GLPI']['timeline_order']);
+
+        $this->database->rows[0]['timeline_newest_first'] = 1;
+        $this->database->rows[7] = ['timeline_newest_first' => 0];
+        PluginSuperpowersConfig::applyTimelineOrderForCurrentTicket();
+        self::assertSame(CommonITILObject::TIMELINE_ORDER_REVERSE, $_SESSION['glpitimeline_order']);
+        self::assertSame(CommonITILObject::TIMELINE_ORDER_REVERSE, $GLOBALS['CFG_GLPI']['timeline_order']);
+        self::assertSame([0, 0], $this->database->requestedEntityIds);
+        self::assertSame([['timeline_newest_first'], ['timeline_newest_first']], $this->database->projections);
     }
 
 }

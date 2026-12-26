@@ -73,7 +73,7 @@ class PluginSuperpowersTimelineAction
         $actions = [
             'superpowers_email_reply' => self::action(),
         ];
-        $preferences = PluginSuperpowersConfig::forEntity(0);
+        $preferences = PluginSuperpowersConfig::interfaceSettings();
         if ($preferences['show_action_reply']) {
             $actions['answer'] = self::nativeAnswerAction($ticket);
         }
@@ -97,7 +97,7 @@ class PluginSuperpowersTimelineAction
             return;
         }
 
-        $preferences = PluginSuperpowersConfig::forEntity((int) $ticket->getField('entities_id'));
+        $preferences = PluginSuperpowersConfig::interfaceSettings();
         $native = self::nativeActions($ticket);
         // Pin only controls GLPI itself renders for this ticket and user.
         $pins = array_filter(['solution', 'validation'], static fn($key) => $preferences['pin_native_' . $key]);

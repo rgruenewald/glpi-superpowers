@@ -63,6 +63,12 @@ namespace {
     $DB = new class {
         public array $rows = [];
         public array $rules = [];
+        public array $parents = [4 => 0];
+        public array $parentReads = [];
+        public array $users = [11 => [], 12 => ['language' => 'fr_FR'], 13 => ['language' => 'de_DE'], 14 => []];
+        public array $userReads = [];
+        public int $preferenceReads = 0;
+        public array $grants = [['entities_id' => 0, 'is_recursive' => 1]];
         public array $entities = [['id' => 0, 'completename' => 'Root & Co'], ['id' => 4, 'completename' => 'Team']];
         public function tableExists($table): bool { return $table === 'glpi_plugin_superpowers_notification_preferences'; }
         public function listFields($table): array {
@@ -75,12 +81,43 @@ namespace {
         }
         public function request($q): ArrayIterator
         {
+            if ($q['FROM'] === User::getTable()) {
+                $id = $q['WHERE']['id'] ?? null;
+                check(is_int($id) && $id > 0 && $q == [
+                    'SELECT' => ['id', 'language'], 'FROM' => User::getTable(), 'WHERE' => ['id' => $id], 'LIMIT' => 1,
+                ], 'single assigned user projection');
+                $this->userReads[] = $id;
+                return new ArrayIterator(isset($this->users[$id]) ? [['id' => $id] + $this->users[$id]] : []);
+            }
             $user = $q['WHERE']['users_id'] ?? null;
+            if ($q['FROM'] === Preferences::TABLE) {
+                ++$this->preferenceReads;
+            }
+            if ($q['FROM'] === 'entities' && !is_array($q['WHERE']['id'])) {
+                $id = $q['WHERE']['id'];
+                $this->parentReads[] = $id;
+                return new ArrayIterator(isset($this->parents[$id]) ? [['entities_id' => $this->parents[$id]]] : []);
+            }
+            if ($q['FROM'] === 'entities') {
+                check(($q['SELECT'] ?? null) === ['id', 'completename', 'entities_id'], 'entity projection');
+                $rows = [];
+                foreach ($this->entities as $row) {
+                    if (in_array($row['id'], $q['WHERE']['id'], true)) {
+                        $row['entities_id'] = $row['id'] === 0 ? -1 : $this->parents[$row['id']];
+                        $rows[] = array_intersect_key($row, array_flip($q['SELECT']));
+                    }
+                }
+                return new ArrayIterator($rows);
+            }
+            if ($q['FROM'] === 'glpi_profiles_users') {
+                $grants = in_array($user, [11, 12, 13], true) ? $this->grants : [];
+                if (($q['LIMIT'] ?? null) === 1) { // Queue profile existence check.
+                    return new ArrayIterator(array_slice($grants, 0, 1));
+                }
+                check(($q['SELECT'] ?? null) === ['entities_id', 'is_recursive'], 'grant projection');
+                return new ArrayIterator(array_map(fn($row) => array_intersect_key($row, array_flip($q['SELECT'])), $grants));
+            }
             return new ArrayIterator(match ($q['FROM']) {
-                'entities' => isset($q['WHERE']['id']) && is_array($q['WHERE']['id'])
-                    ? $this->entities
-                    : [['entities_id' => 0]],
-                'glpi_profiles_users' => in_array($user, [11, 12, 13], true) ? [['entities_id' => 0, 'is_recursive' => 1]] : [],
                 'glpi_notifications' => $this->rules,
                 'glpi_notificationtemplates' => [[
                     'id' => 42, 'name' => 'Example', 'language' => '', 'subject' => 'Test',
@@ -102,9 +139,13 @@ namespace {
     };
     class User {
         public array $fields = [];
-        public function getFromDB($id): bool { return $id > 0; }
+        public static function getTable(): string { return 'glpi_users'; }
+        public function getFromDB($id): bool {
+            throw new RuntimeException('full assigned user read: ' . $id);
+        }
     }
     class Ticket extends User {
+        public function getFromDB($id): bool { return $id > 0; }
         public static array $assigned = [];
         public array $input = [];
         public array $fields = ['entities_id' => 4, 'users_id_recipient' => 11];
@@ -121,6 +162,8 @@ namespace {
     class NotificationTargetTicket {
         public array $target = [];
         public static array $extraProfileRecipients = [];
+        public static array $calls = [];
+        public static ?Closure $afterAdd = null;
         public function setMode($mode): self { return $this; }
         public function setEvent($event): void {}
         public function setAllowResponse($allow): void {}
@@ -135,7 +178,11 @@ namespace {
             $id = $data['users_id'];
             // GLPI mailing targets are keyed by normalized email, not user ID.
             $email = $data['email'] ?? $id . '@example.invalid';
-            $this->target[$email] = ['users_id' => $id, 'email' => $email, 'username' => '', 'language' => 'de_DE'];
+            $this->target[$email] = $data + ['email' => $email, 'username' => '', 'language' => 'de_DE'];
+            self::$calls[] = $data;
+            if (self::$afterAdd !== null) {
+                (self::$afterAdd)($id);
+            }
         }
         public function getSender(): array { return ['email' => 'test@example.invalid']; }
         public function getReplyTo(): array { return $this->getSender(); }
@@ -201,12 +248,40 @@ namespace {
     check(substr_count($form, 'scope="col"') === 5 && substr_count($form, '<td ') === 8, 'entity and four switches');
     check(substr_count($form, '[complete]') === 2 && !str_contains($form, 'data-superpowers-reset'), 'row markers without reset');
     $DB->rows[11][0] = ['users_id' => 11, 'entities_id' => 0, 'notify_new' => 1] + Preferences::DEFAULTS;
+    $DB->parentReads = [];
     $form = preferenceForm();
+    check($DB->parentReads === [], 'fully visible path to root needs no individual reads');
     check(substr_count($form, ' checked') === 2 && !str_contains($form, '<small'), 'inherit switches without origin labels');
     check(str_contains($form, 'data-sp-presets') && substr_count($form, '1/4') === 2, 'effective totals');
     $before = $DB->rows;
+    $DB->preferenceReads = 0;
+    check(!Preferences::applyPreset(11, [], 'off_all', 'stale') && $DB->rows === $before, 'reject stale scope');
     check(!Preferences::applyPreset(11, [0, 999], 'mine') && !Preferences::applyPreset(11, [], 'inbox')
         && !Preferences::applyPreset(11, [4], 'unknown') && $DB->rows === $before, 'reject invalid selections without partial edits');
+    check($DB->preferenceReads === 0 && !$DB->parentReads, 'reject invalid presets before reading preferences');
+    $mine = ['notify_assigned' => 1, 'notify_assignment' => 1] + Preferences::DEFAULTS;
+    foreach ([['4'], ['4', 4]] as $selection) {
+        $DB->preferenceReads = 0;
+        $DB->parentReads = [];
+        check(Preferences::applyPreset(11, $selection, 'mine'), 'apply to one inheriting child');
+        check($DB->preferenceReads === 1 && $DB->parentReads === [4],
+            'single target reads: ' . $DB->preferenceReads . ' preferences, ' . count($DB->parentReads) . ' parents');
+        check(Preferences::all(11)[4] == $mine && $DB->rows[11][0] === $before[11][0], 'only child changes');
+        $DB->rows = $before;
+    }
+    $DB->preferenceReads = 0;
+    $DB->parentReads = [];
+    check(Preferences::applyPreset(11, ['0'], 'mine') && $DB->preferenceReads === 1 && !$DB->parentReads
+        && Preferences::all(11)[0] == $mine, 'root preset reads preferences once without a parent');
+    check(Preferences::applyPreset(11, ['4'], 'mine') && !isset($DB->rows[11][4]), 'matching child stays inherited');
+    $DB->rows = $before;
+    $DB->parents = [4 => 6, 6 => 0];
+    $hidden = ['users_id' => 11, 'entities_id' => 6] + Preferences::DEFAULTS;
+    $DB->rows[11][6] = $hidden;
+    check(Preferences::applyPreset(11, ['0', '4'], 'mine') && Preferences::all(11)[0] == $mine
+        && Preferences::all(11)[4] == $mine && $DB->rows[11][6] === $hidden, 'hidden override breaks selected ancestry');
+    $DB->parents = [4 => 0];
+    $DB->rows = $before;
     check(Preferences::applyPreset(11, ['0', '4'], 'mine'), 'apply to multiple entities');
     check(!isset(Preferences::all(11)[4]) && Preferences::effective(Preferences::all(11), 4) == ['notify_assigned' => 1, 'notify_assignment' => 1] + Preferences::DEFAULTS, 'only mine');
     check(Preferences::applyPreset(11, [4], 'off') && array_sum(Preferences::all(11)[4]) === 0, 'selected off');
@@ -216,11 +291,43 @@ namespace {
     check(Preferences::applyPreset(11, [], 'off_all') && array_sum(Preferences::effective(Preferences::all(11), 4)) === 0
         && !isset(Preferences::all(11)[4]) && Preferences::all(13)[0]['notify_new'] === 1, 'all off preserves inheritance and other users');
     $DB->rows = $before;
+    $grants = $DB->grants;
+    $DB->grants = [['entities_id' => 0, 'is_recursive' => 0]];
+    check(Preferences::entities(11) === [0 => 'Root & Co'], 'nonrecursive root excludes children');
+    $DB->preferenceReads = 0;
+    check(Preferences::applyPreset(11, [], 'off_all', Preferences::entityScope(11, Preferences::entities(11)))
+        && $DB->preferenceReads === 1 && Preferences::all(11)[0] == Preferences::DEFAULTS, 'off_all with one target');
+    $DB->rows = $before;
+    Preferences::save(11, [4 => $optIn]);
+    check(!Preferences::applyPreset(11, [4], 'mine') && $DB->rows === $before, 'deny child writes');
+    $DB->grants = [['entities_id' => 4, 'is_recursive' => 0]];
     $root = $DB->entities[0];
     unset($DB->entities[0]);
     $form = preferenceForm();
     check(substr_count($form, ' checked') === 1 && !str_contains($form, 'Root') && !str_contains($form, 'prefs[0]'), 'hide inaccessible source');
+    $DB->grants[] = ['entities_id' => 5, 'is_recursive' => 0];
+    $DB->entities[] = ['id' => 5, 'completename' => 'Team B'];
+    $DB->parents = [4 => 6, 5 => 6, 6 => 7, 7 => 0];
+    $DB->parentReads = [];
+    $form = preferenceForm();
+    check(substr_count($form, ' checked') === 2 && !str_contains($form, 'prefs[0]')
+        && !str_contains($form, 'prefs[6]') && !str_contains($form, 'prefs[7]'), 'inherit hidden path without listing it');
+    check($DB->parentReads === [6, 7], 'shared path read once per tab');
+    $DB->parents[4] = 0;
+    unset($DB->parents[7]);
+    check(substr_count(preferenceForm(), ' checked') === 1, 'moved child inherits root on the next render');
+    $DB->parents[4] = 6;
+    $DB->parentReads = [];
+    check(!str_contains(preferenceForm(), ' checked'), 'missing node is not root on the next render');
+    check($DB->parentReads === [6, 7], 'missing parent read once');
+    $DB->parents[7] = 6;
+    $DB->parentReads = [];
+    check(!str_contains(preferenceForm(), ' checked'), 'cycle falls back to defaults');
+    check($DB->parentReads === [6, 7], 'cycle nodes read once');
+    $DB->parents = [4 => 0];
+    unset($DB->entities[2]);
     $DB->entities[0] = $root;
+    $DB->grants = $grants;
     class InvalidPreferencesRequest extends RuntimeException {}
     class_alias(InvalidPreferencesRequest::class, Glpi\Exception\Http\BadRequestHttpException::class);
     function submitInvalidPreferences(array $post): void {
@@ -341,6 +448,20 @@ namespace {
     Preferences::save(13, [0 => ['notify_new' => '0'] + $optIn]);
     Notifications::added($ticket);
     expectQueue('new', [12]);
+    $DB->parents = [4 => 6, 6 => 7, 7 => 0];
+    $DB->rows[12][6] = ['entities_id' => 6] + Preferences::DEFAULTS;
+    $DB->rows[13][7] = ['entities_id' => 7, 'notify_new' => 1] + Preferences::DEFAULTS;
+    $DB->parentReads = [];
+    Notifications::added($ticket);
+    expectQueue('new', [13]);
+    check($DB->parentReads === [4, 6], 'shared path with per-user overrides');
+    $DB->parents[6] = 0;
+    $DB->parentReads = [];
+    Notifications::added($ticket);
+    expectQueue('new', []);
+    check($DB->parentReads === [4, 6], 'fresh path on next notification');
+    unset($DB->rows[12][6], $DB->rows[13][7]);
+    $DB->parents = [4 => 0];
     $collected = clone $ticket;
     $collected->fields['users_id_recipient'] = 0;
     $_SESSION['mailcollector_user'] = '12@example.invalid';
@@ -371,8 +492,38 @@ namespace {
     Notifications::added($reply);
     expectQueue('add_followup', [12]);
     Ticket::$assigned = [['users_id' => 13, 'use_notification' => 0]];
+    $DB->userReads = NotificationTargetTicket::$calls = [];
     Notifications::added($reply);
     expectQueue('muted assignee does not turn a reply into an unassigned broadcast', []);
+    check(!$DB->userReads && !NotificationTargetTicket::$calls, 'muted assignment bypasses users and profiles');
+
+    $users = $DB->users;
+    Ticket::$assigned = array_map(fn($id) => ['users_id' => $id, 'use_notification' => 1], [13, 12, 11]);
+    NotificationTargetTicket::$afterAdd = static function (int $id) use ($DB): void {
+        if ($id === 13) {
+            $DB->users[12]['language'] = 'it_IT';
+        }
+    };
+    Notifications::added($reply);
+    expectQueue('add_followup', [13, 12, 11]);
+    check($DB->userReads === [13, 12, 11] && NotificationTargetTicket::$calls === [
+        ['users_id' => 13, 'language' => 'de_DE'],
+        ['users_id' => 12, 'language' => 'it_IT'],
+        ['users_id' => 11, 'language' => ''],
+    ], 'read current language after each recipient hook, defaulting to empty');
+
+    $DB->userReads = NotificationTargetTicket::$calls = [];
+    NotificationTargetTicket::$afterAdd = static function (int $id) use ($DB): void {
+        if ($id === 13) {
+            unset($DB->users[12]);
+        }
+    };
+    Notifications::added($reply);
+    expectQueue('add_followup', [13, 11]);
+    check($DB->userReads === [13, 12, 11] && array_column(NotificationTargetTicket::$calls, 'users_id') === [13, 11],
+        'skip user removed by preceding hook and continue');
+    NotificationTargetTicket::$afterAdd = null;
+    $DB->users = $users;
     Ticket::$assigned = [['users_id' => 12, 'use_notification' => 1]];
     $CFG_GLPI['notifications_mailing'] = 0;
     Notifications::added($reply);

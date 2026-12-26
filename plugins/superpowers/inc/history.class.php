@@ -344,7 +344,7 @@ class PluginSuperpowersHistory
         };
         $entries = [[
             'date' => (string) $ticket->getField('date_creation'),
-            'author' => $author((int) $ticket->getField('users_id_recipient')),
+            'author_id' => (int) $ticket->getField('users_id_recipient'),
             'content' => (string) $ticket->getField('content'),
         ]];
         foreach ($DB->request([
@@ -359,7 +359,7 @@ class PluginSuperpowersHistory
         ]) as $followup) {
             $entries[] = [
                 'date' => (string) $followup['date'],
-                'author' => $author((int) $followup['users_id']),
+                'author_id' => (int) $followup['users_id'],
                 'content' => (string) $followup['content'],
                 'outbound' => isset($outbound[(int) $followup['id']]),
             ];
@@ -380,7 +380,7 @@ class PluginSuperpowersHistory
                 htmlspecialchars(sprintf(
                     __('On %1$s, %2$s wrote:', 'superpowers'),
                     $entry['date'],
-                    $entry['author'],
+                    $author($entry['author_id']),
                 ), ENT_QUOTES, 'UTF-8'),
                 $quote,
             );

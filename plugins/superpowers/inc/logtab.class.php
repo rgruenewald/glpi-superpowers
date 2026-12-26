@@ -59,8 +59,7 @@ class PluginSuperpowersLogTab extends CommonGLPI
         $tickets_id = (int) $item->getField('id');
         $log_id = (int) ($_REQUEST['log_id'] ?? 0);
         if ($log_id > 0) {
-            $entry = PluginSuperpowersAudit::find($log_id);
-            if ($entry !== null && (int) $entry['tickets_id'] === $tickets_id) {
+            if (PluginSuperpowersAudit::findTicketId($log_id) === $tickets_id) {
                 $superpowers_embedded = true;
                 require __DIR__ . '/../front/log_entry.php';
                 return true;

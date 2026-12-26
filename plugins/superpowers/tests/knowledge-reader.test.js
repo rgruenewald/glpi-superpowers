@@ -2,8 +2,8 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { chromium } = require('playwright');
 
-const labels = { search: 'Search', activity: 'Activity', publishing: 'Access', management: 'Management', favorite: 'Favorite article',
-    allArticles: 'All articles', actionGroup: 'Actions', visibility: 'Visibility', filter: 'Filters', kind: 'Article type', internal: 'Internal', faq: 'FAQ', all: 'All',
+const labels = { error: 'Search failed', more: 'More results', search: 'Search', activity: 'Activity', publishing: 'Access', management: 'Management', favorite: 'Favorite article',
+    allArticles: 'All articles', actionGroup: 'Actions', visibility: 'Visibility', filter: 'Filters', filterError: 'Filter error', kind: 'Article type', internal: 'Internal', faq: 'FAQ', all: 'All',
     onlyFavorites: 'Favorites only', children: 'Include children', reset: 'Reset filters', manage: 'Manage articles',
     findEntity: 'Find entity', noResults: 'No results', entity: 'Entity filter', anyEntity: 'Any', remove: 'Remove', actions: 'Options', help: 'Help', preview: 'Preview', open: 'Open', close: 'Close', back: 'Back', empty: 'Nothing',
     zoom: 'Zoom', favorites: 'Favorites', recent: 'Recent', browse: 'Browse', tree: 'Tree', results: 'Results' };
@@ -11,15 +11,17 @@ const row = (id, name, extra = '') => '<li data-glpi-kb-article-id="' + id + '" 
     + '<a href="/article?id=' + id + '"><span data-glpi-kb-article-title>' + name + '</span>'
     + '<span data-glpi-kb-search-result-excerpt>Excerpt ' + id + '</span></a></li>';
 
-test('Reader uses permitted GLPI rows, restores a search and leaves rich text untouched', async t => {
+async function reader(t, fixture, onFilter) {
     const browser = await chromium.launch();
     t.after(() => browser.close());
     const page = await browser.newPage();
     page.setDefaultTimeout(3000);
-    let options, toolbar = false;
-    await page.route('https://kb.test/**', route => {
+
+    await page.route('https://kb.test/**', async route => {
+        const { options, toolbar } = fixture;
         const url = new URL(route.request().url());
         if (url.pathname === '/plugins/superpowers/ajax/knowledge_filters.php') {
+            if (await onFilter?.(url.search) === false) return route.fulfill({ status: 503 });
             return route.fulfill({ json: { types: true, entities: [
                 { id: '0', name: 'Root', parent: null }, { id: '1', name: 'Branch', parent: '0' },
             ], articles: url.searchParams.has('choices') ? undefined : { 2: { type: 'internal', entity: '0' }, 3: { type: 'faq', entity: '1' } } } });
@@ -53,6 +55,214 @@ test('Reader uses permitted GLPI rows, restores a search and leaves rich text un
         await page.addScriptTag({ path: 'plugins/superpowers/public/js/knowledge.js' });
     }
     await page.goto('https://kb.test/article?id=1');
+    return { page, init };
+}
+
+test('Stored entity applies before the picker builds its choices once on first open', async t => {
+    const requests = [];
+    const { page, init } = await reader(t, {}, query => requests.push(query));
+    await page.evaluate(() => sessionStorage.setItem('sp-kb:/article:a:filters', JSON.stringify({ entity: '0', children: false })));
+    await init();
+    const trigger = page.getByRole('button', { name: 'Entity filter: Root' });
+    const rows = page.locator('.sp-kb-choices button');
+    const find = page.getByLabel('Find entity');
+    const queue = page.locator('[data-glpi-kb-aside-tree] a');
+    await trigger.waitFor();
+    await page.getByRole('button', { name: 'Remove: Root' }).waitFor();
+    assert.equal(await queue.isVisible(), false);
+    assert.equal(await rows.count(), 0);
+    await trigger.press('Enter');
+    assert.equal(await find.evaluate(el => el === document.activeElement), true);
+    assert.deepEqual(await rows.evaluateAll(items => items.map(el => [el.title, el.getAttribute('aria-pressed'), el.style.paddingInlineStart])), [
+        ['Any', 'false', '0.5rem'], ['Branch', 'false', '1.6rem'], ['Root', 'true', '0.5rem'],
+    ]);
+    const first = await rows.first().elementHandle();
+    await find.fill('branch');
+    assert.deepEqual(await rows.filter({ visible: true }).allTextContents(), ['Branch']);
+    await page.keyboard.press('Escape');
+    await find.waitFor({ state: 'hidden' });
+    await trigger.press('Enter');
+    assert.equal(await find.inputValue(), '');
+    assert.equal(await rows.filter({ visible: true }).count(), 3);
+    assert.equal(await rows.first().evaluate((el, previous) => el === previous, first), true);
+    await find.fill('branch');
+    await find.press('Enter');
+    await page.getByRole('button', { name: 'Entity filter: Branch' }).waitFor();
+    assert.equal(await queue.isVisible(), true);
+    assert.equal(await rows.nth(1).getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(requests, ['']);
+});
+
+async function restoredReader(t) {
+    const filters = Promise.withResolvers();
+    const { page, init } = await reader(t, {}, () => filters.promise);
+    await page.evaluate(() => {
+        const key = 'sp-kb:/article:a';
+        history.replaceState({ spKnowledge: { key, query: 'print' } }, '');
+        sessionStorage.setItem(key + ':filters', JSON.stringify({ type: 'faq' }));
+        // Record even requests aborted before they reach the network.
+        const fetch = window.fetch;
+        window.searches = [];
+        window.fetch = (url, options) => {
+            const { pathname, searchParams } = new URL(url, location.href);
+            if (pathname !== '/Knowbase/Aside/Search') return fetch(url, options);
+            return new Promise(resolve => window.searches.push({
+                query: searchParams.get('contains'), offset: searchParams.get('offset'), signal: options.signal, resolve,
+            }));
+        };
+    });
+    await init();
+    const queries = () => page.evaluate(() => window.searches.map(request => request.query));
+    assert.deepEqual(await queries(), ['print']);
+    const hits = page.locator('.sp-kb-hit');
+    async function reply(index, status = 200, next = false, rows = row(2, 'Printer') + row(3, 'Queue')) {
+        const body = rows
+            + (next ? '<div data-glpi-kb-aside-search-next-offset="2"></div>' : '');
+        await page.evaluate(({ index, body, status }) => {
+            window.searches[index].resolve(new Response(body, { status }));
+        }, { index, body, status });
+    }
+    async function applyFilters(ok = true) {
+        filters.resolve(ok);
+        await page.getByRole('button', { name: ok ? 'Reset filters' : 'Filter error', exact: true }).waitFor();
+    }
+    return { page, queries, reply, applyFilters, hits, input: page.locator('.sp-kb-search') };
+}
+
+test('Stored filters arriving first narrow the original history search without restarting it', async t => {
+    const { queries, reply, applyFilters, hits } = await restoredReader(t);
+    await applyFilters();
+    assert.deepEqual(await queries(), ['print']);
+    await reply(0);
+    await hits.first().waitFor();
+    assert.deepEqual(await hits.allTextContents(), ['Queue']);
+});
+
+for (const status of [200, 503]) {
+    test('Stored filters restart an already finished history search: ' + status, async t => {
+        const { page, queries, reply, applyFilters, hits } = await restoredReader(t);
+        await reply(0, status);
+        if (status === 200) await hits.nth(1).waitFor();
+        else await page.getByText('Search failed').waitFor();
+        await applyFilters();
+        assert.deepEqual(await queries(), ['print', 'print']);
+        await reply(1);
+        await hits.first().waitFor();
+        assert.deepEqual(await hits.allTextContents(), ['Queue']);
+    });
+}
+
+test('Enter keeps the same trimmed history search and focuses its first hit', async t => {
+    const { page, input, queries, reply, hits, applyFilters } = await restoredReader(t);
+    await input.evaluate(field => { field.value = ' print '; });
+    await input.press('Enter');
+    await applyFilters();
+    assert.deepEqual(await queries(), ['print']);
+    assert.equal(await page.evaluate(() => window.searches[0].signal.aborted), false);
+    await reply(0);
+    await hits.first().waitFor();
+    await input.press('Enter');
+    assert.equal(await hits.first().evaluate(hit => hit === document.activeElement), true);
+    assert.deepEqual(await queries(), ['print']);
+});
+
+test('Enter starts before debounce despite an aborted identical search, then only the button retries', async t => {
+    const { page, input, queries, applyFilters } = await restoredReader(t);
+    await applyFilters();
+    await input.evaluate(field => {
+        field.dispatchEvent(new Event('input'));
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    assert.deepEqual(await queries(), ['print', 'print']);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    assert.deepEqual(await page.evaluate(() => window.searches.map(r => r.signal.aborted)), [true, true, false]);
+});
+
+test('Enter retries after failure, empty results and a changed field without input event', async t => {
+    const { page, input, queries, applyFilters, reply } = await restoredReader(t);
+    await applyFilters();
+    await reply(0, 503);
+    await page.getByText('Search failed').waitFor();
+    await input.press('Enter');
+    await reply(1, 200, false, '');
+    await page.getByText('Nothing', { exact: true }).waitFor();
+    await input.press('Enter');
+    await input.evaluate(field => { field.value = 'other'; });
+    await input.press('Enter');
+    assert.deepEqual(await queries(), ['print', 'print', 'print', 'other']);
+});
+
+test('Enter restarts page one during automatic pagination without visible hits', async t => {
+    const { page, input, applyFilters, reply, hits } = await restoredReader(t);
+    await applyFilters();
+    await reply(0, 200, true, row(2, 'Printer'));
+    await page.waitForFunction(() => window.searches.length === 2);
+    assert.equal(await hits.count(), 0);
+    await input.press('Enter');
+    assert.deepEqual(await page.evaluate(() => window.searches.map(r => r.offset)), [null, '2', null]);
+    assert.equal(await page.evaluate(() => window.searches[1].signal.aborted), true);
+    await reply(2);
+    await hits.first().waitFor();
+    assert.deepEqual(await hits.allTextContents(), ['Queue']);
+});
+
+test('Changing the query replaces the history request and Escape cancels the replacement', async t => {
+    const { page, input, queries, applyFilters, reply, hits } = await restoredReader(t);
+    await input.evaluate(field => {
+        field.value = 'other';
+        field.dispatchEvent(new Event('input'));
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    await applyFilters();
+    assert.deepEqual(await queries(), ['print', 'other', 'other']);
+    await input.press('Escape');
+    assert.equal(await page.evaluate(() => window.searches.every(request => request.signal.aborted)), true);
+    await reply(2);
+    assert.equal(await hits.count(), 0);
+});
+
+test('Escape before filter restoration prevents another request', async t => {
+    const { input, queries, applyFilters, reply, hits } = await restoredReader(t);
+    await input.press('Escape');
+    await applyFilters();
+    await reply(0);
+    assert.deepEqual(await queries(), ['print']);
+    assert.equal(await hits.count(), 0);
+});
+
+test('Normal filter and tree changes restart even an unfinished history search', async t => {
+    const { page, queries, applyFilters } = await restoredReader(t);
+    await applyFilters();
+    await page.locator('.sp-kb-filters').getByText('Internal', { exact: true }).click();
+    await page.locator('.kb-tree').evaluate(tree => tree.append(document.createElement('li')));
+    assert.deepEqual(await queries(), ['print', 'print', 'print']);
+});
+
+test('A filter failure leaves the history search usable', async t => {
+    const { queries, applyFilters, reply, hits } = await restoredReader(t);
+    await applyFilters(false);
+    assert.deepEqual(await queries(), ['print']);
+    await reply(0);
+    await hits.nth(1).waitFor();
+    assert.deepEqual(await hits.allTextContents(), ['Printer', 'Queue']);
+});
+
+test('Stored filters replace an in-flight next page with a fresh first page', async t => {
+    const { page, applyFilters, reply, hits } = await restoredReader(t);
+    await reply(0, 200, true);
+    await page.getByText('More results').click();
+    await applyFilters();
+    assert.deepEqual(await page.evaluate(() => window.searches.map(request => request.offset)), [null, '2', null]);
+    assert.equal(await page.evaluate(() => window.searches[1].signal.aborted), true);
+    await reply(2);
+    await hits.first().waitFor();
+    assert.deepEqual(await hits.allTextContents(), ['Queue']);
+});
+
+test('Reader uses permitted GLPI rows, restores a search and leaves rich text untouched', async t => {
+    const fixture = {};
+    const { page, init } = await reader(t, fixture);
     await init();
     assert.equal(await page.getByText('Custom home').isVisible(), true);
     assert.deepEqual(await page.locator('.sp-kb-commands li').allTextContents(),
@@ -90,8 +300,8 @@ test('Reader uses permitted GLPI rows, restores a search and leaves rich text un
     await page.locator('.sp-kb').waitFor({ state: 'hidden' });
     assert.equal(await page.locator('.sp-kb-zoom').isVisible(), false);
 
-    toolbar = true;
-    options = { search: false, favorites: false, recent: false, browse: false, tree: false, files: false, zoom: false };
+    fixture.toolbar = true;
+    fixture.options = { search: false, favorites: false, recent: false, browse: false, tree: false, files: false, zoom: false };
     await page.goto('https://kb.test/article?id=1');
     await init();
     assert.equal(await page.locator('.sp-kb').isVisible(), false);
@@ -115,7 +325,7 @@ test('Reader uses permitted GLPI rows, restores a search and leaves rich text un
     assert.equal(await page.evaluate(() => Object.keys(sessionStorage).some(k => k.startsWith('sp-kb:'))), false);
     assert.equal(await page.getByText('Custom home').isVisible(), true);
 
-    options = { recent: false, remember: false, browse: true };
+    fixture.options = { recent: false, remember: false, browse: true };
     await page.reload();
     await init();
     await page.locator('.sp-kb-shortcuts').getByText('Queue').waitFor();
@@ -183,4 +393,161 @@ test('Reader uses permitted GLPI rows, restores a search and leaves rich text un
     await init();
     assert.equal(await page.getByText('Back').isVisible(), false);
     assert.equal(await page.evaluate(() => Object.keys(sessionStorage).some(k => k.startsWith('sp-kb:'))), false);
+});
+
+async function delayedIndex(t) {
+    const index = Promise.withResolvers();
+    const requests = [];
+    const { page, init } = await reader(t, { toolbar: true }, search => {
+        requests.push(search);
+        if (!search && requests.length === 2) return index.promise;
+    });
+    await page.evaluate(() => {
+        const fetch = window.fetch;
+        window.starts = [];
+        window.fetch = (url, options) => {
+            // Count starts even if the request is aborted before routing.
+            const { pathname, searchParams } = new URL(url, location.href);
+            if (pathname === '/Knowbase/Aside/Search') window.starts.push(searchParams.get('contains'));
+            return fetch(url, options);
+        };
+    });
+    await init();
+    const filters = page.locator('.sp-kb-filters');
+    const faq = filters.getByText('FAQ', { exact: true });
+    const star = page.getByRole('button', { name: 'Favorites only', exact: true });
+    const input = page.locator('.sp-kb-search');
+    const hits = page.locator('.sp-kb-hit');
+    const starts = () => page.evaluate(() => window.starts);
+    const saved = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('sp-kb:/article:a:filters')));
+    await star.waitFor();
+    await input.fill('print');
+    await hits.nth(1).waitFor();
+    assert.deepEqual(await starts(), ['print']);
+    async function selectBoth() {
+        await faq.click();
+        await filters.locator('.sp-kb-entity').click();
+        await filters.getByRole('button', { name: 'Root', exact: true }).click();
+        assert.deepEqual(requests, ['?choices=1', '']);
+    }
+    return { page, input, hits, star, faq, starts, saved, requests, selectBoth, release: index.resolve };
+}
+
+test('Delayed index applies FAQ and Root together with one new search', async t => {
+    const { selectBoth, release, page, hits, starts, saved } = await delayedIndex(t);
+    await selectBoth();
+    release(true);
+    await page.getByText('Results: 1', { exact: true }).waitFor();
+    assert.deepEqual(await starts(), ['print', 'print']);
+    assert.deepEqual(await hits.allTextContents(), ['Queue']);
+    assert.deepEqual(await saved(), { type: 'faq', entity: '0', children: true, favorite: false });
+});
+
+test('Delayed index failure retains the latest favorite selection and allows retry', async t => {
+    const { selectBoth, release, page, star, starts, saved, requests, faq, hits } = await delayedIndex(t);
+    await selectBoth();
+    await star.click();
+    release(false);
+    await page.getByText('Filter error').waitFor();
+    await page.getByText('Nothing', { exact: true }).waitFor();
+    assert.deepEqual(await starts(), ['print', 'print']);
+    assert.deepEqual(await saved(), { type: 'all', entity: '', children: true, favorite: true });
+    await star.click();
+    await hits.nth(1).waitFor();
+    await faq.click();
+    await page.getByText('Results: 1', { exact: true }).waitFor();
+    assert.deepEqual(requests, ['?choices=1', '', '']);
+    assert.deepEqual(await hits.allTextContents(), ['Queue']);
+});
+
+test('Delayed index honors a filter reset during loading', async t => {
+    const { selectBoth, release, page, star, starts, saved, hits } = await delayedIndex(t);
+    await star.click();
+    await page.getByText('Nothing', { exact: true }).waitFor();
+    await selectBoth();
+    await page.getByRole('button', { name: 'Reset filters' }).click();
+    await hits.nth(1).waitFor();
+    assert.equal(await saved(), null);
+    const before = (await starts()).length;
+    release(true);
+    await page.waitForFunction(count => window.starts.length > count, before);
+    await hits.nth(1).waitFor();
+    assert.equal((await starts()).length, before + 1);
+    assert.equal(await saved(), null);
+    assert.deepEqual(await hits.allTextContents(), ['Printer', 'Queue']);
+});
+
+for (const term of ['other', '']) {
+    test('Delayed index respects a ' + (term ? 'changed' : 'cleared') + ' query', async t => {
+        const { selectBoth, release, page, starts, input, hits } = await delayedIndex(t);
+        await selectBoth();
+        await input.fill(term);
+        if (term) await page.getByText('Nothing', { exact: true }).waitFor();
+        release(true);
+        await page.getByRole('button', { name: 'Reset filters' }).waitFor();
+        assert.deepEqual(await starts(), term ? ['print', term, term] : ['print']);
+        assert.equal(await hits.count(), 0);
+    });
+}
+
+test('Restored favorites defer the article index, share concurrent changes and retry failures', async t => {
+    const requests = [];
+    let nextIndex;
+    const { page, init } = await reader(t, { toolbar: true }, search => {
+        requests.push(search);
+        if (!search) return nextIndex;
+    });
+    const key = 'sp-kb:/article:a:filters';
+    const saved = () => page.evaluate(key => JSON.parse(sessionStorage.getItem(key)), key);
+    const star = page.getByRole('button', { name: 'Favorites only', exact: true });
+    const chip = page.getByRole('button', { name: 'Remove: Favorites only' });
+    const queue = page.locator('[data-glpi-kb-aside-tree] a');
+    const filters = page.locator('.sp-kb-filters');
+    const faq = filters.getByText('FAQ', { exact: true });
+    const favorites = { type: 'all', entity: '', children: true, favorite: true };
+    async function restore(state) {
+        await page.evaluate(([key, state]) => sessionStorage.setItem(key, JSON.stringify(state)), [key, state]);
+        requests.length = 0;
+        await page.reload();
+        await init();
+        await chip.waitFor();
+    }
+    for (const extra of [{ type: 'faq' }, { entity: '0' }, { entity: '1', type: 'internal' }]) {
+        const state = { ...favorites, ...extra };
+        await restore(state);
+        assert.deepEqual(requests, ['']);
+        assert.deepEqual(await saved(), state);
+    }
+    await restore(favorites);
+    assert.deepEqual(requests, ['?choices=1']);
+    assert.equal(await queue.isVisible(), false);
+    await star.click();
+    assert.equal(await queue.isVisible(), true);
+    assert.equal(await saved(), null);
+    await star.click();
+    assert.deepEqual(requests, ['?choices=1']);
+
+    nextIndex = false;
+    await faq.click();
+    await page.getByText('Filter error').waitFor();
+    assert.equal(await filters.locator('#sp-kb-kind-all').isChecked(), true);
+    assert.equal(await star.getAttribute('aria-pressed'), 'true');
+    assert.equal(await chip.isVisible(), true);
+    assert.equal(await queue.isVisible(), false);
+    assert.deepEqual(await saved(), favorites);
+    assert.deepEqual(requests, ['?choices=1', '']);
+
+    let release;
+    nextIndex = new Promise(resolve => { release = resolve; });
+    await faq.click();
+    await filters.locator('.sp-kb-entity').click();
+    await filters.getByRole('button', { name: 'Root', exact: true }).click();
+    release(true);
+    await page.getByText('Filter error').waitFor({ state: 'hidden' });
+    assert.deepEqual(await saved(), { ...favorites, type: 'faq', entity: '0' });
+    await chip.click();
+    assert.equal(await queue.isVisible(), true);
+    await filters.getByText('Internal', { exact: true }).click();
+    assert.equal(await queue.isVisible(), false);
+    assert.deepEqual(requests, ['?choices=1', '', '']);
 });

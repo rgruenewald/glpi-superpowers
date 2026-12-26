@@ -14,9 +14,24 @@
       log.classList.toggle('d-none',!filter.checked);
     }
     history.querySelectorAll(':scope > .Log').forEach(format);
+    const status = element('span','sp-log-status small');
+    status.setAttribute('role','status');
+    status.hidden = true;
+    (card.querySelector('#itil-footer .timeline-buttons') || filter.parentElement).append(status);
+    let pending = false;
     let request;
-    card.addEventListener('sp-ticket-saved',async () => {
+    card.addEventListener('sp-ticket-saved',() => {
       request?.abort();
+      pending = true;
+      status.hidden = true;
+      refresh();
+    });
+    filter.addEventListener('change',refresh);
+    async function refresh() {
+      if (!filter.checked || !pending || !history.isConnected) return;
+      pending = false;
+      status.textContent = t("Loading …");
+      status.hidden = false;
       const controller = request = new AbortController();
       const params = new URLSearchParams({_glpi_tab:'Ticket$main',_target:data.root+'/front/ticket.form.php',_itemtype:'Ticket',id:data.id});
       try {
@@ -65,10 +80,15 @@
           history.insertBefore(log,before);
           before = log;
         }
+        status.hidden = true;
       } catch {
-        if (!controller.signal.aborted && card.isConnected) document.querySelector('#navigationheader .sp-save-state').textContent = t("Saved. Reload for history.");
+        if (controller.signal.aborted || !history.isConnected) return;
+        pending = true;
+        status.textContent = t("Saved. Reload for history.");
+      } finally {
+        if (request === controller) request = null;
       }
-    });
+    }
   }
 
   // GLPI formats the absolute tooltip (or the inline date) for the current session.

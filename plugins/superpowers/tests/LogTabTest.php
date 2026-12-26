@@ -91,6 +91,58 @@ final class LogTabTest extends TestCase
     }
 
     #[Test]
+    public function ticket_log_requests_only_summary_columns_but_detail_keeps_the_full_row(): void
+    {
+        require_once __DIR__ . '/../inc/audit.class.php';
+        $previous = $GLOBALS['DB'] ?? null;
+        $db = new class {
+            public array $queries = [];
+
+            public function request(array $query): array
+            {
+                $this->queries[] = $query;
+                return match ($query['WHERE']['id'] ?? null) {
+                    7 => isset($query['SELECT'])
+                        ? [['tickets_id' => '42']]
+                        : [['tickets_id' => '42', 'status' => 'sent']],
+                    8 => [['tickets_id' => '43']],
+                    default => [],
+                };
+            }
+        };
+        $GLOBALS['DB'] = $db;
+        try {
+            PluginSuperpowersAudit::listForTicket(42);
+            self::assertNull(PluginSuperpowersAudit::findTicketId(9));
+            self::assertSame(43, PluginSuperpowersAudit::findTicketId(8));
+            self::assertSame(42, PluginSuperpowersAudit::findTicketId(7));
+            self::assertSame('sent', PluginSuperpowersAudit::find(7)['status']);
+        } finally {
+            if ($previous === null) {
+                unset($GLOBALS['DB']);
+            } else {
+                $GLOBALS['DB'] = $previous;
+            }
+        }
+
+        self::assertCount(5, $db->queries);
+        [$list, $missing, $foreign, $matching, $detail] = $db->queries;
+        foreach ([9 => $missing, 8 => $foreign, 7 => $matching] as $id => $lookup) {
+            self::assertSame('glpi_plugin_superpowers_logs', $lookup['FROM']);
+            self::assertSame(['id' => $id], $lookup['WHERE']);
+            self::assertSame(['tickets_id'], $lookup['SELECT']);
+        }
+        self::assertSame('glpi_plugin_superpowers_logs', $list['FROM']);
+        self::assertSame(['tickets_id' => 42], $list['WHERE']);
+        self::assertSame('sent_at DESC', $list['ORDER']);
+        self::assertSame([
+            'id', 'subject', 'sent_at', 'recipients_to', 'recipients_cc', 'recipients_bcc', 'status', 'timeline_status',
+        ], $list['SELECT'] ?? null);
+        self::assertSame(['id' => 7], $detail['WHERE']);
+        self::assertArrayNotHasKey('SELECT', $detail);
+    }
+
+    #[Test]
     public function delivery_and_timeline_results_are_distinct(): void
     {
         foreach ([

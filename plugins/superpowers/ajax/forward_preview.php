@@ -21,9 +21,10 @@ try {
     exit;
 }
 $body = PluginSuperpowersHistory::render($ticket);
-echo json_encode([
+$text = PluginSuperpowersComposer::htmlToText($body);
+echo json_encode(($_GET['format'] ?? null) === 'text' ? ['body_text' => $text] : [
     'mode' => 'full_history',
     'subject' => (string) $ticket->getField('name'),
     'body_html' => $body,
-    'body_text' => PluginSuperpowersComposer::htmlToText($body),
+    'body_text' => $text,
 ]);
