@@ -57,6 +57,20 @@ SMTP failure, public-history privacy, CID images, mailbox override, entity
 boundaries and entity/profile policy precedence. See the recipe for remaining coverage limits. PHPUnit and JS
 checks are separate from browser tests; report each result explicitly.
 
+### Workspace smoke inventory
+
+Before full CI, check additions, removals, renames and parameter changes in
+the workspace smoke suite against all three sources:
+
+- `plugins/superpowers/tests/e2e/workspace-smoke.spec.js` (expanded case names)
+- `scripts/verify/e2e_report.py` (exact inventory)
+- `plugins/superpowers/tests/release/test_execution_evidence.py` (count and pinned cases)
+
+Run `mise exec -- python3 -m unittest plugins.superpowers.tests.release.test_execution_evidence`
+first. This checks the report contract, not the live suite. Compare actual case
+identities via the disposable workspace smoke gate; preserve rejection of
+missing, skipped, duplicate and unexpected cases.
+
 ## Ticket dock and layout checks
 
 Use the ticket dock acceptance checks in the E2E recipe above. Exercise both
