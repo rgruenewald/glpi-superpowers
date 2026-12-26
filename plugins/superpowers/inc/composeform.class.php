@@ -57,10 +57,7 @@ final class PluginSuperpowersComposeform
     private static function render(array $values): string
     {
         $web = PluginSuperpowersConfig::getWebDir();
-        $limit = PluginSuperpowersConfig::uploadMaxSizeLabel();
         return TemplateRenderer::getInstance()->render('@superpowers/compose.html.twig', [
-            'attachment_max' => $limit,
-            'upload_max_size_label' => $limit,
             'body_editor' => self::editor($values['body_html'] ?? '', $values['editor_id']),
             'csrf_token' => Session::getNewCSRFToken(),
             'ajax_csrf' => Session::getNewCSRFToken(true),

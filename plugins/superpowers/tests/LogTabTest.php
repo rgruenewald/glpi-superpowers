@@ -12,42 +12,7 @@ if (!function_exists('_sn')) {
     }
 }
 
-if (!function_exists('__')) {
-    function __(string $message, string $domain = ''): string
-    {
-        return $message;
-    }
-}
-
-if (!class_exists('CommonGLPI')) {
-    class CommonGLPI
-    {
-        public static function createTabEntry(string $text, int $count = 0, ?string $itemtype = null, ?string $icon = null): array|string
-        {
-            return $text;
-        }
-    }
-}
-
-if (!class_exists('Ticket')) {
-    class Ticket extends CommonGLPI
-    {
-        public function getFromDB(int $id): bool
-        {
-            return $id > 0;
-        }
-
-        public function canViewItem(): bool
-        {
-            return true;
-        }
-
-        public function getField(string $field): mixed
-        {
-            return $field === 'id' ? 42 : null;
-        }
-    }
-}
+require_once __DIR__ . '/fixtures/glpi-unit.php';
 
 final class DummyNonTicketItem extends CommonGLPI
 {
@@ -56,6 +21,8 @@ final class DummyNonTicketItem extends CommonGLPI
 
 require_once __DIR__ . '/../inc/logtab.class.php';
 
+#[\PHPUnit\Framework\Attributes\BackupGlobals(true)]
+#[\PHPUnit\Framework\Attributes\BackupStaticProperties(true)]
 final class LogTabTest extends TestCase
 {
     #[Test]
@@ -83,7 +50,7 @@ final class LogTabTest extends TestCase
     public function get_tab_name_returns_entry_for_valid_ticket(): void
     {
         $tab = new PluginSuperpowersLogTab();
-        $ticket = new Ticket();
+        $ticket = new Ticket(['id' => 42]);
 
         $result = $tab->getTabNameForItem($ticket);
 

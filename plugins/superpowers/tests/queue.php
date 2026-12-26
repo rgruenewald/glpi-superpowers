@@ -57,7 +57,7 @@ foreach (['first', 'second', 'third', 'outside', 'default'] as $name) {
         ]]);
     }
 }
-function verifyQueue(string $event, array $expected): void
+function verifyQueue(int $ticketId, string $event, array $expected): void
 {
     global $DB, $run;
     $actual = [];
@@ -76,10 +76,13 @@ function verifyQueue(string $event, array $expected): void
                 'assign_user' => 'notify_assignment',
                 'add_followup' => count($expected) === 3 ? 'notify_unassigned' : 'notify_assigned',
             };
-            $url = '/front/ticket.form.php?id=' . $row['items_id'];
+            if ((int) $row['items_id'] !== $ticketId) {
+                throw new RuntimeException('Wrong queued ticket, expected ' . $ticketId);
+            }
+            $url = '~' . preg_quote('/front/ticket.form.php?id=' . $ticketId, '~') . '(?![0-9])~';
             if ((int) $row['notificationtemplates_id'] !== AgentTemplates::selected($switch)
-                || !$row['notificationtemplates_id'] || !str_contains($row['body_text'], $url)
-                || !str_contains($row['body_html'], $url) || str_contains($row['body_text'], '##ticket.')) {
+                || !$row['notificationtemplates_id'] || !preg_match($url, $row['body_text'])
+                || !preg_match($url, $row['body_html']) || str_contains($row['body_text'], '##ticket.')) {
                 throw new RuntimeException('Wrong template or missing link: ' . $switch);
             }
             $actual[] = $row['event'] . ':' . explode('@', substr($row['recipient'], strlen($run) + 1))[0];
@@ -100,7 +103,7 @@ $id = $ticket->add(['name' => 'Queue test', 'content' => 'Example', 'entities_id
 if (!$id) {
     throw new RuntimeException('Ticket creation failed');
 }
-verifyQueue('new', $active ? ['second', 'third'] : []);
+verifyQueue($id, 'new', $active ? ['second', 'third'] : []);
 if (!$active) {
     exit(0);
 }
@@ -114,7 +117,7 @@ $answer = function ($author, array $extra = []) use ($id) {
     }
 };
 $answer($external->getID());
-verifyQueue('add_followup', ['first', 'second', 'third']);
+verifyQueue($id, 'add_followup', ['first', 'second', 'third']);
 $answer($agents['first']);
 $answer($external->getID(), ['is_private' => 1]);
 $answer($external->getID(), ['_disablenotif' => 1]);
@@ -127,28 +130,31 @@ if (GlpiPlugin\Superpowers\Modules::enabled('mailer')) {
         throw new RuntimeException('Ticketmailer timeline failed');
     }
 }
-verifyQueue('suppressed', []);
+verifyQueue($id, 'suppressed', []);
 $_SESSION['glpiID'] = $agents['first'];
 if (!$ticket->update(['id' => $id, '_users_id_assign' => [$agents['first'], $agents['second']]])) {
     throw new RuntimeException('Cannot assign agents');
 }
-verifyQueue('assign_user', ['second']);
+verifyQueue($id, 'assign_user', ['second']);
 $answer($external->getID());
-verifyQueue('add_followup', ['first', 'second']);
+verifyQueue($id, 'add_followup', ['first', 'second']);
 Preferences::save($agents['second'], [0 => ['complete' => '1']]);
 $answer($external->getID());
-verifyQueue('add_followup', ['first']);
+verifyQueue($id, 'add_followup', ['first']);
 $_SESSION['glpiID'] = $agents['first'];
 if (!$ticket->update(['id' => $id, '_users_id_assign' => array_values(array_slice($agents, 0, 3))])) {
     throw new RuntimeException('Cannot extend assignment');
 }
-verifyQueue('assign_user', ['third']);
+verifyQueue($id, 'assign_user', ['third']);
 foreach (['single', 'batch'] as $path) {
     foreach (['silent', 'enabled', 'opted-out', 'content', 'restricted', 'restricted-enabled'] as $case) {
         $target = $agents[$case === 'opted-out' ? 'second' : 'third'];
         $probe = new Ticket();
         $probeId = $probe->add(['name' => 'Assignment', 'content' => 'Test', 'entities_id' => $entity]);
-        verifyQueue('new', ['third']);
+        if (!$probeId) {
+            throw new RuntimeException('Assignment ticket creation failed');
+        }
+        verifyQueue($probeId, 'new', ['third']);
         $update = $path === 'single'
             ? ['_itil_assign' => ['_type' => 'user', 'users_id' => $target], '_auto_update' => true]
             : ['_users_id_assign' => [$target]];
@@ -179,6 +185,6 @@ foreach (['single', 'batch'] as $path) {
             throw new RuntimeException("Assignment failed: $path $case");
         }
         $_SESSION = $session;
-        verifyQueue('assign_user', str_ends_with($case, 'enabled') ? ['third'] : []);
+        verifyQueue($probeId, 'assign_user', str_ends_with($case, 'enabled') ? ['third'] : []);
     }
 }

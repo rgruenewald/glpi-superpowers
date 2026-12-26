@@ -275,7 +275,8 @@ final class Management
                 foreach (['from' => '>=', 'until' => '<'] as $bound => $comparison) {
                     $param = ($key === 'date' ? '' : $key) . $bound;
                     $value = $query[$param] ?? '';
-                    if (is_string($value) && preg_match('/^d{4}-dd-dd$/D', $value)) {
+                    if (is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $value, $parts)
+                        && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
                         $filters[$param] = $value;
                         $time = strtotime($value . ($bound === 'until' ? ' +1 day' : ''));
                         $where[] = [$field => [$comparison, $time - ($key === 'expiry' ? 86400 * $base['days'] : 0)]];
@@ -351,7 +352,18 @@ final class Management
                 $rows[$i]['open'] = $open;
                 $rows[$i]['expiry'] = $row['received_at'] + 86400 * $base['days'];
             } elseif ($tab === 'audit') {
-                $rows[$i]['details'] = json_decode($row['details'], true) ?: [];
+                $details = json_decode($row['details'], true) ?: [];
+                if ($row['action'] === 'setup') {
+                    // Keep the full receiver bindings in the ledger, not in the view.
+                    $before = $details['from']['receivers'] ?? [];
+                    $after = $details['to']['receivers'] ?? [];
+                    $details = [
+                        'from' => ['days' => $details['from']['days'] ?? 30, 'exceptions' => count($before)],
+                        'to' => ['days' => $details['to']['days'] ?? 30, 'exceptions' => count($after)],
+                        'exceptions_changed' => $before != $after,
+                    ];
+                }
+                $rows[$i]['details'] = $details;
             }
         }
         $url = '?' . http_build_query(['tab' => $tab] + $filters) . '&page=';

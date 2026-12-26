@@ -26,6 +26,30 @@ test('visual editor preserves unavailable search IDs and their group labels on e
     assert.deepEqual(JSON.parse(await page.locator('#sp-searches').inputValue()).groups, [{label:'Team', ids:[99,7]}]);
 });
 
+test('group editor keeps desktop and compact layouts with the settings stylesheets', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    await page.setContent(`<div id="superpowers-settings"><form class="sp-settings"><fieldset id="sp-groups">
+      <input type="hidden" data-standard-editor='{"groups":{},"defaults":{},"matches":{}}'>
+      <div id="sp-group-editor" data-searches='{"7":"Shared"}'></div><div id="sp-group-preview"></div>
+      <details id="sp-advanced"><textarea id="sp-searches">{"groups":[{"label":"Team","ids":[7]}]}</textarea></details>
+      </fieldset></form></div>`);
+    // Match PageAssets::administration load order.
+    for (const file of ['search-groups', 'tiles', 'modules']) {
+        await page.addStyleTag({path: require.resolve(`../public/css/${file}.css`)});
+    }
+    await page.addScriptTag({path: require.resolve('../public/js/search-groups.js')});
+    const heading = page.locator('.sp-branch .sp-tree-heading').first();
+    for (const [width, gap, icon] of [[1024, '8.8px', 'block'], [575, '4px', 'none']]) {
+        await page.setViewportSize({width, height: 720});
+        assert.equal(await heading.evaluate(e => getComputedStyle(e).gap), gap);
+        assert.equal(await heading.locator('i').evaluate(e => getComputedStyle(e).display), icon);
+        assert.equal(await page.locator('#sp-label-0').evaluate(e => getComputedStyle(e).flexGrow), '1');
+        assert.equal(await page.locator('#sp-search-7').evaluate(e => getComputedStyle(e).display), 'flex');
+    }
+});
+
 test('one tree: protected groups and presets, independent switches and shared searches', async t => {
     const browser = await chromium.launch();
     t.after(() => browser.close());

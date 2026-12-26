@@ -20,7 +20,7 @@ This contract supersedes conflicting parts of `docs/archive/contracts/ticket-mai
 
 ## Locked product decisions
 
-1. **Reply policy:** Per entity/profile policy decides whether **E-Mail antworten** is available, promoted, or hides the native reply control. No unsupported core patch or DOM/CSS-only suppression is an acceptable implementation.
+1. **Reply policy:** Entity/profile modes are retained for compatibility. None of the three modes restricts reply availability or changes the reply button. The stored `hide_native` mode resolves to `promoted`; the global **Show Answer button** setting controls native menu replacement. No unsupported core patch or DOM/CSS-only suppression is an acceptable implementation.
 2. **Timeline:** A successful email creates a standard GLPI followup holding the complete outbound email and secure attachment links.
 3. **Native notifications:** The followup is created with `_disablenotif=1`; only the composed SMTP email is delivered to recipients.
 4. **Incoming mailbox collision:** Matching an active GLPI mail collector’s valid-email `login` produces a warning and needs an explicit, CSRF-protected POST override. This is documented as best effort; aliases, forwarding, and non-email logins are not detected.
@@ -94,7 +94,7 @@ Stored attachment descriptors use a generated server-side ID plus filename, trus
 
 ### A1 — Entry and effective reply policy
 
-A ticket user who may update/follow up sees **E-Mail antworten** when the effective policy permits it. The effective policy honors exact entity/profile, entity default, then global default precedence. On GLPI 12, suppress native Answer only through the supported `timeline_answer_actions` descriptor replacement; the disabled-by-default global option uses it and never DOM/CSS manipulation.
+Reply eligibility depends on ticket and entity access, the central interface, ticket update rights and permission to add a followup. The stored mode honors exact entity/profile, entity default, then global default precedence. For eligible tickets, **Show Answer button** (`show_action_reply`, enabled by default) shows Ticketmailer’s Answer button and hides the duplicate GLPI menu entry via `timeline_answer_actions` (`answer.hide_in_menu=true`). When disabled, leave the native entry unchanged. Neither the legacy `hide_native_answer` value nor the policy mode overrides this switch. Keep the native followup form mounted; never hide it via DOM/CSS.
 
 ### A2 — Actor recipient defaults
 

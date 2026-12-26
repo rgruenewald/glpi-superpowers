@@ -4,64 +4,13 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-if (!defined('READ')) {
-    define('READ', 1);
-}
-
-if (!class_exists('NotificationTargetTicket')) {
-    class NotificationTargetTicket
-    {
-        /** @var array<string, mixed> */
-        public array $data = [];
-        public ?string $mode = null;
-        public bool $responseAllowed = true;
-
-        public function setMode(string $mode): void
-        {
-            $this->mode = $mode;
-        }
-
-        public function setAllowResponse(bool $allowed): void
-        {
-            $this->responseAllowed = $allowed;
-        }
-    }
-}
-
-if (!class_exists('Session')) {
-    class Session
-    {
-        public static bool $canReadCosts = false;
-        public static bool $canAccessEntity = true;
-
-        public static function getCurrentInterface(): string
-        {
-            return 'central';
-        }
-
-        public static function haveAccessToEntity(int $entity): bool
-        {
-            return self::$canAccessEntity;
-        }
-
-        public static function haveRight(string $right, int $access): bool
-        {
-            if ($right === 'ticket' && $access === UPDATE) {
-                return true;
-            }
-            return $right === 'ticketcost' && $access === READ && self::$canReadCosts;
-        }
-
-        public static function getLoginUserID(): int
-        {
-            return 1;
-        }
-    }
-}
+require_once __DIR__ . '/fixtures/glpi-unit.php';
 
 require_once __DIR__ . '/../hook.php';
 require_once __DIR__ . '/../inc/config.class.php';
 
+#[\PHPUnit\Framework\Attributes\BackupGlobals(true)]
+#[\PHPUnit\Framework\Attributes\BackupStaticProperties(true)]
 final class NotificationTemplateCostAuthorizationTest extends TestCase
 {
     #[Test]

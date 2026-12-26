@@ -241,6 +241,15 @@
 		if (!url || !ticket || !Number(templateId)) {
 			return;
 		}
+		function reportTemplateFailure() {
+			if (
+				form.isConnected !== false &&
+				requestId === form.superpowersTemplateRequestId &&
+				form.dataset.templateCopyFailed
+			) {
+				window.alert(form.dataset.templateCopyFailed);
+			}
+		}
 		var xhr;
 		try {
 			xhr = new XMLHttpRequest();
@@ -258,9 +267,7 @@
 				xhr.setRequestHeader("X-Glpi-Csrf-Token", token);
 			}
 		} catch (error) {
-			if (form.dataset.templateCopyFailed) {
-				window.alert(form.dataset.templateCopyFailed);
-			}
+			reportTemplateFailure();
 			return;
 		}
 		xhr.onload = () => {
@@ -268,9 +275,7 @@
 				return;
 			}
 			if (xhr.status < 200 || xhr.status >= 300) {
-				if (form.dataset.templateCopyFailed) {
-					window.alert(form.dataset.templateCopyFailed);
-				}
+				reportTemplateFailure();
 				return;
 			}
 			try {
@@ -298,36 +303,16 @@
 							showCopySuccess(form.dataset.templateCopySucceeded);
 						}
 					})
-					.catch(() => {
-						if (
-							form.isConnected !== false &&
-							requestId === form.superpowersTemplateRequestId &&
-							form.dataset.templateCopyFailed
-						) {
-							window.alert(form.dataset.templateCopyFailed);
-						}
-					});
+					.catch(reportTemplateFailure);
 			} catch (e) {
-				if (form.dataset.templateCopyFailed) {
-					window.alert(form.dataset.templateCopyFailed);
-				}
+				reportTemplateFailure();
 			}
 		};
-		xhr.onerror = xhr.ontimeout = () => {
-			if (
-				form.isConnected !== false &&
-				requestId === form.superpowersTemplateRequestId &&
-				form.dataset.templateCopyFailed
-			) {
-				window.alert(form.dataset.templateCopyFailed);
-			}
-		};
+		xhr.onerror = xhr.ontimeout = reportTemplateFailure;
 		try {
 			xhr.send(data);
 		} catch (error) {
-			if (form.dataset.templateCopyFailed) {
-				window.alert(form.dataset.templateCopyFailed);
-			}
+			reportTemplateFailure();
 		}
 	}
 
@@ -538,9 +523,6 @@
 								var privateField = optionsRow
 									?.querySelector('[name="is_private"]')
 									?.closest(".form-field");
-								var saveKnowledgeField = optionsRow
-									?.querySelector('[name="_fup_to_kb"]')
-									?.closest(".form-field");
 								[templateField, sourceField].forEach((field) => {
 									if (field) {
 										field.classList.add("superpowers-note-meta");
@@ -596,10 +578,10 @@
 								if (privateField) {
 									privateField.classList.add("superpowers-note-private");
 								}
-								if (saveKnowledgeField) {
-									saveKnowledgeField.remove();
-									saveKnowledgeField = null;
-								}
+								optionsRow
+									?.querySelector('[name="_fup_to_kb"]')
+									?.closest(".form-field")
+									?.remove();
 							}
 						}
 						var footer = notePanel.querySelector(".card-footer");
@@ -748,12 +730,6 @@
 								typeof privateField !== "undefined" ? privateField : null,
 								"superpowers-note-toggle-label",
 							],
-							[
-								typeof saveKnowledgeField !== "undefined"
-									? saveKnowledgeField
-									: null,
-								"superpowers-note-toggle-label",
-							],
 						].forEach((entry) => {
 							var field = entry[0];
 							var icon = field ? field.querySelector("label > i") : null;
@@ -772,13 +748,6 @@
 								label.append(text);
 							}
 						});
-						if (
-							footer &&
-							typeof saveKnowledgeField !== "undefined" &&
-							saveKnowledgeField
-						) {
-							footer.insertBefore(saveKnowledgeField, pendingControl || add);
-						}
 						var nativeUpload = notePanel.querySelector(
 							'input[name="_uploader_filename[]"]',
 						);

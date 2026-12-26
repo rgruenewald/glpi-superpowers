@@ -204,7 +204,11 @@ namespace {
         public function delete(string $table, array $where): void { $this->deletes[] = [$table, $where]; }
         public bool $transaction = false;
         public bool $locked = false;
-        public function getLock(string $name): bool { return !$this->locked && ($this->locked = true); }
+        public int $lockAttempts = 0;
+        public function getLock(string $name): bool {
+            ++$this->lockAttempts;
+            return !$this->locked && ($this->locked = true);
+        }
         public function releaseLock(string $name): void { $this->locked = false; }
         public function beginTransaction(): void { $this->transaction = true; }
         public function commit(): void { $this->transaction = false; }
@@ -213,18 +217,15 @@ namespace {
         public int $entityReads = 0;
         public array $entityIds = [1,2,3];
         public array $extraSearches = [];
-        public int $matchingReads = 0;
         public array $relations = ['glpi_tickets_users'=>[], 'glpi_groups_tickets'=>[], 'glpi_suppliers_tickets'=>[]];
         public array $relationReads = [];
+        public int $matchQueries = 0;
         public function request($query): array {
             $table = $query['FROM'] ?? '';
             if (is_string($table) && isset($this->relations[$table])) {
                 check($query === ['FROM'=>$table, 'WHERE'=>['tickets_id'=>7], 'ORDERBY'=>'id'], 'full ordered relation rows');
                 $this->relationReads[] = $table;
                 return $this->relations[$table];
-            }
-            if (($query['FROM'] ?? '') === SavedSearch::getTable() && ($query['SELECT'] ?? []) === ['id', 'query']) {
-                ++$this->matchingReads;
             }
             if (($query['FROM'] ?? '') === 'glpi_notificationtemplates') {
                 return [['id'=>42, 'name'=>'Ticket', 'language'=>'', 'subject'=>'Update', 'content_text'=>'Ticket', 'content_html'=>'']];
@@ -233,6 +234,9 @@ namespace {
             if (($query['FROM'] ?? '') === 'glpi_entities') {
                 ++$this->entityReads;
                 return array_map(static fn($id) => ['id'=>$id, 'name'=>"Site $id", 'completename'=>"Site $id", 'entities_id'=>0], $this->entityIds);
+            }
+            if (($query['FROM'] ?? '') === 'glpi_savedsearches' && $query['SELECT'] === ['id', 'query']) {
+                ++$this->matchQueries;
             }
             return SavedSearch::$record ? [...$this->extraSearches, SavedSearch::$record] : [];
         }
@@ -363,12 +367,17 @@ namespace {
         }
     }
     $_POST = [];
+    // Exercise the composed callbacks with isolated module spies, not just their registration shape.
+    $probe = proc_open([PHP_BINARY, __DIR__ . '/fixtures/hook-order.php'], [], $pipes);
+    check(is_resource($probe) && proc_close($probe) === 0, 'hook callback order');
+    $interruption = new LogicException('interrupted registration');
     try {
-        Modules::register(static function (): void {
-            throw new LogicException('interrupted registration');
+        Modules::register(static function () use ($interruption): void {
+            throw $interruption;
         });
+        throw new RuntimeException('registration swallowed the exception');
     } catch (LogicException $error) {
-        check($error->getMessage() === 'interrupted registration', 'propagate registration errors');
+        check($error === $interruption, 'propagate registration errors');
     }
     Plugin::$legacy = 'ticketboard';
     check(!Modules::enabled('mailer'), 'no registration snapshot after exception');
@@ -655,13 +664,17 @@ namespace {
             check($expected->getMessage() === 'default' && Config::$values[$key] === $changed, 'unrelated save preserves changed default');
         }
     }
+    $write = ['feature'=>'mailer', 'profiles'=>['5'], 'complete'=>'1', 'revision'=>Modules::revision()];
+    $before = Config::$values;
+    $attempts = $DB->lockAttempts;
     $DB->locked = true;
     try {
-        Modules::save('audience', ['feature'=>'mailer', 'profiles'=>['5'], 'complete'=>'1']);
+        Modules::save('audience', $write);
         throw new RuntimeException('concurrent write accepted');
     } catch (InvalidArgumentException $expected) {
         check($expected->getMessage() === 'stale' && $DB->locked && !$DB->transaction, 'competing writer rejected');
     }
+    check($DB->lockAttempts === $attempts + 1 && Config::$values === $before, 'competing writer attempted lock without changing settings');
     $DB->locked = false;
     $current = json_decode(Config::$values['workspace'], true);
     $current['profiles_details'] = '5';
@@ -848,15 +861,22 @@ namespace {
     $DB->extraSearches = [['id'=>10, 'name'=>'Local', 'query'=>$query, 'entities_id'=>1, 'is_recursive'=>0]];
     check(GlpiPlugin\Superpowers\StandardFilters::matches()['new'] === 10, 'sidebar keeps first visible match');
     check(!isset(SharedSearchRemoval::choices()[42]), 'protect recursive duplicate in wider scope');
+    require_once __DIR__ . '/../src/Audience.php';
+    require_once __DIR__ . '/../src/SettingsView.php';
+    require_once __DIR__ . '/../src/QuickSettings.php';
+    $CFG_GLPI['root_doc'] = '';
+    $DB->matchQueries = 0;
+    $view = (new GlpiPlugin\Superpowers\SettingsView(null))->detail('overview', '', Modules::revision(), []);
+    $editor = json_decode($view['editor'], true, flags: JSON_THROW_ON_ERROR);
+    check($editor['matches']['new'] === 10 && !isset($editor['deletable'][42]), 'first representative, all duplicates protected');
+    check($DB->matchQueries === 1, 'one search matching pass for the overview');
     $valid = hash('sha256', serialize([SavedSearch::$record, ...SharedSearchRemoval::assignments()]));
     check(!SharedSearchRemoval::remove(42, $valid) && SavedSearch::$record && !$DB->transaction, 'protect duplicate under lock');
     $DB->extraSearches = [];
     check(GlpiPlugin\Superpowers\StandardFilters::matches()['new'] === 42, 'recursive match serves second entity');
 
+    check($DB->matchQueries === 3, 'deletion under lock and subsequent display both refresh matches');
     require __DIR__ . '/../src/TicketTransfer.php';
-    require __DIR__ . '/../src/Audience.php';
-    require __DIR__ . '/../src/QuickSettings.php';
-    require __DIR__ . '/../src/SettingsView.php';
     $_SESSION['glpiactiveprofile']['id'] = 5;
     ITILFollowup::$visible = true;
     check(!GlpiPlugin\Superpowers\TicketTransfer::canNote(new Ticket()), 'approver without CREATE cannot preview');
@@ -1020,10 +1040,10 @@ namespace {
 
     $reads = [];
     $overview = static function () use ($DB, $snapshot, &$reads): array {
-        $DB->matchingReads = 0;
+        $DB->matchQueries = 0;
         $data = (new GlpiPlugin\Superpowers\SettingsView(null))
             ->detail('overview', '', $snapshot['revision'], $snapshot['branding']);
-        $reads[] = $DB->matchingReads;
+        $reads[] = $DB->matchQueries;
         $editor = json_decode($data['editor'], true, flags: JSON_THROW_ON_ERROR);
         check(array_keys($editor) === ['groups', 'labels', 'defaults', 'matches', 'deletable'], 'overview editor key order');
         return [$editor['matches'], $editor['deletable']];

@@ -23,7 +23,7 @@ With **New email**, the ticket may already exist even if delivery never started.
 
 1. Confirm GLPI Superpowers and its Ticketmailer module are enabled and compatible with GLPI 12.0.x / PHP ≥ 8.3 plus GLPI host requirements.
 2. Check the central interface, ticket UPDATE on the active profile, entity access, permission to read and update this ticket, and permission to add a followup.
-3. Check entity/profile reply policy and global button visibility. A promoted or redirected native Answer may replace the separate entry point.
+3. Check **Show Answer button**. When enabled, Ticketmailer replaces the native **Answer** menu entry. Expect one button, not two.
 4. Reload after permission or configuration changes. Changing visibility does not bypass rights.
 
 To email a solution, choose **Status afterwards → Solved** in the dock. There is no separate Ticketmailer Solution button. If **Solved** is unavailable, check status-transition rights, required fields and whether the ticket is already solved or closed. Do not change profile rights merely to bypass a correct lifecycle restriction.

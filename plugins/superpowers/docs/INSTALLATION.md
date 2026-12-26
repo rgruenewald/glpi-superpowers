@@ -75,7 +75,7 @@ Open the plugin configuration. Save global changes with **Save global settings**
   - Users only see data they are allowed to view.
 - **Set ticket status to waiting after sending** — enabled by default.
 - **Show newest ticket entries first** — enabled by default.
-- **Hide GLPI native Answer action** — disabled by default. When enabled, the plugin uses GLPI 12's supported `timeline_answer_actions` hook to remove the duplicate action-bar entry. The native followup form remains mounted, so **Internal note** keeps GLPI's private followup lifecycle.
+- **Show Answer button** is on by default. For users who can reply with Ticketmailer, its **Answer** button replaces GLPI’s native menu entry via `timeline_answer_actions`. Turn it off to leave the native entry unchanged. The native followup form remains mounted, so **Internal note** keeps GLPI's private followup lifecycle.
 
 ### New email
 

@@ -71,6 +71,13 @@ The advertised compatibility range remains unchanged.
   `python3 scripts/release/publish.py --dry-run`
 - When verified and authorized, publish to GitHub:
   `python3 scripts/release/publish.py --publish --ci-mode all`
+- `--dry-run` and `--publish` are mutually exclusive. Option names must be spelled out. Publication targets the verified
+  commit in the canonical repository. An existing tag must resolve to that commit;
+  a failed remote tag lookup stops publication. If the tag is absent, the publisher
+  uses GitHub's create-only Git refs API to create it at the verified SHA. A conflict
+  stops publication. It rechecks the tag before `gh release create --verify-tag`.
+  Protect release tags against updates and deletion: separate API calls cannot
+  prevent another writer from moving a tag after verification.
 - Publisher dry-run and publication default to all local gates. Explicit
   `--dry-run --ci-mode quick` omits packaged integration, not security analysis.
   Publication refuses both `--ci-mode quick` and `--skip-ci`; neither a
@@ -334,10 +341,11 @@ release or maintain a separate approval state. HEAD and checkout cleanliness are
 checked again after local CI and immediately before the create command. Do not
 edit the checkout concurrently: without a global lock, a small final race remains.
 
-A failure before the create command makes no release changes on GitHub. Diagnose
-the local command output and private CI artifacts, correct the cause, and rerun
-all gates on the exact clean committed candidate before a separately authorized
-`--publish` invocation.
+Before the first write (creating a missing tag or creating the release), failures
+leave GitHub unchanged. Once tag creation has started, even a timeout may leave a
+tag without a release. Inspect the remote ref and its peeled commit read-only.
+Do not retry automatically or move a tag. After resolving the cause, rerun all
+gates on the exact clean candidate for a separately authorized publication.
 
 A failure or timeout during `gh release create` has an uncertain remote outcome:
 the tag, release or some assets may already exist. Inspect the exact remote tag,

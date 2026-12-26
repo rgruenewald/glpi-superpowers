@@ -5,9 +5,8 @@
  * Modes: available | promoted | hide_native.
  * Precedence: exact entity+profile → entity default → global available.
  *
- * hide_native requires a verified GLPI extension point. Absent that
- * proof (T08 spike), effectivePolicy() never suppresses native reply
- * via DOM/CSS; hide_native is treated as promoted.
+ * The legacy hide_native mode maps to promoted. The global Answer
+ * button switch controls native menu replacement in TimelineAction.
  */
 class PluginSuperpowersReplyPolicy
 {
@@ -61,14 +60,12 @@ class PluginSuperpowersReplyPolicy
     }
 
     /**
-     * Effective UI policy. hide_native → promoted until a real
-     * GLPI-supported native-reply hide hook is proven.
+     * Resolve the stored mode without changing native action visibility.
      */
     public static function effectivePolicy(int $entities_id, ?int $profiles_id = null): string
     {
         $mode = self::resolveStored($entities_id, $profiles_id);
         if ($mode === self::MODE_HIDE_NATIVE) {
-            // ponytail: no verified extension point → never hide native
             return self::MODE_PROMOTED;
         }
         if (!in_array($mode, self::modes(), true)) {

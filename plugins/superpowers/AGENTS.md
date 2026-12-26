@@ -15,7 +15,7 @@ Project operating rules for agents. Product facts live in `CONTEXT.md` and the v
 - Read the owning v2 acceptance criterion and the relevant skill under the repository root’s `.agents/skills/`.
 - Prefer existing `PluginSuperpowers*` classes and GLPI APIs over new abstractions.
 - Do not add: SMTP config UI, notification-engine delivery on the compose path, draft storage, IMAP, editor libraries, or DOM/CSS hiding of native reply.
-- UI strings: update `locales/superpowers.pot` + `en` + `de` together.
+- UI strings: update `locales/superpowers.pot` and all six catalogs (`en`, `de`, `fr`, `es`, `it`, `pt` for pt-BR) together.
 
 ## After changes
 

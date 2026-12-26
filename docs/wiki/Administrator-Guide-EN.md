@@ -104,17 +104,15 @@ In **Template by entity** and **Ticket creation**, results update as you type. S
 | **Signature** | Sanitized rich-text signature with supported variables (resolved up the entity tree if empty). |
 | **Preselect “Waiting” for replies** | Defaults **Status afterwards** to **Waiting** where permitted. |
 | **Newest timeline entry first** | Controls displayed timeline sort order. |
-| **Reply policy by profile** | Controls how Ticketmailer appears alongside native **Answer** (`Available`, `Promoted`, or `Hide native`). |
+| **Reply policy by profile** | Sets the reply policy for a profile. |
 
 ### Reply policy precedence
 
 Evaluated in order: **exact entity + profile** → **entity-wide default** → **global default (`Available`)**.
 
-| Mode | Effect |
-| --- | --- |
-| `Available` | Offers Ticketmailer alongside GLPI’s native reply. |
-| `Promoted` | Presents Ticketmailer as the primary reply action. |
-| `Hide native` | Suppresses native **Answer** via GLPI’s supported `timeline_answer_actions` hook (`hide_in_menu=true`); never via DOM/CSS or core patches. Falls back to `Promoted` if unavailable. |
+The three saved values `Available`, `Promoted` and `Hide native` are retained for compatibility. They do not change how the reply button appears.
+
+**Show Answer button** is on by default. Users who can reply with Ticketmailer see its **Answer** button instead of GLPI’s native menu entry. Turn the setting off to leave the native entry unchanged. The reply policy does not override this setting.
 
 ---
 

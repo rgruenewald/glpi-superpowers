@@ -10,47 +10,9 @@ if (!\GlpiPlugin\Superpowers\Modules::enabled('mailer')) {
 }
 header('Content-Type: application/json; charset=utf-8');
 
-$tickets_id = (int) ($_POST['tickets_id'] ?? $_GET['tickets_id'] ?? 0);
-$context = null;
-if (!empty($_POST['compose_token'])) {
-    $context = PluginSuperpowersProactive::context((string) $_POST['compose_token'], (int) Session::getLoginUserID());
-    if ($context === null || !PluginSuperpowersProactive::canUse((int) $context['entities_id'])) {
-        http_response_code(403);
-        echo json_encode(['error' => __('Not allowed.', 'superpowers')]);
-        exit;
-    }
-    $context_lock = PluginSuperpowersActionstate::lock($context);
-    if ($context['expires'] <= time() || PluginSuperpowersActionstate::state($context)['phase'] !== 'open') {
-        http_response_code(409);
-        echo json_encode(['error' => __('This message has already been submitted.', 'superpowers')]);
-        exit;
-    }
-} else {
-    $ticket = new Ticket();
-    if ($tickets_id <= 0 || !$ticket->getFromDB($tickets_id) || !PluginSuperpowersTimelineAction::canUse($ticket)) {
-        http_response_code(403);
-        echo json_encode(['error' => __('Not allowed.', 'superpowers')]);
-        exit;
-    }
-}
-
-if (empty($_FILES['file']) || (int) $_FILES['file']['error'] !== UPLOAD_ERR_OK) {
-    http_response_code(400);
-    echo json_encode(['error' => __('File upload failed.', 'superpowers')]);
-    exit;
-}
-
-$max = PluginSuperpowersConfig::uploadMaxSize();
-if ((int) $_FILES['file']['size'] > $max) {
-    http_response_code(413);
-    echo json_encode(['error' => __('File is too large.', 'superpowers')]);
-    exit;
-}
-
-$dest_dir = $context !== null ? PluginSuperpowersActionstate::directory($context) . '/uploads' : GLPI_PLUGIN_DOC_DIR . '/superpowers/' . $tickets_id;
-if (!is_dir($dest_dir)) {
-    mkdir($dest_dir, 0o755, true);
-}
+// Keep the action lock through storage and response.
+$upload = new \GlpiPlugin\Superpowers\Ticketmailer\UploadRequest();
+$dest_dir = $upload->directoryFor('file');
 $id = bin2hex(random_bytes(16));
 $orig = basename((string) $_FILES['file']['name']);
 $ext = pathinfo($orig, PATHINFO_EXTENSION);

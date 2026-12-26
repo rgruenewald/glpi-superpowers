@@ -1,10 +1,12 @@
 <?php
 use PHPUnit\Framework\TestCase;
 if (!defined('GLPI_PLUGIN_DOC_DIR')) { define('GLPI_PLUGIN_DOC_DIR', sys_get_temp_dir() . '/superpowers-unit-' . getmypid()); }
-if (!class_exists('User')) { class User { public static function getUsersIdByEmails(string $email, array $conditions): array { return $email === 'known@example.test' ? [12] : []; } } }
+require_once __DIR__ . '/fixtures/glpi-unit.php';
 require_once __DIR__ . '/../inc/actionstate.class.php';
 require_once __DIR__ . '/../inc/proactive.class.php';
 
+#[\PHPUnit\Framework\Attributes\BackupGlobals(true)]
+#[\PHPUnit\Framework\Attributes\BackupStaticProperties(true)]
 final class ProactiveTest extends TestCase
 {
     public function testRecipientsBecomeActorsWithoutBcc(): void
@@ -52,11 +54,14 @@ final class ProactiveTest extends TestCase
         self::assertArrayNotHasKey($token, $_SESSION['superpowers_replies']);
     }
 
-    public function testStateSurvivesReopeningAndDoesNotResend(): void
+    public function testSendingStatePersistsAfterReacquiringLock(): void
     {
         $context = PluginSuperpowersProactive::createContext(0, 7);
         $lock = PluginSuperpowersActionstate::lock($context);
         PluginSuperpowersActionstate::saveState($context, ['phase'=>'sending', 'tickets_id'=>42]);
+        flock($lock, LOCK_UN);
+        fclose($lock);
+        $lock = PluginSuperpowersActionstate::lock($context);
         self::assertSame('sending', PluginSuperpowersActionstate::state($context)['phase']);
         self::assertSame(42, PluginSuperpowersActionstate::state($context)['tickets_id']);
         flock($lock, LOCK_UN);

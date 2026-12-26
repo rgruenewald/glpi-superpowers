@@ -13,7 +13,7 @@
 
 ### D1 — Reply policy (not core replacement)
 
-Per entity / optional profile: email reply is `available`, `promoted`, or `hide_native`. GLPI 11.0.8 proves `timeline_answer_actions` can replace the string-keyed `answer` descriptor with `hide_in_menu=true`; the global suppression option uses that supported mechanism. Never use DOM/CSS suppression or a core patch.
+Per entity / optional profile: email reply is `available`, `promoted`, or `hide_native`. On GLPI 12, `hide_native` resolves to `promoted`. For eligible tickets, **Show Answer button** (on by default) replaces the native menu entry via `timeline_answer_actions` (`answer.hide_in_menu=true`). Switching it off leaves native Answer unchanged. Never use DOM/CSS suppression or a core patch.
 
 ### D2 — Timeline via ITILFollowup
 

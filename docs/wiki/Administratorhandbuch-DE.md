@@ -104,17 +104,15 @@ Unter **Vorlage je Einheit** und **Ticketerstellung** filtert die Suche schon be
 | **Signatur** | Bereinigte Rich-Text-Signatur mit unterstützten Variablen (wird bei Leere über die Einheitshierarchie geerbt). |
 | **Status „Wartend“ vorauswählen** | Wählt **Wartend** unter **Status danach** vor, sofern zulässig. |
 | **Neuester Verlaufseintrag zuerst** | Steuert die angezeigte Sortierung des Ticketverlaufs. |
-| **Antwortrichtlinie nach Profil** | Steuert das Zusammenspiel mit dem nativen **Antworten** (`Verfügbar`, `Hervorgehoben`, `Nativ ausblenden`). |
+| **Antwortrichtlinie nach Profil** | Legt die Antwortrichtlinie für ein Profil fest. |
 
 ### Rangfolge der Antwortrichtlinie
 
 Auswertung in Reihenfolge: **exakte Einheit + Profil** → **Einheitsstandard** → **globaler Standard (`Verfügbar`)**.
 
-| Modus | Wirkung |
-| --- | --- |
-| `Verfügbar` | Bietet Ticketmailer zusätzlich zur nativen GLPI-Antwort an. |
-| `Hervorgehoben` | Stellt Ticketmailer als bevorzugte Antwortaktion heraus. |
-| `Nativ ausblenden` | Blendet natives **Antworten** über den offiziellen GLPI-Hook `timeline_answer_actions` (`hide_in_menu=true`) aus — niemals per DOM/CSS oder Core-Patch. Fällt auf `Hervorgehoben` zurück, falls nicht verfügbar. |
+Die drei gespeicherten Werte `Verfügbar`, `Hervorgehoben` und `Nativ ausblenden` ändern die Darstellung der Antwortschaltfläche nicht. Sie bleiben aus Kompatibilitätsgründen erhalten.
+
+**Schaltfläche Antworten anzeigen** ist standardmäßig aktiviert. Wer mit Ticketmailer antworten darf, sieht dessen Schaltfläche **Antworten** statt des nativen GLPI-Menüeintrags. Wenn Sie die Option deaktivieren, bleibt der native Eintrag unverändert. Die Antwortrichtlinie überschreibt diese Einstellung nicht.
 
 ---
 

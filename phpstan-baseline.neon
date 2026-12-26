@@ -37,18 +37,6 @@ parameters:
 			path: plugins/superpowers/ajax/ticket_preview.php
 
 		-
-			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/ajax/upload.php
-
-		-
-			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: plugins/superpowers/ajax/upload_image.php
-
-		-
 			message: '#^Instantiated class Glpi\\Kernel\\Kernel not found\.$#'
 			identifier: class.notFound
 			count: 1
@@ -737,6 +725,12 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/TicketTransfer.php
+
+		-
+			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: plugins/superpowers/src/Ticketmailer/UploadRequest.php
 
 		-
 			message: '#^Access to static property \$rightname on an unknown class SavedSearch\.$#'

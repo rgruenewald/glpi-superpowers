@@ -5,6 +5,14 @@ const baseline=()=>({repetitions:9,chromium:'test',median:{queries:0,toggles:0,s
 test('same performance and tolerable measurement noise pass',()=>{
  const a=baseline(),b=baseline();b.median.scriptMs=1.8;b.activeMedian.scriptMs=9.5;assertBudgets(a,b);
 });
+test('six matching samples fail the minimum',()=>{
+ const a=baseline(),b=baseline();a.repetitions=b.repetitions=6;
+ assert.throws(()=>assertBudgets(a,b),/at least seven samples/);
+});
+test('seven matching samples meet the minimum',()=>{
+ const a=baseline(),b=baseline();a.repetitions=b.repetitions=7;
+ assertBudgets(a,b);
+});
 for(const [name,change,reason] of [
  ['unrelated DOM scans', b=>b.median.queries=3,/must not query/],
  ['unrelated action writes', b=>b.median.toggles=1,/must not toggle/],
@@ -17,5 +25,6 @@ for(const [name,change,reason] of [
  ['invalid timings', b=>b.activeMedian.scriptMs=NaN,/valid candidate/],
  ['missing metrics', b=>delete b.median.styleMs,/valid candidate/],
  ['insufficient samples', b=>b.repetitions=1,/same sample count/],
+ ['different sample counts', b=>b.repetitions=8,/same sample count/],
  ['different browsers', b=>b.chromium='other',/same Chromium/],
 ]) test(name+' fails',()=>{const a=baseline(),b=baseline();change(b);assert.throws(()=>assertBudgets(a,b),reason);});

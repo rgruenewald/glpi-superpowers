@@ -3,8 +3,8 @@
  * Ticket-timeline action for composing email inline.
  *
  * GLPI 12 renders TIMELINE_ANSWER_ACTIONS in the same collapsible answer
- * region as its native form. TIMELINE_ACTIONS supplies an always-visible
- * button beside the native Answer control.
+ * region as its native form. TIMELINE_ACTIONS supplies the Ticketmailer
+ * Answer button in place of the native menu entry when enabled.
  */
 
 use Glpi\Application\View\TemplateRenderer;
@@ -215,8 +215,7 @@ class PluginSuperpowersTimelineAction
     }
 
     /**
-     * GLPI descriptor keys: x27answerx27 x27typex27 x27classx27 x27labelx27
-     * x27short_labelx27 x27itemx27.
+     * Keep GLPI's native followup form available when hiding its menu action.
      *
      * @return array<string, mixed>
      */

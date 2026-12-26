@@ -95,6 +95,21 @@ try {
         && !Management::view('history', ['action' => 'protect'])['rows'], 'audit filters preserve history scope');
     policyCheck(count(Management::view('block', ['reason' => 'domain', 'sort' => 'q', 'dir' => 'asc'])['rows']) === 1
         && !Management::view('protect', ['hits' => '17'])['rows'], 'column filters');
+    $DB->update(Entries::TABLE, ['created_at' => strtotime('2024-02-29 00:00:00'),
+        'last_hit' => strtotime('2024-02-29 23:59:59')], ['id' => $domain]);
+    foreach (['', 'last'] as $prefix) {
+        $from = $prefix . 'from';
+        $until = $prefix . 'until';
+        $filter = static fn(array $dates) => Management::view('block', ['reason' => 'domain'] + $dates);
+        policyCheck(count($filter([$from => '2024-02-29', $until => '2024-02-29'])['rows']) === 1
+            && !$filter([$from => '2024-03-01'])['rows'] && !$filter([$until => '2024-02-28'])['rows'],
+            $prefix . ' inclusive leap day only');
+        foreach (['2024-02-30', '2023-02-29', '2024-13-01', '2024-2-29', 'dddd-dd-dd'] as $invalid) {
+            $filtered = $filter([$from => $invalid, $until => $invalid]);
+            policyCheck(!isset($filtered['filters'][$from]) && !isset($filtered['filters'][$until])
+                && count($filtered['rows']) === 1, $prefix . ' invalid bounds ignored: ' . $invalid);
+        }
+    }
     $entity = (int) (new Entity())->add(['name' => 'Spam fixture', 'entities_id' => 0]);
     $login = static function (int $id, int $profile, int $scope): void {
         $_SESSION = [];

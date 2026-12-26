@@ -264,25 +264,19 @@ final class StandardFilters
         return $signature === false ? null : $signature;
     }
 
-    public static function matches(): array
+    /** Only the sidebar selects a single representative per filter. */
+    public static function matches(?array $matchingIds = null): array
     {
-        return self::representatives(self::matchingIds());
+        return array_map(static fn(array $ids): int => $ids[0], $matchingIds ?? self::matchingIds());
     }
 
-    private static function representatives(array $matches): array
+    public static function protectedSearchIds(?array $matchingIds = null): array
     {
-        return array_map(static fn(array $ids): int => $ids[0], $matches);
+        return array_merge(...array_values($matchingIds ?? self::matchingIds()));
     }
 
-    /** @param-out array<string, int> $representatives */
-    public static function protectedSearchIds(?array &$representatives = null): array
-    {
-        $matches = self::matchingIds();
-        $representatives = self::representatives($matches);
-        return array_merge(...array_values($matches));
-    }
-
-    private static function matchingIds(): array
+    /** @return array<string, non-empty-list<int>> All visible matches, ordered by search ID. */
+    public static function matchingIds(): array
     {
         if (!Ticket::canView()) {
             return [];

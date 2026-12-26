@@ -1,10 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { compose, sql, mailIDs, openDock } = require('./status-helpers');
-let capturedMail;
-test.beforeEach(async ({request}) => { capturedMail = await mailIDs(request); });
-test.afterEach(async ({request}, info) => {
- if (/stale|forged|UPDATE alone|profile lifecycle/.test(info.title)) expect(await mailIDs(request)).toEqual(capturedMail);
-});
+const { compose, sql, mailIDs, openDock, testWithoutMail } = require('./status-helpers');
 const fixture=()=>JSON.parse(compose('exec','-T','--user','www-data','glpi','php','/usr/local/bin/e2e-fixture.php','acl'));
 async function login(page,user,ticket) {
  await page.goto('/'); await page.locator('#login_name').fill(user);
@@ -75,7 +70,7 @@ async function expectDeniedReply(page, form) {
  expect(sql('SELECT COUNT(*) FROM glpi_itilfollowups WHERE itemtype="Ticket" AND items_id='+form.tickets_id)).toBe('0');
  expect(sql('SELECT status FROM glpi_tickets WHERE id='+form.tickets_id)).toBe(form.expected_status);
 }
-test('ticket UPDATE alone cannot bypass followup CREATE permission',async({page})=>{
+testWithoutMail('ticket UPDATE alone cannot bypass followup CREATE permission',async({page})=>{
  const f=fixture();
  sql("UPDATE glpi_profilerights SET rights=rights | 2 WHERE profiles_id="+f.users.reader.profile+" AND name='ticket'");
  // GLPI caches profile rights at login. Revoke ADDMY by removing the requester, not by editing the session.
@@ -92,7 +87,7 @@ test('ticket UPDATE alone cannot bypass followup CREATE permission',async({page}
  expect(response.status()).toBe(403);
  expect(await response.text()).not.toContain('class="superpowers-compose"');
 });
-test('profile lifecycle hides status actions and rejects forged waiting',async({page})=>{
+testWithoutMail('profile lifecycle hides status actions and rejects forged waiting',async({page})=>{
  const f=fixture();
  sql("UPDATE glpi_profilerights SET rights=rights | 2 WHERE profiles_id="+f.users.writer.profile+" AND name='ticket'");
  sql("UPDATE glpi_profiles SET ticket_status='"+JSON.stringify({1:{4:0,5:0}})+"' WHERE id="+f.users.writer.profile);
@@ -147,7 +142,7 @@ test('authorized agent who is also the requester does not reopen the solved tick
  expect(sql('SELECT status FROM glpi_tickets WHERE id='+f.ownTicket)).toBe('5');
  expect((await mailIDs(request)).length).toBe(before.length+1);
 });
-test('missing mandatory location hides solving and rejects forged solution',async({page,request})=>{
+testWithoutMail('missing mandatory location hides solving and rejects forged solution',async({page,request})=>{
  const f=JSON.parse(compose('exec','-T','--user','www-data','glpi','php','/usr/local/bin/e2e-fixture.php','status-required'));
  sql("UPDATE glpi_profilerights SET rights=rights | 2 WHERE profiles_id="+f.users.writer.profile+" AND name='ticket'");
  await login(page,f.users.writer.login,f.ownTicket); await openDock(page);

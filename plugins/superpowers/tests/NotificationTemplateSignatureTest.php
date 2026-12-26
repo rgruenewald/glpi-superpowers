@@ -5,126 +5,9 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
-if (!function_exists('__')) {
-    function __(string $message, string $domain = ''): string
-    {
-        return $message;
-    }
-}
-if (!function_exists('getAncestorsOf')) {
-    /** @return array<int, int> */
-    function getAncestorsOf(string $table, int $id): array
-    {
-        ++SignatureTestState::$ancestorCalls;
-        return SignatureTestState::$ancestors;
-    }
-}
-final class SignatureTestState
-{
-    /** @var array<int, int> */
-    public static array $ancestors = [];
-    public static int $ancestorCalls = 0;
-    public static int $templateLoads = 0;
-    /** @var array<string, int> */
-    public static array $loads = [];
-}
-if (!class_exists('Entity')) {
-    class Entity
-    {
-        public static function getTable(): string
-        {
-            return 'glpi_entities';
-        }
+require_once __DIR__ . '/fixtures/glpi-unit.php';
+require_once __DIR__ . '/fixtures/ticket-content.php';
 
-        public function getFromDB(int $id): bool
-        {
-            ++SignatureTestState::$loads['entity'];
-            return $id >= 0;
-        }
-
-        public function getField(string $field): string
-        {
-            return $field === 'name' ? 'R&D' : '';
-        }
-    }
-}
-if (!class_exists('Ticket')) {
-    class Ticket extends CommonGLPI
-    {
-        public static bool $loadable = true;
-        public static int $entityId = 0;
-
-        /** @param array<string, mixed> $fields */
-        public function __construct(private array $fields = [])
-        {
-        }
-
-        public function getFromDB(int $id): bool
-        {
-            return self::$loadable && $id > 0;
-        }
-
-        public function getField(string $field): mixed
-        {
-            if ($field === 'entities_id' && !array_key_exists($field, $this->fields)) {
-                return self::$entityId;
-            }
-            return $this->fields[$field] ?? null;
-        }
-    }
-}
-if (!class_exists('User')) {
-    class User
-    {
-        public static function getUsersIdByEmails(string $email, array $conditions): array
-        {
-            return $email === 'known@example.test' ? [12] : [];
-        }
-
-        public function getFromDB(int $id): bool
-        {
-            ++SignatureTestState::$loads['user'];
-            return true;
-        }
-
-        public function getField(string $field): string
-        {
-            return $field === 'firstname' ? 'A <B>' : '';
-        }
-    }
-}
-if (!class_exists('Session')) {
-    class Session
-    {
-        public static bool $canReadCosts = false;
-        public static bool $canAccessEntity = true;
-
-        public static function getCurrentInterface(): string
-        {
-            return 'central';
-        }
-
-        public static function haveAccessToEntity(int $entity): bool
-        {
-            return self::$canAccessEntity;
-        }
-
-        public static function haveRight(string $right, int $access): bool
-        {
-            if ($right === 'ticket' && $access === UPDATE) {
-                return true;
-            }
-            return $right === 'ticketcost'
-                && $access === (defined('READ') ? READ : 1)
-                && self::$canReadCosts;
-        }
-
-        public static function getLoginUserID(): int
-        {
-            return 1;
-        }
-    }
-}
 if (!class_exists('UserEmail')) {
     class UserEmail
     {
@@ -132,19 +15,6 @@ if (!class_exists('UserEmail')) {
         {
             ++SignatureTestState::$loads['email'];
             return 'agent@example.test';
-        }
-    }
-}
-if (!class_exists('PluginSuperpowersTimeline')) {
-    class PluginSuperpowersTimeline
-    {
-        public static function canAddFollowup(Ticket $ticket): bool
-        {
-            return Session::haveAccessToEntity((int) $ticket->getField('entities_id')) && $ticket->canViewItem();
-        }
-        public static function sanitizeHtml(string $html): string
-        {
-            return preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $html) ?? $html;
         }
     }
 }
@@ -165,24 +35,6 @@ if (!class_exists('Notification_NotificationTemplate')) {
     class Notification_NotificationTemplate
     {
         public const MODE_MAIL = 'mail';
-    }
-}
-if (!class_exists('NotificationTargetTicket')) {
-    class NotificationTargetTicket
-    {
-        /** @var array<string, mixed> */
-        public array $data = [];
-        public bool $responseAllowed = true;
-        public ?string $mode = null;
-        public function setMode(string $mode): void
-        {
-            $this->mode = $mode;
-        }
-
-        public function setAllowResponse(bool $allowed): void
-        {
-            $this->responseAllowed = $allowed;
-        }
     }
 }
 if (!class_exists('NotificationTemplate')) {
@@ -252,10 +104,6 @@ final class SignatureRenderProbe
     public static ?object $target = null;
     public static string $signature = '';
 }
-final class LegacySignatureProbe
-{
-    public static string $template = '';
-}
 final class NotificationTemplateSignatureDatabase
 {
     /** @var array<int, array<string, mixed>> */
@@ -295,6 +143,8 @@ final class NotificationTemplateSignatureDatabase
 
 require_once __DIR__ . '/../inc/config.class.php';
 
+#[\PHPUnit\Framework\Attributes\BackupGlobals(true)]
+#[\PHPUnit\Framework\Attributes\BackupStaticProperties(true)]
 final class NotificationTemplateSignatureTest extends TestCase
 {
     private NotificationTemplateSignatureDatabase $database;
@@ -305,7 +155,8 @@ final class NotificationTemplateSignatureTest extends TestCase
         $GLOBALS['DB'] = $this->database;
         SignatureTestState::$ancestors = [];
         SignatureTestState::$ancestorCalls = SignatureTestState::$templateLoads = 0;
-        SignatureTestState::$loads = ['user' => 0, 'entity' => 0, 'email' => 0];
+        User::$loads = 0;
+        SignatureTestState::$loads = ["entity" => 0, "email" => 0];
         NotificationTemplate::$templates = [];
         NotificationTarget::$instance = new NotificationTargetTicket();
         $_SESSION['glpilanguage'] = 'de_DE';
@@ -315,7 +166,6 @@ final class NotificationTemplateSignatureTest extends TestCase
         SignatureRenderProbe::$options = [];
         SignatureRenderProbe::$target = null;
         SignatureRenderProbe::$signature = '';
-        LegacySignatureProbe::$template = '';
     }
 
     #[Test]
@@ -636,7 +486,7 @@ final class NotificationTemplateSignatureTest extends TestCase
         $ticket = new Ticket(['id' => 42, 'entities_id' => 7]);
 
         self::assertSame($signature, PluginSuperpowersConfig::signatureForTicket($ticket));
-        self::assertSame(['user' => 0, 'entity' => 0, 'email' => 0], SignatureTestState::$loads);
+        self::assertSame(['user' => 0, 'entity' => 0, 'email' => 0], SignatureTestState::loads());
     }
 
     #[Test]
@@ -649,7 +499,7 @@ final class NotificationTemplateSignatureTest extends TestCase
             '<p>A &amp; &lt;B&gt; &quot;C&quot; ##unknown##</p>',
             PluginSuperpowersConfig::signatureForTicket($ticket),
         );
-        self::assertSame(['user' => 0, 'entity' => 0, 'email' => 0], SignatureTestState::$loads);
+        self::assertSame(['user' => 0, 'entity' => 0, 'email' => 0], SignatureTestState::loads());
     }
 
     #[Test]
@@ -691,7 +541,7 @@ final class NotificationTemplateSignatureTest extends TestCase
         };
 
         self::assertSame($expected, PluginSuperpowersConfig::signatureForTicket($ticket));
-        self::assertSame($loads, array_values(SignatureTestState::$loads));
+        self::assertSame($loads, array_values(SignatureTestState::loads()));
         self::assertSame($descriptionReads, $ticket->descriptionReads);
     }
 

@@ -12,8 +12,19 @@ final class TicketStatusTest extends TestCase
     }
     public function testPreflightRejectsDeniedFollowupsStaleFormsAndForbiddenTransitions(): void
     {
-        foreach (['denied-followup','stale','denied-lifecycle','missing-required','template-required','no-update','no-profile-update','solved-transition','both'] as $case) {
+        foreach (['denied-followup','stale','denied-lifecycle','missing-required','template-required','solved-transition','both'] as $case) {
             self::assertNotNull($this->probe($case)['error'], $case);
+        }
+    }
+    public function testWaitingRequiresBothProfileAndItemUpdateRights(): void
+    {
+        $allowed = $this->probe('open-to-waiting');
+        self::assertNull($allowed['error']);
+        self::assertTrue($allowed['waiting']);
+        foreach (['no-profile-update', 'no-update'] as $case) {
+            $denied = $this->probe($case);
+            self::assertNotNull($denied['error'], $case);
+            self::assertFalse($denied['waiting'], $case);
         }
     }
     public function testWaitingTicketWithOnlyASupplierCanReturnToInProgress(): void
@@ -41,8 +52,11 @@ final class TicketStatusTest extends TestCase
     }
     public function testNativeNoteRejectsStaleAndForgedStatusActionsBeforeCreation(): void
     {
-        foreach (['note-stale','note-solved-forged-waiting'] as $case) {
-            $r=$this->probe($case); self::assertFalse($r['input']); self::assertNotEmpty($r['messages']);
+        foreach (['note-stale' => 1, 'note-solved-forged-waiting' => 5, 'note-waiting-forged-waiting' => 4] as $case => $status) {
+            $r = $this->probe($case);
+            self::assertSame($status, $r['status'], $case);
+            self::assertFalse($r['input'], $case);
+            self::assertNotEmpty($r['messages'], $case);
         }
     }
 }

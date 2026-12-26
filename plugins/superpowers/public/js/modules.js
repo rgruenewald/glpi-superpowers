@@ -8,7 +8,7 @@
         const label = item => item.querySelector('strong').textContent;
         const preview = panel.querySelector('[data-quick-preview]');
         let drag;
-        function render(save) {
+        function render(save, notify = save) {
             preview.replaceChildren();
             let position = 0;
             for (const group of groups) {
@@ -27,17 +27,18 @@
                     preview.append(button);
                 });
             }
-            if (save) panel.querySelector('[data-quick-item] input').dispatchEvent(new Event('change', {bubbles:true}));
+            if (notify) panel.querySelector('[data-quick-item] input').dispatchEvent(new Event('change', {bubbles:true}));
         }
-        function move(item, group, before = null) {
+        function move(item, group, before = null, notify = true) {
             group.insertBefore(item, before);
-            render(true);
+            render(true, notify);
             item.querySelector('select').focus({preventScroll:true});
         }
         panel.addEventListener('change', event => {
             if (!event.target.matches('[data-quick-item] select')) return;
             const group = groups.find(node => node.dataset.quickGroup === event.target.value);
-            move(event.target.closest('[data-quick-item]'), group);
+            // The select's own change bubbles to autosave after the order is updated.
+            move(event.target.closest('[data-quick-item]'), group, null, false);
         });
         panel.addEventListener('click', event => {
             const arrow = event.target.closest('[data-quick-move]');

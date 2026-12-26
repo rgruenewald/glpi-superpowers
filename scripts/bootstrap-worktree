@@ -57,7 +57,17 @@ seed="$state/test-database.sql"
 # familiar GLPI users, tickets and plugin state without sharing its volume.
 if [ ! -s "$seed" ] && docker --context rootless compose -p "$shared" ps --status running -q db 2>/dev/null | grep . >/dev/null; then
   echo "Exporting seed database from Compose project $shared …"
-  docker --context rootless compose -p "$shared" exec -T db sh -c 'exec mariadb-dump -uglpi -p"$MARIADB_PASSWORD" --single-transaction --routines --events glpi' > "$seed"
+  # Publish only a finished dump. A partial seed would be imported on restart.
+  (
+    tmp_seed=$(mktemp "$state/.test-database.sql.XXXXXXXX")
+    trap 'rm -f -- "$tmp_seed"' EXIT
+    docker --context rootless compose -p "$shared" exec -T db sh -c 'exec mariadb-dump -uglpi -p"$MARIADB_PASSWORD" --single-transaction --routines --events glpi' > "$tmp_seed"
+    if [ ! -s "$tmp_seed" ]; then
+      echo 'Seed database export was empty.' >&2
+      exit 1
+    fi
+    mv -- "$tmp_seed" "$seed"
+  )
 fi
 
 compose up -d --wait --wait-timeout 240 db

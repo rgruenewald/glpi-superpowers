@@ -157,6 +157,67 @@ test('ticket groups preserve native actions and use totals beyond the current pa
     assert.deepEqual(errors, []);
 });
 
+for (const outcome of ['success', 'failure']) {
+    test('late group ' + outcome + ' after transfer cannot restore a cached ticket', async t => {
+        const browser = await chromium.launch();
+        t.after(() => browser.close());
+        const page = await browser.newPage();
+        page.setDefaultTimeout(3000);
+        const card = '<div class="search-card"><div class="search-controls">'
+            + '<form class="search-form-container" action="/front/ticket.php?sort[0]=12"></form>'
+            + '<button class="show-search-sorts"></button><div class="dropdown-menu"></div>'
+            + '<div class="secondary-controls"><button class="refresh-search"></button></div></div>'
+            + '<div class="massiveactions-control"><a class="btn">GLPI</a></div>'
+            + '<table class="search-results"><thead><tr><th></th><th data-searchopt-id="1">Title</th></tr></thead><tbody>'
+            + [11,12].map(id => '<tr><td><input type="checkbox" class="massive_action_checkbox" name="item[Ticket][' + id + ']"></td>'
+                + '<td data-searchopt-content-id="1"><a href="/front/ticket.form.php?id=' + id + '">Ticket ' + id + '</a></td></tr>').join('')
+            + '</tbody></table></div>';
+        await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType:'text/html', body:
+            `<meta name="ticketworkspace-overview" content='{"user":7,"quick":{"bulk":true,"primary":["transfer"],"more":[]}}'>`
+            + '<div class="search_page"><div data-glpi-search-container><div class="search-display-data">' + card + '</div></div></div>'}));
+        await page.goto('https://glpi.invalid/front/ticket.php');
+        await page.evaluate(() => {
+            localStorage.setItem('ticketworkspace..7.groupBy', '12');
+            window.bootstrap = {Dropdown:{getInstance() {}, getOrCreateInstance() { return {}; }}};
+            const summary = count => ({groups:[{key:'1',label:'New',count,start:0}], membership:{11:'1',12:'1'}});
+            let cached = false;
+            window.fetch = async (url, {body}) => {
+                if (url.includes('ticket_groups.php')) {
+                    if (cached) return new Promise(resolve => {
+                        window.finish = success => resolve({ok:success, json:async () => summary(3)});
+                    });
+                    cached = true;
+                    return Response.json(summary(2));
+                }
+                const action = body.get('action');
+                if (action === 'choices') return Response.json({revision:'v1', source:'A', targets:[{id:2,name:'B'}]});
+                if (action === 'preview') return Response.json({confirmation:'ok',status:'New'});
+                if (action === 'move') return Response.json({moved:Number(body.get('id'))});
+                throw Error('Unexpected request');
+            };
+        });
+        for (const script of ['entity-picker','native-actions','quick-write','quick-actions']) {
+            await page.addScriptTag({path:require.resolve('../public/js/workspace/' + script + '.js')});
+        }
+        await loadWorkspace(page, 'overview');
+        assert.deepEqual((await page.pageErrors()).map(error => error.message), []);
+        const group = page.locator('.sp-status-group');
+        await group.waitFor();
+        await page.locator('.search-display-data').evaluate((node, html) => { node.innerHTML = html; }, card);
+        await group.waitFor(); // Cached render while the second summary is pending.
+        const boxes = page.locator('tbody .massive_action_checkbox');
+        await boxes.first().check();
+        await page.locator('.sp-selection [data-action=transfer]').click();
+        await page.locator('dialog .form-select').click();
+        await page.locator('.sp-target-tree').getByRole('button',{name:'B',exact:true}).click();
+        await page.locator('dialog .btn-primary:enabled').click();
+        await page.getByText('Close',{exact:true}).waitFor();
+        assert.equal(await boxes.count(), 1);
+        await page.evaluate(success => window.finish(success), outcome === 'success');
+        assert.deepEqual(await boxes.evaluateAll(nodes => nodes.map(node => node.name)), ['item[Ticket][12]']);
+    });
+}
+
 test('preview loads on demand, respects reauthentication and discards stale cards', async t => {
     const browser = await chromium.launch();
     t.after(() => browser.close());

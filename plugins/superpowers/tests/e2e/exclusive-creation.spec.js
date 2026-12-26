@@ -322,8 +322,9 @@ test('SMTP outage during exclusive creation leaves one failed audit and no follo
     const id = Number(sql("SELECT id FROM glpi_tickets WHERE name='" + subject + "'"));
     expect(id).toBeGreaterThan(0);
     expect(sql("SELECT COUNT(*) FROM glpi_tickets WHERE name='" + subject + "'")).toBe('1');
-    expect(sql(`SELECT CONCAT(status,'/',timeline_status,'/',COALESCE(followups_id,0)) FROM glpi_plugin_superpowers_logs WHERE tickets_id=${id} ORDER BY id DESC LIMIT 1`)).toBe('failed/pending/0');
-    expect(Number(sql(`SELECT CHAR_LENGTH(error_message) FROM glpi_plugin_superpowers_logs WHERE tickets_id=${id} ORDER BY id DESC LIMIT 1`))).toBeGreaterThan(0);
+    expect(sql(`SELECT COUNT(*) FROM glpi_plugin_superpowers_logs WHERE tickets_id=${id}`)).toBe('1');
+    expect(sql(`SELECT CONCAT(status,'/',timeline_status,'/',COALESCE(followups_id,0)) FROM glpi_plugin_superpowers_logs WHERE tickets_id=${id}`)).toBe('failed/pending/0');
+    expect(Number(sql(`SELECT CHAR_LENGTH(error_message) FROM glpi_plugin_superpowers_logs WHERE tickets_id=${id}`))).toBeGreaterThan(0);
     expect(sql(`SELECT COUNT(*) FROM glpi_itilfollowups WHERE itemtype='Ticket' AND items_id=${id}`)).toBe('0');
     await expect(page.locator('.superpowers-error')).toContainText('Unable to send email.');
   } finally {

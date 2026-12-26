@@ -128,8 +128,8 @@ class PluginSuperpowersHistory
         $selected = self::selectedAttachments($ticket, $selected_ids);
 
         $destination_root = GLPI_PLUGIN_DOC_DIR . '/superpowers/' . (int) $ticket->getField('id');
-        if (!is_dir($destination_root) && !mkdir($destination_root, 0o755, true) && !is_dir($destination_root)) {
-            throw new RuntimeException('Unable to prepare attachment storage.');
+        if (!is_dir($destination_root) && !@mkdir($destination_root, 0o755, true) && !is_dir($destination_root)) {
+            throw new InvalidArgumentException(__('Unable to send email.', 'superpowers'));
         }
 
         $attachments = [];
@@ -138,17 +138,17 @@ class PluginSuperpowersHistory
             foreach ($selected as $documents_id => $attachment) {
                 $document = new Document();
                 if (!$document->getFromDB($documents_id) || $document->getField('is_deleted')) {
-                    throw new RuntimeException('A selected history attachment is no longer available.');
+                    throw new InvalidArgumentException(__('A selected history attachment is no longer available.', 'superpowers'));
                 }
                 $source = self::documentPath((string) $document->getField('filepath'));
                 if ($source === null) {
-                    throw new RuntimeException('A selected history attachment is no longer available.');
+                    throw new InvalidArgumentException(__('A selected history attachment is no longer available.', 'superpowers'));
                 }
                 $stored = bin2hex(random_bytes(16));
                 $destination = $destination_root . '/' . $stored;
                 $created_paths[] = $destination;
-                if (!copy($source, $destination)) {
-                    throw new RuntimeException('Unable to copy a selected history attachment.');
+                if (!@copy($source, $destination)) {
+                    throw new InvalidArgumentException(__('Unable to send email.', 'superpowers'));
                 }
                 $attachments[] = [
                     'id' => bin2hex(random_bytes(8)),
@@ -406,14 +406,14 @@ class PluginSuperpowersHistory
         foreach ($selected_ids as $selected_id) {
             $id = filter_var($selected_id, FILTER_VALIDATE_INT);
             if ($id === false || $id <= 0) {
-                throw new InvalidArgumentException('A selected history attachment is no longer available.');
+                throw new InvalidArgumentException(__('A selected history attachment is no longer available.', 'superpowers'));
             }
             $ids[$id] = $id;
         }
         $files = self::files((int) $ticket->getField('id'), array_values($ids));
         $selected = [];
         foreach ($ids as $id) {
-            $file = $files[$id] ?? throw new InvalidArgumentException('A selected history attachment is no longer available.');
+            $file = $files[$id] ?? throw new InvalidArgumentException(__('A selected history attachment is no longer available.', 'superpowers'));
             $selected[$id] = ['id' => $id, 'filename' => $file['filename'], 'mime' => $file['mime']];
         }
         return $selected;
