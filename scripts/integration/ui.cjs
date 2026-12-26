@@ -630,6 +630,9 @@ async function library(page, ticket) {
       const popup = page.waitForEvent('popup');
       await edit.click();
       const article = await popup;
+      // The popup event precedes document load. Start the editor assertion
+      // only once the article's scripts have loaded, not during navigation.
+      await article.waitForLoadState('load');
       const id = new URL(await edit.getAttribute('href'), page.url()).searchParams.get('id');
       await checkArticle(article, id, async () => {
         const reader = article.locator('[data-glpi-knowbase-article][data-glpi-kb-item-id="' + id + '"]');

@@ -23,7 +23,7 @@ Avec **Nouveau courriel**, le ticket peut déjà exister même si l’envoi n’
 
 1. Vérifiez que GLPI Superpowers et son module Ticketmailer sont activés et compatibles avec GLPI 12.0.x, PHP ≥ 8.3 et les prérequis de l’environnement GLPI.
 2. Vérifiez l’utilisation de l’interface centrale, le droit UPDATE sur les tickets pour le profil actif, l’accès à l’entité, les droits de lecture et de modification de ce ticket et le droit d’ajouter un suivi.
-3. Vérifiez la politique de réponse de l’entité et du profil ainsi que la visibilité globale des boutons. Si Ticketmailer est prioritaire ou si l’action native Répondre est redirigée, le bouton distinct peut disparaître.
+3. Vérifiez l’option **Afficher le bouton « Répondre »**. Si cette option est activée, Ticketmailer remplace l’entrée native **Répondre** du menu. Un seul bouton apparaît.
 4. Rechargez la page après toute modification des droits ou de la configuration. Modifier la visibilité ne contourne pas les droits.
 
 Pour envoyer une solution par courriel, choisissez **Statut après l’action → Résolu** dans le volet de rédaction. Ticketmailer n’a pas de bouton Solution distinct. Si **Résolu** est indisponible, vérifiez les droits de changement de statut, les champs obligatoires et si le ticket est déjà résolu ou clos. Ne modifiez pas les droits du profil pour contourner une restriction légitime du cycle de vie.

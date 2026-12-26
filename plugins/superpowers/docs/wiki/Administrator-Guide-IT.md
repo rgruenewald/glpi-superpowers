@@ -104,17 +104,15 @@ In **Modello per entità** e **Creazione dei ticket**, i risultati si aggiornano
 | **Firma** | Firma in testo formattato ripulito con le variabili supportate. Se vuota, viene cercata risalendo l’albero delle entità. |
 | **Preseleziona “In attesa” per le risposte** | Imposta **Stato successivo** su **In attesa** dove consentito. |
 | **Voce più recente della cronologia per prima** | Determina l’ordine di visualizzazione della cronologia. |
-| **Regola di risposta per profilo** | Determina come appare Ticketmailer rispetto al comando nativo **Rispondi** (`Disponibile`, `In primo piano` o `Nascondi risposta nativa`). |
+| **Regola di risposta per profilo** | Imposta la regola di risposta per il profilo. |
 
 ### Precedenza delle regole di risposta
 
 Ordine di valutazione: **corrispondenza esatta di entità e profilo** → **valore predefinito dell’entità** → **valore predefinito globale (`Disponibile`)**.
 
-| Modalità | Effetto |
-| --- | --- |
-| `Disponibile` | Affianca Ticketmailer alla risposta nativa di GLPI. |
-| `In primo piano` | Presenta Ticketmailer come azione principale di risposta. |
-| `Nascondi risposta nativa` | Nasconde il comando nativo **Rispondi** tramite l’hook `timeline_answer_actions` supportato da GLPI (`hide_in_menu=true`), mai tramite DOM, CSS o modifiche al codice di GLPI. Se non disponibile, usa `In primo piano`. |
+I tre valori salvati `Disponibile`, `In primo piano` e `Nascondi risposta nativa` sono mantenuti per compatibilità. Non modificano la visualizzazione del pulsante di risposta.
+
+**Mostra il pulsante Rispondi** è attivo per impostazione predefinita. Chi può rispondere con Ticketmailer vede il pulsante **Rispondi** di Ticketmailer al posto della voce nativa del menu di GLPI. Disattiva questa opzione per mantenere la voce nativa. La regola di risposta non modifica questa impostazione.
 
 ---
 

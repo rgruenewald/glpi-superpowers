@@ -218,6 +218,7 @@ namespace {
             ]);
 
             self::assertSame(['status' => 'sent', 'msg_id' => '<message@example.test>', 'error' => null], $result);
+            self::assertSame(1, GLPIMailer::$lastInstance?->sendCalls);
             $email = GLPIMailer::$lastInstance?->getEmail();
             self::assertInstanceOf(FakeEmail::class, $email);
             self::assertSame('sender@example.test', $email->from?->address);
@@ -229,9 +230,11 @@ namespace {
             ], array_map(static fn (array $recipient): array => [
                 $recipient['kind'], $recipient['address']->address,
             ], $email->recipients));
+            self::assertSame('Subject', $email->subject);
             self::assertSame('<p>HTML</p>', $email->html);
             self::assertSame('Text', $email->text);
             self::assertCount(2, $email->parts);
+            self::assertTrue($email->parts[1]->inline);
             self::assertSame('image-1@superpowers', $email->parts[1]->contentId);
         }
 

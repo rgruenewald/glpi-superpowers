@@ -43,6 +43,11 @@ case "${0##*/}:$*" in
     docker:*'timeout 40 php '*'/transport.php') echo 'OK Laminas' ;;
     docker:*'timeout 40 php '*'/collector.php') echo 'OK native attachment' ;;
     docker:*'timeout 40 php '*'/inbound.php') echo 'OK disable guard'; echo 'OK purge source while disabled' ;;
+    docker:*'compose up '* )
+        if [[ -n $RELEASE_PLUGIN_DIR ]]; then
+            [[ $RELEASE_PLUGIN_DIR == */superpowers && -r $RELEASE_PLUGIN_DIR/setup.php ]] || exit 1
+            echo 'mounted extracted package' >> "$COMMANDS"
+        fi ;;
     docker:*'bin/console --version') echo 'GLPI CLI 12.0.3' ;;
 esac
 ''')
@@ -71,6 +76,7 @@ esac
                 self.assertIn('exec -i --user www-data ' + '1'.zfill(64) + ' php', commands)
                 self.assertNotIn(' exec -T ', commands)
                 if args == (SHARD,):
+                    self.assertIn('mounted extracted package', commands)
                     self.assertEqual(commands.count('ps -q db'), 1)
                     self.env['DOWN_STATUS'] = '42'
                     self.assertIn('Stack cleanup failed', self.integration(SHARD, success=False))

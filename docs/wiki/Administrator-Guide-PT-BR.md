@@ -104,17 +104,15 @@ Em **Modelo por entidade** e **Abertura de chamados**, os resultados são atuali
 | **Assinatura** | Assinatura em texto formatado com conteúdo sanitizado e variáveis compatíveis. Se estiver vazia, o sistema procura uma assinatura nas entidades superiores. |
 | **Pré-selecionar “Pendente” nas respostas** | Define **Status após a ação** como **Pendente** por padrão, quando permitido. |
 | **Entrada mais recente primeiro na linha do tempo** | Controla a ordem de exibição da linha do tempo. |
-| **Política de resposta por perfil** | Controla como o Ticketmailer aparece em relação à ação nativa **Responder** (`Disponível`, `Em destaque` ou `Ocultar ação nativa`). |
+| **Política de resposta por perfil** | Define a política de resposta do perfil. |
 
 ### Ordem de prioridade da política de resposta
 
 Ordem de avaliação: **combinação exata de entidade e perfil** → **padrão da entidade** → **padrão global (`Disponível`)**.
 
-| Modo | Efeito |
-| --- | --- |
-| `Disponível` | Oferece o Ticketmailer ao lado da resposta nativa do GLPI. |
-| `Em destaque` | Apresenta o Ticketmailer como ação principal de resposta. |
-| `Ocultar ação nativa` | Oculta a ação nativa **Responder** pelo hook `timeline_answer_actions` do GLPI (`hide_in_menu=true`), nunca por DOM, CSS ou alterações no núcleo. Se o recurso não estiver disponível, usa `Em destaque`. |
+Os três valores salvos `Disponível`, `Em destaque` e `Ocultar ação nativa` são mantidos por compatibilidade. Eles não alteram a exibição do botão de resposta.
+
+**Mostrar botão Responder** está ativado por padrão. Quem pode responder com o Ticketmailer vê o botão **Responder** do Ticketmailer no lugar da opção nativa do menu do GLPI. Desative essa configuração para manter a opção nativa. A política de resposta não substitui essa configuração.
 
 ---
 

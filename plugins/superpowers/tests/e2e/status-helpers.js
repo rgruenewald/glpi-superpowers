@@ -1,4 +1,4 @@
-const { expect } = require('@playwright/test');
+const { test, expect } = require('@playwright/test');
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 // The release or workspace shell owns the binding. Never resolve a replacement on a retry
@@ -50,4 +50,11 @@ async function openDock(page, mode = 'email') {
   await expect(dock.locator('[data-superpowers-panel=' + mode + ']')).toBeVisible();
   return dock;
 }
-module.exports={compose,composeWithInput,sql,mailURL,mailIDs,openDock,restartMailpit};
+const testWithoutMail = test.extend({
+  unchangedMailbox: [async ({ request }, use) => {
+    const before = await mailIDs(request);
+    await use();
+    expect(await mailIDs(request)).toEqual(before);
+  }, { auto: true }],
+});
+module.exports={compose,composeWithInput,sql,mailURL,mailIDs,openDock,restartMailpit,testWithoutMail};

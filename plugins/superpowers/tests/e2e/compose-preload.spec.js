@@ -4,7 +4,9 @@ let ticket;
 function createTicket() {
   return JSON.parse(compose('exec', '-T', '--user', 'www-data', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php', 'basic')).ticket;
 }
-test.beforeEach(() => { ticket = createTicket(); });
+test.beforeEach(() => {
+  ticket = createTicket();
+});
 async function login(page) {
   await page.goto('/');
   await page.locator('#login_name').fill('glpi');
@@ -72,7 +74,8 @@ function isWorkspaceRequest(request) {
     && !url.searchParams.has('initial_mode');
 }
 for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
-  test('prepares without opening, retains drafts and editor size ' + viewport.width, async ({page}) => {
+  for (const destination of ['same', 'different']) {
+  test('prepares without opening, retains drafts and editor size ' + viewport.width + ' then opens ' + destination + ' ticket', async ({page}) => {
     await page.setViewportSize(viewport);
     await login(page);
     const errors = [];
@@ -80,7 +83,8 @@ for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
     page.on('pageerror', e => errors.push(e.message));
     page.on('request', request => { if (isWorkspaceRequest(request)) requests.push(request); });
     const preload = id => Promise.all([
-      page.waitForEvent('requestfinished', isWorkspaceRequest),
+      page.waitForEvent('requestfinished', request => isWorkspaceRequest(request)
+        && new URL(request.url()).searchParams.get('tickets_id') === String(id)),
       page.goto('/front/ticket.form.php?id=' + id),
     ]);
     await preload(ticket);
@@ -118,14 +122,22 @@ for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
     expect(page.url()).toBe(url);
     expect(requests).toHaveLength(1);
     expect(errors).toEqual([]);
-    // Reloading the same ticket must discard the in-memory draft.
-    await preload(ticket);
+    // A ticket navigation must not reuse the previous ticket's draft.
+    const secondTicket = destination === 'same' ? ticket : createTicket();
+    if (destination === 'different') expect(secondTicket).not.toBe(ticket);
+    await preload(secondTicket);
     await expect(page.locator('.superpowers-dock')).toHaveCount(0);
     await reply.click();
-    const subject = dock.locator('[name=subject]');
-    await expect(subject).not.toHaveValue('Synthetic retained preload draft');
+    await expect(dock.locator('.superpowers-compose [name=tickets_id]')).toHaveValue(String(secondTicket));
+    const body = dock.locator('[data-superpowers-panel=email]').frameLocator('iframe.tox-edit-area__iframe').locator('body');
+    await expect(body).toBeVisible();
+    await expect(body).not.toContainText('Synthetic email draft');
+    await expect(dock.locator('[name=subject]')).not.toHaveValue('Synthetic retained preload draft');
     expect(requests).toHaveLength(2);
+    expect(errors).toEqual([]);
+    if (destination === 'different') return;
 
+    const subject = dock.locator('[name=subject]');
     const other = createTicket();
     expect(other).not.toBe(ticket);
     const editor = mode => dock.locator('[data-superpowers-panel=' + mode + ']').frameLocator('iframe').first().locator('body');
@@ -152,6 +164,7 @@ for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
     expect(requests).toHaveLength(3);
     expect(errors).toEqual([]);
   });
+  }
 }
 test('early click shares the in-flight preload', async ({ page }) => {
   let requests = 0;

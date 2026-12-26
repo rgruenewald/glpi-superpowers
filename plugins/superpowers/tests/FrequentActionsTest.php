@@ -4,10 +4,14 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__ . '/fixtures/glpi-unit.php';
+require_once __DIR__ . '/../inc/config.class.php';
 require_once __DIR__ . '/../inc/history.class.php';
 require_once __DIR__ . '/../inc/mailboxguard.class.php';
 require_once __DIR__ . '/fixtures/frequent-actions.php';
 
+#[\PHPUnit\Framework\Attributes\BackupGlobals(true)]
+#[\PHPUnit\Framework\Attributes\BackupStaticProperties(true)]
 final class FrequentActionsTest extends TestCase
 {
     private mixed $previousDatabase;

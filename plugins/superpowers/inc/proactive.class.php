@@ -4,10 +4,14 @@ class PluginSuperpowersProactive
 {
     public static function canUse(int $entity): bool
     {
+        return self::hasSenderRights() && in_array($entity, self::authorizedEntities(), true);
+    }
+
+    private static function hasSenderRights(): bool
+    {
         return PluginSuperpowersConfig::canSendOutboundEmail()
             && Session::haveRight('ticket', CREATE)
-            && (Session::haveRight('ticket', Ticket::READMY) || Session::haveRight('ticket', Ticket::READALL))
-            && in_array($entity, self::authorizedEntities(), true);
+            && (Session::haveRight('ticket', Ticket::READMY) || Session::haveRight('ticket', Ticket::READALL));
     }
 
     public static function authorizedEntities(): array
@@ -31,10 +35,10 @@ class PluginSuperpowersProactive
 
     public static function senderOptions(): array
     {
+        if (!self::hasSenderRights()) { return []; }
         $options = [];
         $showHierarchy = PluginSuperpowersConfig::interfaceSettings()['show_sender_entity_hierarchy'];
         foreach (self::authorizedEntities() as $entity) {
-            if (!self::canUse($entity)) { continue; }
             $sender = Config::getEmailSender($entity);
             if (!filter_var($sender['email'] ?? '', FILTER_VALIDATE_EMAIL)) { continue; }
             $name = Dropdown::getDropdownName('glpi_entities', $entity);

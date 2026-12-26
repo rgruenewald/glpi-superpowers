@@ -28,7 +28,14 @@ if (isset($argv[1])) {
     $context = stream_context_create(['ssl' => ['local_cert' => __DIR__ . '/cert', 'local_pk' => __DIR__ . '/key']]);
     $socket = stream_socket_server('tls://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $context);
     echo stream_socket_get_name($socket, false) . "\n";
-    foreach (array_merge(range(0, 4), [5, 5, 5], range(5, 20)) as $attempt => $retry) {
+    // GLPI opens the next storage before releasing the previous one. Serve the
+    // first cron connection independently so neither TLS handshake blocks LOGOUT.
+    $retries = array_merge(range(0, 4), [5, 5, 5], range(5, 20));
+    $cronPeer = ($argv[2] ?? '') === 'cron';
+    foreach ($retries as $attempt => $retry) {
+        if (($retry === 15) !== $cronPeer) {
+            continue;
+        }
         $step = $attempt > 5 ? $attempt - 1 : $attempt;
         $client = stream_socket_accept($socket, 8);
         stream_set_timeout($client, 8);
@@ -54,7 +61,7 @@ if (isset($argv[1])) {
                 $mails[$uid] = str_replace(['blocked', 'Inbound ', 'Message-ID: <'], ['allowed', "Batch$uid ", "Message-ID: <batch$uid"], $raw);
             }
         }
-        if ($retry >= 10) {
+        if ($retry >= 10 && $retry <= 14) {
             if ($retry === 10) {
                 $ticket = (int) fgets(STDIN);
             }
@@ -187,9 +194,10 @@ if (isset($argv[1])) {
                     throw new RuntimeException(json_encode($ack));
                 }
                 fclose($client);
-                break;
+                continue 2;
             }
         }
+        throw new RuntimeException("IMAP attempt $attempt ended before LOGOUT");
     }
     exit(0);
 }
@@ -462,7 +470,11 @@ try {
         && countElementsInTable(Quarantine::TABLE, ['state' => 'importing', 'mailcollectors_id' => $id]) === 1,
         'uncertain native insert not acknowledged or replayed');
     verifyInbound(countElementsInTable('glpi_mailcollectors', ['is_active' => 1]) === 1, 'isolated cron receivers');
-    $DB->insert('glpi_mailcollectors', ['name' => 'second' . $tag, 'login' => 'second' . $tag, 'host' => $host,
+    $cronServer = proc_open([PHP_BINARY, __FILE__, $tag, 'cron'], [1 => ['pipe', 'w']], $cronPipes);
+    $cronAddress = trim(fgets($cronPipes[1]));
+    verifyInbound((bool) preg_match('/^127\.0\.0\.1:[0-9]+$/D', $cronAddress), 'cron loopback');
+    $DB->insert('glpi_mailcollectors', ['name' => 'second' . $tag, 'login' => 'second' . $tag,
+        'host' => '{' . $cronAddress . '/spimap/ssl}INBOX',
         'passwd' => '', 'accepted' => '', 'refused' => '', 'is_active' => 1, 'filesize_max' => 0, 'requester_field' => 0,
         'last_collect_date' => '2020-01-01 01:00:00']);
     $second = (int) $DB->insertId();
@@ -476,6 +488,7 @@ try {
     };
     verifyInbound(MailCollector::cronMailgate($cron) === -1 && $cron->volumes === [1, 1]
         && countElementsInTable(Quarantine::TABLE, $batch) === 6, 'two receivers share cron limit and volume');
+    verifyInbound(proc_close($cronServer) === 0, 'first cron receiver acknowledgement and LOGOUT');
     $DB->delete('glpi_mailcollectors', ['id' => $second]);
     foreach (['Refused', ''] as $folder) {
         $changing = new class extends MailCollector {
@@ -507,6 +520,10 @@ try {
     }
     $DB->update('glpi_mailcollectors', ['collect_only_unread' => 0], ['id' => $id]);
 } finally {
+    if (isset($cronServer) && is_resource($cronServer)) {
+        proc_terminate($cronServer);
+        proc_close($cronServer);
+    }
     fclose($pipes[0]);
     fclose($pipes[1]);
     $result = proc_close($peer);
@@ -611,6 +628,12 @@ try {
     verifyInbound($error->getMessage() === 'receiver', 'exception added before decision');
 }
 $configure(false);
+$audit = Management::view('audit', ['action' => 'setup']);
+$html = Glpi\Application\View\TemplateRenderer::getInstance()->render('@superpowers/spam.html.twig', $audit);
+verifyInbound(str_contains($html, __('Exceptions', 'superpowers') . ': 0 → 1')
+    && str_contains($html, __('Exceptions', 'superpowers') . ': 1 → 0') && !str_contains($html, '30 → 30')
+    && !str_contains($html, $receiver->binding) && !str_contains(json_encode($audit['rows']), $receiver->binding)
+    && !Management::view('audit', ['q' => $receiver->binding])['rows'], 'exception audit without bindings');
 $prior = Receiver::enrolled($DB->request(['FROM' => 'glpi_mailcollectors', 'WHERE' => ['id' => $id]])->current());
 $historic = str_replace(['Inbound ', 'Message-ID: <'], ['Historic ', 'Message-ID: <historic'], $raw);
 $before = Origin::inspect($prior, new Message(['raw' => $historic]), $historic);
@@ -680,9 +703,18 @@ $DB->update('glpi_rules', ['is_active' => 0], ['id' => $rule]);
 $view = Management::view('held', ['q' => $origin->sender, 'sort' => 'receiver', 'expiryfrom' => date('Y-m-d')]);
 verifyInbound(!Management::view('held', ['q' => 'missing@example.invalid'])['rows'], 'quarantine sender search');
 verifyInbound((int) $view['blocks'][$held['id']]['id'] === $entry, 'quarantine shows original rule');
+$expiry = (int) $held['received_at'] + 86400 * $view['days'];
+$includesHeld = static fn(array $bounds) => in_array($held['id'], array_column(
+    Management::view('held', ['q' => $origin->sender] + $bounds)['rows'], 'id'));
+verifyInbound($includesHeld(['expiryfrom' => date('Y-m-d', $expiry), 'expiryuntil' => date('Y-m-d', $expiry)])
+    && !$includesHeld(['expiryfrom' => date('Y-m-d', strtotime('+1 day', $expiry))])
+    && !$includesHeld(['expiryuntil' => date('Y-m-d', strtotime('-1 day', $expiry))]), 'inclusive expiry bounds');
 $routes = Receiver::settings()['receivers'];
 Management::submit(['operation' => 'retention', 'confirmed' => '1', 'revision' => $view['revision'], 'days' => '35']);
 verifyInbound(Receiver::settings()['days'] === 35 && Receiver::settings()['receivers'] === $routes, 'retention keeps routes');
+$audit = Management::view('audit', ['action' => 'setup']);
+$html = Glpi\Application\View\TemplateRenderer::getInstance()->render('@superpowers/spam.html.twig', $audit);
+verifyInbound(str_contains($html, __('Quarantine retention in days', 'superpowers') . ': 30 → 35'), 'retention audit');
 Management::submit(['operation' => 'remove', 'confirmed' => '1', 'id' => $entry]);
 verifyInbound(!isset(Management::view('held', [])['blocks'][$held['id']]) && countElementsInTable(Quarantine::TABLE,
     ['id' => $held['id'], 'state' => 'held']) === 1, 'unblock keeps held mail');

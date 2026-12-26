@@ -104,17 +104,15 @@ Dans **Modèle par entité** et **Création de tickets**, les résultats s’act
 | **Signature** | Signature en texte enrichi nettoyé avec les variables prises en charge. Si elle est vide, la recherche remonte la hiérarchie des entités. |
 | **Présélectionner « En attente » pour les réponses** | Règle par défaut **Statut après l’action** sur **En attente** lorsque ce statut est autorisé. |
 | **Entrée la plus récente en premier** | Détermine l’ordre d’affichage de l’historique. |
-| **Politique de réponse par profil** | Détermine la place de Ticketmailer par rapport à l’action native **Répondre** (`Disponible`, `Prioritaire` ou `Masquer la réponse native`). |
+| **Politique de réponse par profil** | Définit la politique de réponse du profil. |
 
 ### Ordre de priorité des politiques de réponse
 
 Ordre d’évaluation : **entité et profil exacts** → **valeur par défaut de l’entité** → **valeur globale par défaut (`Disponible`)**.
 
-| Mode | Effet |
-| --- | --- |
-| `Disponible` | Propose Ticketmailer à côté de la réponse native de GLPI. |
-| `Prioritaire` | Présente Ticketmailer comme action de réponse principale. |
-| `Masquer la réponse native` | Masque l’action native **Répondre** via le point d’accroche `timeline_answer_actions` de GLPI (`hide_in_menu=true`), jamais par manipulation du DOM, par CSS ou par modification du cœur de GLPI. Si cette fonction est indisponible, le mode `Prioritaire` s’applique. |
+Les trois valeurs enregistrées `Disponible`, `Prioritaire` et `Masquer la réponse native` sont conservées pour des raisons de compatibilité. Elles ne modifient pas l’affichage du bouton de réponse.
+
+L’option **Afficher le bouton « Répondre »** est activée par défaut. Les personnes autorisées à répondre avec Ticketmailer voient son bouton **Répondre** à la place de l’entrée native du menu de GLPI. Désactivez cette option pour conserver l’entrée native. La politique de réponse ne modifie pas ce réglage.
 
 ---
 

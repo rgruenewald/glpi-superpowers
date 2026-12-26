@@ -12,22 +12,28 @@ const timelineActions = [{ hidden: false }, { hidden: false }];
 const bodyClasses = new Set();
 const nowMs = 1000;
 const timers = [];
-let frame = null;
+const frameCallbacks = [];
+let frameId = 0;
 let queryCount = 0;
 
 global.Date.now = () => nowMs;
 
 global.requestAnimationFrame = (fn) => {
-	frame = fn;
-	return 1;
+	frameCallbacks.push(fn);
+	return ++frameId;
 };
 global.setTimeout = (fn, delay) => {
 	timers.push({ fn, delay });
 	return timers.length;
 };
 
+const flushFrame = () => {
+	const callbacks = frameCallbacks.splice(0);
+	for (const fn of callbacks) fn(nowMs);
+	return callbacks.length;
+};
 const flushTimers = () => {
-    while (frame) { const fn = frame; frame = null; fn(); }
+	while (frameCallbacks.length) flushFrame();
 	while (timers.length) {
 		timers.shift().fn();
 	}
@@ -256,7 +262,7 @@ assert.equal(
 
 ajaxComplete(null, null, {dataType: 'json'});
 ajaxComplete(null, null, {dataType: 'script'});
-assert.equal(frame, null, 'non-HTML requests do not rescan the timeline');
+assert.equal(frameCallbacks.length, 0, 'non-HTML requests do not rescan the timeline');
 global.location = new URL('https://glpi.example.test/glpi/front/ticket.form.php?id=42');
 for (const dir of ['plugins', 'marketplace']) {
     const link = { href: '/glpi/' + dir + '/ticketmailer/front/download.php?log_id=77&attachment_id=a' };
@@ -269,14 +275,16 @@ assert.ok(foreign.href.startsWith('https://other.example.test/'));
 const queriesBefore = queryCount;
 for (let i = 0; i < 20; i++) ajaxComplete();
 assert.equal(queryCount, queriesBefore, "events defer DOM reads until the next frame");
+assert.equal(flushFrame(), 1, "event bursts schedule only one callback");
+assert.equal(frameCallbacks.length, 0, "synchronization schedules no follow-up frame");
 flushTimers();
 assert.equal(queryCount - queriesBefore, 3, "event bursts share one synchronization");
 classMutation([{type:"attributes",target:{nodeType:1,id:"noise",classList:{contains:()=>false},getElementsByClassName:()=>[]}}]);
-assert.equal(frame, null, "unrelated classes schedule no work");
+assert.equal(frameCallbacks.length, 0, "unrelated classes schedule no work");
 
 classMutation([{type:"attributes", attributeName:"class", oldValue:"collapse show", target:{nodeType:1,id:"native",parentElement:{id:"new-itilobject-form"},classList:{contains:()=>false},getElementsByClassName:()=>[]}}]);
-assert.notEqual(frame, null, "removing the native collapse class schedules a synchronization");
+assert.equal(frameCallbacks.length, 1, "removing the native collapse class schedules a synchronization");
 flushTimers();
 classMutation([{type:"attributes", attributeName:"class", oldValue:"superpowers-compose", target:{nodeType:1,id:"renamed",classList:{contains:()=>false},getElementsByClassName:()=>[]}}]);
-assert.notEqual(frame, null, "removing compose ownership schedules a synchronization");
+assert.equal(frameCallbacks.length, 1, "removing compose ownership schedules a synchronization");
 flushTimers();

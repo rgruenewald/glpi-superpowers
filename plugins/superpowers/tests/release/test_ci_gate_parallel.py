@@ -132,6 +132,63 @@ class GateSchedulingTest(unittest.TestCase):
                     parallel.run_gates(3, env, [sys.executable, str(worker)])
             self.assertTrue((folder / 'security.stopped').exists())
 
+    def test_gate_dispatch_runs_measurement_before_parallel_workers(self):
+        # Execute the real phase functions and dispatch in a disposable tree.
+        # Only the scheduler and shell functions run; replace all timed leaf commands.
+        ci = (ROOT / 'scripts/ci').read_text()
+        body = ci[ci.index('composer_cmd() {'):]
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            scripts = folder / 'scripts'
+            scripts.mkdir()
+            (scripts / 'ci-parallel.py').write_text((ROOT / 'scripts/ci-parallel.py').read_text())
+            (scripts / 'release').mkdir()
+            for source in ('ci-php.sh', 'release/glpi-image.sh'):
+                (scripts / source).write_bytes((ROOT / 'scripts' / source).read_bytes())
+            (scripts / 'ci').write_text('''set -euo pipefail
+source scripts/ci-php.sh
+docker() {
+  case "$3" in
+    run) printf '%064d\n' 1 ;;
+    rm) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+context=synthetic
+COMPOSER_IMAGE=test
+PHP_MATRIX=(8.3)
+timed() {
+  local name=$1
+  shift
+  echo "$name" >> events
+  case "$name" in
+    dependencies|package-contracts|parallel-gates|security|php-matrix) "$@" ;;
+    package-build) echo fixture > "$RELEASE_ASSET_DIR/test.tar.gz" ;;
+    glpi-image-build) echo fixture > "$SUPERPOWERS_EVIDENCE_DIR/glpi.iid" ;;
+    codeql) test "${FAIL_SCAN:-0}" = 0 ;;
+  esac
+}
+''' + body)
+            (folder / 'summary.json').touch()
+            env = dict(PATH=os.environ['PATH'], SUPERPOWERS_EVIDENCE_DIR=tmp,
+                       RELEASE_ASSET_DIR=tmp, SUPERPOWERS_GATE_JOBS='1')
+            for mode in ('quick', 'all'):
+                events = folder / 'events'
+                events.write_text('')
+                subprocess.run(['bash', 'scripts/ci', mode], cwd=folder, env=env,
+                               check=True, capture_output=True, timeout=30)
+                steps = events.read_text().splitlines()
+                for name in ('composer-audit', 'npm-audit', 'release-contracts', 'ui-contracts', 'score',
+                             'ui-performance', 'parallel-gates', 'codeql', 'phpstan', 'php-8.3-unit', 'php-8.3-modules'):
+                    self.assertEqual(steps.count(name), 1, (name, steps))
+                self.assertLess(steps.index('ui-performance'), steps.index('parallel-gates'))
+                self.assertLess(steps.index('parallel-gates'), steps.index('codeql'))
+                self.assertEqual(steps.count('glpi-image-build'), int(mode == 'all'))
+                self.assertEqual(steps.count('integration-matrix'), int(mode == 'all'))
+            failed = subprocess.run(['bash', 'scripts/ci', 'quick'], cwd=folder,
+                                    env=dict(env, FAIL_SCAN='1'), capture_output=True, timeout=30)
+            self.assertNotEqual(failed.returncode, 0)
+
     def test_full_pipeline_keeps_performance_outside_parallel_phase(self):
         ci = (ROOT / 'scripts/ci').read_text()
         section = ci.split('  all)', 1)[1].split(';;', 1)[0]

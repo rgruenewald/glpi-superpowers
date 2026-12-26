@@ -4,12 +4,8 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-if (!function_exists('__')) {
-    function __(string $message, string $domain = ''): string
-    {
-        return $message;
-    }
-}
+require_once __DIR__ . '/fixtures/glpi-unit.php';
+require_once __DIR__ . '/fixtures/ticket-content.php';
 
 if (!function_exists('_x')) {
     function _x(string $context, string $message): string
@@ -23,36 +19,6 @@ if (!class_exists('CommonITILObject')) {
     {
         public const TIMELINE_ORDER_NATURAL = 'natural';
         public const TIMELINE_ORDER_REVERSE = 'reverse';
-    }
-}
-
-if (!class_exists('Ticket')) {
-    class Ticket extends CommonGLPI
-    {
-        public static int $entityId = 0;
-        public static bool $authorized = true;
-        /** @var array<string, mixed> */
-        public array $fields = ['id' => 42];
-
-        public function getFromDB(int $id): bool
-        {
-            return $id > 0;
-        }
-
-        public function getField(string $field): int
-        {
-            return $field === 'entities_id' ? self::$entityId : (int) ($this->fields[$field] ?? 0);
-        }
-
-        public function canViewItem(): bool
-        {
-            return self::$authorized;
-        }
-
-        public function canUpdateItem(): bool
-        {
-            return self::$authorized;
-        }
     }
 }
 
@@ -159,6 +125,8 @@ final class TimelinePreferencesDatabase
 require_once __DIR__ . '/../inc/config.class.php';
 require_once __DIR__ . '/../inc/timelineaction.class.php';
 
+#[\PHPUnit\Framework\Attributes\BackupGlobals(true)]
+#[\PHPUnit\Framework\Attributes\BackupStaticProperties(true)]
 final class TimelinePreferencesTest extends TestCase
 {
     private TimelinePreferencesDatabase $database;
@@ -346,7 +314,28 @@ final class TimelinePreferencesTest extends TestCase
     }
 
     #[Test]
-    public function answer_hook_replaces_enabled_native_actions_when_enabled(): void
+    public function answer_button_alone_controls_native_replacement(): void
+    {
+        $ticket = new TimelineActionTicket();
+        self::assertTrue(PluginSuperpowersConfig::interfaceSettings()['show_action_reply']);
+        foreach ([false, true] as $show) {
+            PluginSuperpowersConfig::saveInterfaceSettings(['show_action_reply' => (int) $show]);
+            foreach ([0, 1] as $legacy) {
+                $this->database->rows[0] = ['set_waiting' => 1, 'hide_native_answer' => $legacy];
+                $actions = PluginSuperpowersTimelineAction::getAnswerActions(['item' => $ticket]);
+                self::assertSame($show, array_key_exists('answer', $actions));
+                if ($show) {
+                    self::assertTrue($actions['answer']['hide_in_menu']);
+                }
+                ob_start();
+                PluginSuperpowersTimelineAction::displayActions(['item' => $ticket]);
+                self::assertSame((int) $show, substr_count(ob_get_clean(), 'superpowers-action-reply"'));
+            }
+        }
+    }
+
+    #[Test]
+    public function answer_hook_preserves_the_native_followup_form_when_replacing_menu_actions(): void
     {
         $ticket = new TimelineActionTicket();
         $defaults = PluginSuperpowersTimelineAction::getAnswerActions(['item' => $ticket]);

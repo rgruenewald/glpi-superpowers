@@ -317,7 +317,6 @@ class PluginSuperpowersConfig
             'signature' => self::expandTicketVariables(
                 self::legacySignatureForEntity((int) $ticket->getField('entities_id')),
                 $ticket,
-                true,
             ),
             'native_template_selected' => false,
         ];
@@ -558,11 +557,9 @@ class PluginSuperpowersConfig
         return $html . '</details>';
     }
 
-    private static function expandTicketVariables(string $template, Ticket $ticket, bool $html): string
+    private static function expandTicketVariables(string $template, Ticket $ticket): string
     {
-        $escape = static fn(mixed $text): string => $html
-            ? htmlspecialchars((string) $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-            : (string) $text;
+        $escape = static fn(mixed $text): string => htmlspecialchars((string) $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $value = static fn(string $field): string => $escape($ticket->getField($field));
 
         $agent = new User();

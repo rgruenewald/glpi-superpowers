@@ -1,11 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const path = require('node:path');
-const { compose, sql, mailIDs, openDock } = require('./status-helpers');
-let capturedMail;
-test.beforeEach(async ({request}) => { capturedMail = await mailIDs(request); });
-test.afterEach(async ({request}, info) => {
- if (/stale|forged|UPDATE alone|profile lifecycle/.test(info.title)) expect(await mailIDs(request)).toEqual(capturedMail);
-});
+const { compose, sql, openDock, testWithoutMail } = require('./status-helpers');
 async function fixture(page, status) {
  const f = JSON.parse(compose('exec', '-T', '--user', 'www-data', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php'));
  sql('UPDATE glpi_tickets SET status=' + status + ' WHERE id=' + f.ticket);
@@ -93,7 +88,7 @@ test('switching timeline actions preserves independent status choices in one doc
  await dock.locator('[data-delivery-mode][value=internal_note]').check();
  await expect(note).toHaveValue('waiting');
 });
-test('stale email is rejected before audit and SMTP', async ({page})=>{
+testWithoutMail('stale email is rejected before audit and SMTP', async ({page})=>{
  const f=await fixture(page,1); const dock=await openDock(page); const form=await fillEmail(dock,'Stale '+Date.now());
  sql('UPDATE glpi_tickets SET status=5 WHERE id='+f.ticket);
  await form.getByRole('button',{name:'Send email',exact:true}).click();
@@ -126,7 +121,7 @@ for (const mode of ['email','internal_note']) {
   });
  }
 }
-test('forged waiting action on solved ticket sends nothing',async ({page})=>{
+testWithoutMail('forged waiting action on solved ticket sends nothing',async ({page})=>{
  const f=await fixture(page,5); const dock=await openDock(page);
  const token=await dock.locator('form.superpowers-compose [name=_glpi_csrf_token]').inputValue();
  const response=await page.request.post('/plugins/superpowers/front/send.php',{form:{
@@ -138,7 +133,7 @@ test('forged waiting action on solved ticket sends nothing',async ({page})=>{
  expect(sql('SELECT COUNT(*) FROM glpi_plugin_superpowers_logs WHERE tickets_id='+f.ticket)).toBe('0');
  expect(sql('SELECT status FROM glpi_tickets WHERE id='+f.ticket)).toBe('5');
 });
-test('stale native note is rejected without a followup',async ({page})=>{
+testWithoutMail('stale native note is rejected without a followup',async ({page})=>{
  const f=await fixture(page,1); const dock=await openDock(page,'internal_note');
  const panel=dock.locator('[data-superpowers-panel=internal_note]'); await fillNote(panel);
  sql('UPDATE glpi_tickets SET status=5 WHERE id='+f.ticket);

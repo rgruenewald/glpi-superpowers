@@ -819,15 +819,15 @@ def system(action, root):
         print(run(*DOCKER, "compose", "version"))
         load_model()
         print("Worktree:", identity(root), "Version:", version(root))
-        if ACTIVE.exists():
-            compatible(root, read(current() / "manifest.json"))
-        print("Compatibility checks OK")
-    if ACTIVE.exists() and action in ("overview", "doctor"):
-        print(
-            "Default:",
-            read(ACTIVE),
-            read(current() / "manifest.json")["counts"],
-        )
+    if action in ("overview", "doctor"):
+        active = current() if ACTIVE.exists() else None
+        manifest = read(active / "manifest.json") if active else None
+        if action == "doctor":
+            if active:
+                compatible(root, manifest)
+            print("Compatibility checks OK")
+        if active:
+            print("Default:", active.name, manifest["counts"])
     for e in verified_records(action):
         if action == "cleanup":
             if orphan(e):

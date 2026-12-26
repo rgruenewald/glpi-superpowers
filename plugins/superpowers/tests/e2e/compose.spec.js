@@ -22,6 +22,59 @@ async function composeMail(page, ticket, subject, recipient = 'recipient@example
   await page.locator('[name=subject]').fill(subject);
   await page.frameLocator('iframe[id^=superpowers-body-html]').locator('body').fill('Ticketmailer browser E2E content');
 }
+test('two replies to the same ticket render independent delivery radio groups', async ({ page }) => {
+  const { ticket } = fixture('basic');
+  await login(page);
+  const url = '/plugins/superpowers/front/compose.php?tickets_id=' + ticket;
+  await page.goto(url);
+  const second = await page.request.get(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+  expect(second.status()).toBe(200);
+  // Put the rendered controls in the same document without booting a second editor.
+  await page.evaluate(html => {
+    const fragment = document.createElement('template');
+    fragment.innerHTML = html;
+    const selector = 'fieldset.superpowers-delivery-mode';
+    document.querySelector(selector).after(fragment.content.querySelector(selector));
+  }, await second.text());
+  const groups = page.locator('fieldset.superpowers-delivery-mode');
+  await expect(groups).toHaveCount(2);
+  const names = [];
+  for (const group of [groups.first(), groups.last()]) {
+    const radios = group.locator('input[type=radio][data-delivery-mode]');
+    await expect(radios).toHaveCount(2);
+    const name = await radios.first().getAttribute('name');
+    expect(name).toMatch(/\S/);
+    await expect(radios.last()).toHaveAttribute('name', name);
+    names.push(name);
+  }
+  expect(names[0]).not.toBe(names[1]);
+  await groups.last().locator('[value=internal_note]').check();
+  await expect(groups.last().locator('[value=email]')).not.toBeChecked();
+  await expect(groups.first().locator('[value=email]')).toBeChecked();
+});
+
+for (const withSaveField of [true, false]) {
+  test('native note preserves knowledge search with save field: ' + withSaveField, async ({ page }) => {
+    await page.setContent(
+      '<div data-superpowers-delivery data-knowledge-label="Knowledge base">' +
+      '<div data-superpowers-panel="internal_note"><form><div class="row mx-n3">' +
+      '<div></div><div><div class="row">' +
+      (withSaveField ? '<div class="form-field" id="save"><input name="_fup_to_kb"></div>' : '') +
+      '<div class="form-field"><button name="search_knowbaseitem_42"></button></div>' +
+      '</div></div></div><div class="card-footer"><button name="add">Add</button></div></form></div></div>'
+    );
+    await expect(page.locator('[name="_fup_to_kb"]')).toHaveCount(withSaveField ? 1 : 0);
+    await page.evaluate(() => { window.$ = () => ({ on() {}, ajaxComplete() {} }); });
+    for (const script of ['compose-recipients.js', 'ticketmailer/knowledge.js', 'composer.js']) {
+      await page.addScriptTag({ path: path.resolve(__dirname, '../../public/js', script) });
+    }
+    await page.evaluate(() => document.dispatchEvent(new Event('superpowers:compose-mounted')));
+    await expect(page.locator('#save, [name="_fup_to_kb"]')).toHaveCount(0);
+    await expect(page.locator('.superpowers-note-knowledge button[name="search_knowbaseitem_42"]')).toHaveText('Knowledge base');
+    await expect(page.locator('.superpowers-note-actions button[name=add]')).toBeVisible();
+  });
+}
+
 test('recipient lookup shows name or login and bracketed email in To, CC and BCC', async ({ page }) => {
   const fixture = JSON.parse(compose('exec', '-T', '--user', 'www-data', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php', 'recipients'));
   await login(page);

@@ -23,7 +23,7 @@ Bei **Neue E-Mail** kann das Ticket bereits existieren, obwohl der Versand noch 
 
 1. Aktivierung von GLPI Superpowers und dem Modul Ticketmailer sowie Kompatibilität mit GLPI 12.0.x / PHP ab 8.3 und die PHP-Anforderungen von GLPI prüfen.
 2. Zentrale Oberfläche, Ticketänderungsrecht im aktiven Profil, Einheitszugriff, Lese- und Änderungsrechte am Ticket sowie das Recht für Folgeeinträge prüfen.
-3. Antwortrichtlinie und globale Schaltflächensichtbarkeit prüfen. Eine hervorgehobene oder umgeleitete native Antwort kann den separaten Einstieg ersetzen.
+3. Prüfen Sie die Option **Schaltfläche Antworten anzeigen**. Bei aktivierter Option ersetzt Ticketmailer den nativen Menüeintrag **Antworten**. Eine zweite Schaltfläche ist nicht vorgesehen.
 4. Nach Rechte- oder Konfigurationsänderungen neu laden. Sichtbarkeit umgeht keine Berechtigungen.
 
 Für eine Lösung per E-Mail wählen Sie im Editor **Status danach → Gelöst**. Eine eigene Lösungsschaltfläche hat Ticketmailer nicht. Ist **Gelöst** nicht verfügbar, Statuswechselrechte, Pflichtfelder und einen bereits gelösten oder geschlossenen Ticketstatus prüfen. Profilrechte nicht nur zum Umgehen einer korrekten Lebenszyklusbeschränkung ändern.

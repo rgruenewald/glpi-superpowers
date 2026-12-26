@@ -4,67 +4,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-if (!function_exists('__')) {
-    function __(string $message, string $domain = ''): string
-    {
-        return $message;
-    }
-}
-if (!class_exists('Ticket')) {
-    class Ticket extends CommonGLPI
-    {
-        public static function getSolvedStatusArray(): array { return [5]; }
-        public static bool $loadable = true;
-        public static int $entityId = 27;
-
-        /** @param array<string, mixed> $fields */
-        public function __construct(private array $fields = [])
-        {
-        }
-
-        public function getFromDB(int $id): bool
-        {
-            return self::$loadable;
-        }
-
-        public function canViewItem(): bool
-        {
-            return true;
-        }
-
-        public function getField(string $field): mixed
-        {
-            if (array_key_exists($field, $this->fields)) {
-                return $this->fields[$field];
-            }
-            return $field === 'entities_id' ? self::$entityId : null;
-        }
-    }
-}
-
-if (!class_exists('Config')) {
-    class Config
-    {
-        public static array $configuration = [];
-        public static function getConfigurationValues(string $context, array $keys): array {
-            return array_intersect_key(self::$configuration[$context] ?? [], array_flip($keys));
-        }
-        public static function setConfigurationValues(string $context, array $values): void {
-            self::$configuration[$context] = $values + (self::$configuration[$context] ?? []);
-        }
-        public static ?int $requestedEntity = null;
-        public static array $sender = [
-            'email' => 'entity-sender@example.test',
-            'name' => 'Ticket Entity',
-        ];
-
-        public static function getEmailSender(?int $entities_id = null): array
-        {
-            self::$requestedEntity = $entities_id;
-            return self::$sender;
-        }
-    }
-}
+require_once __DIR__ . '/fixtures/glpi-unit.php';
 
 require_once __DIR__ . '/../inc/config.class.php';
 require_once __DIR__ . '/../inc/recipients.class.php';
@@ -72,6 +12,8 @@ require_once __DIR__ . '/../inc/submission.class.php';
 require_once __DIR__ . '/../inc/composer.class.php';
 require_once __DIR__ . '/../inc/history.class.php';
 
+#[\PHPUnit\Framework\Attributes\BackupGlobals(true)]
+#[\PHPUnit\Framework\Attributes\BackupStaticProperties(true)]
 final class ComposerTest extends TestCase
 {
     #[Test]

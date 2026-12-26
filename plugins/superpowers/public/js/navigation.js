@@ -11,7 +11,7 @@
     return node;
   }
 
-  // Same FNV-1a key as WorkspaceSettings::saveMenu. The key grants no access.
+  // Same FNV-1a key as NavigationSettings::saveMenu. The key grants no access.
   function key(path) {
     if (path === '/front/ticket.php') return 'tickets';
     if (path === '/front/knowbaseitem.php') return 'knowledge';
