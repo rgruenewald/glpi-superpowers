@@ -65,16 +65,20 @@ if [ "${1:-}" != _worker ]; then
     if [[ $result == 0 && $mode =~ ^(all|quick|package|integration)$ ]]; then
       sha256sum --check "$SUPERPOWERS_EVIDENCE_DIR/archives.sha256" || result=1
     fi
+    # A broken console must not interrupt finalization or replace a gate error.
+    trap '' PIPE
     exec 1>&4 2>&5 4>&- 5>&-
     if ! wait "$log_pid"; then
-      echo 'CI log capture failed' >&2
+      echo 'CI log capture failed' >&2 || :
       if [[ $result == 0 ]]; then result=1; fi
     fi
     # Evidence also returns 1 for a recorded gate failure. Keep the gate's code.
     if ! python3 scripts/ci-evidence.py finish "$SUPERPOWERS_EVIDENCE_DIR" "$result"; then
       if [[ $result == 0 ]]; then result=1; fi
     fi
-    echo "CI evidence: $SUPERPOWERS_EVIDENCE_DIR"
+    if ! echo "CI evidence: $SUPERPOWERS_EVIDENCE_DIR"; then
+      if [[ $result == 0 ]]; then result=1; fi
+    fi
     if [[ $result == 0 && $print_run == true ]]; then
       echo "$SUPERPOWERS_EVIDENCE_DIR" >&3 || result=1
     fi
