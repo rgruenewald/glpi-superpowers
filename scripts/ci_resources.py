@@ -40,12 +40,12 @@ def remember_stack(slot, context, project):
     slot.flush()
 
 
-def stack_empty(slot):
+def stack_blocker(slot):
     # Even SIGKILL releases flock, not necessarily the Docker resources.
     slot.seek(0)
     marker = slot.read()
     if not marker:
-        return True
+        return None
     try:
         context, project = json.loads(marker)
         remaining = subprocess.check_output(
@@ -53,17 +53,18 @@ def stack_empty(slot):
              'label=com.docker.compose.project=' + project],
             timeout=10, stderr=subprocess.DEVNULL)
     except (OSError, ValueError, TypeError, subprocess.SubprocessError):
-        return False
+        return 'inspection-unavailable'
     if remaining.strip():
-        return False
+        return 'containers-remain'
     slot.truncate(0)
-    return True
+    return None
 
 
 def acquire(directory, resource, step, timeout=3600, *, cancelled=None):
     """Return a locked file. Keep its descriptor open through worker cleanup."""
     started = time.monotonic()
     waiting = False
+    reported = set()
     while True:
         for index in range(CAPACITY[resource]):
             if cancelled and cancelled():
@@ -78,8 +79,11 @@ def acquire(directory, resource, step, timeout=3600, *, cancelled=None):
                 slot.close()
                 raise
             try:
-                if resource == 'stack' and not stack_empty(slot):
+                if resource == 'stack' and (reason := stack_blocker(slot)):
                     slot.close()
+                    if (index, reason) not in reported:
+                        reported.add((index, reason))
+                        print(f'Stack slot {index}: {reason}', flush=True)
                     continue
                 record('reservations', {'resource': resource, 'step': step, 'slot': index,
                                         'queue_seconds': time.monotonic() - started, 'status': 'acquired'})
