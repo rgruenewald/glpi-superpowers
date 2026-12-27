@@ -6,6 +6,7 @@ namespace GlpiPlugin\Superpowers;
 
 use DBConnection;
 use Entity;
+use Generator;
 use Migration;
 use RuntimeException;
 use Throwable;
@@ -82,7 +83,7 @@ final class Preferences
         return array_map('intval', array_intersect($ids, array_keys(NotificationSettings::profiles())));
     }
 
-    /** @param array<int, int|null>|null $parents Optional parent map for this render only. */
+    /** @param array<int, int|null>|null $parents Optional parent map for this operation only. */
     public static function entities(int $user, ?array &$parents = null): array
     {
         global $DB;
@@ -136,15 +137,51 @@ final class Preferences
         return $source === null ? self::DEFAULTS : $rows[$source];
     }
 
+    /** Resolve one queue switch without loading a large settings page for each recipient. */
+    public static function wants(int $user, int $entity, string $switch, array &$parents): bool
+    {
+        global $DB;
+        if (!isset(self::DEFAULTS[$switch])) {
+            return false;
+        }
+        // Keep empty and sparse accounts to one query, with no hierarchy walk for empty accounts.
+        $limit = 16;
+        $query = ['SELECT' => ['entities_id', $switch], 'FROM' => self::TABLE, 'WHERE' => ['users_id' => $user]];
+        $rows = [];
+        foreach ($DB->request($query + ['LIMIT' => $limit]) as $row) {
+            $rows[(int) $row['entities_id']] = (int) $row[$switch];
+        }
+        if (count($rows) === $limit && !isset($rows[$entity])) {
+            // The sample may omit a nearer override. Re-read the path, including hidden parents.
+            $query['WHERE']['entities_id'] = iterator_to_array(self::ancestry($entity, $parents), false);
+            $rows = [];
+            foreach ($DB->request($query) as $row) {
+                $rows[(int) $row['entities_id']] = (int) $row[$switch];
+            }
+        }
+        $source = self::source($rows, $entity, $parents);
+        return $source !== null && (bool) $rows[$source];
+    }
+
     /** Nearest saved row, including inaccessible ancestors. Only display names from entities(). */
     public static function source(array $rows, int $entity, array &$parents = []): ?int
     {
+        if ($rows) {
+            foreach (self::ancestry($entity, $parents) as $id) {
+                if (isset($rows[$id])) {
+                    return $id;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static function ancestry(int $entity, array &$parents): Generator
+    {
         global $DB;
         $seen = [];
-        while ($rows && !isset($seen[$entity])) {
-            if (isset($rows[$entity])) {
-                return $entity;
-            }
+        while (!isset($seen[$entity])) {
+            yield $entity;
             if ($entity <= 0) {
                 break;
             }
@@ -160,7 +197,6 @@ final class Preferences
             }
             $entity = $parents[$entity];
         }
-        return null;
     }
 
     public static function entityScope(int $user, array $entities): string
@@ -172,7 +208,8 @@ final class Preferences
 
     public static function applyPreset(int $user, array $selection, string $preset, ?string $scope = null): bool
     {
-        $allowed = self::entities($user);
+        $parents = [];
+        $allowed = self::entities($user, $parents);
         // The form's “all” refers to the displayed list, not grants acquired since rendering.
         if ($preset === 'off_all' && $scope !== null && $scope !== self::entityScope($user, $allowed)) {
             return false;
@@ -212,7 +249,7 @@ final class Preferences
                 continue;
             }
             unset($sources[$id]);
-            $source = self::source($sources, $id);
+            $source = self::source($sources, $id, $parents);
             if ($source !== null && isset($input[$source])) {
                 unset($input[$id]);
             } else {
@@ -226,7 +263,9 @@ final class Preferences
     public static function save(int $user, array $input): void
     {
         global $DB;
-        $allowed = self::entities($user);
+        // Recheck grants and hierarchy independently of any preset selection.
+        $parents = [];
+        $allowed = self::entities($user, $parents);
         $rows = self::all($user);
         $DB->beginTransaction();
         try {
@@ -247,7 +286,7 @@ final class Preferences
                     $fields[$field] = (int) (($values[$field] ?? '') === '1');
                 }
                 // Compare against the original snapshot, not an already edited parent.
-                if ($fields != self::effective($rows, $id)) {
+                if ($fields != self::effective($rows, $id, $parents)) {
                     $DB->updateOrInsert(self::TABLE, $fields, $key);
                 }
             }

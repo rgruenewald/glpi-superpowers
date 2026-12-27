@@ -310,7 +310,9 @@ class PluginSuperpowersConfig
      */
     public static function contentForTicket(Ticket $ticket): array
     {
-        $templateId = self::notificationTemplateForEntity((int) $ticket->getField('entities_id'));
+        $entity = (int) $ticket->getField('entities_id');
+        $order = self::templateLookupOrder($entity);
+        $templateId = self::resolveAssignment($entity, $order, null)['effective'];
         if ($templateId > 0) {
             $rendered = self::renderNotificationTemplate($templateId, $ticket);
             return [
@@ -329,7 +331,7 @@ class PluginSuperpowersConfig
                 (int) $ticket->getField('id'),
             ),
             'signature' => self::expandTicketVariables(
-                self::legacySignatureForEntity((int) $ticket->getField('entities_id')),
+                self::legacySignature($order),
                 $ticket,
             ),
             'native_template_selected' => false,
@@ -397,13 +399,22 @@ class PluginSuperpowersConfig
      */
     public static function notificationTemplateAssignmentForEntity(int $entities_id, ?array $page = null): array
     {
+        $order = $page !== null ? ($page['orders'][$entities_id] ?? []) : self::templateLookupOrder($entities_id);
+        return self::resolveAssignment($entities_id, $order, $page);
+    }
+
+    /** @return list<int> */
+    private static function templateLookupOrder(int $entity): array
+    {
+        global $DB;
+        return $DB->tableExists('glpi_plugin_superpowers_configs') ? self::entityLookupOrder($entity) : [];
+    }
+
+    /** @param list<int> $order */
+    private static function resolveAssignment(int $entities_id, array $order, ?array $page): array
+    {
         global $DB;
         $direct = 0;
-        if ($page !== null) {
-            $order = $page['orders'][$entities_id] ?? [];
-        } else {
-            $order = $DB->tableExists('glpi_plugin_superpowers_configs') ? self::entityLookupOrder($entities_id) : [];
-        }
         foreach ($order as $entityId) {
             if ($page !== null) {
                 $templateId = $page['assigned'][$entityId] ?? 0;
@@ -570,13 +581,11 @@ class PluginSuperpowersConfig
         return PluginSuperpowersTimeline::sanitizeHtml(trim((string) $body));
     }
 
-    private static function legacySignatureForEntity(int $entities_id): string
+    /** @param list<int> $order */
+    private static function legacySignature(array $order): string
     {
         global $DB;
-        if (!$DB->tableExists('glpi_plugin_superpowers_configs')) {
-            return '';
-        }
-        foreach (self::entityLookupOrder($entities_id) as $entityId) {
+        foreach ($order as $entityId) {
             $row = $DB->request([
                 'SELECT' => ['signature_html'],
                 'FROM'   => 'glpi_plugin_superpowers_configs',

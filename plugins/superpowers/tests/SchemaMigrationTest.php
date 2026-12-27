@@ -135,6 +135,8 @@ final class SchemaMigrationTest extends TestCase
                 self::assertSame([], Migration::$changes);
                 self::assertSame([], $DB->updates);
             } else {
+                self::assertContains('glpi_plugin_superpowers_spam_events.hold_message_id', Migration::$changes);
+                self::assertContains('glpi_plugin_superpowers_spam_events.idx_hold_message(hold_message_id)', Migration::$changes);
                 self::assertContains('glpi_plugin_superpowers_logs.status', Migration::$changes);
                 self::assertContains('glpi_plugin_superpowers_logs.idx_followup(followups_id)', Migration::$changes);
                 self::assertSame(1, array_count_values(Migration::$changes)['glpi_plugin_superpowers_configs.open_reply_on_ticket']);

@@ -191,7 +191,11 @@ namespace {
         public static function setConfigurationValues($context, array $values): void { self::$values = $values + self::$values; }
         public static array $values = [];
         public static int $templateDefaultReads = 0;
+        public static int $brandingReads = 0;
         public static function getConfigurationValues($context, $keys = []): array {
+            if (in_array('branding', $keys, true)) {
+                ++self::$brandingReads;
+            }
             if (in_array('agent_template_defaults', $keys, true)) {
                 ++self::$templateDefaultReads;
             }
@@ -298,8 +302,11 @@ namespace {
         }
         Config::$values['modules'] = json_encode($active);
         $PLUGIN_HOOKS = [];
-        Plugin::$checks = 0;
+        Plugin::$checks = Config::$brandingReads = 0;
+        $locks = $DB->lockAttempts;
         plugin_init_superpowers();
+        // Incomplete legacy selections must be read again under the writer lock.
+        check(Config::$brandingReads === 1 + ($DB->lockAttempts - $locks), "one branding read per settings snapshot (mask $mask)");
         check(Modules::selected()['spam'] === $active['spam'], 'independent spam selection');
         check(Plugin::$checks <= 1, 'at most one activation check without predecessors');
         $purge = $PLUGIN_HOOKS['item_purge']['superpowers'];

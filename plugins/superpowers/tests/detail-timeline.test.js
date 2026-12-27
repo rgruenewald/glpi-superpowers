@@ -704,6 +704,59 @@ test('shared picker searches all allowed sources, preserves the query and insert
     assert.deepEqual(await page.evaluate(()=>window.writes), [['internal_note','solution body']]);
 });
 
+test('shared picker accepts early hits, keeps keyboard intent across ranking changes and ignores superseded searches', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(3500);
+    await page.setContent('<section data-superpowers-panel="email"><footer></footer>' +
+        '<div><select name="itilfollowuptemplates_id"></select></div><div><select name="solutiontemplates_id"></select></div></section>');
+    await loadWorkspace(page, 'details');
+    await page.evaluate(() => {
+        const element = (tag, cls, text = '') => Object.assign(document.createElement(tag), {className:cls, textContent:text});
+        const button = (text, cls) => element('button',cls,text);
+        const {sharedTools} = window.SuperpowersDetails.compose({element,button,small:button,t:en=>en,icon:()=>element('i',''),context:()=>({})});
+        window.late = {};
+        window.writes = [];
+        window.jQuery = select => ({data:()=>({dataAdapter:{query({term},done) {
+            if (select.name === 'solutiontemplates_id') window.late[term] = () => done({results:term ? [{id:2,text:term}] : []});
+            else done({results:[1,2].map(id=>({id,text:term+' guide'}))});
+        }}})});
+        sharedTools(document.querySelector('footer'),[...document.querySelectorAll('div')],null,{
+            superpowersInsertionTarget:()=>html=>{window.writes.push(html);return true;},
+            superpowersPreviewTemplate:async (id,type)=>type+id,
+        });
+    });
+    await page.locator('.sp-content-picker').click();
+    const search = page.locator('dialog input');
+    const insert = page.getByText('Insert',{exact:true});
+    await page.waitForSelector('.sp-excerpt:has-text("answer1")');
+    const tabs = page.locator('.sp-sources button');
+    const count = await tabs.first().innerText();
+    await tabs.filter({hasText:'Solution templates'}).click();
+    await page.evaluate(()=>window.late['']());
+    await page.waitForFunction(()=>!document.querySelector('dialog [role=status]').innerText);
+    assert.deepEqual([count,await page.locator('.sp-sources [aria-pressed=true]').allTextContents(),
+        await page.locator('.sp-hit').count(),await insert.isDisabled()],['All (2)',['Solution templates (0)'],0,true]);
+    await tabs.first().click();
+    await search.fill('old');
+    await page.waitForFunction(()=>!!window.late.old);
+    await search.fill('VPN');
+    await page.waitForSelector('.sp-excerpt:has-text("answer1")');
+    assert.equal(await insert.isEnabled(),true);
+    await search.press('ArrowDown');
+    await page.evaluate(()=>window.late.VPN());
+    await page.waitForSelector('.sp-sources button:has-text("All (3)")');
+    await page.evaluate(()=>window.late.old());
+    assert.deepEqual(await page.locator('.sp-hit').allTextContents(),['VPN','VPN guide','VPN guide']);
+    assert.equal(await page.locator('.sp-hit').nth(2).evaluate(hit=>hit.matches(':focus[aria-pressed=true]')),true);
+    assert.equal(await page.locator('.sp-excerpt').innerText(),'answer2');
+    assert.equal(await page.locator('dialog [role=status]').innerText(),'');
+    await page.keyboard.press('Enter');
+    await insert.click();
+    assert.deepEqual(await page.evaluate(()=>window.writes),['answer2']);
+});
+
 test('shared picker keeps previews at arrow boundaries but reloads on retry, activation and selection changes', async t => {
     const browser = await chromium.launch();
     t.after(() => browser.close());
@@ -716,18 +769,19 @@ test('shared picker keeps previews at arrow boundaries but reloads on retry, act
         const element = (tag, cls, text = '') => Object.assign(document.createElement(tag), {className:cls, textContent:text});
         const button = (text, cls) => element('button',cls,text);
         const {sharedTools} = window.SuperpowersDetails.compose({element,button,small:button,t:en=>en,icon:()=>element('i',''),context:()=>({})});
-        let failMore = true;
+        window.failMore = true;
         window.jQuery = () => ({data:()=>({dataAdapter:{query({page},done) {
             if (page === 2 && failMore) {
                 failMore = false;
                 throw Error('source unavailable');
             }
-            done({results:[{id:page,text:page === 1 ? 'A':'B'}],pagination:{more:page === 1}});
+            const results = page === 1 ? [{id:1,text:'A'}] : [{id:'1',text:'A'},{id:2,text:'B'}];
+            done({results,pagination:{more:page === 1}});
         }}})});
         window.requests = [];
         window.writes = [];
         sharedTools(document.querySelector('footer'),[document.querySelector('div')],null,{
-            superpowersInsertionTarget:()=>html=>{window.writes.push(html);return true;},
+            superpowersInsertionTarget:()=>html=>{window.writes.push(html);return !window.failInsert;},
             superpowersPreviewTemplate:(id,type,signal)=>new Promise((resolve,reject)=>{
                 window.requests.push({id,signal,resolve,reject});
             }),
@@ -767,7 +821,14 @@ test('shared picker keeps previews at arrow boundaries but reloads on retry, act
     assert.equal(await page.locator('.sp-excerpt').innerText(),'retried');
 
     await page.getByText('Show more · Answer templates').click();
+    assert.equal(await insert.isEnabled(),true);
     await page.getByText('Retry · Answer templates').click();
+    assert.deepEqual(await page.locator('.sp-hit').allTextContents(),['A','B']);
+    assert.equal(await page.locator('.sp-excerpt').innerText(),'retried');
+    assert.equal(await insert.isEnabled(),true);
+    assert.deepEqual(await calls(),[1,1,1,1]);
+    await page.locator('.sp-hit[aria-pressed=true]').click();
+    await page.keyboard.press('Enter');
     await page.locator('dialog input').focus();
     assert.deepEqual(await calls(),[1,1,1,1,1,1]);
     await page.keyboard.press('ArrowUp');
@@ -788,4 +849,18 @@ test('shared picker keeps previews at arrow boundaries but reloads on retry, act
     assert.equal((await calls()).length,8);
     await insert.click();
     assert.deepEqual(await page.evaluate(()=>window.writes),['<p>fresh A</p>']);
+
+    await page.waitForSelector('dialog',{state:'detached'});
+    await page.evaluate(()=>{ window.failInsert = window.failMore = true; });
+    await page.locator('.sp-content-picker').click();
+    await page.waitForFunction(()=>window.requests.length === 9);
+    await page.evaluate(()=>window.requests[8].resolve('another'));
+    await insert.click();
+    await page.getByText('Show more · Answer templates').click();
+    const status = page.locator('dialog [role=status]').first();
+    assert.match(await status.innerText(),/Could not insert/);
+    assert.match(await status.innerText(),/Unavailable: Answer templates/);
+    await page.getByText('Retry · Answer templates').click();
+    assert.equal(await status.innerText(),'Could not insert. Reopen the picker.');
+    assert.deepEqual(await page.evaluate(()=>window.writes),['<p>fresh A</p>','another']);
 });

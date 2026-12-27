@@ -88,7 +88,9 @@ CREATE TABLE IF NOT EXISTS glpi_plugin_superpowers_spam_events (
     action VARCHAR(32) NOT NULL,
     details TEXT NOT NULL,
     seal CHAR(64) NOT NULL,
+    hold_message_id BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN action = 'hold' THEN CAST(JSON_EXTRACT(details, '$.message') AS UNSIGNED) END) STORED,
     PRIMARY KEY (id),
+    KEY idx_hold_message (hold_message_id),
     KEY actor (users_id, event_time),
     KEY ticket (tickets_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

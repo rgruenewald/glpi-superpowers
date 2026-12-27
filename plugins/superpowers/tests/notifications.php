@@ -68,6 +68,7 @@ namespace {
         public array $users = [11 => [], 12 => ['language' => 'fr_FR'], 13 => ['language' => 'de_DE'], 14 => []];
         public array $userReads = [];
         public int $preferenceReads = 0;
+        public int $preferenceRows = 0;
         public array $grants = [['entities_id' => 0, 'is_recursive' => 1]];
         public array $entities = [['id' => 0, 'completename' => 'Root & Co'], ['id' => 4, 'completename' => 'Team']];
         public function tableExists($table): bool { return $table === 'glpi_plugin_superpowers_notification_preferences'; }
@@ -92,6 +93,18 @@ namespace {
             $user = $q['WHERE']['users_id'] ?? null;
             if ($q['FROM'] === Preferences::TABLE) {
                 ++$this->preferenceReads;
+                $rows = $this->rows[$user] ?? [];
+                if (isset($q['WHERE']['entities_id'])) {
+                    $rows = array_filter($rows, fn($row) => in_array($row['entities_id'], $q['WHERE']['entities_id'], true));
+                }
+                if (isset($q['LIMIT'])) {
+                    $rows = array_slice($rows, 0, $q['LIMIT']);
+                }
+                $this->preferenceRows += count($rows);
+                if (isset($q['SELECT'])) {
+                    $rows = array_map(fn($row) => array_intersect_key($row, array_flip($q['SELECT'])), $rows);
+                }
+                return new ArrayIterator($rows);
             }
             if ($q['FROM'] === 'entities' && !is_array($q['WHERE']['id'])) {
                 $id = $q['WHERE']['id'];
@@ -123,7 +136,6 @@ namespace {
                     'id' => 42, 'name' => 'Example', 'language' => '', 'subject' => 'Test',
                     'content_text' => 'Test', 'content_html' => '',
                 ]],
-                Preferences::TABLE => $this->rows[$user] ?? [],
             });
         }
         public function updateOrInsert($table, $fields, $where): void
@@ -181,7 +193,7 @@ namespace {
             $this->target[$email] = $data + ['email' => $email, 'username' => '', 'language' => 'de_DE'];
             self::$calls[] = $data;
             if (self::$afterAdd !== null) {
-                (self::$afterAdd)($id);
+                (self::$afterAdd)($id, $this);
             }
         }
         public function getSender(): array { return ['email' => 'test@example.invalid']; }
@@ -268,7 +280,7 @@ namespace {
         $DB->preferenceReads = 0;
         $DB->parentReads = [];
         check(Preferences::applyPreset(11, $selection, 'mine'), 'apply to one inheriting child');
-        check($DB->preferenceReads === 1 && $DB->parentReads === [4],
+        check($DB->preferenceReads === 1 && $DB->parentReads === [],
             'single target reads: ' . $DB->preferenceReads . ' preferences, ' . count($DB->parentReads) . ' parents');
         check(Preferences::all(11)[4] == $mine && $DB->rows[11][0] === $before[11][0], 'only child changes');
         $DB->rows = $before;
@@ -317,6 +329,11 @@ namespace {
     check(substr_count($form, ' checked') === 2 && !str_contains($form, 'prefs[0]')
         && !str_contains($form, 'prefs[6]') && !str_contains($form, 'prefs[7]'), 'inherit hidden path without listing it');
     check($DB->parentReads === [6, 7], 'shared path read once per tab');
+    $DB->parentReads = [];
+    check(Preferences::applyPreset(11, [4, 5], 'mine'), 'apply to siblings under hidden ancestors');
+    check($DB->parentReads === [6, 7, 6, 7], 'read hidden path once for selection and once for fresh save');
+    check(Preferences::all(11)[4] == $mine && Preferences::all(11)[5] == $mine, 'both siblings updated');
+    $DB->rows = $before;
     $DB->parents[4] = 0;
     unset($DB->parents[7]);
     check(substr_count(preferenceForm(), ' checked') === 1, 'moved child inherits root on the next render');
@@ -464,6 +481,20 @@ namespace {
     Notifications::added($ticket);
     expectQueue('new', []);
     check($DB->parentReads === [4, 6], 'fresh path on next notification');
+    $saved = $DB->rows;
+    foreach ([12, 13] as $user) {
+        $DB->rows[$user] = [];
+        for ($i = 100; $i < 600; ++$i) {
+            $DB->rows[$user][$i] = ['entities_id' => $i] + Preferences::DEFAULTS;
+        }
+        $DB->rows[$user][0] = ['entities_id' => 0, 'notify_new' => 1] + Preferences::DEFAULTS;
+    }
+    $DB->rows[12][6] = ['entities_id' => 6] + Preferences::DEFAULTS;
+    $DB->preferenceReads = $DB->preferenceRows = 0;
+    Notifications::added($ticket);
+    expectQueue('new', [13]);
+    check($DB->preferenceReads <= 4 && $DB->preferenceRows <= 36, 'bounded reads including late inherited opt-out');
+    $DB->rows = $saved;
     // A queue hook can move the ticket entity before the next recipient.
     $DB->rows[12][6]['notify_new'] = 1;
     $DB->rows[13][6] = $DB->rows[12][6];
@@ -504,6 +535,13 @@ namespace {
     Ticket::$assigned = [['users_id' => 12, 'use_notification' => 1], ['users_id' => 13, 'use_notification' => 0]];
     Notifications::added($reply);
     expectQueue('add_followup', [12]);
+    NotificationTargetTicket::$afterAdd = static function (int $id, NotificationTargetTicket $target): void {
+        NotificationTargetTicket::$afterAdd = null;
+        $target->addToRecipientsList(['users_id' => 13]); // Muted.
+        $target->addToRecipientsList(['users_id' => 11]); // Not assigned.
+    };
+    Notifications::added($reply);
+    expectQueue('add_followup', [12]);
     Ticket::$assigned = [['users_id' => 13, 'use_notification' => 0]];
     $DB->userReads = NotificationTargetTicket::$calls = [];
     Notifications::added($reply);
@@ -525,6 +563,14 @@ namespace {
         ['users_id' => 11, 'language' => ''],
     ], 'read current language after each recipient hook, defaulting to empty');
 
+    $grants = $DB->grants;
+    NotificationMailing::$afterQueue = static function () use ($DB): void {
+        $DB->grants = [];
+    };
+    Notifications::added($reply);
+    expectQueue('add_followup', [13]);
+    NotificationMailing::$afterQueue = null;
+    $DB->grants = $grants;
     $DB->userReads = NotificationTargetTicket::$calls = [];
     NotificationTargetTicket::$afterAdd = static function (int $id) use ($DB): void {
         if ($id === 13) {

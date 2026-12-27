@@ -18,8 +18,22 @@ final class TicketmailerSettings
         return array_intersect_key($settings, ['set_waiting' => true, 'timeline_newest_first' => true] + MailConfig::interfaceOptions());
     }
 
-    public static function policies(int $entity, array $profiles, array $stored): array
+    /** Read only the visible page, or the single entity being checked under the writer lock. */
+    public static function storedPolicies(array $entities, array $profiles, bool $includeDefault): array
     {
+        $keys = $includeDefault ? [Creation::GLOBAL_DEFAULT] : [];
+        foreach ($entities as $entity) {
+            foreach ($profiles as $id => $name) {
+                $keys[] = Creation::key($entity, $id);
+            }
+        }
+        // An empty filter asks GLPI for the entire plugin configuration.
+        return $keys ? Config::getConfigurationValues('plugin:superpowers', $keys) : [];
+    }
+
+    public static function policies(int $entity, array $profiles, ?array $stored = null): array
+    {
+        $stored ??= self::storedPolicies([$entity], $profiles, false);
         $values = [];
         foreach ($profiles as $id => $name) {
             $values[$id] = $stored[Creation::key($entity, $id)] ?? 'inherit';
@@ -39,7 +53,7 @@ final class TicketmailerSettings
             'global' => self::switches(MailConfig::forEntity(0)),
             'template' => [MailConfig::notificationTemplateAssignmentForEntity($entity)['direct']],
             'creation_default' => [Config::getConfigurationValues('plugin:superpowers', [Creation::GLOBAL_DEFAULT])[Creation::GLOBAL_DEFAULT] ?? 'standard'],
-            'creation' => self::policies($entity, Creation::profiles(), Config::getConfigurationValues('plugin:superpowers')),
+            'creation' => self::policies($entity, Creation::profiles()),
             default => throw new InvalidArgumentException(),
         };
         $revision = static fn(array $values): string => self::revision($scope, $entity, $values);

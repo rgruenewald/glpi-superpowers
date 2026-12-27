@@ -4,15 +4,12 @@
 
   const t = window.SuperpowersTranslate || (text => text);
 
-  const alphabet = new Intl.Collator((window.SuperpowersLocale || 'en'), {numeric: true, sensitivity: 'base'});
   const root = window.CFG_GLPI?.root_doc || '';
   let context;
   try {
     context = JSON.parse(document.querySelector('meta[name="ticketworkspace-overview"]')?.content || '{}');
   } catch { return; }
   if (!context?.user) return;
-  const storagePrefix = 'ticketworkspace.' + root + '.' + context.user + '.';
-  const searchGroups = new Map();
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -52,23 +49,25 @@
     return new Date(year + '-' + month + '-' + day + 'T' + time);
   }
 
-  function preference(key, value) {
-    try {
-      if (value === undefined) return localStorage.getItem(storagePrefix + key);
-      localStorage.setItem(storagePrefix + key, value);
-    } catch { /* Optional, scoped to this browser. */ }
-  }
-
-  function rememberWorkGroup(output) {
-    window.SuperpowersView?.remember(output, context, searchGroups, root);
-  }
-
   function init() {
     labelNewTicket();
     if (location.pathname !== root + '/front/ticket.php') return;
     const container = document.querySelector('.search_page > [data-glpi-search-container]');
     const output = container?.querySelector('.search-display-data');
     if (!output) return;
+    const alphabet = new Intl.Collator((window.SuperpowersLocale || 'en'), {numeric: true, sensitivity: 'base'});
+    const storagePrefix = 'ticketworkspace.' + root + '.' + context.user + '.';
+    const searchGroups = new Map();
+    function preference(key, value) {
+      try {
+        if (value === undefined) return localStorage.getItem(storagePrefix + key);
+        localStorage.setItem(storagePrefix + key, value);
+      } catch { /* Optional, scoped to this browser. */ }
+    }
+
+    function rememberWorkGroup(output) {
+      window.SuperpowersView?.remember(output, context, searchGroups, root);
+    }
     // Keep per-page state across GLPI result card replacements.
     const modules = window.SuperpowersOverview;
     const ui = {t, element, button, root};

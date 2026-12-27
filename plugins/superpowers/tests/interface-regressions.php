@@ -38,11 +38,17 @@ if (($argv[1] ?? '') === 'template') {
 if (!function_exists('__')) {
     function __(string $message, string $domain = ''): string { return $message; }
 }
+class Profile
+{
+    public static function getTable(): string { return 'glpi_profiles'; }
+}
 class Config
 {
     public static array $values = [];
+    public static array $reads = [];
     public static function getConfigurationValues(string $context, array $keys = []): array
     {
+        self::$reads[] = $keys;
         if (!$keys) return self::$values[$context] ?? [];
         return array_intersect_key(self::$values[$context] ?? [], array_flip($keys));
     }
@@ -132,7 +138,9 @@ $_SESSION['glpiactiveprofile']['id'] = 2;
 check(PluginSuperpowersCreation::exclusive(0), 'Explicit profile wins over its entity');
 $_SESSION['glpiactiveprofile']['id'] = 1;
 $DB = new class {
-    public function request(array $query): array { return []; }
+    public function request(array $query): array {
+        return $query['FROM'] === 'glpi_profiles' ? [['id' => 1, 'name' => 'Agent']] : [];
+    }
     public function getLock(string $name): bool { return true; }
     public function beginTransaction(): void {}
     public function commit(): void {}
@@ -141,6 +149,19 @@ $DB = new class {
 };
 $rules = Config::$values['plugin:superpowers'];
 check(TicketmailerSettings::policies(99, [0 => 'Default', 1 => 'Agent'], $rules) === ['inherit', 'inherit'], 'Form defaults to inheritance');
+Config::$reads = [];
+check(TicketmailerSettings::storedPolicies([], [], false) === [] && !Config::$reads, 'Empty page must not read all settings');
+check(TicketmailerSettings::storedPolicies([0, 7], [0 => 'Default', 1 => 'Agent'], true) === [
+    'creation_default' => 'exclusive', 'creation_0_0' => 'standard', 'creation_7_0' => 'inherit', 'creation_7_1' => 'inherit',
+], 'Read only displayed entity/profile pairs and global default');
+Config::$reads = [];
+TicketmailerSettings::save('creation', 7, [
+    'revision' => TicketmailerSettings::revision('creation', 7, ['inherit', 'inherit']),
+    'complete' => '1', 'creation' => ['standard', 'exclusive'],
+]);
+check(Config::$reads === array_fill(0, 2, ['creation_7_0', 'creation_7_1']), 'Check only this entity before and after the write');
+check(PluginSuperpowersCreation::exclusive(7), 'Saved profile override must apply');
+Config::$values['plugin:superpowers'] = $rules;
 $saveDefault = static function (string $old, string $next): void {
     TicketmailerSettings::save('creation_default', 0, [
         'revision' => TicketmailerSettings::revision('creation_default', 0, [$old]),

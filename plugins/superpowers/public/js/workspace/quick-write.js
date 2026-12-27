@@ -9,7 +9,7 @@
       const path = transfer ? 'transfer' : 'quick';
       const res = await fetch(root+'/plugins/superpowers/front/'+path+'.php', {
         method:'POST', redirect:'error', headers:{'X-Requested-With':'XMLHttpRequest'},
-        body:new URLSearchParams({id,action,...fields}),signal:AbortSignal.timeout(20000),
+        body:new URLSearchParams(id === null ? {action,...fields} : {id,action,...fields}),signal:AbortSignal.timeout(20000),
       });
       if (!res.ok) throw Error();
       return res.json();
@@ -50,16 +50,28 @@
     };
     const plans = new Map();
     const failed = t("Check permissions and reload the ticket.");
-    for (const id of ids) {
+    const batchSize = transfer ? 1 : 10;
+    for (let start = 0; start < ids.length; start += batchSize) {
       if (!dialog.open) return;
+      const batch = ids.slice(start,start + batchSize);
+      let id = batch[0];
       try {
-        const plan = await request(id,transfer ? {action:'choices'} : {});
-        if (action === 'claim' && plan.unavailable) {
-          status.textContent = '#' + id + ': ' + plan.unavailable;
-          return;
+        const rows = batch.length === 1
+          ? [await request(id,transfer ? {action:'choices'} : {})]
+          : (await request(null,{ids:batch.join(',')})).plans;
+        if (!dialog.open) return;
+        if (!Array.isArray(rows) || rows.length > batch.length) throw Error();
+        for (const [index,ticket] of batch.entries()) {
+          id = ticket;
+          const plan = rows[index];
+          if (batch.length > 1 && plan?.id !== id) throw Error();
+          if (action === 'claim' && plan.unavailable) {
+            status.textContent = '#' + id + ': ' + plan.unavailable;
+            return;
+          }
+          if (!plan.revision || (batch.length > 1 && typeof plan.revision !== 'string')) throw Error();
+          plans.set(id,plan);
         }
-        if (!plan.revision) throw Error();
-        plans.set(id,plan);
       } catch {
         status.textContent = '#' + id + ': ' + failed;
         return;

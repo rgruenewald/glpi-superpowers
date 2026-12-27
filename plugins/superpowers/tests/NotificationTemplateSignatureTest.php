@@ -362,6 +362,7 @@ final class NotificationTemplateSignatureTest extends TestCase
         self::assertFalse($content['native_template_selected']);
         self::assertSame('0', $content['signature']);
         $this->assertLookupQueries([7, 4, 9, 0], [7, 4, 9]);
+        self::assertSame(1, SignatureTestState::$ancestorCalls);
     }
 
     #[Test]

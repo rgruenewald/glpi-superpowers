@@ -51,9 +51,9 @@ final class Branding
     }
 
     // Resolve only for display. Keep the chosen key and the user's own colors separate in storage.
-    public static function appearance(): array
+    public static function appearance(?array $config = null): array
     {
-        $data = self::read();
+        $data = self::read($config);
         foreach (array_keys(self::PRESETS) as $mode) {
             $colors = self::preset($mode, $data[$mode] ?? '');
             if ($colors !== null) {
@@ -163,10 +163,10 @@ final class Branding
         return base64_encode($png);
     }
 
-    public static function register(): void
+    public static function register(?array $config = null): void
     {
         global $PLUGIN_HOOKS;
-        $data = self::appearance();
+        $data = self::appearance($config);
         if (!$data && ($_GET['tab'] ?? '') !== 'branding') {
             return;
         }

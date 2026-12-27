@@ -106,39 +106,81 @@ final readonly class Receiver
         global $DB;
         $entity = null;
         $covered = null;
-        foreach ($DB->request(['FROM' => 'glpi_rules', 'WHERE' => [
+        $rules = $DB->request(['SELECT' => ['id', 'ranking'], 'FROM' => 'glpi_rules', 'WHERE' => [
             'sub_type' => 'RuleMailCollector', 'is_active' => 1,
-        ], 'ORDER' => 'ranking ASC']) as $rule) {
-            if ($covered !== null && $rule['ranking'] > $covered) {
+        ], 'ORDER' => 'ranking ASC']);
+        foreach (self::batches($rules) as $batch) {
+            if ($covered !== null && $batch[0]['ranking'] > $covered) {
                 return $entity;
             }
-            $key = ['rules_id' => $rule['id']];
-            $criteria = iterator_to_array($DB->request(['FROM' => 'glpi_rulecriterias', 'WHERE' => $key]), false);
-            $only = count($criteria) === 1 ? $criteria[0] : null;
-            $dedicated = $only && $only['criteria'] === 'mailcollector' && (int) $only['condition'] === \Rule::PATTERN_IS;
-            if ($dedicated && (string) $only['pattern'] !== (string) $receiver) {
-                continue;
-            }
-            $assigned = false;
-            foreach ($DB->request(['FROM' => 'glpi_ruleactions', 'WHERE' => $key]) as $action) {
-                // Only ReleaseCollector rejects with-response rules without sending mail.
-                if ($action['field'] === '_refuse_email_no_response'
-                    || ($manualRelease && $action['field'] === '_refuse_email_with_response')) {
+            $criteria = self::grouped('glpi_rulecriterias', array_column($batch, 'id'), ['criteria', 'condition', 'pattern']);
+            $candidates = [];
+            foreach ($batch as $rule) {
+                $rows = $criteria[$rule['id']] ?? [];
+                $only = count($rows) === 1 ? $rows[0] : null;
+                $dedicated = $only && $only['criteria'] === 'mailcollector' && (int) $only['condition'] === \Rule::PATTERN_IS;
+                if ($dedicated && (string) $only['pattern'] !== (string) $receiver) {
                     continue;
                 }
-                if ($action['field'] !== 'entities_id' || $action['action_type'] !== 'assign'
-                    || !ctype_digit((string) $action['value']) || ($entity !== null && (int) $action['value'] !== $entity)) {
-                    return null;
-                }
-                $entity = (int) $action['value'];
-                $assigned = true;
+                $candidates[$rule['id']] = [$rule['ranking'], $dedicated || ($only && $only['criteria'] === 'subject'
+                    && (int) $only['condition'] === \Rule::REGEX_MATCH && $only['pattern'] === '/.*/')];
             }
-            if ($assigned && ($dedicated || ($only && $only['criteria'] === 'subject'
-                && (int) $only['condition'] === \Rule::REGEX_MATCH && $only['pattern'] === '/.*/'))) {
-                $covered = $rule['ranking'];
+            $actions = self::grouped('glpi_ruleactions', array_keys($candidates), ['field', 'action_type', 'value']);
+            foreach ($candidates as $id => [$ranking, $covers]) {
+                if ($covered !== null && $ranking > $covered) {
+                    return $entity;
+                }
+                $assigned = false;
+                foreach ($actions[$id] ?? [] as $action) {
+                    // Only ReleaseCollector rejects with-response rules without sending mail.
+                    if ($action['field'] === '_refuse_email_no_response'
+                        || ($manualRelease && $action['field'] === '_refuse_email_with_response')) {
+                        continue;
+                    }
+                    if ($action['field'] !== 'entities_id' || $action['action_type'] !== 'assign'
+                        || !ctype_digit((string) $action['value']) || ($entity !== null && (int) $action['value'] !== $entity)) {
+                        return null;
+                    }
+                    $entity = (int) $action['value'];
+                    $assigned = true;
+                }
+                if ($assigned && $covers) {
+                    $covered = $ranking;
+                }
             }
         }
         return $covered !== null ? $entity : null;
+    }
+
+    /** Keep the first match cheap, then bound read-ahead within this decision. */
+    private static function batches(iterable $rules): iterable
+    {
+        $batch = [];
+        $limit = 1;
+        foreach ($rules as $rule) {
+            $batch[] = $rule;
+            if (count($batch) === $limit) {
+                yield $batch;
+                $batch = [];
+                $limit = 32;
+            }
+        }
+        if ($batch) {
+            yield $batch;
+        }
+    }
+
+    private static function grouped(string $table, array $ids, array $fields): array
+    {
+        global $DB;
+        if (!$ids) {
+            return [];
+        }
+        $groups = [];
+        foreach ($DB->request(['SELECT' => ['rules_id', ...$fields], 'FROM' => $table, 'WHERE' => ['rules_id' => $ids]]) as $row) {
+            $groups[$row['rules_id']][] = $row;
+        }
+        return $groups;
     }
 
     public static function distinctFolders(array $row): bool

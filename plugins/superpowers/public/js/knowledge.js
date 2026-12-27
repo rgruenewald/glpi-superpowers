@@ -369,6 +369,21 @@ function initKnowledgeReader() {
         resetFilters.append(element('i', 'ti ti-filter-off'));
         resetFilters.title = labels.reset;
         resetFilters.setAttribute('aria-label', labels.reset);
+        const descendants = new Map();
+        let pinned = new Set();
+        const favoriteIds = () => new Set(favorites ? entries(favorites).map(item => item.id) : []);
+        const articleRow = 'li[data-glpi-kb-article-id]';
+        function filterRow(row) {
+            row.classList.toggle('sp-kb-excluded', !matches(row.dataset.glpiKbArticleId));
+        }
+        function filterRows(root) {
+            if (root.matches(articleRow)) filterRow(root);
+            root.querySelectorAll(articleRow).forEach(filterRow);
+        }
+        function updateNotice() {
+            notice.textContent = hasFilters() && !tree.querySelector(articleRow + ':not(.sp-kb-excluded), [data-glpi-kb-children-unloaded]')
+                ? labels.noMatch : '';
+        }
         async function apply(initial = false) {
             let indexFailed = false;
             if (!data.articles && needsIndex(state)) {
@@ -402,30 +417,17 @@ function initKnowledgeReader() {
             else forget(':filters');
             const allowed = new Set([state.entity]);
             if (state.entity && state.children) {
-                const descendants = new Map();
-                for (const { id, parent } of data.entities) {
-                    if (!descendants.has(parent)) descendants.set(parent, []);
-                    descendants.get(parent).push(id);
-                }
                 for (const parent of allowed) for (const child of descendants.get(parent) || []) allowed.add(child);
             }
-            const pinned = new Set(favorites ? entries(favorites).map(item => item.id) : []);
+            if (state.favorite) pinned = favoriteIds();
             matches = value => {
                 const info = data.articles?.[value];
                 return (state.type === 'all' || info?.type === state.type)
                     && (!state.entity || allowed.has(info?.entity)) && (!state.favorite || pinned.has(value));
             };
-            let count = 0;
-            for (const root of [tree, favorites]) {
-                if (!root) continue;
-                for (const row of root.querySelectorAll('li[data-glpi-kb-article-id]')) {
-                    const match = matches(row.dataset.glpiKbArticleId);
-                    row.classList.toggle('sp-kb-excluded', !match);
-                    if (root === tree && match) count++;
-                }
-            }
-            notice.textContent = !count && hasFilters() && !tree.querySelector('[data-glpi-kb-children-unloaded]')
-                ? labels.noMatch : '';
+            filterRows(tree);
+            if (favorites) filterRows(favorites);
+            updateNotice();
             if (indexFailed) notice.textContent = labels.filterError;
             if (home) refresh();
             // The restored first page will use the new matches predicate when it arrives.
@@ -452,16 +454,41 @@ function initKnowledgeReader() {
                 state.children = stored?.children !== false;
                 state.favorite = stored?.favorite === true;
                 data = index;
+                for (const { id, parent } of data.entities) {
+                    if (!descendants.has(parent)) descendants.set(parent, []);
+                    descendants.get(parent).push(id);
+                }
                 filters.onchange = () => {
                     state.type = types.querySelector(':checked').value;
                     state.children = children.checked;
                     apply();
                 };
                 // GLPI materializes collapsed branches only when the user expands them.
-                new MutationObserver(() => { if (hasFilters()) apply(); }).observe(tree, {
+                new MutationObserver(records => {
+                    if (!hasFilters()) return;
+                    for (const record of records) {
+                        for (const node of record.addedNodes) {
+                            if (node.nodeType === Node.ELEMENT_NODE) filterRows(node);
+                        }
+                    }
+                    updateNotice();
+                    if (home) refresh();
+                    // Preserve the first-page retry contract, never reset existing results or pagination.
+                    if (pending && !pending.signal.aborted && pendingFirstQuery && input.value.trim()) search();
+                }).observe(tree, {
                     childList: true, subtree: true, attributeFilter: ['data-glpi-kb-children-unloaded'],
                 });
-                if (favorites) new MutationObserver(() => { if (hasFilters()) apply(); }).observe(favorites, {
+                if (favorites) new MutationObserver(() => {
+                    if (!hasFilters()) return;
+                    if (state.favorite) {
+                        const current = favoriteIds();
+                        if (current.size !== pinned.size || [...current].some(id => !pinned.has(id))) {
+                            apply();
+                            return;
+                        }
+                    }
+                    filterRows(favorites);
+                }).observe(favorites, {
                     childList: true, subtree: true, attributeFilter: ['data-glpi-kb-favorite-current'],
                 });
                 syncControls();
@@ -490,7 +517,10 @@ function initKnowledgeReader() {
         for (const item of items) section.append(link(item, 'sp-kb-link'));
         shortcuts.append(section);
     }
+    let shortcutsDirty = false;
     function refresh() {
+        shortcutsDirty = shortcuts.hidden;
+        if (shortcutsDirty) return;
         const items = entries(tree.querySelector('.kb-tree') || tree).filter(item => item.id !== id && matches(item.id));
         shortcuts.replaceChildren();
         const pinned = options.favorites !== false && favorites ? entries(favorites).filter(item => matches(item.id)).slice(0, 6) : [];
@@ -507,11 +537,12 @@ function initKnowledgeReader() {
         });
     }
 
-    let timer, pending, pendingFirstQuery, restoredRequest, next;
+    let timer, pending, pendingFirstQuery, restoredRequest, next, userSelected;
     function reset() {
         clearTimeout(timer);
         pending?.abort();
         next = null;
+        userSelected = false;
         more.hidden = true;
         list.replaceChildren();
         preview.replaceChildren();
@@ -519,6 +550,7 @@ function initKnowledgeReader() {
         const active = Boolean(input.value.trim());
         close.hidden = results.hidden = !active;
         shortcuts.hidden = !home || active;
+        if (!shortcuts.hidden && shortcutsDirty) refresh();
         back.hidden = active || previous?.id !== id || !previous?.query;
         article.classList.toggle('sp-kb-searching', active);
     }
@@ -529,7 +561,8 @@ function initKnowledgeReader() {
         input.focus();
     }
     function addResult(item) {
-        const select = () => {
+        const select = event => {
+            if (event) userSelected = true;
             list.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
             row.setAttribute('aria-pressed', 'true');
             const open = link(item, 'btn btn-primary');
@@ -542,6 +575,7 @@ function initKnowledgeReader() {
             };
             preview.replaceChildren(element('small', 'text-muted', labels.preview),
                 element('h3', 'mt-2', item.title), element('p', '', item.excerpt), open);
+            return open;
         };
         const row = button(item.title, select, 'sp-kb-hit');
         row.setAttribute('aria-pressed', 'false');
@@ -549,11 +583,11 @@ function initKnowledgeReader() {
         row.onkeydown = event => {
             if (event.key === 'Enter') {
                 event.preventDefault();
-                preview.querySelector('a').click();
+                if (list.contains(row)) select(event).click();
             }
         };
         list.append(row);
-        if (list.firstChild === row || (item.id === previous?.id && input.value === previous.query)) select();
+        if (list.firstChild === row || (!userSelected && item.id === previous?.id && input.value === previous.query)) select();
     }
     async function search(offset = null, skip = 0) {
         if (offset === null) reset();

@@ -3,6 +3,25 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {chromium} = require('playwright');
 
+test('ticket form labels the creation link without initializing list sorting', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    await page.route('https://glpi.test/**', route => route.fulfill({contentType:'text/html', body:
+        `<meta name="ticketworkspace-overview" content='{"user":7}'>` +
+        '<a class="btn-primary" href="/front/ticket.form.php"><i class="ti-plus"></i><span class="visually-hidden">Add</span></a>'}));
+    await page.goto('https://glpi.test/front/ticket.form.php?id=42');
+    await page.evaluate(() => {
+        window.sorters = 0;
+        Intl.Collator = class extends Intl.Collator {
+            constructor(...args) { super(...args); window.sorters++; }
+        };
+    });
+    await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
+    assert.equal(await page.locator('a').textContent(), 'New ticket');
+    assert.equal(await page.evaluate(() => window.sorters), 0);
+});
+
 test('ticket groups preserve native actions and use totals beyond the current page', async t => {
     const browser = await chromium.launch();
     t.after(() => browser.close());

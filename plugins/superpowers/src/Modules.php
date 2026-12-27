@@ -27,7 +27,7 @@ final class Modules
 
     public static function register(callable $register): void
     {
-        $active = self::registrationConflict() ? [] : self::checked();
+        [$active, $config] = self::registrationConflict() ? [[], []] : self::checked();
         if ($active) {
             $active['appearance'] = false;
             $active['legacy_navigation'] = $active['navigation'];
@@ -38,7 +38,7 @@ final class Modules
         $previous = self::$registration;
         self::$registration = ['modules' => $active];
         try {
-            $register($active);
+            $register($active, $config);
         } finally {
             self::$registration = $previous;
         }
@@ -99,7 +99,7 @@ final class Modules
             return false;
         }
         $key = $key === 'navigation' ? 'interface' : $key;
-        $selected = self::checked($key);
+        [$selected] = self::checked($key);
         return $selected[$key] ?? false;
     }
 
@@ -147,6 +147,7 @@ final class Modules
 
     // External profile/template changes bypass the settings form. Fail closed even
     // during a concurrent edit; only persist after rechecking under the writer lock.
+    /** @return array{array, array} Selected modules and the settings used to validate them. */
     private static function checked(?string $only = null): array
     {
         // Avoid loading the branding image for individual access checks.
@@ -159,19 +160,15 @@ final class Modules
         }
         $issues = $keys ? self::issues($config, $keys) : [];
         if (!$issues) {
-            return $selected;
+            return [$selected, $config];
         }
-        return self::reconcile($selected, $issues);
-    }
-
-    private static function reconcile(array $selected, array $issues): array
-    {
         global $DB;
         if (!$DB->getLock('superpowers.settings')) {
-            return array_fill_keys(array_keys($issues), false) + $selected;
+            return [array_fill_keys(array_keys($issues), false) + $selected, $config];
         }
         try {
-            return self::disableIncomplete(self::configuration());
+            $config = self::configuration();
+            return [self::disableIncomplete($config), $config];
         } finally {
             $DB->releaseLock('superpowers.settings');
         }

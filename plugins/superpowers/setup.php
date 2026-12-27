@@ -62,7 +62,7 @@ function plugin_init_superpowers(): void
     ];
     $path = rawurldecode(explode('?', $_SERVER['REQUEST_URI'] ?? '', 2)[0]);
     $layoutEditor = PageAssets::administration($path);
-    Modules::register(static fn(array $active) => plugin_superpowers_register_modules($active, $path));
+    Modules::register(static fn(array $active, array $config) => plugin_superpowers_register_modules($active, $path, $config));
     // Retention is independent of the currently enabled modules and profiles.
     $PLUGIN_HOOKS['item_purge']['superpowers'] = [
         Ticket::class => 'plugin_superpowers_item_purge',
@@ -73,7 +73,7 @@ function plugin_init_superpowers(): void
     PageAssets::finish($layoutEditor);
 }
 
-function plugin_superpowers_register_modules(array $active, string $path): void
+function plugin_superpowers_register_modules(array $active, string $path, ?array $config = null): void
 {
     global $PLUGIN_HOOKS;
 
@@ -187,7 +187,7 @@ function plugin_superpowers_register_modules(array $active, string $path): void
         }
     }
     if ($active['navigation']) {
-        Branding::register();
+        Branding::register($config);
         Navigation::register();
     }
     if ($active['workspace']) {

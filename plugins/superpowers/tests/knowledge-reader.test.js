@@ -239,6 +239,77 @@ test('Normal filter and tree changes restart even an unfinished history search',
     assert.deepEqual(await queries(), ['print', 'print', 'print']);
 });
 
+for (const choose of [false, true]) {
+    test('Late restored result respects explicit selection: ' + choose, async t => {
+        const { page, init } = await reader(t, {});
+        await page.evaluate(([first, second]) => {
+            sessionStorage.setItem('sp-kb:/article:a:return', JSON.stringify({ id: '3', query: 'print' }));
+            const fetch = window.fetch;
+            window.fetch = async (url, options) => {
+                if (!url.includes('/Knowbase/Aside/Search')) return fetch(url, options);
+                if (url.includes('offset=')) return new Promise(resolve => {
+                    window.release = () => resolve(new Response(second));
+                });
+                return new Response(first + '<div data-glpi-kb-aside-search-next-offset="1"></div>');
+            };
+        }, [row(2, 'Printer'), row(3, 'Queue')]);
+        await init();
+        const input = page.locator('.sp-kb-search');
+        await input.fill('print');
+        await input.press('Enter');
+        await page.getByText('More results').click();
+        if (choose) await input.press('ArrowDown');
+        await page.evaluate(() => window.release());
+        await page.locator('.sp-kb-hit').nth(1).waitFor();
+        assert.equal(await page.locator('.sp-kb-hit[aria-pressed=true]').textContent(), choose ? 'Printer' : 'Queue');
+        assert.equal(await page.locator('.sp-kb-preview a').getAttribute('href'), 'https://kb.test/article?id=' + (choose ? 2 : 3));
+        if (choose) {
+            assert.equal(await page.locator('.sp-kb-hit:focus').textContent(), 'Printer');
+            await Promise.all([page.waitForURL('**/article?id=2'), page.keyboard.press('Enter')]);
+        }
+    });
+}
+
+test('Loaded branches and unrelated favorites retain the result, focus and pagination', async t => {
+    const { page, queries, applyFilters, reply, hits } = await restoredReader(t);
+    await applyFilters();
+    await reply(0, 200, true);
+    await page.getByText('More results').click();
+    await hits.first().focus();
+    await page.locator('.kb-tree').evaluate((tree, html) => tree.insertAdjacentHTML('beforeend', html),
+        '<li><ul>' + row(2, 'Printer') + row(3, 'FAQ') + '</ul></li>');
+    assert.equal(await page.locator('.kb-tree ul .sp-kb-excluded').count(), 1);
+    await page.locator('[data-glpi-kb-aside-favorites]').evaluate((root, html) => root.insertAdjacentHTML('beforeend', html), row(2, 'Printer'));
+    assert.deepEqual(await queries(), ['print', 'print']);
+    await reply(1, 200, false, row(3, 'Next'));
+    await hits.nth(1).waitFor();
+    assert.equal(await page.locator('.sp-kb-hit:focus').textContent(), 'Queue');
+    await page.locator('.kb-tree').evaluate((tree, html) => tree.insertAdjacentHTML('beforeend', html), row(2, 'Printer'));
+    assert.deepEqual(await queries(), ['print', 'print']);
+    assert.deepEqual(await hits.allTextContents(), ['Queue', 'Next']);
+    await page.keyboard.press('Escape');
+    await page.locator('.sp-kb-shortcuts').getByText('FAQ', { exact: true }).waitFor();
+});
+
+test('Favorites filter restarts only for a changed membership', async t => {
+    const { page, queries, applyFilters, reply, hits } = await restoredReader(t);
+    await applyFilters();
+    await page.getByRole('button', { name: 'Favorites only', exact: true }).click();
+    await reply(1);
+    await page.getByText('Nothing', { exact: true }).waitFor();
+    const favorites = page.locator('[data-glpi-kb-aside-favorites]');
+    await favorites.evaluate((root, html) => root.insertAdjacentHTML('beforeend', html), row(3, 'Queue'));
+    await reply(2);
+    await hits.first().focus();
+    await favorites.evaluate(root => root.append(root.lastChild));
+    assert.deepEqual(await queries(), ['print', 'print', 'print']);
+    assert.equal(await page.locator('.sp-kb-hit:focus').textContent(), 'Queue');
+    await favorites.evaluate(root => root.lastChild.remove());
+    assert.deepEqual(await queries(), ['print', 'print', 'print', 'print']);
+    await reply(3);
+    await page.getByText('Nothing', { exact: true }).waitFor();
+});
+
 test('A filter failure leaves the history search usable', async t => {
     const { queries, applyFilters, reply, hits } = await restoredReader(t);
     await applyFilters(false);

@@ -137,7 +137,7 @@ final class Notifications
             }
             $ticket = new Ticket();
             if ($ticket->getFromDB($id)) {
-                self::notify($ticket, 'assign_user', 'notify_assignment', [$user], $actor);
+                self::notify($ticket, 'assign_user', 'notify_assignment', [$user => $user], $actor);
             }
             return;
         }
@@ -180,6 +180,7 @@ final class Notifications
         ])->count() > 0;
     }
 
+    /** @param array<int, int> $assigned User ID keyed by itself, or zero when muted. */
     private static function notify(Ticket $ticket, string $event, string $switch, array $assigned, int $actor): void
     {
         $profiles = Preferences::profiles();
@@ -224,8 +225,8 @@ final class Notifications
             $user = (int) ($recipient['users_id'] ?? 0);
             // GLPI hooks can extend even a profile-based target after its initial lookup.
             if ($user <= 0 || $user === $actor || !empty($notified[$user])
-                || ($assigned && !in_array($user, $assigned, true))
-                || empty($recipient['email']) || !Preferences::effective(Preferences::all($user), $entity, $parents)[$switch]
+                || ($assigned && empty($assigned[$user]))
+                || empty($recipient['email']) || !Preferences::wants($user, $entity, $switch, $parents)
                 || !self::hasAgentProfile($user, $entity)) {
                 continue;
             }

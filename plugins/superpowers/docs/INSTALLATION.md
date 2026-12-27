@@ -54,7 +54,7 @@ Native internal notes are separate: they do not use Ticketmailer SMTP/audit, but
 3. Run GLPI's plugin update flow from the administration UI or CLI.
 4. Confirm that the plugin reports version `3.4.2` and execute the smoke checks below. <!-- x-release-please-version -->
 
-Upgrading from 3.0.1 requires no schema or configuration changes. Reload open ticket tabs after updating.
+The update adds an indexed message ID to the spam journal so the quarantine list can find the original blocking rule. The database derives it from existing and new hold events. It does not replace journal verification. Allow time and free disk space for a possible table rebuild, especially on large journals. Pause mail collection and other plugin writes during the update. Afterward, reload open tabs and check that held messages still show their original active rules. If you need to roll back, restore the matching database backup and plugin version together.
 
 When upgrading from 3.0.0, pause writes and use the database time zone in which the existing mail dates were recorded. The installer converts the audit date to TIMESTAMP and nine keys to unsigned integers. It rejects negative keys and dates that cannot be represented without changing the displayed time. Review the affected table before retrying. Do not run a global GLPI migration or the legacy importer for this upgrade. The versioned SQL files document the schema changes. Do not edit plugin tables manually during an upgrade.
 

@@ -42,9 +42,22 @@ namespace {
     use GlpiPlugin\Superpowers\TicketTransfer;
 
     require __DIR__ . '/../src/TicketDetails.php';
-    const READ = 1, UPDATE = 2;
+    const READ = 1, UPDATE = 2, GLPI_ROOT = __DIR__;
+    function endpoint(array $post, string $method = 'POST'): array
+    {
+        $_POST = $post;
+        $_SERVER['REQUEST_METHOD'] = $method;
+        ob_start();
+        try {
+            require __DIR__ . '/../front/quick.php';
+            return json_decode(ob_get_contents(), true, flags: JSON_THROW_ON_ERROR);
+        } finally {
+            ob_end_clean();
+        }
+    }
     final class Session
     {
+        public static function checkLoginUser(): void {}
         public static function getLoginUserID(): int { return 2; }
         public static function getCurrentInterface(): string { return 'central'; }
         public static function haveRight(string $name, int $right): bool { return true; }
@@ -62,7 +75,12 @@ namespace {
         public function getActorsForType(int $type): array { return self::$assigned; }
         public static bool $allowed = false;
         public function canAssignToMe(): bool { return self::$allowed; }
-        public function can(int $id, int $right): bool { return $id === 7 && $this->getFromDB($id); }
+        public static array $checked = [];
+        public function can(int $id, int $right): bool
+        {
+            self::$checked[] = $id;
+            return in_array($id, [7, 9], true) && $this->getFromDB($id);
+        }
         public function getFromDB(int $id): bool
         {
             global $DB;
@@ -115,10 +133,39 @@ namespace {
     if (!isset(TicketDetails::quick(7, 'claim', '', '')['unavailable'])) {
         throw new RuntimeException('Missing assignment explanation');
     }
+    if (endpoint(['ids' => '7,9', 'action' => 'claim']) !== ['plans' => [['id' => 7, 'unavailable' => 'Assigned to you']]]) {
+        throw new RuntimeException('An unavailable claim must stop the batch');
+    }
     rejected(7, 'claim', 'stale');
     Ticket::$assigned = [];
     rejected(8, 'note');
     $revision = TicketDetails::quick(7, 'note', '', '')['revision'];
+    $single = ['id' => '7', 'action' => 'note'];
+    $batch = ['ids' => '9,7', 'action' => 'note'];
+    $other = TicketDetails::quick(9, 'note', '', '')['revision'];
+    if (endpoint($single) !== ['revision' => $revision] || endpoint($batch) !== ['plans' => [
+        ['id' => 9, 'revision' => $other], ['id' => 7, 'revision' => $revision],
+    ]]) {
+        throw new RuntimeException('Batch and single revisions must match in selection order');
+    }
+    Ticket::$checked = [];
+    if (endpoint(['ids' => '7,8,9'] + $batch) !== ['plans' => [['id' => 7, 'revision' => $revision], ['id' => 8]]]
+        || in_array(9, Ticket::$checked, true)) {
+        throw new RuntimeException('Stop at the first unreadable ticket');
+    }
+    Ticket::$checked = [];
+    foreach ([['ids' => '1,2,3,4,5,6,7,8,9,10,11'], ['ids' => '7,7'], ['ids' => '7,0'], ['ids' => ['7']],
+        ['ids' => '7,9223372036854775808'], ['action' => 'transfer'], ['id' => '7'], ['revision' => $revision],
+        ['note' => 'private'], ['id' => '7', 'revision' => $revision, 'note' => 'private'], ['method' => 'GET']] as $invalid) {
+        try {
+            endpoint($invalid + $batch, $invalid['method'] ?? 'POST');
+            throw new RuntimeException('Unexpected batch input accepted');
+        } catch (AccessDeniedHttpException) {
+        }
+    }
+    if (Ticket::$checked || $DB->notes || $DB->commits || $DB->rollbacks) {
+        throw new RuntimeException('Invalid batch reached ticket or write boundary');
+    }
     QuickSettings::$actions = ['claim'];
     rejected(7, 'note', $revision);
     QuickSettings::$actions = ['note'];

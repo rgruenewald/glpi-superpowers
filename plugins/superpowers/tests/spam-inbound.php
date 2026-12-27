@@ -700,6 +700,15 @@ for ($attempt = 0; $attempt < 2; ++$attempt) {
     }
 }
 $DB->update('glpi_rules', ['is_active' => 0], ['id' => $rule]);
+// Rehearse the upgrade with real signed events on this disposable stack.
+require_once GLPI_ROOT . '/plugins/superpowers/inc/hook.class.php';
+$lookup = ['hold_message_id' => (int) $held['id']];
+verifyInbound(isIndex(Ledger::EVENTS, 'idx_hold_message') && countElementsInTable(Ledger::EVENTS, $lookup) === 1
+    && Ledger::intact(), 'fresh indexed hold');
+$DB->doQuery('ALTER TABLE ' . Ledger::EVENTS . ' DROP INDEX idx_hold_message, DROP COLUMN hold_message_id');
+verifyInbound(PluginSuperpowersHook::migrateSchema() && PluginSuperpowersHook::migrateSchema()
+    && isIndex(Ledger::EVENTS, 'idx_hold_message') && countElementsInTable(Ledger::EVENTS, $lookup) === 1
+    && Ledger::intact(), 'indexed hold survives migration and repeat with intact journal');
 $view = Management::view('held', ['q' => $origin->sender, 'sort' => 'receiver', 'expiryfrom' => date('Y-m-d')]);
 verifyInbound(!Management::view('held', ['q' => 'missing@example.invalid'])['rows'], 'quarantine sender search');
 verifyInbound((int) $view['blocks'][$held['id']]['id'] === $entry, 'quarantine shows original rule');

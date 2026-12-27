@@ -43,6 +43,11 @@ class PluginSuperpowersHook
         $migration->addField($configs, 'recipient_autocomplete_show_email', 'bool', ['value' => 1]);
         $migration->addField($configs, 'notificationtemplates_id', 'INT UNSIGNED NULL');
         $migration->addField($configs, 'hide_native_answer', 'bool');
+        // Derive the lookup from signed details for both existing and future holds.
+        $events = 'glpi_plugin_superpowers_spam_events';
+        $migration->addField($events, 'hold_message_id', 'BIGINT UNSIGNED GENERATED ALWAYS AS ('
+            . "CASE WHEN action = 'hold' THEN CAST(JSON_EXTRACT(details, '$.message') AS UNSIGNED) END) STORED");
+        $migration->addKey($events, 'hold_message_id', 'idx_hold_message');
         $migration->executeMigration();
         if ($backfill) {
             return $DB->update($logs, ['timeline_status' => 'recorded'], ['status' => ['sent', 'failed']]);

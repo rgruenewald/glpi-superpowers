@@ -260,7 +260,7 @@ if ($fragment !== 'creation') {
 }
 if ($fragment !== 'templates') {
     $profiles = PluginSuperpowersCreation::profiles();
-    $policies = Config::getConfigurationValues('plugin:superpowers');
+    $policies = TicketmailerSettings::storedPolicies(array_keys($list['rows']), $profiles, $fragment === null);
     echo '<section data-mail-panel="creation" id="sp-creation"><h2 class="h3">'
         . __('Which form opens for new tickets?', 'superpowers') . '</h2><p>'
         . __('The global default applies to existing and new entities. Entity and profile overrides take precedence.', 'superpowers') . '</p>'

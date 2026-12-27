@@ -142,10 +142,7 @@ final class Management
     private static function heldBlocks(array $messages): array
     {
         global $DB;
-        $ids = implode(',', array_map('intval', $messages));
-        $where = ['action' => 'hold', new \Glpi\DBAL\QueryExpression(
-            "JSON_EXTRACT(details, '$.message') IN ($ids)"
-        )];
+        $where = ['hold_message_id' => array_map('intval', $messages)];
         $entries = [];
         foreach ($DB->request(['SELECT' => ['details'], 'FROM' => Ledger::EVENTS, 'WHERE' => $where]) as $event) {
             $data = json_decode($event['details'], true);

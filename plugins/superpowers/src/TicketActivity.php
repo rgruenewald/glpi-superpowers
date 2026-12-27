@@ -59,7 +59,8 @@ final class TicketActivity
         $relevant = "$public AND f.users_id<>$user AND ($agent OR ($customer))";
         // Ignore anonymous automation before selecting the last author. A named but
         // ambiguous author is not evidence that the customer is still waiting.
-        $latest = "(SELECT MAX(f.id) FROM glpi_itilfollowups f WHERE $public AND (f.users_id>0 OR $sent))";
+        // Walk GLPI's (itemtype, items_id) index backwards and stop at the first qualifying ID.
+        $latest = "(SELECT f.id FROM glpi_itilfollowups f WHERE $public AND (f.users_id>0 OR $sent) ORDER BY f.id DESC LIMIT 1)";
         $lastFrom = static fn(string $role): string => "EXISTS (SELECT 1 FROM glpi_itilfollowups f WHERE f.id=$latest AND $role)";
         $open = 'TABLE.status IN (1,2,3,4)';
         $initial = 'EXISTS (SELECT 1 FROM glpi_tickets_users r WHERE r.tickets_id=TABLE.id AND r.type=1 AND r.users_id>0 AND r.users_id=TABLE.users_id_recipient)';

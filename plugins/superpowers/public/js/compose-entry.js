@@ -4,13 +4,18 @@
     const scheduled = new WeakSet();
     const mountStarted = new WeakSet();
 
+    // Workspace saves do not bubble. Invalidate prepared HTML, never an editor or draft.
+    document.addEventListener('sp-ticket-saved', event => {
+        for (const entry of event.target.querySelectorAll('[data-superpowers-entry]')) requests.delete(entry);
+    }, true);
+
     function preload(entry) {
         if (!requests.has(entry)) {
             const pending = new Promise((resolve, reject) => {
                 $.ajax({ url: entry.dataset.composeUrl, dataType: 'html', global: false })
                     .done(resolve).fail(reject);
             }).catch(error => {
-                requests.delete(entry);
+                if (requests.get(entry) === pending) requests.delete(entry);
                 throw error;
             });
             requests.set(entry, pending);
@@ -21,11 +26,19 @@
     async function mount(entry, state) {
         mountStarted.add(entry);
         // Retry only the read-only form request, never a submission.
-        const html = await preload(entry).catch(error => {
-            if (!entry.isConnected || !state.body.isConnected) throw error;
-            return preload(entry);
-        });
-        if (!entry.isConnected || !state.body.isConnected) return;
+        let html;
+        for (let attempt = 0; attempt < 2; ++attempt) {
+            const pending = preload(entry);
+            try {
+                html = await pending;
+            } catch (error) {
+                if (attempt || !entry.isConnected || !state.body.isConnected) throw error;
+                continue;
+            }
+            if (!entry.isConnected || !state.body.isConnected) return;
+            if (requests.get(entry) === pending) break;
+            if (attempt) throw new Error('Ticket changed while loading the form');
+        }
         requests.delete(entry);
         // Keep both forms available for status and draft handling, but run GLPI's
         // editor setup only once its panel is visible. The last click wins.

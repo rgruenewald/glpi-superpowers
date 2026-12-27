@@ -16,6 +16,7 @@
       const adapter = window.jQuery(select).data('select2').dataAdapter;
       signal.addEventListener('abort',() => reject(signal.reason),{once:true});
       adapter.query({term,page},data => {
+        if (signal.aborted) return;
         const items = [];
         function collect(rows, group = '') {
           for (const row of rows) {
@@ -54,7 +55,7 @@
   }
 
   // Keep the search mounted while editing. Only the explicit save action writes to GLPI.
-  function authoring({dialog, heading, close, mail, panel, sources, target, status, search, reset}) {
+  function authoring({dialog, heading, close, mail, panel, sources, target, status, failure, search, reset}) {
     if (!mail.action || !context().user) return {};
     const request = async values => {
       const response = await fetch(new URL('library.php',mail.action), {
@@ -254,7 +255,7 @@
           pending = form.inert = close.disabled = false;
           leave(true);
           if (inserted) { dialog.close(); return; }
-          status.textContent = t("Saved but not inserted. Check your reply.");
+          failure.textContent = t("Saved but not inserted. Check your reply.");
         } else {
           leave(true);
           if (template) reset();
@@ -337,16 +338,20 @@
       const preview = element('aside','sp-reading');
       preview.setAttribute('aria-live','polite');
       const footer = element('div','d-flex align-items-center gap-2 flex-wrap');
-      const status = element('span','me-auto text-secondary');
+      const status = element('span','me-auto text-secondary d-flex flex-wrap gap-1');
       status.setAttribute('role','status');
+      const failure = element('span','');
+      const progress = element('span','');
+      status.append(failure,progress);
       const insert = button(t("Insert"),'btn btn-primary');
       insert.disabled = true;
       body.append(list,preview);
       footer.append(status,insert);
       dialog.append(heading,search,filters,body,footer);
       document.body.append(dialog);
-      const author = authoring({dialog, heading, close, mail, panel, sources, target, status, search, reset});
-      let timer, lookup, reading, filter, chosen, content, previewFailed;
+      const author = authoring({dialog, heading, close, mail, panel, sources, target, status, failure, search, reset});
+      let timer, lookup, reading, filter, chosen, content, previewFailed, manual;
+      const controls = new Map();
       const loading = t("Loading…");
       const empty = t("No results");
       const clear = () => {
@@ -374,7 +379,7 @@
             if (!res.ok) throw Error();
             html = await res.text();
           } else html = await mail.superpowersPreviewTemplate(item.id,item.source.kind,signal);
-          if (controller.signal.aborted || !html) throw Error();
+          if (signal.aborted || !html) throw Error();
           content = html;
           text.textContent = item.source.kind === 'kb' && context().features?.knowledge === false
             ? t("Article preview disabled") : previewText(html);
@@ -390,21 +395,31 @@
           text.textContent = t("Preview unavailable");
         }
       }
-      function render(previous) {
-        clear();
+      function render() {
+        const focused = controls.get(document.activeElement);
+        const offset = list.scrollTop;
+        controls.clear();
         list.replaceChildren();
         filters.replaceChildren();
         const term = search.value.trim().toLocaleLowerCase();
         const available = sources.filter(s=>!s.unavailable);
         if (!available.includes(filter)) filter = null;
-        const results = available.flatMap(s=>s.items);
+        const results = available.flatMap(s=>[...s.items.values()]);
         const count = (n,more) => ' ('+n+(more?'+':'')+')';
         if (available.length > 1) for (const source of [null,...available]) {
           const group = source ? [source] : available;
           const title = source?.name || t("All");
-          const tab = button(title + (group.some(s=>s.error) ? ' (!)': count(source ? source.items.length : results.length,group.some(s=>s.next))), 'btn btn-sm');
+          const total = source ? source.items.size : results.length;
+          const tab = button(title + (group.some(s=>s.error) ? ' (!)': count(total,group.some(s=>s.next))), 'btn btn-sm');
           tab.setAttribute('aria-pressed',String(filter === source));
-          tab.onclick = () => { filter = source; render(); filters.querySelector('[aria-pressed=true]')?.focus(); };
+          controls.set(tab,source);
+          tab.onclick = () => {
+            filter = source;
+            manual = false;
+            list.scrollTop = 0;
+            render();
+            filters.querySelector('[aria-pressed=true]')?.focus();
+          };
           filters.append(tab);
         }
         const active = filter ? [filter] : available;
@@ -429,55 +444,66 @@
             hit.setAttribute('aria-pressed','false');
             hit.setAttribute('aria-label', [source.name,item.title,item.group].filter(Boolean).join(', '));
             if (item.group && duplicate.has(item.title)) hit.append(element('small','',item.group));
-            hit.onclick = () => select(item,hit);
+            hit.onclick = () => { manual = true; select(item,hit); };
+            controls.set(hit,item);
             list.append(hit);
             hits.set(item,hit);
           }
         }
         const errors = active.filter(s=>s.error).map(s=>s.name);
-        status.textContent = errors.length ? t("Unavailable: ")+errors.join(', ') : '';
-        if (!hits.size && !errors.length) list.append(element('p','text-secondary',empty));
+        const pending = active.some(s=>s.pending);
+        progress.textContent = errors.length ? t("Unavailable: ")+errors.join(', ') : pending ? loading : '';
+        if (!hits.size && !errors.length && !pending) list.append(element('p','text-secondary',empty));
         for (const source of active) {
           if (source.next || source.error) {
             const more = button((source.error ? t("Retry"):t("Show more"))+' · '+source.name,'btn btn-sm');
-            more.onclick = () => load([source]);
+            controls.set(more,source.kind);
+            more.setAttribute('aria-disabled',String(source.pending));
+            more.onclick = () => {
+              if (source.pending) return;
+              more.setAttribute('aria-disabled','true');
+              load(source);
+            };
             list.append(more);
           }
         }
-        const first = hits.has(previous) ? previous : sorted[0];
-        if (first) select(first,hits.get(first));
-      }
-      async function load(group) {
-        lookup?.abort();
-        const controller = lookup = new AbortController();
-        const term = search.value.trim();
-        const offset = list.scrollTop;
-        const previous = chosen;
-        clear();
-        status.textContent = loading;
-        list.inert = filters.inert = true;
-        await Promise.all(group.map(async source => {
-          try {
-            const signal = AbortSignal.any([controller.signal,AbortSignal.timeout(10000)]);
-            const result = await source.query(term,source.next ?? source.first,signal);
-            if (controller.signal.aborted) return;
-            source.error = false;
-            source.items.push(...result.items.map(item=>({...item,source})));
-            source.next = result.next;
-            if (!term || source.items.length) {
-              source.unavailable = source.kind !== 'kb' && !source.items.length && !source.next;
-            }
-          } catch {
-            if (!controller.signal.aborted) {
-              source.error = true;
-              source.unavailable = false;
-            }
-          }
-        }));
-        if (controller.signal.aborted) return;
-        list.inert = filters.inert = false;
-        render(previous);
+        // Only a provisional selection may follow a later, higher-ranked result.
+        const first = manual && hits.has(chosen) ? chosen : sorted[0];
+        if (!first) clear();
+        else if (first !== chosen) select(first,hits.get(first));
+        else hits.get(first).setAttribute('aria-pressed','true');
         list.scrollTop = offset;
+        if (focused !== undefined) {
+          const control = [...controls].find(([,key])=>key === focused)?.[0];
+          (control || search).focus();
+        }
+      }
+      async function load(source) {
+        const controller = lookup;
+        const term = search.value.trim();
+        source.pending = true;
+        progress.textContent = loading;
+        try {
+          const signal = AbortSignal.any([controller.signal,AbortSignal.timeout(10000)]);
+          const result = await source.query(term,source.next ?? source.first,signal);
+          signal.throwIfAborted();
+          source.error = false;
+          // Keep the same item for a source/ID even across overlapping pages.
+          for (const item of result.items) {
+            const key = String(item.id);
+            if (!source.items.has(key)) source.items.set(key,{...item,source});
+          }
+          source.next = result.next;
+          if (!term || source.items.size) {
+            source.unavailable = source !== filter && source.kind !== 'kb' && !source.items.size && !source.next;
+          }
+        } catch {
+          if (controller.signal.aborted) return;
+          source.error = true;
+          source.unavailable = false;
+        }
+        source.pending = false;
+        render();
       }
       function reset() {
         clearTimeout(timer);
@@ -485,30 +511,36 @@
         lookup?.abort();
         clear();
         list.replaceChildren();
-        filters.inert = true;
-        status.textContent = loading;
-        for (const source of sources) Object.assign(source,{items:[],next:null,error:false});
-        timer = setTimeout(()=>load(sources),search.value ? 220:0);
+        filters.replaceChildren();
+        controls.clear();
+        manual = false;
+        lookup = new AbortController();
+        progress.textContent = loading;
+        failure.textContent = '';
+        for (const source of sources) Object.assign(source,{items:new Map(),next:null,error:false,pending:true});
+        timer = setTimeout(()=>sources.forEach(load),search.value ? 220:0);
       }
+      insert.onfocus = () => { manual = true; };
       insert.onclick = async () => {
         if (!chosen || !content || insert.disabled) return;
         insert.disabled = true;
         try {
           if (await target(content)) { dialog.close(); return; }
         } catch { /* Leave the draft untouched if the editor is no longer available. */ }
-        status.textContent = t("Could not insert. Reopen the picker.");
+        failure.textContent = t("Could not insert. Reopen the picker.");
       };
       const dismiss = () => { if (!author.escape?.()) dialog.close(); };
       dialog.oncancel = e => { e.preventDefault(); dismiss(); };
       dialog.onkeydown = event => {
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); dismiss(); return; }
         if (author.busy?.()) return;
-        if (!['ArrowDown','ArrowUp'].includes(event.key) || list.inert) return;
+        if (!['ArrowDown','ArrowUp'].includes(event.key)) return;
         const hits = [...list.querySelectorAll('.sp-hit')];
         if (!hits.length) return;
         event.preventDefault();
         const index = hits.findIndex(hit=>hit.getAttribute('aria-pressed')==='true');
         const hit = hits[Math.max(0,Math.min(hits.length-1,index+(event.key==='ArrowDown'?1:-1)))];
+        manual = true;
         hit.focus();
         if (hit !== hits[index] || (previewFailed && !event.repeat)) hit.click();
       };

@@ -93,7 +93,7 @@ final class NotificationSettings
         }
         Config::setConfigurationValues(self::CONTEXT, ['notifications' => $json]);
         self::$values = null;
-        if (Config::getConfigurationValues(self::CONTEXT)['notifications'] !== $json) {
+        if (Config::getConfigurationValues(self::CONTEXT, ['notifications'])['notifications'] !== $json) {
             throw new \RuntimeException('Agent Notifications settings not saved');
         }
     }

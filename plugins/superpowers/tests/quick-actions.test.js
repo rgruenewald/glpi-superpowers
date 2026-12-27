@@ -15,6 +15,7 @@ test('bulk, row, inline and private note actions keep separate targets across li
     const data = Object.fromEntries(new URLSearchParams(route.request().postData()));
     if (data.action === 'choices') return route.fulfill({json:{revision:'v1',source:'A',targets:[{id:0,name:'Root'},{id:2,name:'B'}]}});
     if (data.action === 'preview') return route.fulfill({json:{confirmation:'to'+data.target,status:'New'}});
+    if (data.ids) return route.fulfill({json:{plans:data.ids.split(',').map(id=>({id:Number(id),revision:'r'+id}))}});
     if (!data.revision) return route.fulfill({json:{revision:'r'+data.id}});
     writes.push(data);
     if (data.action === 'claim') return route.fulfill({json:{revision:'new'}});
@@ -160,6 +161,45 @@ test('bulk, row, inline and private note actions keep separate targets across li
   assert.equal(new URL(page.url()).searchParams.get('source'),'bulk');
   assert.equal(new URL(page.url()).searchParams.get('ids'),Array.from({length:50},(_,i)=>i+1).join(','));
   assert.deepEqual(errors,[]);
+});
+
+test('claim preflight batches stop on failure or close and keep the last single request', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.addScriptTag({path:require.resolve('../public/js/workspace/quick-write.js')});
+  const run = mode => page.evaluate(async mode => {
+    const calls = [];
+    const element = (tag,className,textContent='') => Object.assign(document.createElement(tag),{className,textContent});
+    const button = (text,css) => element('button',css,text);
+    const open = SuperpowersOverview.quickWrite({root:'',element,button,t:s=>s});
+    window.fetch = async (_, {body}) => {
+      calls.push(Object.fromEntries(body));
+      if (body.has('id')) return Response.json({revision:'single'});
+      const plans = body.get('ids').split(',').map(id=>({id:Number(id),revision:'r'+id}));
+      if (mode === 'close') document.querySelector('dialog[open]').close();
+      if (mode === 'denied') plans.splice(1,9,{id:2});
+      if (mode === 'assigned') plans.splice(1,9,{id:2,unavailable:'Assigned to you'});
+      if (mode === 'wrong') plans.reverse();
+      if (mode === 'short') plans.pop();
+      return Response.json({plans});
+    };
+    const ids = Array.from({length:11},(_,i)=>i+1);
+    const ready = open({action:'claim',label:'Claim',ids,anchor:document.body});
+    const dialog = document.querySelector('dialog');
+    await ready;
+    const disabled = dialog.querySelector('.btn-primary').disabled;
+    const status = dialog.querySelector('[role=status]').textContent;
+    dialog.remove();
+    return {calls,disabled,status};
+  }, mode);
+  const first = {action:'claim',ids:'1,2,3,4,5,6,7,8,9,10'};
+  assert.deepEqual(await run('ok'),{calls:[first,{id:'11',action:'claim'}],disabled:false,status:''});
+  const failed = ': Check permissions and reload the ticket.';
+  for (const [mode,status] of [['denied','#2'+failed],['wrong','#1'+failed],['short','#10'+failed],
+    ['assigned','#2: Assigned to you'],['close','Checking permissions …']]) {
+    assert.deepEqual(await run(mode),{calls:[first],disabled:true,status});
+  }
 });
 
 test('selection bar and German row menu honor configured placements, permissions and grouping', async t => {

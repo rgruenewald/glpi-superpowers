@@ -45,6 +45,34 @@ async function fixture(t, timing = 'idle') {
     return page;
 }
 
+for (const timing of ['ready', 'pending', 'mounting', 'failed']) {
+    test('ticket save invalidates an unused ' + timing + ' reply without replacing a draft', async t => {
+        const page = await fixture(t);
+        await page.evaluate(timing => {
+            jobs.shift()();
+            if (timing === 'ready') reads[0].resolve(form);
+            if (timing === 'mounting') openDock();
+        }, timing);
+        await page.evaluate(timing => {
+            document.getElementById('itil-object-container').dispatchEvent(new Event('sp-ticket-saved'));
+            if (timing !== 'mounting') openDock();
+            if (timing === 'failed') reads[0].reject();
+            else reads[0].resolve(form);
+        }, timing);
+        assert.equal(await page.evaluate(() => reads.length), 2);
+        await page.evaluate(() => reads[1].resolve(form.replace('<input>', '<input value="updated">')) && undefined);
+        const input = page.locator('.superpowers-compose input');
+        assert.equal(await input.inputValue({timeout: 2000}), 'updated');
+        await input.fill('draft');
+        await page.evaluate(() => {
+            document.getElementById('itil-object-container').dispatchEvent(new Event('sp-ticket-saved'));
+            openDock();
+        });
+        assert.equal(await input.inputValue(), 'draft');
+        assert.deepEqual(await page.evaluate(() => [reads.length, fallbacks]), [2, 0]);
+    });
+}
+
 for (const timing of ['idle', 'timer']) {
     test('late ' + timing + ' skips a mounted entry even after closing the dock', async t => {
         const page = await fixture(t, timing);
