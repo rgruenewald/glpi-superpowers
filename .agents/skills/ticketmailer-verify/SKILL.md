@@ -57,6 +57,21 @@ SMTP failure, public-history privacy, CID images, mailbox override, entity
 boundaries and entity/profile policy precedence. See the [E2E recipe](../../../docs/verification/docker-e2e.md) for coverage limits. PHPUnit and JS
 checks are separate from browser tests; report each result explicitly.
 
+### Diagnose a failed CI run
+
+Set `run` to the evidence directory printed by CI. Start with the tested
+revision, source stability and failed steps:
+
+```sh
+jq '{revision, status, exit_code, source_unchanged,
+     failed: [.timings[] | select(.exit_code != 0)
+              | {step, exit_code}]}' "$run/summary.json"
+```
+
+Inspect only the matching gate and step logs first. For integration startup
+failures, check the affected shard logs before other gates. Keep raw logs
+private and report only sanitized findings.
+
 ### CI scripts and disposable fixtures
 
 When adding imports or sourced helpers, check which tests copy the CI scripts
