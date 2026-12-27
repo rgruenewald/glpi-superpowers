@@ -676,7 +676,19 @@ class PluginSuperpowersConfig
 
     public static function setWaitingAfterSend(Ticket $ticket): bool
     {
-        return self::forEntity((int) $ticket->getField('entities_id'))['set_waiting'];
+        global $DB;
+        $table = 'glpi_plugin_superpowers_configs';
+        if (!$DB->tableExists($table)) {
+            return true;
+        }
+
+        // The waiting flag is global, even for replies in a child entity.
+        $global = $DB->request([
+            'SELECT' => ['set_waiting'],
+            'FROM'   => $table,
+            'WHERE'  => ['entities_id' => 0],
+        ])->current();
+        return (bool) ($global['set_waiting'] ?? true);
     }
 
     public static function uploadMaxSizeLabel(): string

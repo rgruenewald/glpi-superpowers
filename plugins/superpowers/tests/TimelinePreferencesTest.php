@@ -224,6 +224,31 @@ final class TimelinePreferencesTest extends TestCase
     }
 
     #[Test]
+    public function reply_reads_only_the_current_global_waiting_flag(): void
+    {
+        $ticket = new TimelineActionTicket();
+        $this->database->rows[7] = ['set_waiting' => 1];
+        $this->database->rows[0] = ['set_waiting' => '0'];
+        self::assertFalse(PluginSuperpowersConfig::setWaitingAfterSend($ticket));
+
+        $this->database->rows[0]['set_waiting'] = 1;
+        self::assertTrue(PluginSuperpowersConfig::setWaitingAfterSend($ticket));
+        self::assertSame([0, 0], $this->database->requestedEntityIds);
+        self::assertSame([['set_waiting'], ['set_waiting']], $this->database->projections);
+    }
+
+    #[Test]
+    public function reply_defaults_to_waiting_without_global_configuration(): void
+    {
+        $ticket = new TimelineActionTicket();
+        $this->database->rows[7] = ['set_waiting' => 0];
+        self::assertTrue(PluginSuperpowersConfig::setWaitingAfterSend($ticket));
+        $this->database->hasTable = false;
+        self::assertTrue(PluginSuperpowersConfig::setWaitingAfterSend($ticket));
+        self::assertSame([0], $this->database->requestedEntityIds);
+    }
+
+    #[Test]
     public function missing_root_row_uses_defaults_after_one_lookup(): void
     {
         self::assertSame([
