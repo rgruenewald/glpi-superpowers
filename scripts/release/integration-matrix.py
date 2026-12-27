@@ -212,10 +212,16 @@ def main():
     validate_config(jobs, shards)
     if env.get('RELEASE_E2E_ALL') != '1' or not env.get('SUPERPOWERS_EVIDENCE_DIR'):
         raise ValueError('Matrix requires full E2E execution and a report directory')
+    extras = extra_stacks(env)
+    for name, command in extras:
+        if name == 'upgrade-211':
+            check = subprocess.run([*command, '--check-only'], cwd=ROOT, env=env)
+            if check.returncode:
+                return check.returncode
     verify_inventory(shards, env, jobs)
     env['SP_E2E_INVENTORY'] = str(Path(env['SUPERPOWERS_EVIDENCE_DIR']) / 'e2e-inventory.json')
     targets = [(env['GLPI_PRIMARY'], env['GLPI_PRIMARY_SHA256'])]
-    return run_matrix(jobs, targets, env, shards=shards, extras=extra_stacks(env),
+    return run_matrix(jobs, targets, env, shards=shards, extras=extras,
                       budget=ci_resources.budget_directory())
 
 if __name__ == '__main__':

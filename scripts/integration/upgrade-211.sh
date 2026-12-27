@@ -2,9 +2,9 @@
 # Offline rehearsal. Pass the original GitHub v2.11.0 archive; use the verified Superpowers candidate.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-[[ $# == 1 || ( $# == 2 && $2 == --defaults ) ]] || exit 2
+[[ $# == 1 || ( $# == 2 && ( $2 == --defaults || $2 == --check-only ) ) ]] || exit 2
 case_name=upgrade-211
-if [[ $# == 2 ]]; then case_name+=-defaults; fi
+if [[ ${2:-} == --defaults ]]; then case_name+=-defaults; fi
 version=$(<plugins/superpowers/VERSION)
 source scripts/release/ci-network.sh
 source scripts/release/extract.sh
@@ -19,6 +19,7 @@ if ! [[ -f $1 ]] || ! cp -- "$1" "$archive" ||
     exit 1
 fi
 echo "Ticketmailer 2.11.0 SHA-256 verified for $case_name -> $version"
+if [[ ${2:-} == --check-only ]]; then exit 0; fi
 export SP_PACKAGES="$work/plugins" RELEASE_PLUGIN_DIR="$work/plugins" RELEASE_FIXTURE_DIR="$PWD/docker/glpi"
 export RELEASE_HTTP_PORT=${SP_HTTP_PORT:-0} RELEASE_MAIL_PORT=${SP_MAIL_PORT:-0}
 source scripts/toolchain.env
