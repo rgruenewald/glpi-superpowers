@@ -67,16 +67,7 @@ test('quick filters count only remaining activity choices once per menu', async 
                 + '&criteria[0][link]=AND&criteria[1][link]=AND&criteria[1][field]=' + field
                 + '&criteria[1][searchtype]=equals&criteria[1][value]=1';
         }
-        const context = {user:7, showCounts:true, sidebar:{counts:true}, activity:available,
-            activityLabels:{unread:'Unread', reply:'Reply'}};
-        await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType:'text/html', body:
-            `<meta name="ticketworkspace-overview" content='${JSON.stringify(context)}'>
-            <div class="search_page"><div data-glpi-search-container><div class="search-display-data">
-            <div class="search-card"><div class="search-controls">
-            <form class="search-form-container" action="?${query}"><input type="hidden" name="is_deleted" value="1"></form>
-            <button class="show-search-filters"></button><div class="dropdown-menu"></div>
-            </div></div></div></div></div>`}), {times:1});
-        await page.goto('https://glpi.invalid/front/ticket.php');
+        await openFilters(page, query, available);
         await page.evaluate(() => {
             window.bootstrap = {Dropdown:{}};
             window.calls = [];
@@ -101,4 +92,48 @@ test('quick filters count only remaining activity choices once per menu', async 
         assert.deepEqual(input.get('keys')?.split(',').sort(), expected);
         assert.deepEqual(await menu.locator('span.ms-auto').allTextContents(), expected.includes('unread') ? ['0'] : []);
     }
+});
+
+async function openFilters(page, query, available) {
+    const context = {user:7, showCounts:true, sidebar:{counts:true}, activity:available,
+        activityLabels:{unread:'Unread', reply:'Reply'}};
+    await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType:'text/html', body:
+        `<meta name="ticketworkspace-overview" content='${JSON.stringify(context)}'>
+        <div class="search_page"><div data-glpi-search-container><div class="search-display-data">
+        <div class="search-card"><div class="search-controls">
+        <form class="search-form-container" action="?${query}"><input type="hidden" name="is_deleted" value="1"></form>
+        <button class="show-search-filters"></button><div class="dropdown-menu"></div>
+        </div></div></div></div></div>`}), {times:1});
+    await page.goto('https://glpi.invalid/front/ticket.php');
+}
+
+test('closed quick filters discard delayed counts and retry only unfinished requests', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(2500);
+    await openFilters(page, 'criteria[0][field]=12', {unread:87101});
+    await page.evaluate(() => {
+        window.bootstrap = {Dropdown:{}};
+        window.requests = [];
+        window.fetch = (url, options) => new Promise(resolve => requests.push({resolve, signal:options?.signal}));
+    });
+    await loadWorkspace(page, 'overview');
+    const menu = page.locator('.sp-quick-filters');
+    const result = await menu.locator('.sp-list-button').evaluate(async button => {
+        const show = () => button.dispatchEvent(new Event('shown.bs.dropdown'));
+        const hide = () => button.dispatchEvent(new Event('hidden.bs.dropdown'));
+        const respond = async (index, count) => {
+            requests[index]?.resolve({ok:true, json:async () => ({unread:count})});
+            await new Promise(resolve => setTimeout(resolve, 0));
+        };
+        show(); hide(); show();
+        await respond(0, 77);
+        show();
+        await respond(1, 0);
+        hide(); show();
+        return [requests.length, requests[0].signal?.aborted];
+    });
+    assert.deepEqual(result, [2, true]);
+    assert.deepEqual(await menu.locator('span.ms-auto').allTextContents(), ['0']);
 });

@@ -223,6 +223,9 @@ namespace {
         public array $extraSearches = [];
         public array $relations = ['glpi_tickets_users'=>[], 'glpi_groups_tickets'=>[], 'glpi_suppliers_tickets'=>[]];
         public array $relationReads = [];
+        public array $collectors = [];
+        public array $messages = [];
+        public int $pendingReads = 0;
         public int $matchQueries = 0;
         public function request($query): array {
             $table = $query['FROM'] ?? '';
@@ -234,7 +237,18 @@ namespace {
             if (($query['FROM'] ?? '') === 'glpi_notificationtemplates') {
                 return [['id'=>42, 'name'=>'Ticket', 'language'=>'', 'subject'=>'Update', 'content_text'=>'Ticket', 'content_html'=>'']];
             }
-            if (($query['FROM'] ?? '') === 'glpi_mailcollectors') { return []; }
+            if ($table === 'glpi_mailcollectors') { return $this->collectors; }
+            if ($table === 'glpi_plugin_superpowers_spam_messages') {
+                ++$this->pendingReads;
+                check($query['SELECT'] === ['id'] && $query['LIMIT'] === 1, 'bounded pending check');
+                foreach ($this->messages as [$collector, $state]) {
+                    if (in_array($collector, $query['WHERE']['mailcollectors_id'], true)
+                        && in_array($state, $query['WHERE']['state'], true)) {
+                        return [['id' => 1]];
+                    }
+                }
+                return [];
+            }
             if (($query['FROM'] ?? '') === 'glpi_entities') {
                 ++$this->entityReads;
                 return array_map(static fn($id) => ['id'=>$id, 'name'=>"Site $id", 'completename'=>"Site $id", 'entities_id'=>0], $this->entityIds);
@@ -250,6 +264,20 @@ namespace {
             throw new RuntimeException($reason);
         }
     }
+    $receiver = GlpiPlugin\Superpowers\Spam\Receiver::class;
+    $DB->collectors = [['id' => 101, 'host' => '{mail/imap}']];
+    $DB->messages = [[101, 'archive'], [1, 'released']];
+    check(!$receiver::pending() && !$DB->pendingReads, 'no pending lookup for native IMAP');
+    foreach (range(1, 100) as $id) {
+        $DB->collectors[] = ['id' => $id, 'host' => '{mail/SPIMAP/ssl}'];
+    }
+    check(!$receiver::pending() && $DB->pendingReads === 1, 'one lookup excludes unrelated or completed imports');
+    foreach (['importing', 'delete', 'archive', 'copied', 'refused_done', 'refused_copied'] as $state) {
+        $DB->pendingReads = 0;
+        $DB->messages = [[100, $state]];
+        check($receiver::pending() && $DB->pendingReads === 1, 'last receiver prevents disabling: ' . $state);
+    }
+    $DB->collectors = $DB->messages = [];
     foreach ([[], ['complete' => '1', 'module' => 'unknown', 'enabled' => '1'],
               ['complete' => '1', 'module' => 'workspace', 'enabled' => 'yes']] as $invalid) {
         try {

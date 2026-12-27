@@ -69,7 +69,7 @@ def compatibility_text(text):
     return " || ".join(terms)
 
 
-def check(root=ROOT, tag=None):
+def check(root=ROOT, tag=None, packaged=None):
     plugin = root / PLUGIN
     version = (plugin / "VERSION").read_text().strip()
     if not re.fullmatch(SEMVER, version):
@@ -94,7 +94,7 @@ def check(root=ROOT, tag=None):
     composer = plugin / "composer.json"
     if composer.exists() and any(not (name == "php" or name.startswith("ext-")) for name in json.loads(composer.read_text()).get("require", {})):
         raise ValueError("Runtime Composer dependencies require an explicit packaging design")
-    packaged = package_files(root)
+    packaged = package_files(root) if packaged is None else packaged
     required = {"src/Modules.php", "src/LegacyMigration.php", "public/css/superpowers.css",
                 "locales/superpowers.pot", "src/Language.php"}
     for locale in DESCRIPTIONS:
@@ -213,13 +213,14 @@ def catalog(meta):
     return ET.tostring(root, encoding="utf-8", xml_declaration=True) + b"\n"
 
 
-def sbom(root, meta, epoch):
+def sbom(root, meta, epoch, packaged=None):
     """SPDX 2.3 runtime file inventory, not a scan of GLPI or dev packages."""
     inventory = []
     relationships = [{"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES", "relatedSpdxElement": "SPDXRef-superpowers"}]
     # The creation timestamp is part of the document identity, too.
     digest = hashlib.sha256(str(epoch).encode())
-    for index, (name, source) in enumerate(sorted(package_files(root).items())):
+    packaged = package_files(root) if packaged is None else packaged
+    for index, (name, source) in enumerate(sorted(packaged.items())):
         checksum = hashlib.sha256(source.read_bytes()).hexdigest()
         digest.update((name + "\0" + checksum + "\n").encode())
         identifier = "SPDXRef-File-" + str(index)
@@ -280,21 +281,23 @@ def prepare_output(out, version):
 
 
 def build(root, out, epoch):
-    meta = check(root)
+    packaged = package_files(root)
+    meta = check(root, packaged=packaged)
     if epoch < 0:
         raise ValueError("SOURCE_DATE_EPOCH must be non-negative")
     prepare_output(out, meta["version"])
     archive = out / ("superpowers-" + meta["version"] + ".tar.gz")
-    write_archive(archive, {"superpowers/" + n: source for n, source in package_files(root).items()}, epoch)
+    write_archive(archive, {"superpowers/" + n: source for n, source in packaged.items()}, epoch)
     (out / "superpowers.xml").write_bytes(catalog(meta))
-    (out / "superpowers.spdx.json").write_bytes(sbom(root, meta, epoch))
+    (out / "superpowers.spdx.json").write_bytes(sbom(root, meta, epoch, packaged))
     write_checksums(out)
-    verify(root, out)
+    verify(root, out, packaged=packaged)
     return archive
 
 
-def verify(root, out):
-    meta = check(root)
+def verify(root, out, packaged=None):
+    packaged = package_files(root) if packaged is None else packaged
+    meta = check(root, packaged=packaged)
     archive = out / ("superpowers-" + meta["version"] + ".tar.gz")
     expected_names = {archive.name, "superpowers.xml", "superpowers.spdx.json", "SHA256SUMS"}
     if {p.name for p in out.iterdir()} != expected_names:
@@ -304,10 +307,10 @@ def verify(root, out):
         raise ValueError("Release checksum mismatch")
     if (out / "superpowers.xml").read_bytes() != catalog(meta):
         raise ValueError("Catalog differs from current release metadata")
-    expected = {"superpowers/" + n: source for n, source in package_files(root).items()}
+    expected = {"superpowers/" + n: source for n, source in packaged.items()}
     with tarfile.open(archive, "r:gz") as tar:
         members = tar.getmembers()
-        if not members or (out / "superpowers.spdx.json").read_bytes() != sbom(root, meta, members[0].mtime):
+        if not members or (out / "superpowers.spdx.json").read_bytes() != sbom(root, meta, members[0].mtime, packaged):
             raise ValueError("SBOM differs from packaged runtime inventory")
         check_archive(tar, members, expected)
     return meta

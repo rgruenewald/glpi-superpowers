@@ -185,19 +185,29 @@
     const counters = new Map();
     if (context.activity && context.showCounts && context.sidebar?.counts
       && [...params.keys()].some(key => key.startsWith('criteria['))) {
+      let pending;
+      trigger.addEventListener('hidden.bs.dropdown', () => {
+        pending?.abort();
+        pending = null;
+      });
       trigger.addEventListener('shown.bs.dropdown', async () => {
-        if (!counters.size) return;
+        if (pending || !counters.size) return;
         const input = new URLSearchParams({activity:'1', keys:[...counters.keys()].join(',')});
         copyView(native,input);
+        const request = new AbortController();
+        pending = request;
         try {
-          const response = await fetch(root + '/plugins/superpowers/ajax/standard_counts.php?' + input);
-          if (!response.ok || !trigger.isConnected) return;
+          const response = await fetch(root + '/plugins/superpowers/ajax/standard_counts.php?' + input, {signal:request.signal});
+          if (!response.ok || request.signal.aborted || !trigger.isConnected) return;
           const counts = await response.json();
+          if (request.signal.aborted || !trigger.isConnected) return;
           for (const [key, item] of counters) {
             if (Number.isInteger(counts[key])) item.append(element('span','ms-auto',String(counts[key])));
           }
+          counters.clear();
         } catch { /* Missing count is not zero. */ }
-      }, {once:true});
+        finally { if (pending === request) pending = null; }
+      });
     }
     for (const [id, label, preset, value] of fields.sort((a, b) => alphabet.compare(a[1], b[1]))) {
       if (preset) {

@@ -22,7 +22,13 @@ require_re() {
 }
 forbid_re() {
   local pattern="$1" file="$2" label="$3"
-  if [ ! -f "$file" ] || ! grep -Eq "$pattern" "$file"; then ok "$label"; else fail "$label"; fi
+  if grep -Eq "$pattern" "$file"; then
+    fail "$label"
+  elif [ "$?" -eq 1 ]; then
+    ok "$label"
+  else
+    fail "cannot check $file: $label"
+  fi
 }
 
 printf '%s\n' '== GLPI Superpowers v2 verifier =='
@@ -177,15 +183,26 @@ require_re "exclusive-creation\.spec\.js" ../../scripts/release/integration.sh "
 # 9. Parse changed PHP without requiring vendor or a running GLPI instance.
 if have php; then
   parse_failed=0
-  for file in inc/replypolicy.class.php inc/recipients.class.php inc/mailboxguard.class.php \
-              inc/audit.class.php inc/mailer.class.php inc/timeline.class.php inc/timelineaction.class.php inc/timelinereply.class.php inc/history.class.php \
-              inc/composeform.class.php inc/composer.class.php inc/proactive.class.php inc/actionstate.class.php inc/submission.class.php inc/ticketupdate.class.php inc/deliveryresult.class.php inc/sendservice.class.php inc/creation.class.php inc/ticketdetails.class.php front/new.php front/compose.php front/config.form.php src/Ticketmailer/Delivery/SendEmail.php front/send.php \
-              front/download.php ajax/validate_recipients.php ajax/ticket_details.php; do
-    if [ -f "$file" ] && ! php -l "$file" >/dev/null 2>&1; then
-      fail "php syntax: $file"
-      parse_failed=1
-    fi
-  done
+  surfaces=(
+    inc/replypolicy.class.php inc/recipients.class.php inc/mailboxguard.class.php
+    inc/audit.class.php inc/mailer.class.php inc/timeline.class.php
+    inc/timelineaction.class.php inc/timelinereply.class.php inc/history.class.php
+    inc/composeform.class.php inc/composer.class.php inc/proactive.class.php
+    inc/actionstate.class.php inc/submission.class.php inc/ticketupdate.class.php
+    inc/deliveryresult.class.php inc/sendservice.class.php inc/creation.class.php
+    inc/ticketdetails.class.php front/new.php front/compose.php
+    front/config.form.php src/Ticketmailer/Delivery/SendEmail.php front/send.php
+    front/download.php ajax/validate_recipients.php ajax/ticket_details.php
+  )
+  # Older PHP versions silently lint only the first argument. Keep per-file diagnostics on failure.
+  if ! php -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);' || ! php -l "${surfaces[@]}" >/dev/null 2>&1; then
+    for file in "${surfaces[@]}"; do
+      if ! php -l "$file" >/dev/null 2>&1; then
+        fail "php syntax: $file"
+        parse_failed=1
+      fi
+    done
+  fi
   [ "$parse_failed" -eq 0 ] && ok "v2 PHP surfaces parse"
 else
   echo '  SKIP: php unavailable; PHP syntax not checked'

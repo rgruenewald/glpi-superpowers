@@ -281,7 +281,15 @@ final class StandardFilters
         if (!Ticket::canView()) {
             return [];
         }
-        $matches = [];
+        // Retain IDs only for preset signatures, not every distinct shared search.
+        $signatures = [];
+        foreach (self::settings(WorkspaceSettings::get('standards')) as $key => $row) {
+            $signature = self::signature(['criteria' => self::criteria($key, $row['days'])]);
+            if ($signature !== null) {
+                $signatures[$key] = $signature;
+            }
+        }
+        $matches = array_fill_keys($signatures, []);
         if (Session::haveRight(SavedSearch::$rightname, READ)) {
             $table = SavedSearch::getTable();
             foreach ($GLOBALS['DB']->request([
@@ -291,15 +299,14 @@ final class StandardFilters
             ]) as $search) {
                 parse_str($search['query'], $query);
                 $signature = self::signature($query);
-                if ($signature !== null) {
+                if ($signature !== null && isset($matches[$signature])) {
                     $matches[$signature][] = (int) $search['id'];
                 }
             }
         }
         $result = [];
-        foreach (self::settings(WorkspaceSettings::get('standards')) as $key => $row) {
-            $signature = self::signature(['criteria' => self::criteria($key, $row['days'])]);
-            if (isset($matches[$signature])) {
+        foreach ($signatures as $key => $signature) {
+            if ($matches[$signature]) {
                 $result[$key] = $matches[$signature];
             }
         }
@@ -361,8 +368,10 @@ final class StandardFilters
                 continue;
             }
             $criteria = self::criteria($key, $row['days']);
-            if (array_diff(array_column($criteria, 'field'), array_keys($options))) {
-                continue;
+            foreach ($criteria as $rule) {
+                if (!array_key_exists($rule['field'], $options)) {
+                    continue 2;
+                }
             }
             $query = ['criteria' => $criteria, 'is_deleted' => 0, 'sort' => [19], 'order' => ['DESC']];
             $label = $editor['labels'][$key];

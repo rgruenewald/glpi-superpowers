@@ -40,12 +40,24 @@ final readonly class Receiver
     public static function pending(): bool
     {
         global $DB;
+        $ids = [];
         foreach ($DB->request(['SELECT' => ['id', 'host'], 'FROM' => 'glpi_mailcollectors']) as $row) {
-            if (preg_match('~^\{[^/]+/spimap(?:/|\})~i', $row['host']) && countElementsInTable(Quarantine::TABLE, [
-                'mailcollectors_id' => $row['id'], 'state' => ['importing', 'delete', 'archive', 'copied', 'refused_done', 'refused_copied'],
-            ])) {
-                return true;
+            if (preg_match('~^\{[^/]+/spimap(?:/|\})~i', $row['host'])) {
+                $ids[] = (int) $row['id'];
             }
+        }
+        if (!$ids) {
+            return false;
+        }
+        foreach ($DB->request([
+            'SELECT' => ['id'], 'FROM' => Quarantine::TABLE,
+            'WHERE' => [
+                'mailcollectors_id' => $ids,
+                'state' => ['importing', 'delete', 'archive', 'copied', 'refused_done', 'refused_copied'],
+            ],
+            'LIMIT' => 1,
+        ]) as $message) {
+            return true;
         }
         return false;
     }

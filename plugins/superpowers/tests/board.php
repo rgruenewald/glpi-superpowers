@@ -99,7 +99,8 @@ namespace {
     final class Search
     {
         public static function manageParams(string $type, array $params, bool $store): array { return $params; }
-        public static function getCleanedOptions(string $type): array { return array_fill(1, 82, []); }
+        public static ?array $options = null;
+        public static function getCleanedOptions(string $type): array { return self::$options ?? array_fill(1, 82, []); }
     }
     function getEntitiesRestrictCriteria(...$args): array { return []; }
     $GLOBALS['DB'] = new class {
@@ -245,6 +246,9 @@ namespace {
     foreach (['groups', 'standardGroups', 'hiddenSearches'] as $field) {
         check($sidebar[$field] === $fixture[$field], 'catalog sidebar: ' . $field);
     }
+    Search::$options = [12 => null];
+    check(array_keys(StandardFilters::available([])) === ['open'], 'field presence, not option value; all criteria required');
+    Search::$options = null;
     $assigned = StandardFilters::catalog([['label'=>'Manual', 'ids'=>[67]]]);
     check($assigned['standardGroups'][0]['presets'] === ['free'], 'manual assignment replaces the preset link');
     $disabled = $standards;
