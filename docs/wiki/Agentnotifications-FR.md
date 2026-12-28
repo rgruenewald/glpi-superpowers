@@ -22,6 +22,8 @@ Toutes les notifications sont **désactivées par défaut**. Vous ne recevez que
 
 Les modifications prennent effet immédiatement. Les entités enfants héritent automatiquement des paramètres de leur entité parente, sauf si vous définissez des paramètres spécifiques.
 
+Si vous modifiez des options différentes dans plusieurs fenêtres, les deux modifications sont conservées. En cas de conflit, aucune modification de cette tentative n’est enregistrée. Rechargez la page et vérifiez les paramètres avant de réessayer.
+
 **Modifier plusieurs entités** : le nombre à côté de chaque entité indique combien des quatre alertes sont actives. Ouvrez **Modifier les notifications de plusieurs entités**, sélectionnez les entités et choisissez un préréglage. Seule la commande **Appliquer le préréglage** remplace les quatre réglages. Choisissez entre vos attributions et les réponses à vos tickets, ou les nouveaux tickets et les réponses aux tickets non attribués. **Utiliser les paramètres hérités** supprime vos réglages spécifiques. Sans réglage parent, les alertes restent alors désactivées. L’option **TOUTES** désactive les alertes de toutes les entités affichées, même sans sélection. Les règles natives de GLPI ne changent pas.
 
 ![Onglet Notifications des tickets dans les préférences personnelles de GLPI, avec les quatre types de notifications activables par entité](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/agent-notifications-prefs-en.png)

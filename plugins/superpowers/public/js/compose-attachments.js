@@ -63,8 +63,8 @@ window.superpowersAttachments = function (form, getAjaxCsrf, setAjaxCsrf, update
 		var fd = new FormData();
 		var token = getAjaxCsrf(form);
 		fd.append("tickets_id", ticketId);
-            var composeToken = form.querySelector('[name="compose_token"]');
-            if (composeToken) fd.append("compose_token", composeToken.value);
+		var action = form.querySelector('[name="compose_token"], [name="reply_token"]');
+		if (action) fd.append(action.name, action.value);
 		fd.append("_glpi_csrf_token", token);
 		fd.append("file", file);
 		var xhr = new XMLHttpRequest();

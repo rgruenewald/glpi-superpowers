@@ -91,6 +91,10 @@ Gli **articoli della base di conoscenza** vengono salvati senza un pubblico asse
 
 ## 2. Allegare file e cronologia del ticket
 
+I nuovi file sono riservati a questa risposta. Trascorse 24 ore dalla sua apertura, la pulizia successiva elimina i file inutilizzati. Gli allegati inviati restano disponibili.
+
+L’anteprima e l’email escludono le copie della cronologia contrassegnate automaticamente nelle risposte precedenti. Le citazioni manuali, i testi meno recenti senza contrassegno e i messaggi completi nel ticket restano invariati.
+
 ### Aggiungere nuovi file o schermate
 
 - Fai clic su **Allega file** o trascina i file nell’area di caricamento.

@@ -22,6 +22,8 @@ Todas las notificaciones están **desactivadas de forma predeterminada**. Solo r
 
 Los cambios surten efecto de inmediato. Las entidades secundarias heredan automáticamente la configuración de su entidad superior, salvo que definas ajustes propios.
 
+Si cambias opciones distintas en varias ventanas, se conservan ambos cambios. En caso de conflicto, no se guarda ningún cambio de ese intento. Recarga la página y revisa los ajustes antes de volver a intentarlo.
+
 **Cambiar varias entidades:** El número junto a cada entidad indica cuántos de los cuatro avisos están activos. Abre **Cambiar las notificaciones de varias entidades**, selecciona las entidades y elige una configuración predefinida. Solo **Aplicar configuración predefinida** sustituye los cuatro ajustes. Elige entre tus asignaciones y respuestas o los nuevos tickets y las respuestas a tickets sin asignar. **Usar la configuración heredada** elimina tus ajustes propios. Si la entidad superior no tiene una configuración, los avisos quedan desactivados. La opción **TODAS** desactiva los avisos de todas las entidades de la lista, aunque no hayas seleccionado ninguna. Las reglas nativas de GLPI no cambian.
 
 ![Pestaña personal Notificaciones de tickets en las preferencias de GLPI con los cuatro tipos de aviso por entidad](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/agent-notifications-prefs-en.png)

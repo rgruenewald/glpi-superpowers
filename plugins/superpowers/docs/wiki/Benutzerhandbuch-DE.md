@@ -91,6 +91,10 @@ Wählen Sie **Aus aktueller Antwort** oder **Aus aktueller interner Notiz**, um 
 
 ## 2. Dateien und Ticketverlauf anhängen
 
+Neue Anhänge gehören zunächst nur zu dieser Antwort. Nach 24 Stunden ab dem Öffnen der Antwort entfernt die nächste Bereinigung nicht verwendete Uploads. Bereits versendete Anhänge bleiben erhalten.
+
+Vorschau und Versand lassen automatisch angehängte Verlaufskopien früherer Antworten aus. Manuelle Zitate, ältere unmarkierte Inhalte und die vollständigen Nachrichten im Ticket bleiben erhalten.
+
 ### Neue Dateien oder Screenshots hinzufügen
 
 - Klicken Sie auf **Dateien anhängen** oder ziehen Sie Dateien einfach in das Upload-Feld.

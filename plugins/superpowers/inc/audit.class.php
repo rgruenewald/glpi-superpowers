@@ -33,38 +33,40 @@ class PluginSuperpowersAudit
     ): int {
         global $DB;
         try {
-            $inserted = $DB->insert(
-                'glpi_plugin_superpowers_logs',
-                [
-                    'tickets_id'       => $tickets_id,
-                    'users_id'         => $users_id,
-                    'sender_email'     => $sender_email,
-                    'sent_at'          => date('Y-m-d H:i:s'),
-                    'subject'          => $subject,
-                    'body_html'        => $body_html === null ? null : PluginSuperpowersTimeline::sanitizeHtml($body_html),
-                    'body_text'        => $body_text,
-                    'recipients_to'    => self::encode($recipients_to),
-                    'recipients_cc'    => self::encode($recipients_cc),
-                    'recipients_bcc'   => self::encode($recipients_bcc),
-                    'attachments'      => self::encode($attachments),
-                    'inline_images'    => self::encode($inline_images),
-                    'status'           => 'pending',
-                    'error_message'    => null,
-                    'remote_msg_id'    => null,
-                    'followups_id'     => null,
-                    'timeline_status'  => 'pending',
-                    'timeline_error'   => null,
-                    'mailbox_override' => $mailbox_override ? 1 : 0,
-                    'mailbox_matches'  => self::encode($mailbox_matches),
-                    'new_conversation' => $new_conversation ? 1 : 0,
-                ],
-            );
+            $row = [
+                'tickets_id'       => $tickets_id,
+                'users_id'         => $users_id,
+                'sender_email'     => $sender_email,
+                'sent_at'          => date('Y-m-d H:i:s'),
+                'subject'          => $subject,
+                'body_html'        => $body_html === null ? null : PluginSuperpowersTimeline::sanitizeHtml($body_html),
+                'body_text'        => $body_text,
+                'recipients_to'    => self::encode($recipients_to),
+                'recipients_cc'    => self::encode($recipients_cc),
+                'recipients_bcc'   => self::encode($recipients_bcc),
+                'attachments'      => self::encode($attachments),
+                'inline_images'    => self::encode($inline_images),
+                'status'           => 'pending',
+                'error_message'    => null,
+                'remote_msg_id'    => null,
+                'followups_id'     => null,
+                'timeline_status'  => 'pending',
+                'timeline_error'   => null,
+                'mailbox_override' => $mailbox_override ? 1 : 0,
+                'mailbox_matches'  => self::encode($mailbox_matches),
+                'new_conversation' => $new_conversation ? 1 : 0,
+            ];
+        } catch (Throwable $error) {
+            throw new PluginSuperpowersAuditException('failed', $error, intentRejected: true);
+        }
+        try {
+            $inserted = $DB->insert('glpi_plugin_superpowers_logs', $row);
             $id = $inserted ? (int) $DB->insertid() : 0;
         } catch (Throwable $error) {
             throw new PluginSuperpowersAuditException('failed', $error);
         }
         if ($id <= 0) {
-            throw new PluginSuperpowersAuditException('failed');
+            throw new PluginSuperpowersAuditException('failed', intentRejected: !$inserted);
         }
         return $id;
     }
@@ -244,8 +246,11 @@ class PluginSuperpowersAudit
 
 final class PluginSuperpowersAuditException extends RuntimeException
 {
-    public function __construct(public readonly string $smtpStatus, ?Throwable $previous = null)
-    {
+    public function __construct(
+        public readonly string $smtpStatus,
+        ?Throwable $previous = null,
+        public readonly bool $intentRejected = false,
+    ) {
         parent::__construct('Could not persist email audit data.', 0, $previous);
     }
 }

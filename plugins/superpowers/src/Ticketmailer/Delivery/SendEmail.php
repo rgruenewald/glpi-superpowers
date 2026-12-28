@@ -16,6 +16,7 @@ use PluginSuperpowersSendservice;
 use PluginSuperpowersTimelineAction;
 use Session;
 use Ticket;
+use Throwable;
 
 /** One instance per request. Keep it alive through rendering or redirect. */
 final class SendEmail
@@ -68,7 +69,9 @@ final class SendEmail
             $proactive_context = PluginSuperpowersProactive::selectEntity($action, $entity);
             PluginSuperpowersProactive::enterEntity($proactive_context);
         }
-        $prepared = PluginSuperpowersComposer::prepareSubmission($post, $ticket, $tickets_id, $proactive_context);
+        $prepared = PluginSuperpowersComposer::prepareSubmission(
+            $post, $ticket, $tickets_id, $proactive_context, PluginSuperpowersActionstate::uploads($action),
+        );
         [
             'submission' => $submission,
             'message' => $message,
@@ -86,6 +89,7 @@ final class SendEmail
             ];
         }
 
+        $published = [];
         if ($proactive_context !== null) {
             $tickets_id = PluginSuperpowersProactive::createTicket(
                 $ticket, $proactive_context, $message['normalized_human_subject'],
@@ -98,9 +102,13 @@ final class SendEmail
                 || (int) $ticket->getField('entities_id') !== (int) $proactive_context['entities_id']) {
                 return ['reason' => 'ticket_changed'];
             }
-            PluginSuperpowersProactive::adoptUploads(
-                $proactive_context, $tickets_id, array_merge($uploaded_attachments, $uploaded_images),
-            );
+            try {
+                $published = PluginSuperpowersProactive::adoptUploads(
+                    $proactive_context, $tickets_id, array_merge($uploaded_attachments, $uploaded_images),
+                );
+            } catch (InvalidArgumentException $error) {
+                return ['reason' => 'failed', 'tickets_id' => $tickets_id, 'error' => $error];
+            }
         }
 
         try {
@@ -108,18 +116,23 @@ final class SendEmail
                 $ticket, $submission, $message, $uploaded_attachments, $uploaded_images,
             );
             if ($proactive_context === null && $selected_history_attachments !== []) {
-                $payload['attachments'] = array_merge(
-                    $payload['attachments'],
-                    PluginSuperpowersHistory::copySelectedAttachments($ticket, $selected_history_attachments),
-                );
+                $copies = PluginSuperpowersHistory::copySelectedAttachments($ticket, $selected_history_attachments);
+                $published = array_column($copies, 'path');
+                $payload['attachments'] = array_merge($payload['attachments'], $copies);
             }
-        } catch (InvalidArgumentException $error) {
+        } catch (Throwable $error) {
+            foreach ($published as $path) {
+                unlink($path);
+            }
+            if (!$error instanceof InvalidArgumentException) {
+                throw $error;
+            }
             return ['reason' => 'failed', 'tickets_id' => $tickets_id, 'error' => $error];
         }
 
         try {
             return PluginSuperpowersSendservice::deliver(
-                $ticket, $submission, $action, $payload, $mailbox['mailbox_override'], $mailbox['mailbox_matches'],
+                $ticket, $submission, $action, $payload, $mailbox['mailbox_override'], $mailbox['mailbox_matches'], $published,
             );
         } catch (PluginSuperpowersAuditException | InvalidArgumentException $error) {
             return ['reason' => 'failed', 'tickets_id' => $tickets_id, 'error' => $error];

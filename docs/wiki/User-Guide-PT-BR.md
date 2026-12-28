@@ -91,6 +91,10 @@ Os **artigos da base de conhecimento** são salvos sem público definido e não 
 
 ## 2. Anexar arquivos e incluir o histórico do chamado
 
+Os novos arquivos pertencem apenas a esta resposta. Após 24 horas da abertura da resposta, a próxima limpeza remove os arquivos não utilizados. Os anexos enviados continuam disponíveis.
+
+A prévia e o e-mail omitem as cópias do histórico marcadas automaticamente nas respostas anteriores. As citações manuais, os textos antigos sem marcação e as mensagens completas do chamado são preservados.
+
 ### Adicionar novos arquivos ou capturas de tela
 
 - Clique em **Anexar arquivos** ou arraste e solte os arquivos na área de upload.

@@ -5,6 +5,8 @@
  */
 class PluginSuperpowersHistory
 {
+    private const AUTO_HISTORY = 'superpowers-auto-history';
+
     /** @return array<int, string> Document ID => first public source. */
     private static function publicDocuments(int $ticketId, ?array $requested = null): array
     {
@@ -173,7 +175,7 @@ class PluginSuperpowersHistory
      * Register sent uploads as ordinary ticket documents, keeping audit copies intact.
      * @param list<array{stored:string, filename:string, source_documents_id?:int|null}> $attachments
      */
-    public static function attachOutboundDocuments(Ticket $ticket, array $attachments, bool $checkRights = false): void
+    public static function attachOutboundDocuments(Ticket $ticket, array $attachments, bool $checkRights = false, ?string $uploadRoot = null): void
     {
         $existing = array_filter(array_column($attachments, 'source_documents_id'));
         $public = self::files((int) $ticket->getField('id'), array_values(array_unique(array_map('intval', $existing))));
@@ -185,7 +187,7 @@ class PluginSuperpowersHistory
                 }
                 continue;
             }
-            $root = GLPI_PLUGIN_DOC_DIR . '/superpowers/' . (int) $ticket->getField('id');
+            $root = $uploadRoot ?? GLPI_PLUGIN_DOC_DIR . '/superpowers/' . (int) $ticket->getField('id');
             $source = PluginSuperpowersHook::safeResolveUnder($root, (string) ($attachment['stored'] ?? ''));
             if ($source === null || !is_file($source)) {
                 throw new RuntimeException('Sent attachment storage is unavailable.');
@@ -247,7 +249,8 @@ class PluginSuperpowersHistory
     /** Quote only the public message, including inside previously quoted legacy mail. */
     public static function quoteContent(string $html, bool $outbound = false): string
     {
-        if (stripos($html, 'superpowers-followup') === false
+        if (stripos($html, self::AUTO_HISTORY) === false
+            && stripos($html, 'superpowers-followup') === false
             && stripos($html, 'ticketmailer-followup') === false
             && stripos($html, 'ticketemailclient-followup') === false
             && stripos($html, 'superpowers-attachment-open') === false
@@ -263,6 +266,11 @@ class PluginSuperpowersHistory
         }
         // Work from the innermost message out. Never fall back to a damaged envelope.
         $xpath = new DOMXPath($document);
+        // Drop only marked copies in the quote, never infer history from a rule or blockquote.
+        $history = "//div[contains(concat(' ', normalize-space(@class), ' '), ' " . self::AUTO_HISTORY . " ')]";
+        foreach ($xpath->query($history) as $copy) {
+            $copy->parentNode->removeChild($copy);
+        }
         // A partial quote can retain the attachment list without its delivery envelope.
         $links = "//a[contains(concat(' ', normalize-space(@class), ' '), ' superpowers-attachment-open ')"
             . " or contains(concat(' ', normalize-space(@class), ' '), ' ticketmailer-attachment-open ')]";
@@ -421,7 +429,8 @@ class PluginSuperpowersHistory
 
     public static function appendToMessage(string $body_html, string $history_html): string
     {
-        return $history_html === '' ? $body_html : $body_html . '<hr>' . $history_html;
+        return $history_html === '' ? $body_html
+            : $body_html . '<div class="' . self::AUTO_HISTORY . '"><hr>' . $history_html . '</div>';
     }
 
     private static function documentPath(string $filepath): ?string

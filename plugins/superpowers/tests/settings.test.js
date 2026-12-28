@@ -72,6 +72,37 @@ test('a delayed preference refresh does not steal focus from outside the form', 
     assert.equal(await page.locator('#outside:focus').count(), 1);
 });
 
+test('notification autosave submits one baseline, refreshes presets and preserves conflicting edits', async t => {
+    const page = await open(t, '<details open><form data-sp-presets><input name="entity_scope" value="scope" type="hidden">' +
+        '<input type="hidden" name="original" value="0:10000,4:00000"><input name="entities[]" value="4" type="checkbox" checked></form></details>' +
+        '<form data-autosave data-sp-preferences><input type="hidden" name="original" value="0:10000,4:00000"><table>' +
+        [0,4].map(id => '<tr data-entity="'+id+'"><td><input type="checkbox" name="prefs['+id+'][notify_new]" value="1"></td></tr>').join('') +
+        '</table></form>');
+    await page.evaluate(() => {
+        const preferences = document.querySelector('main').innerHTML.replaceAll('0:10000,4:00000', '0:11000,4:01000');
+        window.fetch = async (_, {body}) => {
+            window.sent.push(Object.fromEntries(body));
+            if (sent.length === 1) {
+                // Do not replace the row before Playwright has confirmed the click.
+                await new Promise(resolve => { window.completeSave = resolve; });
+                return Response.json({saved:true, preferences});
+            }
+            return Response.json({saved:false, message:'Reload before saving.'});
+        };
+    });
+    await page.locator('tr input').first().check();
+    await page.evaluate(() => window.completeSave());
+    await saved(page);
+    assert.equal(await page.locator('details[open] [name=original]').inputValue(), '0:11000,4:01000');
+    assert.equal(await page.locator('details input:checked').count(), 1);
+    await page.locator('tr input').last().check();
+    await page.waitForSelector('#sp-save-status.bg-danger');
+    assert.match(await page.locator('#sp-save-status').textContent(), /Reload before saving/);
+    assert.equal(await page.locator('tr input').last().isChecked(), true);
+    assert.equal(await canLeave(page), false);
+    assert.deepEqual(await page.evaluate(() => sent.map(s => s.original)), ['0:10000','4:01000']);
+});
+
 test('failed preferences block other entities until the failed row is saved', async t => {
     const page = await open(t, '<form data-autosave data-sp-preferences><table>' + [1,2].map(n =>
         '<tr><td><input type="checkbox" name="prefs['+n+'][notify]"></td></tr>').join('') + '</table></form>');

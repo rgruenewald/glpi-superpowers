@@ -754,6 +754,30 @@ async function check(browser, mode) {
     await expect(replies).toBeChecked();
     await expect(child.locator('[name$="[notify_unassigned]"]')).toBeChecked();
     await expect(child.locator('[name$="[notify_new]"]')).not.toBeChecked();
+
+    // Two independent GLPI sessions edit the same row from the same baseline.
+    const other = await login(browser);
+    await other.goto('/front/preference.php');
+    await other.getByText('Ticket notifications', {exact:true}).first().click();
+    const assignment = other.locator('[name="prefs[0][notify_assignment]"]');
+    await expect(assignment).not.toBeChecked();
+    await Promise.all([root.check(), assignment.check()]);
+    await Promise.all([saved(page), saved(other)]);
+    await other.goto('/front/preference.php');
+    await other.getByText('Ticket notifications', {exact:true}).first().click();
+    await expect(assignment).toBeChecked();
+    await expect(other.locator('[name="prefs[0][notify_new]"]')).toBeChecked();
+    await expect(other.locator('[name="prefs[0][notify_unassigned]"]')).toBeChecked();
+    // Removing the override must not let an old tab silently recreate it.
+    const reset = other.locator('[data-sp-presets]');
+    await other.getByText('Change notifications for several entities', {exact:true}).click();
+    await reset.locator('input[type=checkbox][value="0"]').check();
+    await reset.locator('select').selectOption('inherit');
+    await reset.locator('button[type=submit]').click();
+    await expect(assignment).not.toBeChecked();
+    await form.locator('[name="prefs[0][notify_assigned]"]').check();
+    await expect(page.locator('#sp-save-status.bg-danger')).toContainText('Notification settings changed elsewhere');
+    await other.close();
     return;
   }
   const agent = mode === 'fallback' ? await login(browser) : null;

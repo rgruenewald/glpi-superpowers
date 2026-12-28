@@ -22,6 +22,8 @@ Todas as notificações ficam **desativadas por padrão**. Você só recebe os a
 
 As alterações entram em vigor imediatamente. As subentidades herdam automaticamente as configurações da entidade superior, a menos que você defina outras configurações para elas.
 
+Se você alterar opções diferentes em várias janelas, ambas as alterações serão mantidas. Em caso de conflito, nenhuma alteração dessa tentativa será salva. Recarregue a página e confira as configurações antes de tentar novamente.
+
 **Alterar várias entidades:** o número ao lado de cada entidade indica quantos dos quatro alertas estão ativos. Abra **Alterar notificações de várias entidades**, selecione as entidades e escolha uma predefinição. Só a ação **Aplicar predefinição** substitui as quatro opções. Escolha entre suas atribuições e respostas ou novos chamados e respostas a chamados não atribuídos. **Usar configurações herdadas** remove sua configuração específica. Se não houver configuração na entidade superior, os alertas ficarão desativados. A opção **TODAS** desativa os alertas de todas as entidades listadas, mesmo sem seleção. As regras nativas do GLPI não mudam.
 
 ![Guia pessoal Notificações de chamados nas preferências do GLPI, com as quatro opções de notificação por entidade](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/agent-notifications-prefs-en.png)

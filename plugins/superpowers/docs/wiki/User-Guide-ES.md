@@ -91,6 +91,10 @@ Los **artículos de la base de conocimientos** se guardan sin público asignado 
 
 ## 2. Adjuntar archivos e incluir el historial del ticket
 
+Los archivos nuevos pertenecen solo a esta respuesta. Pasadas 24 horas desde que la abriste, la siguiente limpieza elimina los archivos no utilizados. Los adjuntos enviados se conservan.
+
+La vista previa y el correo omiten las copias del historial marcadas automáticamente en respuestas anteriores. Se conservan las citas manuales, el texto antiguo sin marcar y los mensajes completos del ticket.
+
 ### Añadir archivos nuevos o capturas de pantalla
 
 - Haz clic en **Adjuntar archivos** o arrastra los archivos al área de carga.

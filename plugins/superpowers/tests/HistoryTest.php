@@ -138,6 +138,47 @@ final class HistoryTest extends TestCase
     }
 
     #[Test]
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    #[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
+    public function a_hundred_replies_quote_each_public_message_once_without_changing_the_timeline(): void
+    {
+        global $DB;
+        function __(string $message, string $domain): string { return $message; }
+        $ticket = new class {
+            public function getField(string $field): mixed
+            {
+                return ['id' => 1, 'name' => 'Example', 'date_creation' => 'D0', 'content' => 'Question'][$field] ?? null;
+            }
+        };
+        class_alias($ticket::class, 'Ticket');
+        $DB = new class {
+            public array $followups = [];
+            public function request(array $query): array
+            {
+                return $query['FROM'] === 'glpi_itilfollowups' ? $this->followups
+                    : array_map(static fn ($row) => ['followups_id' => $row['id']], $this->followups);
+            }
+        };
+
+        $preview = PluginSuperpowersHistory::render($ticket);
+        for ($id = 1; $id <= 100; ++$id) {
+            $reply = "<p>Reply #$id.</p><hr><blockquote>Manual #$id.</blockquote>";
+            $sent = PluginSuperpowersHistory::appendToMessage($reply, $preview);
+            $timeline = '<div class="superpowers-followup"><dl><dt>BCC</dt><dd>blind@example.test</dd></dl>'
+                . '<div class="superpowers-followup-body">' . $sent . '</div></div>';
+            $DB->followups[] = ['id' => $id, 'date' => "D$id", 'users_id' => 0, 'content' => $timeline];
+            self::assertStringContainsString($preview, $timeline);
+            $preview = PluginSuperpowersHistory::render($ticket);
+            self::assertSame(1, substr_count($preview, 'Question'));
+            self::assertSame($id, substr_count($preview, '<hr>'));
+            self::assertStringNotContainsString('blind@example.test', $preview);
+        }
+        for ($id = 1; $id <= 100; ++$id) {
+            self::assertSame(1, substr_count($preview, "<p>Reply #$id.</p><hr><blockquote>Manual #$id.</blockquote>"));
+        }
+    }
+
+    #[Test]
     public function appends_public_history_after_the_authored_message(): void
     {
         $body = PluginSuperpowersHistory::appendToMessage(
@@ -146,9 +187,12 @@ final class HistoryTest extends TestCase
         );
 
         $this->assertSame(
-            '<p>My message</p><hr><blockquote><p>Public ticket history</p></blockquote>',
+            '<p>My message</p><div class="superpowers-auto-history"><hr><blockquote><p>Public ticket history</p></blockquote></div>',
             $body,
         );
+        self::assertSame('<p>My message</p>', PluginSuperpowersHistory::quoteContent($body));
+        $legacy = '<hr><blockquote><p>Public ticket history</p></blockquote>';
+        self::assertSame($legacy, PluginSuperpowersHistory::quoteContent($legacy));
     }
 
     #[Test]

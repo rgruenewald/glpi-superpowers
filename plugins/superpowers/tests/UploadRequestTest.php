@@ -74,17 +74,99 @@ final class UploadRequestTest extends TestCase
 
     public function testFileErrorsAndConfiguredLimitOnReply(): void
     {
+        $token = PluginSuperpowersActionstate::replyToken(42, 7);
+        $ticket = ['tickets_id' => 42];
+        $post = ['reply_token' => $token];
+        $failed = ['status' => 400, 'error' => 'File upload failed.'];
+        self::assertSame($failed, (new UploadRequest())->prepare($post, $ticket, null));
+        self::assertSame($failed, (new UploadRequest())->prepare($post, $ticket, ['error' => UPLOAD_ERR_PARTIAL]));
+        self::assertSame(['status' => 413, 'error' => 'File is too large.'],
+            (new UploadRequest())->prepare($post, $ticket, ['size' => 1048577] + self::FILE));
+        self::assertDirectoryDoesNotExist(GLPI_PLUGIN_DOC_DIR);
+        $path = (new UploadRequest())->prepare($post, $ticket, self::FILE);
+        self::assertSame(GLPI_PLUGIN_DOC_DIR . '/superpowers/.outbound/' . $token . '/uploads', $path);
+        self::assertDirectoryDoesNotExist(GLPI_PLUGIN_DOC_DIR . '/superpowers/42');
+        self::assertDirectoryExists($path);
+    }
+
+    public function testReplyRequiresItsOwnOpenActionAndHoldsTheLockUntilUploadCompletes(): void
+    {
         $request = new UploadRequest();
         $ticket = ['tickets_id' => 42];
-        $failed = ['status' => 400, 'error' => 'File upload failed.'];
-        self::assertSame($failed, $request->prepare([], $ticket, null));
-        self::assertSame($failed, $request->prepare([], $ticket, ['error' => UPLOAD_ERR_PARTIAL]));
-        self::assertSame(['status' => 413, 'error' => 'File is too large.'],
-            $request->prepare([], $ticket, ['size' => 1048577] + self::FILE));
-        self::assertDirectoryDoesNotExist(GLPI_PLUGIN_DOC_DIR);
-        $path = $request->prepare([], $ticket, self::FILE);
-        self::assertSame(GLPI_PLUGIN_DOC_DIR . '/superpowers/42', $path);
-        self::assertDirectoryExists($path);
+        $expired = PluginSuperpowersActionstate::replyToken(42, 7);
+        $_SESSION['superpowers_replies'][$expired]['expires'] = time() - 1;
+        foreach (['', $expired, PluginSuperpowersActionstate::replyToken(41, 7),
+            PluginSuperpowersActionstate::replyToken(42, 8)] as $invalid) {
+            self::assertSame(403, $request->prepare(['reply_token' => $invalid], $ticket, self::FILE)['status']);
+        }
+        $token = PluginSuperpowersActionstate::replyToken(42, 7);
+        $post = ['reply_token' => $token];
+        $context = PluginSuperpowersActionstate::replyContext($token, 42, 7);
+        $path = $request->prepare($post, $ticket, self::FILE);
+        $other = fopen(dirname($path) . '/lock', 'c');
+        self::assertFalse(flock($other, LOCK_EX | LOCK_NB));
+        unset($request);
+        self::assertTrue(flock($other, LOCK_EX | LOCK_NB));
+        PluginSuperpowersActionstate::saveState($context, ['phase' => 'sending', 'tickets_id' => 42]);
+        fclose($other);
+        self::assertSame(409, (new UploadRequest())->prepare($post, $ticket, self::FILE)['status']);
+    }
+
+    public function testCleanupExpiresOnlyUnlockedStagingAndKeepsSelectedFilesAndOldDocuments(): void
+    {
+        $token = PluginSuperpowersActionstate::replyToken(42, 7);
+        $post = ['reply_token' => $token, 'tickets_id' => 42];
+        $context = PluginSuperpowersActionstate::replyContext($token, 42, 7);
+        $request = new UploadRequest();
+        $stage = $request->prepare($post, [], self::FILE);
+        $target = GLPI_PLUGIN_DOC_DIR . '/superpowers/42';
+        mkdir($target, 0700);
+        $selected = str_repeat('a', 32) . '.txt';
+        $removed = str_repeat('b', 32) . '.img';
+        file_put_contents("$stage/$selected", 'sent');
+        file_put_contents("$stage/$removed", 'removed');
+        file_put_contents("$target/legacy", 'existing');
+        $other = PluginSuperpowersActionstate::replyToken(42, 7);
+        $second = (new UploadRequest())->prepare(['reply_token' => $other, 'tickets_id' => 42], [], self::FILE);
+        self::assertNotSame($stage, $second);
+        self::assertFileDoesNotExist("$second/$selected");
+        PluginSuperpowersProactive::adoptUploads($context, 42, [['stored' => $selected]]);
+        self::assertFileDoesNotExist("$target/$removed");
+        $lock = dirname($stage) . '/lock';
+        touch($lock, time() - PluginSuperpowersActionstate::TTL - 1);
+        clearstatcache();
+        PluginSuperpowersActionstate::cleanup();
+        self::assertFileExists("$stage/$removed");
+        unset($request);
+        PluginSuperpowersActionstate::cleanup();
+        self::assertDirectoryDoesNotExist(dirname($stage));
+        self::assertDirectoryExists($second);
+        self::assertSame('sent', file_get_contents("$target/$selected"));
+        self::assertSame('existing', file_get_contents("$target/legacy"));
+    }
+
+    public function testFailedAdoptionLeavesExistingAttachmentsAndRemovesPartialCopies(): void
+    {
+        $token = PluginSuperpowersActionstate::replyToken(42, 7);
+        $context = PluginSuperpowersActionstate::replyContext($token, 42, 7);
+        $stage = (new UploadRequest())->prepare(['reply_token' => $token, 'tickets_id' => 42], [], self::FILE);
+        $target = GLPI_PLUGIN_DOC_DIR . '/superpowers/42';
+        mkdir($target, 0700);
+        $first = str_repeat('a', 32);
+        $existing = str_repeat('b', 32);
+        file_put_contents("$stage/$first", 'first');
+        file_put_contents("$stage/$existing", 'new');
+        file_put_contents("$target/$existing", 'existing');
+        try {
+            PluginSuperpowersProactive::adoptUploads($context, 42, [['stored' => $first], ['stored' => $existing]]);
+            self::fail('Collision accepted');
+        } catch (InvalidArgumentException $error) {
+            self::assertSame('The attachments could not be saved. No email was sent.', $error->getMessage());
+            self::assertSame('Could not transfer ticket attachment.', $error->getPrevious()->getMessage());
+        }
+        self::assertFileDoesNotExist("$target/$first");
+        self::assertSame('existing', file_get_contents("$target/$existing"));
+        self::assertSame('first', file_get_contents("$stage/$first"));
     }
 
     public function testSubmittedActionPrecedesFileError(): void

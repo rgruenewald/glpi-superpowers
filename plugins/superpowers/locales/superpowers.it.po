@@ -3999,3 +3999,12 @@ msgstr "Rilascia email"
 
 msgid "Changes are saved automatically."
 msgstr "Le modifiche vengono salvate automaticamente."
+
+msgid "Ticket created, but the attachments could not be saved. No email was sent."
+msgstr "Il ticket è stato creato, ma non è stato possibile salvare gli allegati. Non è stata inviata alcuna email."
+
+msgid "The attachments could not be saved. No email was sent."
+msgstr "Non è stato possibile salvare gli allegati. Non è stata inviata alcuna email."
+
+msgid "Notification settings changed elsewhere. Nothing was saved. Reload the page and try again."
+msgstr "Le impostazioni delle notifiche sono state modificate altrove. Nessuna modifica salvata. Ricarica la pagina e riprova."

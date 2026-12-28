@@ -4001,3 +4001,12 @@ msgstr "Liberar e-mail"
 
 msgid "Changes are saved automatically."
 msgstr "As alterações são salvas automaticamente."
+
+msgid "Ticket created, but the attachments could not be saved. No email was sent."
+msgstr "O chamado foi criado, mas não foi possível salvar os anexos. Nenhum e-mail foi enviado."
+
+msgid "The attachments could not be saved. No email was sent."
+msgstr "Não foi possível salvar os anexos. Nenhum e-mail foi enviado."
+
+msgid "Notification settings changed elsewhere. Nothing was saved. Reload the page and try again."
+msgstr "As configurações de notificação foram alteradas em outro lugar. Nada foi salvo. Recarregue a página e tente novamente."

@@ -35,6 +35,13 @@ final class PreferenceTab extends CommonGLPI
             return false;
         }
         $saved = Preferences::all($user);
+        // One field per form, not one extra POST variable per entity.
+        $baseline = [];
+        foreach ($entities as $id => $_) {
+            $effective = Preferences::effective($saved, $id, $parents);
+            $baseline[] = $id . ':' . Preferences::baseline($effective, isset($saved[$id]));
+        }
+        $original = '<input type="hidden" name="original" value="' . implode(',', $baseline) . '">';
         $labels = [
             'notify_new' => __('New tickets', 'superpowers'),
             'notify_unassigned' => __('Replies to unassigned tickets', 'superpowers'),
@@ -62,7 +69,7 @@ final class PreferenceTab extends CommonGLPI
         ] as $value => $label) {
             echo '<option value="' . $value . '">' . htmlescape($label) . '</option>';
         }
-        echo '</select></label><input type="hidden" name="complete" value="1">'
+        echo '</select></label>' . $original . '<input type="hidden" name="complete" value="1">'
             . '<input type="hidden" name="entity_scope" value="' . Preferences::entityScope($user, $entities) . '">'
             . '<button type="submit" class="btn btn-primary">' . htmlescape(__('Apply preset', 'superpowers'))
             . '</button></form></details>';
@@ -74,7 +81,7 @@ final class PreferenceTab extends CommonGLPI
         echo '</tr></thead><tbody>';
         foreach ($entities as $id => $name) {
             $effective = Preferences::effective($saved, $id, $parents);
-            echo '<tr class="d-block d-lg-table-row border-bottom"><th scope="row" class="d-block d-lg-table-cell text-wrap text-break">'
+            echo '<tr data-entity="' . $id . '" class="d-block d-lg-table-row border-bottom"><th scope="row" class="d-block d-lg-table-cell text-wrap text-break">'
                 . htmlescape($name) . '<span class="d-block fw-normal">'
                 . htmlescape(isset($saved[$id]) ? __('Custom settings', 'superpowers') : __('Inherited or default', 'superpowers'))
                 . ' · ' . array_sum($effective) . '/4</span></th>';
@@ -90,7 +97,7 @@ final class PreferenceTab extends CommonGLPI
             }
             echo '</tr>';
         }
-        echo '</tbody></table></div><input type="hidden" name="complete" value="1">'
+        echo '</tbody></table></div>' . $original . '<input type="hidden" name="complete" value="1">'
             . '<div data-fallback class="card-footer sticky-bottom bg-body d-flex align-items-center gap-3 flex-wrap">'
             . '<button type="submit" class="btn btn-primary ms-auto order-last"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>'
             . htmlescape(__('Save', 'superpowers')) . '</button>'

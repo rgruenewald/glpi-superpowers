@@ -4106,3 +4106,12 @@ msgstr "Release email"
 
 msgid "Changes are saved automatically."
 msgstr "Changes are saved automatically."
+
+msgid "Ticket created, but the attachments could not be saved. No email was sent."
+msgstr "Ticket created, but the attachments could not be saved. No email was sent."
+
+msgid "The attachments could not be saved. No email was sent."
+msgstr "The attachments could not be saved. No email was sent."
+
+msgid "Notification settings changed elsewhere. Nothing was saved. Reload the page and try again."
+msgstr "Notification settings changed elsewhere. Nothing was saved. Reload the page and try again."

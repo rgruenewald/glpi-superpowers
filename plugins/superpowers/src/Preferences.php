@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GlpiPlugin\Superpowers;
 
+use Config;
 use DBConnection;
 use Entity;
 use Generator;
@@ -206,14 +207,19 @@ final class Preferences
         return hash('sha256', $user . ':' . implode(',', $ids));
     }
 
-    public static function applyPreset(int $user, array $selection, string $preset, ?string $scope = null): bool
+    /** Only the visible state, never the ID or name of a hidden ancestor. */
+    public static function baseline(array $effective, bool $custom): string
     {
-        $parents = [];
-        $allowed = self::entities($user, $parents);
-        // The form's “all” refers to the displayed list, not grants acquired since rendering.
-        if ($preset === 'off_all' && $scope !== null && $scope !== self::entityScope($user, $allowed)) {
-            return false;
+        $bits = $custom ? '1' : '0';
+        foreach (self::DEFAULTS as $field => $_) {
+            $bits .= $effective[$field] ? '1' : '0';
         }
+        return $bits;
+    }
+
+    /** Null denotes a conflict, false an invalid or no longer permitted request. */
+    public static function applyPreset(int $user, array $selection, string $preset, ?string $scope = null, ?array $original = null): ?bool
+    {
         $values = match ($preset) {
             'mine' => ['notify_assignment' => '1', 'notify_assigned' => '1'],
             'inbox' => ['notify_new' => '1', 'notify_unassigned' => '1'],
@@ -221,79 +227,125 @@ final class Preferences
             'off', 'off_all' => [],
             default => null,
         };
-        if ($values === null || !$allowed) {
+        if ($values === null) {
             return false;
         }
-        $ids = $preset === 'off_all' ? array_keys($allowed) : $selection;
         $input = [];
-        foreach ($ids as $id) {
-            if ((!is_string($id) && !is_int($id)) || !isset($allowed[$id])) {
+        foreach ($selection as $id) {
+            if (!is_string($id) && !is_int($id)) {
                 return false;
             }
             $input[$id] = $values + ['complete' => '1'];
         }
-        if (!$input) {
-            return false;
-        }
-        // A single target cannot have another selected ancestor.
-        if (count($input) === 1) {
-            self::save($user, $input);
-            return true;
-        }
-        // A selected ancestor already covers inherited children. An intervening
-        // unselected override (even outside the current grants) breaks that chain.
-        $rows = self::all($user);
-        $sources = $rows + $input;
-        foreach ($input as $id => $_) {
-            if (isset($rows[$id])) {
-                continue;
-            }
-            unset($sources[$id]);
-            $source = self::source($sources, $id, $parents);
-            if ($source !== null && isset($input[$source])) {
-                unset($input[$id]);
-            } else {
-                $sources[$id] = [];
-            }
-        }
-        self::save($user, $input);
-        return true;
+        return self::write($user, $input, $original, $preset, $scope);
     }
 
-    public static function save(int $user, array $input): void
+    /** HTTP callers must supply the rendered baseline. Internal setup can set absolute values. */
+    public static function save(int $user, array $input, ?array $original = null): ?bool
+    {
+        return self::write($user, $input, $original, null, null);
+    }
+
+    private static function write(int $user, array $input, ?array $original, ?string $preset, ?string $scope): ?bool
     {
         global $DB;
-        // Recheck grants and hierarchy independently of any preset selection.
-        $parents = [];
-        $allowed = self::entities($user, $parents);
-        $rows = self::all($user);
         $DB->beginTransaction();
         try {
-            foreach ($input as $id => $values) {
-                // End marker prevents truncated POST data from disabling notifications.
-                if (!isset($allowed[$id]) || !is_array($values) || ($values['complete'] ?? '') !== '1') {
-                    continue;
+            // Serialize even the first override. Take no consistent reads before acquiring the lock.
+            $lock = $DB->doQuery("SELECT id FROM glpi_users WHERE id = $user FOR UPDATE");
+            NotificationSettings::loadSnapshot(Config::getConfigurationValues(NotificationSettings::CONTEXT, ['notifications']));
+            if (!$DB->fetchAssoc($lock) || !NotificationSettings::enabled('notifications')) {
+                $DB->rollBack();
+                return false;
+            }
+            $parents = [];
+            $allowed = self::entities($user, $parents);
+            if ($preset === 'off_all') {
+                if ($scope !== null && $scope !== self::entityScope($user, $allowed)) {
+                    $DB->rollBack();
+                    return false;
                 }
+                $input = array_fill_keys(array_keys($allowed), ['complete' => '1']);
+            }
+            if (!$input || (($preset !== null || $original !== null) && array_diff_key($input, $allowed))
+                || ($original !== null && array_diff_key($input, $original))) {
+                $DB->rollBack();
+                return false;
+            }
+            $rows = self::all($user);
+            $changes = self::changes(array_intersect_key($input, $allowed), $rows, $parents, $original, $preset);
+            if ($changes === null) {
+                $DB->rollBack();
+                return null;
+            }
+            foreach ($changes as $id => $fields) {
                 $key = ['users_id' => $user, 'entities_id' => $id];
-                if (($values['inherit'] ?? '') === '1') {
-                    if (isset($rows[$id])) {
-                        $DB->delete(self::TABLE, $key);
-                    }
-                    continue;
-                }
-                $fields = [];
-                foreach (self::DEFAULTS as $field => $_) {
-                    $fields[$field] = (int) (($values[$field] ?? '') === '1');
-                }
-                // Compare against the original snapshot, not an already edited parent.
-                if ($fields != self::effective($rows, $id, $parents)) {
-                    $DB->updateOrInsert(self::TABLE, $fields, $key);
+                $ok = match (true) {
+                    $fields === null => $DB->delete(self::TABLE, $key),
+                    isset($rows[$id]) => $DB->update(self::TABLE, array_diff_assoc($fields, $rows[$id]), $key),
+                    default => $DB->insert(self::TABLE, $key + $fields),
+                };
+                if ($ok === false) {
+                    throw new RuntimeException('Cannot save notification preferences');
                 }
             }
             $DB->commit();
+            return true;
         } catch (Throwable $e) {
             $DB->rollBack();
             throw $e;
         }
+    }
+
+    /** Plan against one snapshot, before any parent changes can affect its children. */
+    private static function changes(array $input, array $rows, array $parents, ?array $original, ?string $preset): ?array
+    {
+        $changes = [];
+        $sources = $rows + $input;
+        foreach ($input as $id => $values) {
+            if (!is_array($values) || ($values['complete'] ?? '') !== '1') {
+                continue;
+            }
+            $custom = isset($rows[$id]);
+            $current = self::effective($rows, $id, $parents);
+            $now = self::baseline($current, $custom);
+            $before = $original[$id] ?? $now;
+            if (($values['inherit'] ?? '') === '1') {
+                if ($custom && $before !== $now) {
+                    return null;
+                }
+                if ($custom) {
+                    $changes[$id] = null;
+                }
+                continue;
+            }
+            $fields = $current;
+            $index = 1;
+            foreach (self::DEFAULTS as $field => $_) {
+                $value = (int) (($values[$field] ?? '') === '1');
+                if ($preset !== null || $value !== (int) $before[$index]) {
+                    $fields[$field] = $value;
+                }
+                ++$index;
+            }
+            if ($fields == $current) {
+                continue;
+            }
+            // Presets replace all switches. An ordinary edit must not recreate a removed override.
+            if (($preset !== null && $before !== $now) || (!$custom && $before[0] === '1')) {
+                return null;
+            }
+            if ($preset !== null && !$custom && count($input) > 1) {
+                // A selected ancestor covers this child unless a hidden override intervenes.
+                unset($sources[$id]);
+                $source = self::source($sources, $id, $parents);
+                $sources[$id] = [];
+                if ($source !== null && isset($input[$source])) {
+                    continue;
+                }
+            }
+            $changes[$id] = $fields;
+        }
+        return $changes;
     }
 }

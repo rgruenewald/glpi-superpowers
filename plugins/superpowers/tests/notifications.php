@@ -138,16 +138,45 @@ namespace {
                 ]],
             });
         }
-        public function updateOrInsert($table, $fields, $where): void
+        private ?array $backup = null;
+        public int $writes = 0;
+        public ?Closure $onLock = null;
+        public function doQuery(string $sql): array {
+            check($this->backup !== null && preg_match('/^SELECT id FROM glpi_users WHERE id = ([0-9]+) FOR UPDATE$/', $sql, $m), 'lock user in transaction');
+            if ($this->onLock) {
+                ($this->onLock)();
+                $this->onLock = null;
+                $this->backup = $this->rows;
+            }
+            return isset($this->users[$m[1]]) ? ['id' => $m[1]] : [];
+        }
+        public function fetchAssoc(array $row): array { return $row; }
+        public ?int $failOnWrite = null;
+        public function insert($table, $row): bool {
+            $key = array_intersect_key($row, ['users_id' => 1, 'entities_id' => 1]);
+            check(!isset($this->rows[$key['users_id']][$key['entities_id']]) && !array_diff_key(Preferences::DEFAULTS, $row), 'complete new override');
+            return $this->update($table, array_diff_key($row, $key), $key);
+        }
+        public function update($table, $fields, $where): bool
         {
+            if (++$this->writes === $this->failOnWrite) {
+                return false;
+            }
+            $current = $this->rows[$where['users_id']][$where['entities_id']] ?? [];
+            check($fields && !array_intersect_assoc($fields, $current), 'write changed columns only');
             foreach (array_keys($fields + $where) as $column) {
                 check($this->fieldExists($table, $column), 'unknown column: ' . $column);
             }
-            $this->rows[$where['users_id']][$where['entities_id']] = $fields + $where;
+            $this->rows[$where['users_id']][$where['entities_id']] = $fields + $where + $current;
+            return true;
         }
         public function delete($table, $where): void { unset($this->rows[$where['users_id']][$where['entities_id']]); }
-        public function beginTransaction(): void {}
-        public function commit(): void {}
+        public function beginTransaction(): void {
+            check($this->backup === null, 'no nested preference transactions');
+            $this->backup = $this->rows;
+        }
+        public function commit(): void { $this->backup = null; }
+        public function rollBack(): void { $this->rows = $this->backup; $this->backup = null; }
     };
     class User {
         public array $fields = [];
@@ -270,6 +299,40 @@ namespace {
     check(substr_count($form, ' checked') === 2 && !str_contains($form, '<small'), 'inherit switches without origin labels');
     check(str_contains($form, 'data-sp-presets') && substr_count($form, '1/4') === 2, 'effective totals');
     $before = $DB->rows;
+    check(substr_count($form, 'name="original" value="0:11000,4:01000"') === 2, 'both forms carry visible state and inheritance');
+    $original = [0 => '11000', 4 => '01000'];
+    $new = ['complete' => '1', 'notify_new' => '1'];
+    $DB->onLock = function () use ($DB) {
+        $DB->rows[11][0]['notify_unassigned'] = 1; // Another tab committed while we waited.
+    };
+    $writes = $DB->writes;
+    check(Preferences::save(11, [0 => $new + ['notify_assignment' => '1'], 4 => $new], $original)
+        && $DB->writes === $writes + 1 && array_sum(Preferences::all(11)[0]) === 3 && !isset($DB->rows[11][4]),
+        'merge independent switches and leave untouched inherited rows alone');
+    check(Preferences::save(11, [0 => $new + ['notify_assignment' => '1']], $original)
+        && $DB->writes === $writes + 1, 'same intent is idempotent');
+    check(Preferences::save(11, [4 => $new + ['notify_assigned' => '1']], $original)
+        && array_sum(Preferences::all(11)[4]) === 4, 'edit inherited child against latest parent');
+    $merged = $DB->rows;
+    check(Preferences::applyPreset(11, [0, 4], 'off', null, [0 => '11101', 4 => '01000']) === null
+        && $DB->rows === $merged, 'stale bulk preset cannot partially overwrite another tab');
+    check(Preferences::applyPreset(11, [4], 'inherit', null, $original) === null && $DB->rows === $merged,
+        'stale inherit cannot delete a new override');
+    $DB->rows = $before;
+    check(Preferences::save(11, [0 => ['complete' => '1'], 4 => $new + ['notify_assignment' => '1']],
+        [0 => '11000', 4 => '11000']) === null && $DB->rows === $before, 'removed override stays inherited on stale edit');
+    $DB->failOnWrite = $DB->writes + 2;
+    try {
+        Preferences::save(11, [0 => $optIn, 4 => ['complete' => '1']], $original);
+        throw new RuntimeException('partial update accepted');
+    } catch (RuntimeException $error) {
+        check($error->getMessage() === 'Cannot save notification preferences' && $DB->rows === $before, 'roll back first write on second failure');
+    }
+    $DB->failOnWrite = null;
+    $DB->onLock = function () use ($DB) { $DB->grants = []; };
+    $initialGrants = $DB->grants;
+    check(Preferences::save(11, [0 => $optIn], $original) === false && $DB->rows === $before, 'recheck grants after lock');
+    $DB->grants = $initialGrants;
     $DB->preferenceReads = 0;
     check(!Preferences::applyPreset(11, [], 'off_all', 'stale') && $DB->rows === $before, 'reject stale scope');
     check(!Preferences::applyPreset(11, [0, 999], 'mine') && !Preferences::applyPreset(11, [], 'inbox')
@@ -331,7 +394,7 @@ namespace {
     check($DB->parentReads === [6, 7], 'shared path read once per tab');
     $DB->parentReads = [];
     check(Preferences::applyPreset(11, [4, 5], 'mine'), 'apply to siblings under hidden ancestors');
-    check($DB->parentReads === [6, 7, 6, 7], 'read hidden path once for selection and once for fresh save');
+    check($DB->parentReads === [6, 7], 'selection and save share one locked hierarchy snapshot');
     check(Preferences::all(11)[4] == $mine && Preferences::all(11)[5] == $mine, 'both siblings updated');
     $DB->rows = $before;
     $DB->parents[4] = 0;
@@ -370,6 +433,11 @@ namespace {
     check(strrpos($form, 'name="complete"') > strrpos($form, '[complete]'), 'form marker follows all rows');
     submitInvalidPreferences([]);
     submitInvalidPreferences(['prefs' => '']);
+    foreach (['', '0:0000', '0:01000,0:11000', '0:0000x', '4:00000', ['0:00000']] as $invalid) {
+        submitInvalidPreferences(['inline_save' => '1', 'prefs' => [0 => $optIn], 'original' => $invalid]);
+    }
+    submitInvalidPreferences(['complete' => '1', 'prefs' => [0 => $optIn]]);
+    submitInvalidPreferences(['complete' => '1', 'preset' => 'mine', 'entities' => [4], 'entity_scope' => '']);
     foreach ([
         ['notify_new' => ['1'], 'complete' => '1'],
         ['notify_new' => '', 'complete' => '1'],
@@ -386,7 +454,7 @@ namespace {
     // The fallback form still contains Team after the agent has lost access to it.
     $team = $DB->entities[1];
     unset($DB->entities[1]);
-    $_POST = ['complete' => '1', 'prefs' => [0 => ['complete' => '1'], 4 => $optIn]];
+    $_POST = ['complete' => '1', 'original' => '0:11000,4:01000', 'prefs' => [0 => ['complete' => '1'], 4 => $optIn]];
     try {
         require __DIR__ . '/../front/preferences.php';
         throw new RuntimeException('stale form reported success; root notify_new=' . Preferences::all(11)[0]['notify_new']);
@@ -395,7 +463,10 @@ namespace {
     } finally {
         $DB->entities[1] = $team;
     }
-    $_POST = ['complete' => '1', 'prefs' => [0 => ['complete' => '1']]];
+    $_POST = ['complete' => '1', 'original' => '0:11000,4:11000', 'prefs' => [0 => ['complete' => '1'], 4 => $optIn]];
+    require __DIR__ . '/../front/preferences.php';
+    check(Session::$message === ERROR && $DB->rows === $before, 'fallback reports conflict rather than saving a stale override');
+    $_POST = ['complete' => '1', 'original' => '0:11000', 'prefs' => [0 => ['complete' => '1']]];
     require __DIR__ . '/../front/preferences.php';
     check(Session::$message === INFO && array_sum(Preferences::all(11)[0]) === 0, 'unchecked switches still disable notifications');
     $DB->rows = $before;
@@ -404,13 +475,17 @@ namespace {
     function submitAllOff(string $form): int {
         preg_match('/name="entity_scope" value="([^"]+)"/', $form, $scope);
         $_SERVER['REQUEST_METHOD'] = 'POST';
-        $_POST = ['preset' => 'off_all', 'complete' => '1', 'entity_scope' => $scope[1] ?? ''];
+        preg_match('/name="original" value="([^"]+)"/', $form, $original);
+        $_POST = ['preset' => 'off_all', 'complete' => '1', 'entity_scope' => $scope[1] ?? '', 'original' => $original[1]];
         require __DIR__ . '/../front/preferences.php';
         $_POST = [];
         unset($_SERVER['REQUEST_METHOD']);
         return Session::$message;
     }
     check(submitAllOff($form) === ERROR && $DB->rows === $before, 'all off must not disable a newly available unlisted parent');
+    $staleForm = preferenceForm();
+    $DB->rows[11][0]['notify_assigned'] = 1;
+    check(submitAllOff($staleForm) === ERROR && array_sum(Preferences::all(11)[0]) === 2, 'off_all reports changed switches');
     check(submitAllOff(preferenceForm()) === INFO && array_sum(Preferences::all(11)[0]) === 0, 'all off after refreshing the list');
     unset($DB->rows[11]);
     Profile::$available = false;

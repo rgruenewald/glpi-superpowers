@@ -109,6 +109,7 @@ class PluginSuperpowersTimeline {
     }
 }
 class PluginSuperpowersActionstate {
+    public static function uploads(array $context): string { return GLPI_PLUGIN_DOC_DIR . '/stage'; }
     public static array $phases = [];
     public static function saveState(array $context, array $state): void {
         if ($GLOBALS['argv'][1] === 'fail-state-' . $state['phase']) {
@@ -123,6 +124,28 @@ require __DIR__ . '/../../inc/submission.class.php';
 require __DIR__ . '/../../inc/ticketupdate.class.php';
 require __DIR__ . '/../../inc/deliveryresult.class.php';
 require __DIR__ . '/../../inc/sendservice.class.php';
+require __DIR__ . '/../../inc/proactive.class.php';
+$action = ['token'=>'synthetic'];
+$uploads = [];
+$publishedPaths = [];
+if (str_starts_with($argv[1], 'staging-')) {
+    $argv[1] = substr($argv[1], strlen('staging-'));
+    define('GLPI_PLUGIN_DOC_DIR', sys_get_temp_dir() . '/stage-' . bin2hex(random_bytes(12)));
+    $action['tickets_id'] = 42;
+    $name = str_repeat('c', 32) . '.txt';
+    $stage = PluginSuperpowersActionstate::uploads($action);
+    mkdir($stage, 0700, true);
+    file_put_contents("$stage/$name", 'upload');
+    $destination = GLPI_PLUGIN_DOC_DIR . '/superpowers/42/' . $name;
+    mkdir(dirname($destination), 0700, true);
+    $copy = dirname($destination) . '/history-copy';
+    file_put_contents($copy, 'copy');
+    $publishedPaths[] = $copy;
+    $uploads[] = ['id'=>'copy', 'stored'=>'history-copy', 'path'=>$copy, 'source_documents_id'=>5,
+        'filename'=>'copy.txt', 'mime'=>'text/plain'];
+    $uploads[] = ['id'=>substr($name, 0, 32), 'stored'=>$name, 'path'=>$destination, 'mime'=>'text/plain',
+        'filename'=>$argv[1] === 'audit-invalid-utf8' ? "bad-\xFF" : 'test.txt'];
+}
 $bcc = in_array($argv[1], ['recipient-limit', 'too-many-recipients'], true)
     ? array_map(static fn (int $n): string => "person$n@example.test", range(1, $argv[1] === 'recipient-limit' ? 49 : 50))
     : [];
@@ -140,23 +163,34 @@ try {
         default => [],
     };
     $submission = PluginSuperpowersSubmission::fromPost($post, in_array($argv[1], ['create', 'create-save'], true));
-    $result = PluginSuperpowersSendservice::deliver(new Ticket(), $submission, ['token'=>'synthetic'], [
+    $result = PluginSuperpowersSendservice::deliver(new Ticket(), $submission, $action, [
         'from' => 'helpdesk@example.test',
         'sender_entity' => $argv[1] === 'different-sender-entity' ? 43 : 42,
         'subject'=>'Example', 'to'=>$argv[1] === 'solution-empty' ? [] : ['customer@example.test'], 'cc'=>[], 'bcc'=>$bcc, 'body_html'=>'<p>Example</p>', 'body_text'=>'Example',
-        'attachments'=>in_array($argv[1], ['audit-invalid-utf8', 'file-sizes'], true) ? [[
+        'attachments'=>$uploads ?: (in_array($argv[1], ['audit-invalid-utf8', 'file-sizes'], true) ? [[
             'id'=>'abc', 'stored'=>'file', 'path'=>__FILE__, 'size'=>1, 'mime'=>'text/plain',
             'filename'=>$argv[1] === 'audit-invalid-utf8' ? "file-\xFF.txt" : 'file.txt',
-        ]] : [],
+        ]] : []),
         'inline_images'=>$argv[1] === 'file-sizes' ? [[
             'id'=>'def', 'stored'=>'image.img', 'path'=>__FILE__, 'size'=>2, 'mime'=>'image/png', 'cid'=>'image@example.test',
         ]] : [],
-    ], false, []);
+    ], false, [], $publishedPaths);
     $result->report();
 } catch (PluginSuperpowersAuditException $e) {
     $result = ['audit_error'=>true, 'status'=>$e->smtpStatus];
 } catch (RuntimeException | LogicException $e) { $result = ['error'=>$e->getMessage()]; }
-echo json_encode(['result'=>$result, 'attempts'=>PluginSuperpowersMailer::$attempts,
+$copyKept = isset($copy) && is_file($copy);
+if ($copyKept) { unlink($copy); }
+$published = isset($destination) && is_file($destination);
+if (isset($destination)) {
+    if ($published) { unlink($destination); }
+    unlink("$stage/$name");
+    rmdir($stage);
+    rmdir(dirname($destination));
+    rmdir(dirname($destination, 2));
+    rmdir(GLPI_PLUGIN_DOC_DIR);
+}
+echo json_encode(['copyKept'=>$copyKept, 'published'=>$published, 'result'=>$result, 'attempts'=>PluginSuperpowersMailer::$attempts,
     'writes'=>$DB->writes, 'sizes'=>$DB->sizes, 'sender'=>$DB->sender, 'audit'=>$DB->calls, 'timeline_ids'=>$DB->timelineIds, 'authors'=>PluginSuperpowersTimeline::$authors,
     'phases'=>PluginSuperpowersActionstate::$phases, 'updates'=>Ticket::$updates,
     'solutions'=>ITILSolution::$added, 'ticket_status'=>Ticket::$status, 'messages'=>Session::$messages], JSON_THROW_ON_ERROR);

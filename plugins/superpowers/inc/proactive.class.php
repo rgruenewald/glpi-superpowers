@@ -135,21 +135,50 @@ class PluginSuperpowersProactive
         return $tickets_id;
     }
 
-    public static function adoptUploads(array $context, int $ticket, array $uploads): void
+    /** @return list<string> Only the links created by this call, never existing attachments. */
+    public static function adoptUploads(array $context, int $ticket, array $uploads): array
+    {
+        try {
+            return self::publishUploads($context, $ticket, $uploads);
+        } catch (RuntimeException | ErrorException $error) {
+            throw new InvalidArgumentException(isset($context['entities_id'])
+                ? __('Ticket created, but the attachments could not be saved. No email was sent.', 'superpowers')
+                : __('The attachments could not be saved. No email was sent.', 'superpowers'), 0, $error);
+        }
+    }
+
+    private static function publishUploads(array $context, int $ticket, array $uploads): array
     {
         $target = GLPI_PLUGIN_DOC_DIR . '/superpowers/' . $ticket;
         if (!is_dir($target) && !mkdir($target, 0755, true) && !is_dir($target)) {
             throw new RuntimeException('Could not store ticket attachments.');
         }
-        // Removed files stay in the temporary context for expiry cleanup.
-        $selected = array_fill_keys(array_column($uploads, 'stored'), true);
-        foreach (glob(PluginSuperpowersActionstate::directory($context) . '/uploads/*') ?: [] as $source) {
-            if (!isset($selected[basename($source)])) {
-                continue;
+        $root = PluginSuperpowersActionstate::uploads($context);
+        // Both directories share the plugin filesystem. Link without overwriting
+        // existing files. Expiry removes only the staging name, not the audit copy.
+        $published = [];
+        try {
+            foreach (array_unique(array_column($uploads, 'stored')) as $name) {
+                $source = $root . '/' . $name;
+                $destination = $target . '/' . $name;
+                if (!preg_match('/^[a-f0-9]{32}(?:\.[a-zA-Z0-9]*)?$/D', $name)
+                    || is_link($target) || is_link($source) || !is_file($source) || is_link($destination)) {
+                    throw new RuntimeException('Invalid upload source or destination.');
+                }
+                if (is_file($destination) && fileinode($destination) === fileinode($source)) {
+                    continue; // Same locked action after a pre-claim failure.
+                }
+                if (file_exists($destination) || !link($source, $destination)) {
+                    throw new RuntimeException('Could not transfer ticket attachment.');
+                }
+                $published[] = $destination;
             }
-            if (!rename($source, $target . '/' . basename($source))) {
-                throw new RuntimeException('Could not transfer ticket attachment.');
+            return $published;
+        } catch (Throwable $error) {
+            foreach ($published as $path) {
+                unlink($path);
             }
+            throw $error;
         }
     }
 }

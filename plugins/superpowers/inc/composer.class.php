@@ -14,6 +14,7 @@ class PluginSuperpowersComposer
         Ticket $ticket,
         int $tickets_id,
         ?array $proactive_context,
+        string $upload_root,
     ): array {
         $errors = [];
         $submission = null;
@@ -54,10 +55,6 @@ class PluginSuperpowersComposer
         if (!filter_var($sender['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
             $errors[] = __('No valid sender is configured for the ticket entity.', 'superpowers');
         }
-        $ticket_files = GLPI_PLUGIN_DOC_DIR . '/superpowers/';
-        $upload_root = $proactive_context === null
-            ? $ticket_files . $tickets_id
-            : PluginSuperpowersActionstate::directory($proactive_context) . '/uploads';
         [$uploaded_attachments, $uploaded_images, $upload_errors] = self::readUploads($post, $upload_root, $message['body_html']);
         $errors = array_merge($errors, $upload_errors);
 

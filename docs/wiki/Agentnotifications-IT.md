@@ -22,6 +22,8 @@ Tutte le notifiche sono **disattivate per impostazione predefinita**. Riceverai 
 
 Le modifiche hanno effetto immediato. Le sottoentità ereditano automaticamente le impostazioni dell’entità superiore, a meno che tu non le sostituisca.
 
+Se modifichi opzioni diverse in più finestre, entrambe le modifiche vengono mantenute. In caso di conflitto, nessuna modifica del tentativo corrente viene salvata. Ricarica la pagina e controlla le impostazioni prima di riprovare.
+
 **Modificare più entità:** il numero accanto a ogni entità indica quanti dei quattro avvisi sono attivi. Apri **Modifica le notifiche per più entità**, seleziona le entità e scegli una preimpostazione. Solo **Applica preimpostazione** sostituisce le impostazioni di tutti e quattro gli interruttori. Scegli tra assegnazioni e risposte ai tuoi ticket oppure nuovi ticket e risposte a ticket non assegnati. **Usa impostazioni ereditate** rimuove la tua personalizzazione. Se l’entità superiore non ha impostazioni, gli avvisi restano disattivati. L’opzione **TUTTE** disattiva gli avvisi per tutte le entità elencate anche senza selezione. Le regole native di GLPI non cambiano.
 
 ![Scheda personale Notifiche dei ticket nelle preferenze di GLPI con interruttori per entità per i quattro tipi di notifica](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/agent-notifications-prefs-en.png)

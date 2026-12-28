@@ -39,7 +39,8 @@ final class PublicReply
         $submission = Submission::publicReply($post);
         $message = Composer::readMessage($post, $id, $submission);
         $body = Timeline::sanitizeHtml($message['body_html']);
-        [$files, , $errors] = Composer::readUploads($post, GLPI_PLUGIN_DOC_DIR . '/superpowers/' . $id, $body);
+        $uploadRoot = Action::uploads($context);
+        [$files, , $errors] = Composer::readUploads($post, $uploadRoot, $body);
         if ($message['errors'] || $errors) {
             throw new InvalidArgumentException($message['errors'][0] ?? $errors[0]);
         }
@@ -56,7 +57,7 @@ final class PublicReply
             }
             Action::saveState($context, ['phase' => 'saving', 'tickets_id' => $id]);
             if ($files) {
-                History::attachOutboundDocuments($ticket, $files, true);
+                History::attachOutboundDocuments($ticket, $files, true, $uploadRoot);
             }
             if ($submission->target !== Ticket::SOLVED) {
                 $input = Timeline::preserveStatus([

@@ -160,6 +160,10 @@
         if (row) {
             const names = new Set([...row.querySelectorAll('[name]')].map(input => input.name));
             for (const name of [...data.keys()]) if (name.startsWith('prefs[') && !names.has(name)) data.delete(name);
+            if (data.has('original')) {
+                const prefix = row.dataset.entity + ':';
+                data.set('original', data.get('original').split(',').find(value => value.startsWith(prefix)) || '');
+            }
             form.inert = true;
         }
         data.set('inline_save', '1');
@@ -252,8 +256,15 @@
                     if (result.searchTokens) raw.dispatchEvent(new CustomEvent('sp-search-tokens', {detail:result.searchTokens}));
                 }
                 if (row) {
-                    const next = new DOMParser().parseFromString(result.preferences, 'text/html').querySelector('[data-sp-preferences]');
+                    const fresh = new DOMParser().parseFromString(result.preferences, 'text/html');
+                    const next = fresh.querySelector('[data-sp-preferences]');
                     if (!next) throw new Error();
+                    // Preserve the open preset and its selection, but not a stale baseline.
+                    const presets = form.parentElement.querySelector('[data-sp-presets]');
+                    const updated = fresh.querySelector('[data-sp-presets]');
+                    if (presets && updated && presets.elements.entity_scope.value === updated.elements.entity_scope.value) {
+                        presets.elements.original.value = updated.elements.original.value;
+                    }
                     preparePreferences(next);
                     next.querySelectorAll('tr[inert]').forEach(other => { other.inert = false; });
                     form.replaceWith(next);

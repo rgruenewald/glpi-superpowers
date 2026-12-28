@@ -422,6 +422,15 @@ test('quoted history keeps the message but not previous BCC or delivery metadata
     expect(body).not.toContain('copy@example.test');
     expect(body).not.toContain('E2E_PRIVATE_CONTEXT');
   }
+  await expect.poll(() => sql('SELECT COUNT(*) FROM glpi_itilfollowups WHERE items_id=' + ticket +
+    " AND itemtype='Ticket' AND content LIKE '%superpowers-auto-history%' AND content LIKE '%E2E_PUBLIC_CONTEXT%'" )).toBe('1');
+  const next = await previewHistory();
+  for (const body of [next.body_html, next.body_text]) {
+    expect(body).toContain('Question for supplier');
+    expect(body.split('Ticketmailer browser E2E content')).toHaveLength(2);
+    expect(body.split('E2E_PUBLIC_CONTEXT')).toHaveLength(2);
+    expect(body).not.toContain('blind@example.test');
+  }
   // Simulate an edited followup whose GLPI editor stripped the formatting markers.
   sql("UPDATE glpi_itilfollowups SET content='BCC: stripped@example.test' WHERE id=(SELECT MIN(followups_id) FROM glpi_plugin_superpowers_logs WHERE tickets_id=" + ticket + ')');
   expect((await previewHistory()).body_html).not.toContain('stripped@example.test');
@@ -500,9 +509,10 @@ test('inline image upload produces a matching CID MIME part and rejects non-imag
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64');
   await login(page);
   await composeMail(page, f.ticket, subject);
-  const invalid = await post(page, '/plugins/superpowers/ajax/upload_image.php', { tickets_id: String(f.ticket) }, { image: { name: 'fake.png', mimeType: 'image/png', buffer: Buffer.from('not an image') } });
+  const action = { tickets_id: String(f.ticket), reply_token: await page.locator('form.superpowers-compose [name=reply_token]').inputValue() };
+  const invalid = await post(page, '/plugins/superpowers/ajax/upload_image.php', action, { image: { name: 'fake.png', mimeType: 'image/png', buffer: Buffer.from('not an image') } });
   expect(invalid.status()).toBe(415);
-  const upload = await post(page, '/plugins/superpowers/ajax/upload_image.php', { tickets_id: String(f.ticket) }, { image: { name: 'pixel.png', mimeType: 'image/png', buffer: png } });
+  const upload = await post(page, '/plugins/superpowers/ajax/upload_image.php', action, { image: { name: 'pixel.png', mimeType: 'image/png', buffer: png } });
   expect(upload.status()).toBe(200);
   const image = await upload.json();
   expect(image.cid).toMatch(/^img-.*@superpowers$/);
@@ -514,7 +524,7 @@ test('inline image upload produces a matching CID MIME part and rejects non-imag
   }, image);
   const form = page.locator('form.superpowers-compose');
   const fields = await form.evaluate(el => Object.fromEntries([...new FormData(el)].filter(([,v]) => typeof v === 'string')));
-  const regular = await post(page, '/plugins/superpowers/ajax/upload.php', { tickets_id: String(f.ticket) }, {
+  const regular = await post(page, '/plugins/superpowers/ajax/upload.php', action, {
     file: { name: 'not-image.img', mimeType: 'text/plain', buffer: Buffer.from('not an image') },
   });
   expect(regular.status()).toBe(200);

@@ -21,6 +21,17 @@ final class SendserviceTest extends TestCase
         return json_decode($output, true, 512, JSON_THROW_ON_ERROR);
     }
 
+    public function testOnlyDefinitivelyRejectedIntentsUndoNewAttachmentLinks(): void
+    {
+        foreach (['audit-failure' => false, 'audit-invalid-utf8' => false, 'audit-throws' => true, 'audit-no-id' => true] as $case => $keep) {
+            $probe = $this->probe('staging-' . $case);
+            self::assertTrue($probe['result']['audit_error']);
+            self::assertSame($keep, $probe['published'], $case);
+            self::assertSame($keep, $probe['copyKept'], $case);
+            self::assertSame(0, $probe['attempts']);
+        }
+    }
+
     public function testAuditRecordsActualAttachmentAndImageSizes(): void
     {
         $result = $this->probe('file-sizes');

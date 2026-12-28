@@ -4001,3 +4001,12 @@ msgstr "Libérer le message"
 
 msgid "Changes are saved automatically."
 msgstr "Les modifications sont enregistrées automatiquement."
+
+msgid "Ticket created, but the attachments could not be saved. No email was sent."
+msgstr "Le ticket a été créé, mais les pièces jointes n’ont pas pu être enregistrées. Aucun courriel n’a été envoyé."
+
+msgid "The attachments could not be saved. No email was sent."
+msgstr "Les pièces jointes n’ont pas pu être enregistrées. Aucun courriel n’a été envoyé."
+
+msgid "Notification settings changed elsewhere. Nothing was saved. Reload the page and try again."
+msgstr "Les paramètres de notification ont été modifiés ailleurs. Rien n’a été enregistré. Rechargez la page et réessayez."

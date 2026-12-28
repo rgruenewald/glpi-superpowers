@@ -91,6 +91,10 @@ Choose **From current reply** or **From current private note** to start with you
 
 ## 2. Attaching files and ticket history
 
+New uploads belong to this reply only. Once 24 hours have passed since you opened the reply, the next cleanup removes unused uploads. Sent attachments remain available.
+
+The preview and outgoing email omit automatically marked copies of history from earlier replies. Manual quotes, older unmarked text and the full messages on the ticket are preserved.
+
 ### Adding new files or screenshots
 
 - Click **Attach files** or drag and drop files into the upload area.

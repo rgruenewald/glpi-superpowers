@@ -12,70 +12,92 @@ class PluginSuperpowersSendservice
     }
 
     public static function deliver(Ticket $ticket, PluginSuperpowersSubmission $submission, array $action,
-        array $payload, bool $mailbox_override, array $mailbox_matches): PluginSuperpowersDeliveryresult
+        array $payload, bool $mailbox_override, array $mailbox_matches, array $published = []): PluginSuperpowersDeliveryresult
     {
-        if (!PluginSuperpowersRecipients::hasAny($payload['to'], $payload['cc'], $payload['bcc'])) {
-            throw new InvalidArgumentException(__('At least one recipient is required (To, CC, or BCC).', 'superpowers'));
+        // Only server-created files from this attempt may be rolled back, never GLPI originals.
+        try {
+            if (!PluginSuperpowersRecipients::hasAny($payload['to'], $payload['cc'], $payload['bcc'])) {
+                throw new InvalidArgumentException(__('At least one recipient is required (To, CC, or BCC).', 'superpowers'));
+            }
+            // The sender is resolved on a separate ticket read during message preparation.
+            $denied = __('Not allowed.', 'superpowers');
+            $expected_entity = (int) $ticket->getField('entities_id');
+            if ($payload['sender_entity'] !== $expected_entity
+                || !$ticket->getFromDB((int) $ticket->getField('id'))
+                || !PluginSuperpowersConfig::canSendOnTicket($ticket)) {
+                throw new InvalidArgumentException($denied);
+            }
+            if (PluginSuperpowersRecipients::exceedsLimit($payload['to'], $payload['cc'], $payload['bcc'])) {
+                throw new InvalidArgumentException(PluginSuperpowersRecipients::limitMessage());
+            }
+            $submission->validate($ticket);
+            if ((int) $ticket->getField('entities_id') !== $expected_entity) {
+                throw new InvalidArgumentException($denied);
+            }
+            // Publish only validated reply uploads, never copied history documents.
+            if (isset($action['tickets_id'])) {
+                $uploads = array_filter(
+                    array_merge($payload['attachments'], $payload['inline_images']),
+                    static fn (array $file): bool => empty($file['source_documents_id']),
+                );
+                if ($uploads) {
+                    $links = PluginSuperpowersProactive::adoptUploads($action, (int) $ticket->getField('id'), $uploads);
+                    $published = array_merge($published, $links);
+                }
+            }
+            // Audit descriptors omit absolute paths.
+            $audit_attachments = [];
+            foreach ($payload['attachments'] as $a) {
+                $audit_attachments[] = [
+                    'id'       => $a['id'],
+                    'stored'   => $a['stored'],
+                    'filename' => $a['filename'],
+                    'mime'     => $a['mime'],
+                    'size'     => self::fileSize($a['path']),
+                    'source_documents_id' => $a['source_documents_id'] ?? null,
+                ];
+            }
+            $audit_inline = [];
+            foreach ($payload['inline_images'] as $i) {
+                $audit_inline[] = [
+                    'id'     => $i['id'],
+                    'stored' => $i['stored'],
+                    'cid'    => $i['cid'],
+                    'mime'   => $i['mime'],
+                    'size'   => self::fileSize($i['path']),
+                ];
+            }
+            $tickets_id = (int) $ticket->getField('id');
+            $original_status = (int) $ticket->getField('status');
+            $subject = $payload['subject'];
+            $recipients_to = $payload['to'];
+            $recipients_cc = $payload['cc'];
+            $recipients_bcc = $payload['bcc'];
+            $log_id = PluginSuperpowersAudit::createIntent(
+                $tickets_id,
+                (int) Session::getLoginUserID(),
+                $subject,
+                $payload['body_html'],
+                $payload['body_text'],
+                $recipients_to,
+                $recipients_cc,
+                $recipients_bcc,
+                $audit_attachments,
+                $audit_inline,
+                $mailbox_override && $mailbox_matches !== [],
+                $mailbox_matches,
+                $submission->newConversation,
+                $payload['from'] ?? null,
+            );
+        } catch (Throwable $error) {
+            // A thrown INSERT or a missing insert ID might still have committed.
+            if (!$error instanceof PluginSuperpowersAuditException || $error->intentRejected) {
+                foreach ($published as $path) {
+                    unlink($path);
+                }
+            }
+            throw $error;
         }
-        // The sender is resolved on a separate ticket read during message preparation.
-        $denied = __('Not allowed.', 'superpowers');
-        $expected_entity = (int) $ticket->getField('entities_id');
-        if ($payload['sender_entity'] !== $expected_entity
-            || !$ticket->getFromDB((int) $ticket->getField('id'))
-            || !PluginSuperpowersConfig::canSendOnTicket($ticket)) {
-            throw new InvalidArgumentException($denied);
-        }
-        if (PluginSuperpowersRecipients::exceedsLimit($payload['to'], $payload['cc'], $payload['bcc'])) {
-            throw new InvalidArgumentException(PluginSuperpowersRecipients::limitMessage());
-        }
-        $submission->validate($ticket);
-        if ((int) $ticket->getField('entities_id') !== $expected_entity) {
-            throw new InvalidArgumentException($denied);
-        }
-        // Audit descriptors omit absolute paths.
-        $audit_attachments = [];
-        foreach ($payload['attachments'] as $a) {
-            $audit_attachments[] = [
-                'id'       => $a['id'],
-                'stored'   => $a['stored'],
-                'filename' => $a['filename'],
-                'mime'     => $a['mime'],
-                'size'     => self::fileSize($a['path']),
-                'source_documents_id' => $a['source_documents_id'] ?? null,
-            ];
-        }
-        $audit_inline = [];
-        foreach ($payload['inline_images'] as $i) {
-            $audit_inline[] = [
-                'id'     => $i['id'],
-                'stored' => $i['stored'],
-                'cid'    => $i['cid'],
-                'mime'   => $i['mime'],
-                'size'   => self::fileSize($i['path']),
-            ];
-        }
-        $tickets_id = (int) $ticket->getField('id');
-        $original_status = (int) $ticket->getField('status');
-        $subject = $payload['subject'];
-        $recipients_to = $payload['to'];
-        $recipients_cc = $payload['cc'];
-        $recipients_bcc = $payload['bcc'];
-        $log_id = PluginSuperpowersAudit::createIntent(
-            $tickets_id,
-            (int) Session::getLoginUserID(),
-            $subject,
-            $payload['body_html'],
-            $payload['body_text'],
-            $recipients_to,
-            $recipients_cc,
-            $recipients_bcc,
-            $audit_attachments,
-            $audit_inline,
-            $mailbox_override && $mailbox_matches !== [],
-            $mailbox_matches,
-            $submission->newConversation,
-            $payload['from'] ?? null,
-        );
 
         PluginSuperpowersActionstate::saveState($action, ['phase'=>'sending', 'tickets_id'=>$tickets_id, 'log_id'=>$log_id]);
         $result = PluginSuperpowersMailer::send($payload);

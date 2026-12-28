@@ -91,6 +91,10 @@ Les **articles de la base de connaissances** sont enregistrés sans public cible
 
 ## 2. Joindre des fichiers et inclure l’historique du ticket
 
+Les nouveaux fichiers sont réservés à cette réponse. Passé un délai de 24 heures après son ouverture, le prochain nettoyage supprime les fichiers inutilisés. Les pièces jointes envoyées restent disponibles.
+
+L’aperçu et le courriel excluent les copies de l’historique marquées automatiquement dans les réponses précédentes. Les citations manuelles, les anciens textes non marqués et les messages complets du ticket sont conservés.
+
 ### Ajouter de nouveaux fichiers ou des captures d’écran
 
 - Cliquez sur **Joindre des fichiers** ou déposez les fichiers dans la zone de téléversement.

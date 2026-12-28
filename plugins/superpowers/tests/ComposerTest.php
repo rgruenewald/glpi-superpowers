@@ -165,7 +165,7 @@ final class ComposerTest extends TestCase
             'recipients_to' => 'collector@example.test, broken', 'attachments' => [['stored' => '../invalid']],
         ];
         try {
-            $result = PluginSuperpowersComposer::prepareSubmission($post, $ticket, 42, null);
+            $result = PluginSuperpowersComposer::prepareSubmission($post, $ticket, 42, null, GLPI_PLUGIN_DOC_DIR . '/staging');
             self::assertNull($result['submission']);
             self::assertSame($post['recipients_to'], $result['message']['recipients_to_raw']);
             self::assertSame($post['body_html'], $result['message']['body_html']);
@@ -182,7 +182,7 @@ final class ComposerTest extends TestCase
             ], $result['errors']);
             $post['mailbox_override'] = '1';
             $post['mailbox_evidence'] = $result['mailbox']['mailbox_evidence'];
-            $confirmed = PluginSuperpowersComposer::prepareSubmission($post, $ticket, 42, null);
+            $confirmed = PluginSuperpowersComposer::prepareSubmission($post, $ticket, 42, null, GLPI_PLUGIN_DOC_DIR . '/staging');
             self::assertTrue($confirmed['mailbox']['mailbox_override']);
             self::assertCount(4, $confirmed['errors']);
         } finally {
@@ -267,7 +267,7 @@ Office 4", $payload['body_text']);
             1, 1, ['recipient@example.test'], [], [], 'Subject', 'Reply', history_html: $history,
         );
 
-        self::assertSame('Reply<hr>' . $history, $payload['body_html']);
+        self::assertSame('Reply<div class="superpowers-auto-history"><hr>' . $history . '</div>', $payload['body_html']);
         self::assertSame("Reply\nTicket\nC:\\new\\reports\nNext author\nA\nB\nD\nE", $payload['body_text']);
     }
 

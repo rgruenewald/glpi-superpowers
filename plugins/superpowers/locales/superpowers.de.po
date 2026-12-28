@@ -4162,3 +4162,12 @@ msgstr "E-Mail freigeben"
 
 msgid "Changes are saved automatically."
 msgstr "Änderungen werden automatisch gespeichert."
+
+msgid "Ticket created, but the attachments could not be saved. No email was sent."
+msgstr "Das Ticket wurde erstellt, aber die Anhänge konnten nicht gespeichert werden. Es wurde keine E-Mail gesendet."
+
+msgid "The attachments could not be saved. No email was sent."
+msgstr "Die Anhänge konnten nicht gespeichert werden. Es wurde keine E-Mail gesendet."
+
+msgid "Notification settings changed elsewhere. Nothing was saved. Reload the page and try again."
+msgstr "Die Benachrichtigungseinstellungen wurden an anderer Stelle geändert. Nichts wurde gespeichert. Lade die Seite neu und versuche es erneut."

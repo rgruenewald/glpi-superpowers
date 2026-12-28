@@ -3999,3 +3999,12 @@ msgstr ""
 
 msgid "Changes are saved automatically."
 msgstr ""
+
+msgid "Ticket created, but the attachments could not be saved. No email was sent."
+msgstr ""
+
+msgid "The attachments could not be saved. No email was sent."
+msgstr ""
+
+msgid "Notification settings changed elsewhere. Nothing was saved. Reload the page and try again."
+msgstr ""
