@@ -1,12 +1,20 @@
 const {loadWorkspace} = require('./workspace-assets.cjs');
 const assert = require('node:assert/strict');
-const {test} = require('node:test');
+const {before, after, test} = require('node:test');
 const {chromium} = require('playwright');
 
+let browser;
+before(async () => { browser = await chromium.launch(); });
+after(async () => browser?.close());
+
+async function freshPage(t, options) {
+    const page = await browser.newPage(options);
+    t.after(() => page.close());
+    return page;
+}
+
 test('long plain requests keep rendered lines without thousands of break elements', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await freshPage(t);
     const lines = '  A &amp; B   123<br>\n'.repeat(3125) + '<br>\n&lt;em&gt;<br>\nEnd';
     await page.setContent('<main><div class="timeline-item ITILContent"><div class="timeline-content">' +
         '<div class="timeline-header"></div><div class="read-only-content"><div class="rich_text_container">' +
@@ -33,9 +41,7 @@ test('long plain requests keep rendered lines without thousands of break element
 });
 
 test('timeline aligns mail, notes and logs; provenance stays separate from author text', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await freshPage(t);
     const rows = ['ITILContent','ITILFollowup','ITILFollowup','ITILFollowup','Log'];
     await page.setContent(`<style>.d-flex {display:flex} main {container-type:inline-size;width:860px}</style>
       <main class="sp-work">${rows.map((type,i) => `<div class="timeline-item ${type}">
@@ -77,9 +83,7 @@ test('timeline aligns mail, notes and logs; provenance stays separate from autho
 });
 
 test('sidebar layout also applies to the GLPI read-only status without a named control', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await freshPage(t);
     await page.setContent(`<main class="sp-work"><aside class="itil-right-side"><section id="item-main">
         <div class="accordion-body"><div class="form-field" data-testid="form-field-status">
             <label>Status</label><div class="field-container">Closed</div>
@@ -97,9 +101,7 @@ test('sidebar layout also applies to the GLPI read-only status without a named c
 });
 
 test('inline title keeps existing whitespace on cancel and waits for IME composition', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await freshPage(t);
     page.setDefaultTimeout(2500);
     await page.setContent('<header><span class="sp-subject"></span><span role="status"></span></header>' +
         '<main><aside class="itil-right-side"><form><div id="right-actions"><button name="update"></button></div></form></aside></main>');
@@ -137,9 +139,7 @@ test('inline title keeps existing whitespace on cancel and waits for IME composi
 });
 
 test('card replacement retains the saved title and revision and detaches old handlers', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await freshPage(t);
     page.setDefaultTimeout(2500);
     const html = '<div id="itil-object-container"><aside class="itil-right-side"><form><div id="itil-data"></div>' +
         '<div id="right-actions"><button name="update"></button></div></form></aside>' +
@@ -245,9 +245,7 @@ test('card replacement retains the saved title and revision and detaches old han
 });
 
 test('only an opened, visible ticket acknowledges the rendered event once; task changes refresh only the hint', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await freshPage(t);
     page.setDefaultTimeout(3000);
     const html = '<div id="itil-object-container"><aside class="itil-right-side"><form><div id="itil-data"></div>' +
         '<div id="right-actions"></div></form></aside><div id="itil-timeline"><div class="itil-timeline">' +
@@ -385,9 +383,7 @@ test('only an opened, visible ticket acknowledges the rendered event once; task 
 });
 
 test('saving ticket status refreshes the task reminder without changing the read mark', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await freshPage(t);
     page.setDefaultTimeout(3000);
     await page.setContent(`<meta name="sp-ticket-details" content='{"id":1,"revision":"v0","root":"","user":4,"layout":{"fields":{"status":"show"},"groups":{}},"activity":{"event":7,"cursor":7,"unread":false,"answered":true}}'>
         <div id="navigationheader"></div><div class="card-tabs"><nav id="tabspanel">
@@ -422,9 +418,7 @@ test('saving ticket status refreshes the task reminder without changing the read
 });
 
 async function logTimeline(t, visible = false) {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await freshPage(t);
     page.setDefaultTimeout(2500);
     await page.setContent(`<meta name="sp-ticket-details" content='{"id":1,"user":1,"root":"","layout":{"fields":{},"groups":{}},"features":{"logs":${visible},"agenda":false}}'>
         <div id="navigationheader"></div><div class="card-tabs"><nav id="tabspanel">
@@ -529,9 +523,7 @@ test('timeline logs retry on reopening without replacing a newer conflict messag
 });
 
 test('timeline uses accessible icons, a separate sidebar agenda and native task controls', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage({timezoneId:'America/Los_Angeles'});
+    const page = await freshPage(t, {timezoneId:'America/Los_Angeles'});
     page.setDefaultTimeout(2000);
     const types = ['ITILContent','ITILTask','ITILFollowup','ITILSolution','Document_Item','ITILValidation','ITILReminder'];
     const entries = types.map(type => `<div class="timeline-item ${type}">
@@ -551,7 +543,7 @@ test('timeline uses accessible icons, a separate sidebar agenda and native task 
         <div id="itil-footer"><div class="timeline-buttons"><input type="checkbox" checked id="timeline-filter-logs"></div></div>
         </div></div></div></div></html>`);
     const nativeCard = await page.locator('#itil-object-container').evaluate(card => card.outerHTML);
-    const alternate = await browser.newPage();
+    const alternate = await freshPage(t);
     await alternate.setContent(await page.content());
     await alternate.evaluate(() => {
         window.bootstrap = {Dropdown:class {},Tab:class {}};
@@ -565,7 +557,6 @@ test('timeline uses accessible icons, a separate sidebar agenda and native task 
     assert.equal(await alternate.isChecked('#timeline-filter-logs'),true);
     assert.equal(await alternate.locator('.creator a').first().innerText(),'gestern');
     assert.equal(await alternate.locator('.actiontime').count(),1);
-    await alternate.close();
     await page.evaluate(() => { window.bootstrap = {Dropdown:class {},Tab:class {}}; });
     await page.addStyleTag({path:require.resolve('../public/css/details.css')});
     await loadWorkspace(page, 'details');
@@ -656,9 +647,7 @@ test('timeline uses accessible icons, a separate sidebar agenda and native task 
 });
 
 test('shared picker searches all allowed sources, preserves the query and inserts only on confirmation', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await freshPage(t);
     page.setDefaultTimeout(3500);
     await page.setContent('<section data-superpowers-panel="internal_note" hidden><footer></footer>' +
         '<div><select name="itilfollowuptemplates_id"></select></div><div><select name="solutiontemplates_id"></select></div>' +
@@ -705,9 +694,7 @@ test('shared picker searches all allowed sources, preserves the query and insert
 });
 
 test('shared picker accepts early hits, keeps keyboard intent across ranking changes and ignores superseded searches', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await freshPage(t);
     page.setDefaultTimeout(3500);
     await page.setContent('<section data-superpowers-panel="email"><footer></footer>' +
         '<div><select name="itilfollowuptemplates_id"></select></div><div><select name="solutiontemplates_id"></select></div></section>');
@@ -758,9 +745,7 @@ test('shared picker accepts early hits, keeps keyboard intent across ranking cha
 });
 
 test('shared picker keeps previews at arrow boundaries but reloads on retry, activation and selection changes', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await freshPage(t);
     page.setDefaultTimeout(3500);
     await page.setContent('<section data-superpowers-panel="email"><footer></footer>' +
         '<div><select name="itilfollowuptemplates_id"></select></div></section>');

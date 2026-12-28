@@ -4,31 +4,41 @@ cd "$(git rev-parse --show-toplevel)"
 # Git exports repository-local variables to hooks. Drop them after locating the
 # worktree so tests can safely create and use independent temporary repositories.
 while IFS= read -r name; do unset "$name"; done < <(git rev-parse --local-env-vars)
+# Local replacement objects are not part of the pushed history.
+export GIT_NO_REPLACE_OBJECTS=1
 check=false
+updates=0
+tested_head=
+export SP_SINGLE_BRANCH=0
 while read -r local_ref local_sha remote_ref remote_sha; do
+  ((++updates))
   # Deletions do not publish code. Tags and branches must resolve to tested HEAD.
   [[ $local_sha =~ ^0+$ ]] && continue
-  if [ "$(git rev-parse "$local_sha^{commit}")" != "$(git rev-parse HEAD)" ]; then
+  outgoing=$(git rev-parse --verify "$local_sha^{commit}")
+  if [[ -z $tested_head ]]; then tested_head=$outgoing; fi
+  if [[ $outgoing != "$tested_head" || $(git rev-parse HEAD) != "$tested_head" ]]; then
     echo 'Push rejected: check out the commit being pushed so it can be tested.' >&2
     exit 1
   fi
   # Multiple destinations may have different bases. Require both upgrade cases
   # rather than making the check depend on ref order.
   if $check; then SP_PUSH_BASE=; else SP_PUSH_BASE=$remote_sha; fi
+  branch_update=no
+  if [[ $local_ref == refs/heads/* && $remote_ref == refs/heads/* ]]; then branch_update=yes; fi
   export SP_PUSH_BASE
   check=true
 done
 if $check; then
   clean_tree() {
     local untracked
-    git diff --quiet HEAD -- || return 1
+    git diff --quiet "$tested_head" -- || return 1
     untracked=$(git ls-files --others --exclude-standard) || return 1
-    [[ -z "$untracked" ]]
+    [[ -z "$untracked" && $(git rev-parse HEAD) == "$tested_head" ]]
   }
   clean_tree || { echo 'Push rejected: commit changes and untracked source files before testing.' >&2; exit 1; }
-  tested_head=$(git rev-parse HEAD)
-  SUPERPOWERS_CI_TRIGGER=pre-push bash scripts/check-local
-  if ! clean_tree || [ "$(git rev-parse HEAD)" != "$tested_head" ]; then
+  if [[ $updates == 1 && $branch_update == yes ]]; then export SP_SINGLE_BRANCH=1; fi
+  SP_PUSH_HEAD="$tested_head" SUPERPOWERS_CI_TRIGGER=pre-push bash scripts/check-local
+  if ! clean_tree; then
     echo 'Push rejected: source changed while checks were running.' >&2
     exit 1
   fi

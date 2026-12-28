@@ -3,6 +3,7 @@ from pathlib import Path
 import shutil
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -44,6 +45,63 @@ class PushHookTest(unittest.TestCase):
             subprocess.run(['bash', str(ROOT / '.githooks/pre-push')], cwd=self.root, env=self.env,
                            input=refs, text=True, capture_output=True, check=True)
         self.assertEqual((self.root / 'checks.log').read_text().splitlines(), [f'base={self.sha}', 'base='])
+
+    def test_only_single_branch_updates_are_eligible(self):
+        (self.root / 'scripts/check-local').write_text('echo "$SP_SINGLE_BRANCH" >> checks.log\n')
+        self.git('commit', '-qam', 'candidate')
+        tip = self.git('rev-parse', 'HEAD').stdout.strip()
+        branch = f'refs/heads/test {tip} refs/heads/test {self.sha}\n'
+        deletion = f'(delete) {"0" * 40} refs/heads/old {self.sha}\n'
+        for refs in (branch, branch.replace('heads/', 'tags/'), branch + deletion, deletion + branch, branch * 2):
+            subprocess.run(['bash', str(ROOT / '.githooks/pre-push')], cwd=self.root, env=self.env,
+                           input=refs, text=True, capture_output=True, check=True)
+        self.assertEqual((self.root / 'checks.log').read_text().splitlines(), ['1', '0', '0', '0', '0'])
+
+    def test_push_profiles_use_complete_diff_and_fail_closed(self):
+        script = ROOT / 'scripts/ci_profile.py'
+        def classify(base):
+            env = dict(self.env, SP_PUSH_BASE=base, SP_PUSH_HEAD=self.git('rev-parse', 'HEAD').stdout.strip())
+            env.pop('GIT_NO_REPLACE_OBJECTS', None)
+            return subprocess.check_output([sys.executable, str(script)], cwd=self.root,
+                                           env=env, text=True).strip()
+
+        page = self.root / 'docs/handbook/Home.md'
+        catalog = self.root / 'plugins/superpowers/locales/superpowers.de.po'
+        for path in (page, catalog):
+            path.parent.mkdir(parents=True)
+            path.write_text('initial')
+        self.git('add', '.')
+        self.git('commit', '-qm', 'add files')
+        base = self.git('rev-parse', 'HEAD').stdout.strip()
+        for invalid in ('', '0' * 40, '1' * 40, 'HEAD', base, self.sha):
+            self.assertEqual(classify(invalid), 'all')
+        catalog.write_text('translated')
+        self.git('commit', '-qam', 'catalog')
+        self.assertEqual(classify(base), 'catalogs')
+        previous = self.git('rev-parse', 'HEAD').stdout.strip()
+        page.write_text('changed')
+        self.git('commit', '-qam', 'page')
+        self.assertEqual(classify(previous), 'handbook')
+        self.assertEqual(classify(base), 'all')
+        # A local replacement omits the catalog delta from a normal Git diff.
+        replacement = self.git('commit-tree', previous + '^{tree}', '-m', 'local view').stdout.strip()
+        self.git('replace', base, replacement)
+        self.assertEqual(classify(base), 'all')
+        self.git('replace', '-d', base)
+        # Same tree delta as the handbook case, but an unrelated history.
+        self.assertEqual(classify(replacement), 'all')
+        tip = self.git('rev-parse', 'HEAD').stdout.strip()
+        grafts = self.root / '.git/info/grafts'
+        grafts.parent.mkdir(exist_ok=True)
+        grafts.write_text(f'{tip} {replacement}\n')
+        self.assertEqual(classify(replacement), 'all')
+        grafts.unlink()
+        self.git('mv', str(page), str(page.with_name('Other.md')))
+        self.git('commit', '-qm', 'rename')
+        self.assertEqual(classify(previous), 'all')
+        self.git('rm', '-q', str(page.with_name('Other.md')))
+        self.git('commit', '-qm', 'delete')
+        self.assertEqual(classify(previous), 'all')
 
     def test_success_runs_checks(self):
         result = self.hook()
@@ -93,6 +151,22 @@ exec "$REAL_GIT" "$@"
                 result = self.hook()
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual((self.root / 'checks.log').exists(), stage == 'after')
+
+    def test_head_switch_during_initial_inventory_blocks_checks(self):
+        wrapper = self.root / '.git/git'
+        wrapper.write_text('''#!/bin/bash
+if [[ $1 == ls-files && ! -f .git/switched ]]; then
+    touch .git/switched
+    "$REAL_GIT" commit --allow-empty -qm switched || exit 128
+fi
+exec "$REAL_GIT" "$@"
+''')
+        wrapper.chmod(0o700)
+        self.env.update(REAL_GIT=shutil.which('git'), PATH=str(wrapper.parent) + os.pathsep + self.env['PATH'])
+        result = self.hook()
+        self.assertNotEqual(self.git('rev-parse', 'HEAD').stdout.strip(), self.sha)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.root / 'checks.log').exists())
 
     def test_changes_during_checks_block_push(self):
         (self.root / 'scripts/check-local').write_text('echo changed >> .gitignore\n')

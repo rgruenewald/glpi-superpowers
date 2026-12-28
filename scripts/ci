@@ -33,6 +33,16 @@ test "$(python3 --version)" = "Python 3.15.3" || { echo "Pinned Python is requir
 test "$(node --version)" = v26.15.1 || { echo "Pinned Node is required." >&2; exit 1; }
 test "$(npm --version)" = 12.2.3 || { echo "Use the npm version pinned by mise." >&2; exit 1; }
 
+# Only the pre-push hook can request a reduced profile. Explicit developer
+# runs and publisher evidence keep their original modes.
+profile=${1:-all}
+if [[ ${1:-all} == all && ${SUPERPOWERS_CI_TRIGGER:-} == pre-push &&
+      ${SP_SINGLE_BRANCH:-0} == 1 && ${SUPERPOWERS_SCREENSHOTS:-0} == 0 &&
+      -z ${PERFORMANCE_CANDIDATE_SCRIPT:-} && -z ${CHROMIUM:-} ]]; then
+  profile=$(python3 scripts/ci_profile.py)
+  [[ $profile == all || $profile == handbook || $profile == catalogs ]] || exit 1
+fi
+
 # Workers share the parent evidence directory and never initialize/finalize it.
 if [ "${1:-}" != _worker ]; then
   # Reserve headroom for CodeQL and PHP alongside the disposable stacks.
@@ -62,11 +72,11 @@ if [ "${1:-}" != _worker ]; then
     print_run=true
     exec 3>&1 1>&2
   fi
-  python3 scripts/ci-evidence.py start "$SUPERPOWERS_EVIDENCE_DIR" "${1:-all}"
+  python3 scripts/ci-evidence.py start "$SUPERPOWERS_EVIDENCE_DIR" "$profile"
   finish() {
     result=$?
     trap - EXIT
-    if [[ $result == 0 && $mode =~ ^(all|quick|package|integration)$ ]]; then
+    if [[ $result == 0 && $profile =~ ^(all|catalogs|quick|package|integration)$ ]]; then
       sha256sum --check "$SUPERPOWERS_EVIDENCE_DIR/archives.sha256" || result=1
     fi
     # A broken console must not interrupt finalization or replace a gate error.
@@ -196,10 +206,15 @@ gate_package_and_contracts() {
   echo "=== Gate: Package, Contracts, UI & Performance ==="
   python3 scripts/ci-parallel.py contracts
   build_packages
-  timed ui-performance npm run test:performance
+  if [[ $profile == catalogs ]]; then
+    echo 'Skipped ui-performance: only existing translation catalogs changed; benchmark uses fixed markup, JS and CSS.'
+  else
+    timed ui-performance npm run test:performance
+  fi
 }
 
 offline_contracts() {
+  timed archive-contracts python3 scripts/ci-contracts.py archive
   timed dev-contracts python3 -m unittest discover -s scripts/development -v
   timed wiki-links bash scripts/sync-wiki --dry-run
   timed superpowers-ui node --test plugins/superpowers/tests/*.test.mjs
@@ -246,7 +261,7 @@ case "$mode" in
     case "${2:-}" in
       composer) composer_deps ;;
       npm) npm_deps ;;
-      release-contracts) timed release-contracts python3 -m unittest discover -s plugins/superpowers/tests/release -v ;;
+      release-contracts) timed release-contracts python3 scripts/ci-contracts.py release ;;
       ui-contracts) timed ui-contracts npm run test:ui ;;
       offline-contracts) offline_contracts ;;
       security) timed security gate_security ;;
@@ -256,6 +271,12 @@ case "$mode" in
     esac
     ;;
   all)
+    if [[ ${profile:-all} == handbook ]]; then
+      echo 'Handbook text only: checking Pages, links and language navigation instead of product gates.'
+      timed wiki-links bash scripts/sync-wiki --dry-run
+      timed handbook-navigation python3 -m unittest plugins.superpowers.tests.release.test_translations.TranslationsTest.test_handbook_topics_and_language_switches
+      exit 0
+    fi
     preflight
     timed dependencies gate_deps
     gate_phpstan
@@ -263,7 +284,11 @@ case "$mode" in
     timed package-contracts gate_package_and_contracts
     # Keep UI timing measurements isolated from CodeQL, PHP and GLPI workloads.
     timed parallel-gates python3 scripts/ci-parallel.py
-    echo "=== ALL LOCAL CI GATES PASSED ==="
+    if [[ $profile == catalogs ]]; then
+      echo '=== CATALOG PROFILE PASSED ==='
+    else
+      echo "=== ALL LOCAL CI GATES PASSED ==="
+    fi
     ;;
   quick)
     preflight

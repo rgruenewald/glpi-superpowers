@@ -24,14 +24,16 @@ for (const mode of ['public', 'public-solution', 'public-address', 'public-image
         const before = await ticketMail(request, ticket);
         const flags = "WHERE context='core' AND name IN ('use_notifications','notifications_mailing')";
         const original = sql('SELECT name,value FROM glpi_configs ' + flags).split('\n');
-        sql("UPDATE glpi_tickets_users SET alternative_email='watcher@example.test',use_notification=1 WHERE type=1 AND tickets_id=" + ticket);
-        sql('UPDATE glpi_configs SET value=1 ' + flags);
         const option = "WHERE context='plugin:superpowers' AND name='public_reply'";
         const prior = sql('SELECT value FROM glpi_configs ' + option);
         try {
             const enablePublic = local || mode === 'send';
-            if (!enablePublic) sql('UPDATE glpi_configs SET value=0 ' + option);
-            if (enablePublic) sql("INSERT INTO glpi_configs(context,name,value) VALUES ('plugin:superpowers','public_reply','1') ON DUPLICATE KEY UPDATE value='1'");
+            const setPublic = enablePublic
+                ? "INSERT INTO glpi_configs(context,name,value) VALUES ('plugin:superpowers','public_reply','1') ON DUPLICATE KEY UPDATE value='1'"
+                : 'UPDATE glpi_configs SET value=0 ' + option;
+            sql(`UPDATE glpi_tickets_users SET alternative_email='watcher@example.test',use_notification=1 WHERE type=1 AND tickets_id=${ticket};
+                UPDATE glpi_configs SET value=1 ${flags};
+                ${setPublic}`);
             if (denied) await fixtureLogin(page, fixture.users.writer.login, 'E2E-local-only-123!');
             else await fixtureLogin(page);
             await page.goto('/front/ticket.form.php?id=' + ticket);
@@ -200,11 +202,12 @@ for (const mode of ['public', 'public-solution', 'public-address', 'public-image
             expect((await ticketMail(request, ticket)).length).toBe(before.length + Number(sent));
             expect(sql('SELECT COUNT(*) FROM glpi_plugin_superpowers_logs WHERE tickets_id=' + ticket)).toBe(sent ? '1' : '0');
         } finally {
-            sql(prior === '' ? 'DELETE FROM glpi_configs ' + option : 'UPDATE glpi_configs SET value=' + Number(prior) + ' ' + option);
+            const restore = [prior === '' ? 'DELETE FROM glpi_configs ' + option : 'UPDATE glpi_configs SET value=' + Number(prior) + ' ' + option];
             for (const row of original) {
                 const [key, value] = row.split('\t');
-                sql('UPDATE glpi_configs SET value=' + Number(value) + " WHERE context='core' AND name='" + key + "'");
+                restore.push('UPDATE glpi_configs SET value=' + Number(value) + " WHERE context='core' AND name='" + key + "'");
             }
+            sql(restore.join('; '));
         }
     });
 }

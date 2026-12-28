@@ -49,6 +49,21 @@ class GateSchedulingTest(unittest.TestCase):
             reports = {p.stem: json.loads(p.read_text()) for p in folder.glob('*.json')}
             return result, reports
 
+    def test_release_workers_partition_the_entire_discovery(self):
+        module = importlib.util.spec_from_file_location('ci_contracts', ROOT / 'scripts/ci-contracts.py')
+        contracts = importlib.util.module_from_spec(module)
+        module.loader.exec_module(contracts)
+        loader = unittest.TestLoader()
+        suite = loader.discover(str(ROOT / 'plugins/superpowers/tests/release'))
+        self.assertFalse(loader.errors)
+        expected = [case.id() for case in contracts.cases(suite)]
+        self.assertEqual(len(expected), suite.countTestCases())
+        groups = contracts.partition(suite)
+        archive = {case.id() for case in groups['archive']}
+        other = {case.id() for case in groups['release']}
+        self.assertTrue(archive and other and archive.isdisjoint(other))
+        self.assertCountEqual(expected, archive | other)
+
     def test_three_gates_overlap(self):
         result, reports = self.exercise(3)
         self.assertEqual(result, 0)
@@ -136,7 +151,8 @@ class GateSchedulingTest(unittest.TestCase):
         # Execute the real phase functions and dispatch in a disposable tree.
         # Only the scheduler and shell functions run; replace all timed leaf commands.
         ci = (ROOT / 'scripts/ci').read_text()
-        body = ci[ci.index('composer_cmd() {'):]
+        selection = ci[ci.index('profile='):ci.index('# Workers share')]
+        body = selection + ci[ci.index('composer_cmd() {'):]
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             scripts = folder / 'scripts'
@@ -180,12 +196,30 @@ timed() {
                                check=True, capture_output=True, timeout=30)
                 steps = events.read_text().splitlines()
                 for name in ('composer-audit', 'npm-audit', 'release-contracts', 'ui-contracts', 'wiki-links', 'score',
-                             'ui-performance', 'parallel-gates', 'codeql', 'phpstan', 'php-8.3-unit', 'php-8.3-modules'):
+                             'archive-contracts', 'ui-performance', 'parallel-gates', 'codeql', 'phpstan', 'php-8.3-unit', 'php-8.3-modules'):
                     self.assertEqual(steps.count(name), 1, (name, steps))
                 self.assertLess(steps.index('ui-performance'), steps.index('parallel-gates'))
                 self.assertLess(steps.index('parallel-gates'), steps.index('codeql'))
                 self.assertEqual(steps.count('glpi-image-build'), int(mode == 'all'))
                 self.assertEqual(steps.count('integration-matrix'), int(mode == 'all'))
+            full_steps = steps
+            for profile in ('catalogs', 'handbook'):
+                events.write_text('')
+                (scripts / 'ci_profile.py').write_text(f'print({profile!r})')
+                hook_env = dict(env, SP_SINGLE_BRANCH='1', SUPERPOWERS_CI_TRIGGER='pre-push')
+                subprocess.run(['bash', 'scripts/ci', 'all'], cwd=folder, env=hook_env,
+                               check=True, capture_output=True, timeout=30)
+                actual = events.read_text().splitlines()
+                if profile == 'catalogs':
+                    self.assertCountEqual(actual, [step for step in full_steps if step != 'ui-performance'])
+                else:
+                    self.assertEqual(actual, ['wiki-links', 'handbook-navigation'])
+            for override in ({'SUPERPOWERS_CI_TRIGGER': 'publisher'}, {'SUPERPOWERS_SCREENSHOTS': '1'},
+                             {'SP_SINGLE_BRANCH': '0'}, {'PERFORMANCE_CANDIDATE_SCRIPT': 'override.js'}):
+                events.write_text('')
+                subprocess.run(['bash', 'scripts/ci', 'all'], cwd=folder, env=hook_env | override,
+                               check=True, capture_output=True, timeout=30)
+                self.assertCountEqual(events.read_text().splitlines(), full_steps)
             failed = subprocess.run(['bash', 'scripts/ci', 'quick'], cwd=folder,
                                     env=dict(env, FAIL_SCAN='1'), capture_output=True, timeout=30)
             self.assertNotEqual(failed.returncode, 0)

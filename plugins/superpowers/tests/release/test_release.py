@@ -1,5 +1,6 @@
 """Offline contract tests for the release tooling (stdlib only)."""
 import hashlib
+from functools import cached_property
 import importlib.util
 import io
 import json
@@ -71,20 +72,28 @@ class ReleaseTest(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self.tmp.name) / "source"
-        self.root.mkdir()
-        self.plugin = self.root / release.PLUGIN
-        self.plugin.mkdir(parents=True)
+        self.out = Path(self.tmp.name) / "out"
+
+    @property
+    def plugin(self):
+        return self.root / release.PLUGIN
+
+    @cached_property
+    def root(self):
+        # Pure CLI and compatibility tests never need a package tree.
+        root = Path(self.tmp.name) / "source"
+        plugin = root / release.PLUGIN
+        plugin.mkdir(parents=True)
         for name in release.PACKAGE_PATHS + ("VERSION", "CHANGELOG.md"):
             src = ROOT / release.PLUGIN / name
             if src.is_dir():
-                shutil.copytree(src, self.plugin / name)
+                shutil.copytree(src, plugin / name)
             else:
-                (self.plugin / name).parent.mkdir(exist_ok=True)
-                shutil.copyfile(src, self.plugin / name)
+                (plugin / name).parent.mkdir(exist_ok=True)
+                shutil.copyfile(src, plugin / name)
         for name in release.SHARED_PATHS + ("composer.json", ".release-please-manifest.json", "release-please-config.json"):
-            shutil.copyfile(ROOT / name, self.root / name)
-        self.out = Path(self.tmp.name) / "out"
+            shutil.copyfile(ROOT / name, root / name)
+        return root
 
     def tearDown(self):
         self.tmp.cleanup()

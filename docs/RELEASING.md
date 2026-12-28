@@ -63,7 +63,7 @@ The advertised compatibility range remains unchanged.
   dependency audits, local CodeQL, score.sh, UI performance, and disposable GLPI
   integration). Before a release dry-run, do not additionally run this identical
   full pipeline on the same candidate: the publisher already invokes it. The
-  pre-push hook and the mandatory full publication check remain unchanged.
+  [pre-push profiles](#pre-push-profiles) never apply to publication.
 - `scripts/check-local` is wired into `.githooks/pre-push` to prevent pushing unverified commits.
 - Update `VERSION`, `setup.php` and `CHANGELOG.md` in `plugins/superpowers/` and its entry in `.release-please-manifest.json`.
 - Review practical changes, upgrade notes, migration behavior, and known limitations.
@@ -188,6 +188,26 @@ Disposable stack startup failures report a bounded reason and the state and
 health of each service before cleanup. Raw startup output is temporary; the
 worker log retains the allowlisted summary even when inspection fails.
 
+### Pre-push profiles
+
+The hook compares the entire outgoing tree with the destination commit, not
+just the last commit. Only modifications to existing regular files on one
+fast-forward branch update qualify. The CI summary records the selected mode;
+the log explains the reduced scope. A reduced pass is not a full CI pass.
+
+- `handbook`: Markdown pages directly under `docs/handbook/`,
+  `plugins/superpowers/docs/wiki/` or `docs/wiki/`. Run Pages synchronization,
+  link checks, their regression tests and the handbook language-navigation test.
+  Edit the source and regenerate the Pages copy, never edit the copy directly.
+- `catalogs`: only existing plugin translation catalogs (language PO/MO files
+  and runtime MO aliases). Run every gate except the isolated UI benchmark:
+  its fixed markup, JavaScript and stylesheet do not use the catalogs.
+
+Mixed or unknown paths, additions, removals, renames, file mode changes,
+unknown bases, tags, multiple destinations and explicit screenshot requests
+keep the full pipeline. Direct `scripts/ci all` and publisher runs never use
+these shortcuts. No prior success is reused.
+
 ### Reading local timing history
 
 Run `python3 scripts/ci-history.py .cache/ci` from the checkout. Additional CI
@@ -268,8 +288,11 @@ explicit online audit. PHPStan runs once immediately after both dependency
 workers succeed. Its failure stops the run before browser setup, CodeQL or
 stack startup; see `phpstan.json` and the step status. The standalone
 `security` command runs both PHPStan and CodeQL. The release, UI and other offline contracts run in
-parallel. Their logs are in `gate-*.log`. After they pass, CI builds and verifies
-the package and runs the UI performance benchmark in isolation.
+parallel. The offline worker takes the archive-building `test_release` module;
+the release worker runs the rest of the same discovered test inventory. Their
+logs are in `gate-*.log`. After they pass, CI builds and verifies the package
+and runs the UI performance benchmark in isolation (except for the restricted
+pre-push profiles above).
 
 CodeQL and the PHP matrix then run concurrently, joined in `all` by integration.
 PHP 8.3+ checks multiple files per lint invocation. Each gate must succeed;

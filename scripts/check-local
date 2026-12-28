@@ -4,6 +4,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-echo "Running full local CI pipeline via scripts/ci all..."
+echo "Running local CI checks..."
 export SUPERPOWERS_CI_TRIGGER=${SUPERPOWERS_CI_TRIGGER:-check-local}
 exec ./scripts/ci all "$@"

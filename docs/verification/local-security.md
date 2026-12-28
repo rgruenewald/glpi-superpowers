@@ -107,7 +107,11 @@ preserves its minimum severity policy, not identical advisory/diff coverage.
 contracts, package checks, JS/UI and performance checks. `all` additionally runs
 disposable packaged GLPI installation/migration/SMTP/browser integration. The
 pre-push hook invokes `scripts/ci all` and checks source cleanliness and HEAD
-stability. No success cache or automatic skip is used.
+stability. Only a single fast-forward branch update with a known base may use
+one of the [restricted push profiles](../RELEASING.md#pre-push-profiles).
+Handbook-only text changes run documentation checks; translation-catalog-only
+changes omit just the isolated UI benchmark. Neither profile is release evidence.
+No success cache is used.
 
 Release remains an explicit local operation, not an Actions approval:
 
