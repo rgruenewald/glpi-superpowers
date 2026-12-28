@@ -31,6 +31,22 @@ class IntegrationCostTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 image_key(args[0], 'unverified', folder)
 
+    def test_fast_start_requires_both_compose_and_engine_support(self):
+        script = '''
+source scripts/release/glpi-image.sh
+engine() {
+  if [[ $1 == compose ]]; then echo "$CLIENT"; else echo "$SERVER"; fi
+}
+stack_docker=(engine)
+fast_healthchecks
+'''
+        for client, server, expected in [('v2.25.0', '25.0', 0), ('2.24.9', '26.0', 1),
+                                         ('2.25.0', '24.0', 1), ('unknown', '26.0', 1)]:
+            with self.subTest(client=client, server=server):
+                result = subprocess.run(['bash', '-eu', '-c', script], cwd=ROOT,
+                                        env={'CLIENT': client, 'SERVER': server}, timeout=5)
+                self.assertEqual(result.returncode, expected)
+
     def test_rejects_mismatched_label_and_running_image(self):
         script = '''
 source scripts/toolchain.env

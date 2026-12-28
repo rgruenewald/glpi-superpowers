@@ -288,7 +288,9 @@ the Dockerfile and pinned base. Each consumer verifies the inputs and ID, uses
 Compose without rebuilding or pulling GLPI, and checks the running container's
 image before executing fixtures. A mismatch fails the run; rerun from the start
 with consistent inputs. No application state or mutable tag is shared. Standalone
-suite scripts retain their own builds. Build timing measures the Docker client
+suite scripts retain their own builds. On Engine 25+ and Compose 2.25+, the
+matrix polls readiness every second during startup only. Every database
+still starts empty. The health checks and steady-state intervals are unchanged. Build timing measures the Docker client
 and helper processes, not the daemon's CPU consumption.
 
 The packaged suite shares Chromium only between adjacent `both` and `fallback`
@@ -299,8 +301,7 @@ on failure. A fixture change starts a new process. See `suite-ui-*` timers and
 
 The `integration-matrix` timer covers the subsequent matrix, including
 inventory discovery, the packaged module suite and the separate source-tree
-workspace smoke. Each has a separate log. GLPI 12 runs in two E2E shards by
-default. Each stack has its own Compose project, database, Mailpit, ports and
+workspace smoke. Each has a separate log. GLPI 12 uses two E2E shards by default, or four when four stack slots are available. Each stack has its own Compose project, database, Mailpit, ports and
 reports. Tests within each stack stay serial because they mutate shared state.
 Dependencies are ready before startup. Packaged and workspace Playwright workers inherit
 the GLPI and database IDs bound by their launch script. Fixture commands fail
@@ -310,7 +311,7 @@ still use Compose. Shard logs are named
 Any failure blocks CI; running peers finish and clean up. Interrupts target
 process groups.
 
-- `SUPERPOWERS_INTEGRATION_SHARDS` accepts `1`, `2` (default) or `4`.
+- `SUPERPOWERS_INTEGRATION_SHARDS` explicitly selects `1`, `2` or `4` and overrides automatic selection.
 - `SUPERPOWERS_INTEGRATION_JOBS` caps concurrent stacks at `1` through `4`,
   **including** module and smoke stacks. CI defaults to two slots, or four
   with at least 12 available CPUs and 8 GiB available memory when gate groups
@@ -322,8 +323,13 @@ process groups.
   Each stack requests a separate PID-derived /28. Docker rejects collisions;
   do not prune unrelated networks. Leave unset for Docker allocation.
 
-Playwright partitions individual tests with `--fully-parallel --workers=1`, so
-tests still execute serially inside each stack. No session state is cached.
+The matrix groups spec files by estimated duration (rounded local JUnit
+seconds per case, seven for new files). When four shards occupy all four
+slots, two smaller groups leave room for the module and smoke suites.
+Review the weights in scripts/release/integration-matrix.py when timings drift.
+Discovery and execution share the private shard-N.txt Playwright test lists.
+If there are too few files to fill the groups, Playwright partitions individual
+tests instead. Tests run serially inside each stack. No session state is cached.
 Before startup, JSON discovery checks that the shards are nonempty, disjoint
 and exhaustively cover the unsharded suite; the private `e2e-inventory.json`
 records this mapping. Each worker checks JUnit file/title pairs against its

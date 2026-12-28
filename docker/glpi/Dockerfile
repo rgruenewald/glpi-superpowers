@@ -3,10 +3,7 @@
 
 FROM php:8.6-apache@sha256:e3165d36189834070b41574d388dbd831cc5ecfefe0e925e2bcc49dfdf42fca5
 
-ARG GLPI_VERSION=12.0.3
-ARG GLPI_SHA256=7be43a9b472db86506975ccef278e8f1f8164c556b399e057184dae9fdedce02
-ENV GLPI_VERSION=${GLPI_VERSION} \
-    DEBIAN_FRONTEND=noninteractive
+ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
@@ -23,7 +20,12 @@ RUN apt-get update \
         libonig-dev \
  && docker-php-ext-configure gd --with-freetype --with-jpeg \
  && docker-php-ext-install bcmath mysqli ldap intl gd mbstring \
+ && apt-get purge -y libldap2-dev libxml2-dev libicu-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libcurl4-openssl-dev libonig-dev \
  && rm -rf /var/lib/apt/lists/*
+
+ARG GLPI_VERSION=12.0.3
+ARG GLPI_SHA256=7be43a9b472db86506975ccef278e8f1f8164c556b399e057184dae9fdedce02
+ENV GLPI_VERSION=${GLPI_VERSION}
 
 # Install GLPI upstream release.
 RUN set -eux; \

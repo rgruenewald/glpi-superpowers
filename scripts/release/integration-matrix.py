@@ -52,6 +52,35 @@ def validate_partitions(full, partitions):
     if seen != full:
         raise ValueError('E2E shards omit or add tests')
 
+# Rounded seconds per test from four local JUnit runs. These are scheduling
+# hints only: discover every file again, including new and renamed specs.
+SECONDS_PER_CASE = {
+    'compose-accessibility.spec.js': 4, 'compose-dock.spec.js': 6,
+    'compose-preload.spec.js': 7, 'compose-toolbar-layout.spec.js': 6,
+    'compose.spec.js': 8, 'exclusive-creation.spec.js': 10,
+    'private-notifications.spec.js': 2, 'ticket-status-permissions.spec.js': 6,
+    'ticket-status.spec.js': 6, 'timeline-button-height.spec.js': 3,
+    'unified.spec.js': 8,
+}
+
+
+def plan_files(identities, shards, jobs):
+    costs = {}
+    for file, _ in identities.values():
+        costs[file] = costs.get(file, 0) + SECONDS_PER_CASE.get(file, 7)
+    if len(costs) < shards:
+        return None  # Fall back to Playwright's test-level partitioning.
+    # With all slots occupied, the first two free slots will also run the
+    # module suite and workspace smoke. Leave room for those follow-up jobs.
+    loads = [180, 70, 0, 0] if jobs == shards == 4 else [0] * shards
+    groups = [[] for _ in loads]
+    for file in sorted(costs, key=lambda name: (-costs[name], name)):
+        slot = min(range(shards), key=loads.__getitem__)
+        groups[slot].append(file)
+        loads[slot] += costs[file]
+    return groups if all(groups) else None
+
+
 def verify_inventory(shards, environment, jobs=1):
     command = ['node_modules/.bin/playwright', 'test', '--list', '--reporter=json']
     if shards > 1:
@@ -60,13 +89,20 @@ def verify_inventory(shards, environment, jobs=1):
     def discover(extra):
         return test_ids(json.loads(subprocess.check_output(command + extra, cwd=ROOT, env=environment, text=True)),
                         identities if not extra else None)
-    requests = [[]]
+    full = discover([])
+    parts = [full]
     if shards > 1:
-        requests.extend([[f'--shard={i}/{shards}'] for i in range(1, shards + 1)])
-    with ThreadPoolExecutor(max_workers=min(3, jobs)) as pool:
-        full, *parts = pool.map(discover, requests)
-    if shards == 1:
-        parts = [full]
+        groups = plan_files(identities, shards, jobs)
+        requests = []
+        for i in range(1, shards + 1):
+            if groups:
+                path = Path(environment['SUPERPOWERS_EVIDENCE_DIR']) / f'shard-{i}.txt'
+                path.write_text(''.join(name + '\n' for name in groups[i - 1]))
+                requests.append(['--test-list', str(path)])
+            else:
+                requests.append([f'--shard={i}/{shards}'])
+        with ThreadPoolExecutor(max_workers=min(3, jobs)) as pool:
+            parts = list(pool.map(discover, requests))
     validate_partitions(full, parts)
     destination = environment.get('SUPERPOWERS_EVIDENCE_DIR')
     if destination:

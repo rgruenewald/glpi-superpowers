@@ -98,6 +98,17 @@ class MatrixTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 matrix.validate_partitions(full, parts)
 
+    def test_file_schedule_is_stable_and_includes_new_specs(self):
+        cases = {str(i): [f'new-{i % 8}.spec.js', str(i)] for i in range(160)}
+        groups = matrix.plan_files(cases, 4, 4)
+        self.assertEqual(groups, matrix.plan_files(dict(reversed(cases.items())), 4, 4))
+        self.assertCountEqual([file for group in groups for file in group],
+                              [f'new-{i}.spec.js' for i in range(8)])
+        self.assertTrue(all(groups))
+        self.assertLess(len(groups[0]), len(groups[-1]))
+        self.assertEqual([len(g) for g in matrix.plan_files(cases, 2, 4)], [4, 4])
+        self.assertIsNone(matrix.plan_files({'a': ['one.spec.js', 'test']}, 2, 2))
+
     def test_inventory_collects_nested_test_ids_and_rejects_errors_and_duplicates(self):
         item = {'id':'a','tests':[{'projectName':''}]}
         self.assertEqual(matrix.test_ids({'suites':[{'specs':[item]}]}), {'a:'})

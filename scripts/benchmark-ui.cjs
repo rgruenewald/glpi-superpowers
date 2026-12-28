@@ -143,7 +143,7 @@ async function* benchmark({root, output, env, repetitions}) {
  await setup();
  for(const width of [1280,390]) {
   await page.setViewportSize({width,height:900});
-  await page.screenshot({path:output.replace(/.json$/, '-'+width+'.png')});
+  if (env.SUPERPOWERS_SCREENSHOTS !== '0') await page.screenshot({path:output.replace(/.json$/, '-'+width+'.png')});
  }
  const median=key=>samples.map(s=>s[key]).sort((a,b)=>a-b)[Math.floor(samples.length/2)];
  const activeMedian=Object.fromEntries(Object.keys(activeSamples[0]).map(k=>[k,activeSamples.map(s=>s[k]).sort((a,b)=>a-b)[Math.floor(activeSamples.length/2)]]));

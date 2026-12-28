@@ -41,7 +41,7 @@ for (const status of [1,4,5]) {
   if(status===5) {
    await expect(page.locator('.superpowers-action-internal_note')).toBeVisible();
    await expect(page.locator('.superpowers-action-solution')).toHaveCount(0);
-   await page.screenshot({path: path.join(process.env.SUPERPOWERS_E2E_REPORT_DIR || 'test-results', 'status-solved-actions.png')});
+   if (process.env.SUPERPOWERS_SCREENSHOTS !== '0') await page.screenshot({path: path.join(process.env.SUPERPOWERS_E2E_REPORT_DIR || 'test-results', 'status-solved-actions.png')});
   }
   const dock=await openDock(page);
   if(status===5) await expect(dock.locator('.alert[role=status]')).toContainText('This ticket is solved or closed.');

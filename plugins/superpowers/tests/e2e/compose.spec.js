@@ -111,7 +111,7 @@ test('recipient lookup shows name or login and bracketed email in To, CC and BCC
     }
     await expect(control.locator('input[type=hidden]')).toHaveValue(fixture.recipients.map(recipient => recipient.email).join(', '));
   }
-  await page.screenshot({path: require('node:path').join(process.env.SUPERPOWERS_E2E_REPORT_DIR || 'test-results', 'recipient-lookup.png')});
+  if (process.env.SUPERPOWERS_SCREENSHOTS !== '0') await page.screenshot({path: require('node:path').join(process.env.SUPERPOWERS_E2E_REPORT_DIR || 'test-results', 'recipient-lookup.png')});
 });
 
 test('recipient AJAX requires a valid compose context for New email', async ({ page }) => {
@@ -712,7 +712,7 @@ for (const proactive of [false, true]) {
     await form.evaluate(el => el.addEventListener('formdata', e => e.formData.set('subject', ''), { once: true }));
     await form.locator('button[type=submit]').click();
     await expect(form.locator('.superpowers-errors')).toBeVisible();
-    await page.screenshot({path: path.join(process.env.SUPERPOWERS_E2E_REPORT_DIR || 'test-results', 'recovery-' + proactive + '.png')});
+    if (process.env.SUPERPOWERS_SCREENSHOTS !== '0') await page.screenshot({path: path.join(process.env.SUPERPOWERS_E2E_REPORT_DIR || 'test-results', 'recovery-' + proactive + '.png')});
     await expect(stored).toHaveValue(original, { timeout: 3000 });
     await expect(editor).toContainText('Keep this message');
     await expect(form).toHaveAttribute('data-user-autocomplete-url', /autocomplete_users/);

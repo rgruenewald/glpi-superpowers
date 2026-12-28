@@ -46,6 +46,10 @@ if [ "${1:-}" != _worker ]; then
     fi
     export SUPERPOWERS_INTEGRATION_JOBS
   fi
+  if [[ ! -v SUPERPOWERS_INTEGRATION_SHARDS && $SUPERPOWERS_INTEGRATION_JOBS == 4 ]]; then
+    export SUPERPOWERS_INTEGRATION_SHARDS=4
+  fi
+  export SUPERPOWERS_SCREENSHOTS="${SUPERPOWERS_SCREENSHOTS:-0}"
   # Private, persistent evidence; Playwright must not clean this directory.
   mkdir -p .cache/ci
   SUPERPOWERS_EVIDENCE_DIR=$(mktemp -d "$PWD/.cache/ci/run-XXXXXX")

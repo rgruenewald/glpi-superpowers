@@ -5,7 +5,8 @@ FROM ${PHP_IMAGE}
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends bash git libicu-dev libonig-dev libzip-dev unzip \
- && docker-php-ext-install intl mbstring zip \
+ && docker-php-ext-install -j2 intl mbstring zip \
+ && apt-get purge -y libicu-dev libonig-dev libzip-dev \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer

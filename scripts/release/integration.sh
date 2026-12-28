@@ -120,7 +120,13 @@ if [ "${RELEASE_DEPS_READY:-0}" != 1 ]; then
 fi
 e2e_args=()
 # Test-level partitioning across isolated stacks, never parallel in one stack.
-if [ "$shards" -gt 1 ]; then e2e_args+=(--fully-parallel --workers=1 --shard="$shard/$shards"); fi
+if [ "$shards" -gt 1 ]; then
+  if [[ -n ${SP_E2E_INVENTORY:-} && -f $SUPERPOWERS_EVIDENCE_DIR/shard-$shard.txt ]]; then
+    e2e_args+=(--fully-parallel --workers=1 --test-list "$SUPERPOWERS_EVIDENCE_DIR/shard-$shard.txt")
+  else
+    e2e_args+=(--fully-parallel --workers=1 --shard="$shard/$shards")
+  fi
+fi
 if [ "${RELEASE_E2E_ALL:-0}" = 1 ]; then
   if [[ -n ${SP_E2E_INVENTORY:-} ]]; then rm -f -- "${SUPERPOWERS_E2E_REPORT_DIR:?}/junit.xml"; fi
   timed "$prefix-e2e" npx playwright test "${e2e_args[@]}"

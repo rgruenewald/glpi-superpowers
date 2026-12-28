@@ -11,7 +11,7 @@ npm run test:performance
 
 Auf frischen Linux-Rechnern gegebenenfalls npx playwright install --with-deps chromium verwenden. Ein vorhandenes Chromium kann über CHROMIUM (absoluter Pfad) ausgewählt werden. Abhängigkeiten sind versionsgebunden; package-lock.json wird eingecheckt.
 
-Die lokale CI (scripts/ci package bzw. make ci / make package-check) läuft bei jedem lokalen Prüflauf und vor dem Release. Die CI prüft die Performance als Teil des Package-Gates. Rohmessungen und Screenshots bleiben lokal im nicht versionierten Verzeichnis `test-results/performance/`; sie müssen nicht als separates Artefakt archiviert werden. Ein Fehler verhindert das Weiterführen der Pipeline.
+Die lokale CI (scripts/ci package bzw. make ci / make package-check) läuft bei jedem lokalen Prüflauf und vor dem Release. Die CI prüft die Performance als Teil des Package-Gates. Die Rohmessungen liegen lokal in `test-results/performance/`. Für zusätzliche Screenshots von Referenz und Kandidat `SUPERPOWERS_SCREENSHOTS=1 scripts/ci package` ausführen. Bei `scripts/ci all` aktiviert dieselbe Option auch die zusätzlichen E2E-Aufnahmen. Playwright erstellt bei Fehlern weiterhin automatisch Screenshots. Ein Fehler verhindert das Weiterführen der Pipeline.
 
 ## Testfälle und Grenzen
 
