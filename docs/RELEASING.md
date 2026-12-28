@@ -162,6 +162,17 @@ records a bounded trigger label (including pre-push and publisher), not an
 identity. Compare revision, source and toolchain fingerprints, mode, jobs and
 shards when investigating repeats. A match is not permission to reuse a pass.
 
+To schedule ordinary background agent runs locally, set `superpowers.agentLauncher`
+with `git config --local` to a trusted absolute executable path. This setting is
+shared by linked worktrees. The launcher receives `scripts/ci` followed by the
+original arguments and must execute that command synchronously, preserving the
+environment and exit status. Write diagnostics only to stderr. Remove the setting
+with `git config --local --unset superpowers.agentLauncher` to restore direct runs.
+Only agent runs of the default profile, all, quick, integration, matrix and security
+use this path. Explicit job/shard counts, browser or performance overrides, workers,
+pre-push and publication are excluded. Use a separate clone for comparisons
+or set explicit concurrency for them.
+
 Read these additional fields in each private `summary.json`:
 
 - `timings`: wall time, waited-for child user/system CPU seconds and largest

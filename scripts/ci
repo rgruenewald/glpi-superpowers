@@ -5,6 +5,25 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Local scheduling is opt-in. Dispatch once, before tool pinning or evidence creation.
+if [[ -e .git && ${SUPERPOWERS_CI_TRIGGER:-} == agent && ! -v SUPERPOWERS_AGENT_LAUNCHED &&
+      ! -v SUPERPOWERS_EVIDENCE_DIR && ! -v PERFORMANCE_CANDIDATE_SCRIPT && ! -v CHROMIUM &&
+      ! -v SUPERPOWERS_GATE_JOBS && ! -v SUPERPOWERS_INTEGRATION_JOBS &&
+      ! -v SUPERPOWERS_INTEGRATION_SHARDS && ${1:-all} =~ ^(all|quick|integration|matrix|security)$ &&
+      ( $# -le 1 || ( $# == 2 && $2 == --print-run ) ) ]]; then
+  if launcher=$(git config --local --get superpowers.agentLauncher); then
+    [[ $launcher == /* && -f $launcher && -x $launcher ]] || {
+      echo 'Invalid superpowers.agentLauncher; expected an absolute executable path.' >&2
+      exit 1
+    }
+    export SUPERPOWERS_AGENT_LAUNCHED=1
+    exec "$launcher" scripts/ci "$@"
+  else
+    status=$?
+    [[ $status == 1 ]] || exit "$status"
+  fi
+fi
+
 context=${SUPERPOWERS_DOCKER_CONTEXT:-}
 if [ -z "$context" ]; then
   if docker context inspect rootless >/dev/null 2>&1; then
