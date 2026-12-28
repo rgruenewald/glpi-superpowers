@@ -35,7 +35,7 @@ class PushHookTest(unittest.TestCase):
         line = f'refs/heads/test {sha or self.sha} refs/heads/test {"0" * 40}\n'
         return subprocess.run(['bash', str(ROOT / '.githooks/pre-push')], cwd=self.root, env=self.env, input=line, text=True, capture_output=True)
 
-    def test_upgrade_comparison_uses_remote_ref_or_fails_closed_for_multiple_refs(self):
+    def test_profile_comparison_uses_remote_ref_or_fails_closed_for_multiple_refs(self):
         (self.root / 'scripts/check-local').write_text('echo "base=$SP_PUSH_BASE" >> checks.log\n')
         self.git('add', '.')
         self.git('commit', '-qm', 'candidate')
@@ -102,6 +102,32 @@ class PushHookTest(unittest.TestCase):
         self.git('rm', '-q', str(page.with_name('Other.md')))
         self.git('commit', '-qm', 'delete')
         self.assertEqual(classify(previous), 'all')
+
+    def test_only_known_php_changes_reduce_push_scope(self):
+        files = {
+            'src/Spam/Ledger.php': 'php-runtime', 'inc/config.class.php': 'php-runtime',
+            'tests/HistoryTest.php': 'php-tests', 'tests/queue.php': 'all',
+            'tests/e2e/example.spec.js': 'all', 'src/Spam/change.py': 'all',
+            'src/Spam/change.php.js': 'all', 'sql/install.sql': 'all',
+            '../../scripts/security/scan.py': 'all', '../../composer.lock': 'all',
+        }
+        plugin = self.root / 'plugins/superpowers'
+        for name in files:
+            path = plugin / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('initial')
+        self.git('add', '.')
+        self.git('commit', '-qm', 'inputs')
+        for name, profile in files.items():
+            with self.subTest(name=name):
+                base = self.git('rev-parse', 'HEAD').stdout.strip()
+                (plugin / name).write_text('changed')
+                self.git('commit', '-qam', 'change')
+                tip = self.git('rev-parse', 'HEAD').stdout.strip()
+                result = subprocess.check_output([sys.executable, str(ROOT / 'scripts/ci_profile.py')],
+                                                 cwd=self.root, text=True,
+                                                 env=dict(self.env, SP_PUSH_BASE=base, SP_PUSH_HEAD=tip))
+                self.assertEqual(result.strip(), profile)
 
     def test_success_runs_checks(self):
         result = self.hook()

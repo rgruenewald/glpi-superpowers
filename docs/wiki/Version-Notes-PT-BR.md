@@ -14,11 +14,11 @@ A proteção opcional contra spam coloca as mensagens bloqueadas em quarentena. 
 
 ## Ainda não lançado: respostas no painel do chamado
 
-E-mails e notas privadas nativas usam o mesmo painel, mas mantêm textos separados. A importação offline direta do Ticketmailer 2.11.0 preserva a opção de publicar sem enviar e-mail. Selecione **Somente no chamado** em vez de **E-mail** e confirme a resposta pública ou a solução. Escolha o status separadamente. Para enviar uma solução, escolha **Solucionado** no modo E-mail em vez de procurar um botão Solução do Ticketmailer.
+E-mails e notas privadas nativas usam o mesmo painel, mas mantêm textos separados. Selecione **Somente no chamado** em vez de **E-mail** e confirme a resposta pública ou a solução. Escolha o status separadamente. Para enviar uma solução, escolha **Solucionado** no modo E-mail em vez de procurar um botão Solução do Ticketmailer.
 
 ## GLPI Superpowers 3.0.0
 
-O GLPI Superpowers exige GLPI 12.0.x e PHP 8.3 ou posterior dentro da faixa de versões compatíveis com o GLPI. O Ticketmailer é um dos cinco módulos, todos desativados em uma nova instalação. Para instalações independentes, siga o guia de [migração offline](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md). Não desinstale os plugins. Depois, verifique as configurações, o histórico de envios e o acesso aos anexos.
+O GLPI Superpowers exige GLPI 12.0.x e PHP 8.3 ou posterior dentro da faixa de versões compatíveis com o GLPI. O Ticketmailer é um dos cinco módulos, todos desativados em uma nova instalação.
 
 As notas a seguir descrevem versões anteriores do Ticketmailer.
 

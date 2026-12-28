@@ -4,7 +4,9 @@
 
 **Compatibility:** GLPI Superpowers 3.x requires GLPI 12.0.x and PHP 8.3 or later within the range supported by GLPI. For GLPI 11.0.x, use Ticketmailer 2.11.0. Packaged integration targets GLPI 12.0.3.
 
-For existing installations use the [offline migration](migration.md), not an in-place Ticketmailer update. Enable only the required modules in Setup → Plugins → GLPI Superpowers. All start off. SMTP is required for outbound mail only.
+> Superpowers does not import data from standalone predecessors. Before installing, back up the database, configuration, plugin files and documents. **Deactivate the old plugins without uninstalling them.** Uninstalling can delete data. Do not rename their directories.
+
+Enable only the required modules in Setup → Plugins → GLPI Superpowers. All start off. SMTP is required for outbound mail only.
 
 Install from a GitHub release or the source repository. Marketplace publication has not been verified; the included catalog metadata is preparation, not proof of listing or acceptance.
 
@@ -60,7 +62,7 @@ The spam collector stores an upper UID limit for each round. Existing cursors re
 
 For older audit tables without a timeline column, keep writes paused until installation finishes. If interrupted, rerun the installer with the same code. It resumes only rows marked by the migration, leaving explicit pending and failed timeline entries unchanged. Check audit counts and pending operations against your backup before resuming mail. If an older installer already wrote a pending default before it stopped, those rows cannot be distinguished from genuine pending work. Do not mark them all recorded or resend mail. Rehearse the upgrade from the pre-upgrade backup and reconcile any later activity before restoring data.
 
-When upgrading from 3.0.0, pause writes and use the database time zone in which the existing mail dates were recorded. The installer converts the audit date to TIMESTAMP and nine keys to unsigned integers. It rejects negative keys and dates that cannot be represented without changing the displayed time. Review the affected table before retrying. Do not run a global GLPI migration or the legacy importer for this upgrade. The versioned SQL files document the schema changes. Do not edit plugin tables manually during an upgrade.
+When upgrading from 3.0.0, pause writes and use the database time zone in which the existing mail dates were recorded. The installer converts the audit date to TIMESTAMP and nine keys to unsigned integers. It rejects negative keys and dates that cannot be represented without changing the displayed time. Review the affected table before retrying. Do not run a global GLPI migration for this upgrade. The versioned SQL files document the schema changes. Do not edit plugin tables manually during an upgrade.
 
 ## Configuration
 

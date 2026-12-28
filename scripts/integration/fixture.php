@@ -12,7 +12,11 @@ if (($argv[1] ?? '') === 'standard') {
 ob_start();
 require '/usr/local/bin/e2e-fixture.php';
 $data = json_decode(ob_get_clean(), true, flags: JSON_THROW_ON_ERROR);
-Config::setConfigurationValues('plugin:superpowers', ['modules' => '{}', 'creation_0_0' => 'exclusive']);
+Config::setConfigurationValues('plugin:superpowers', [
+    'modules' => '{}',
+    'creation_0_0' => 'exclusive',
+    'pin_native_solution' => '1',
+]);
 $user = new User();
 if (!$user->getFromDBbyName('glpi')) {
     throw new RuntimeException('Missing local admin');

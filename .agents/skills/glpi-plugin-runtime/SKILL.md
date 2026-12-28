@@ -37,7 +37,6 @@ Product paths are relative to `plugins/superpowers/`. Run shared tools at the re
 - `Modules::KEYS` lists the stored switches. `Modules` owns opt-in activation and predecessor conflict detection. Keep administrative access available with everything disabled. A module must also guard direct endpoints.
 - Navigation owns logo, shortcuts and landing. Board owns workspace views. Share profile scope and saved searches, not feature activation.
 - Notifications owns the GLPI queue. Compose colliding callbacks with the mailer explicitly in setup.php and hook.php. Verify all switch combinations with `tests/modules.php`, which derives the matrix from `Modules::KEYS`.
-- LegacyMigration is an explicit CLI-only offline copy, never an install hook.
 
 ## Class map (inc/)
 
@@ -74,7 +73,7 @@ docker compose up -d --build
 # plugin mounted at /var/www/html/plugins/superpowers
 ```
 
-Fresh install only. For existing plugins follow plugins/superpowers/docs/migration.md before activating anything:
+For a fresh installation:
 
 ```bash
 cp -R plugins/superpowers /var/www/glpi/plugins/superpowers

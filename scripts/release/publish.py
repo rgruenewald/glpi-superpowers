@@ -157,6 +157,10 @@ def plan_or_publish(
 
     # 3. Local CI verification
     if not skip_ci:
+        # Fail before the expensive gate, without creating any output. Staging
+        # checks again because the directory can change during CI.
+        if out.exists():
+            release.check_output(out, version)
         run = run_local_ci(ci_mode, root)
     if publish:
         verify_release_candidate(root, candidate_head)

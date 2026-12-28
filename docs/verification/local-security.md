@@ -52,6 +52,23 @@ CI also records private commit/snapshot-bound reports, including the runtime
 package hashes. See [toolchain policy](toolchain.md) for pins, baseline limitations,
 report privacy, update responsibilities and independent-enforcement boundaries.
 
+### Optional offline PHP call probe
+
+With the locked Composer dev dependencies (including transitive `nikic/php-parser`)
+and the existing local PHP image, run from the repository root:
+
+```sh
+docker run --rm --pull=never --network=none --read-only -v "$PWD:/repo:ro" -w /repo superpowers/test-php:8.3 php scripts/security/php-calls.php
+python3 plugins/superpowers/tests/release/test_php_security.py
+```
+
+The probe parses the runtime paths listed in `phpstan.neon` without executing
+plugin code. It flags eval, backticks and direct calls to exec, system, passthru,
+shell_exec, proc_open, popen, pcntl_exec and unserialize. Exit 0 means no matches,
+1 means review the reported locations and 2 means the probe failed. Namespaced
+functions may shadow built-ins. Dynamic calls and data flow are not analyzed.
+Neither the probe nor its standalone fixtures are CI gates.
+
 ## Source-security policy
 
 The `javascript-code-scanning.qls` and `python-code-scanning.qls` default suites
@@ -109,9 +126,12 @@ disposable packaged GLPI installation/migration/SMTP/browser integration. The
 pre-push hook invokes `scripts/ci all` and checks source cleanliness and HEAD
 stability. Only a single fast-forward branch update with a known base may use
 one of the [restricted push profiles](../RELEASING.md#pre-push-profiles).
-Handbook-only text changes run documentation checks; translation-catalog-only
-changes omit just the isolated UI benchmark. Neither profile is release evidence.
-No success cache is used.
+Handbook-only text changes run documentation checks. Catalog-only updates omit
+CodeQL and the UI benchmark. Selected PHP-only changes omit CodeQL, but retain
+PHPStan and the PHP matrix. Only PHPUnit-class-only changes also omit GLPI
+integration among the PHP profiles. Changes to the scanner, lockfiles, JS/TS or
+Python still require full CI. No reduced profile is release evidence and no
+success cache is used.
 
 Release remains an explicit local operation, not an Actions approval:
 

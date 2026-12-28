@@ -11,8 +11,9 @@ async function login(browser, user = 'glpi') {
   const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(7500);
   page.on('pageerror', error => console.error(error.message.slice(0, 160)));
-  if (user === 'glpi') {
-    await fixtureLogin(page);
+  // Only the self-service branding check needs to render the landing page.
+  if (user === 'glpi' || user === 'tech') {
+    await fixtureLogin(page, user, user);
     return page;
   }
   await page.goto('/');
@@ -485,7 +486,6 @@ async function mailSettings(page) {
     const panel = root.locator('[data-mail-panel="' + key + '"]');
     await expect(panel.first()).toBeVisible();
     if (key === 'actions') {
-      // legacy.php imports the separate Solution action, not an approval pin.
       await expect(root.locator('[name=pin_native_solution]')).toBeChecked();
       await expect(root.locator('[name=pin_native_validation]')).not.toBeChecked();
     }

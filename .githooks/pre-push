@@ -20,7 +20,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     echo 'Push rejected: check out the commit being pushed so it can be tested.' >&2
     exit 1
   fi
-  # Multiple destinations may have different bases. Require both upgrade cases
+  # Multiple destinations may have different bases. Use the full profile
   # rather than making the check depend on ref order.
   if $check; then SP_PUSH_BASE=; else SP_PUSH_BASE=$remote_sha; fi
   branch_update=no

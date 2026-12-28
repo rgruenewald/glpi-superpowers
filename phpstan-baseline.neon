@@ -37,12 +37,6 @@ parameters:
 			path: plugins/superpowers/ajax/ticket_preview.php
 
 		-
-			message: '#^Instantiated class Glpi\\Kernel\\Kernel not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: plugins/superpowers/bin/migrate.php
-
-		-
 			message: '#^Instantiated class Glpi\\Exception\\Http\\BadRequestHttpException not found\.$#'
 			identifier: class.notFound
 			count: 1
@@ -371,12 +365,6 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: plugins/superpowers/src/Branding.php
-
-		-
-			message: '#^Constant GLPI_PLUGIN_DOC_DIR not found\.$#'
-			identifier: constant.notFound
-			count: 3
-			path: plugins/superpowers/src/LegacyMigration.php
 
 		-
 			message: '#^Access to constant ADD_CSS on an unknown class Glpi\\Plugin\\Hooks\.$#'

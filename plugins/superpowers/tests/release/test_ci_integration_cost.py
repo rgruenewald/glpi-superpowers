@@ -11,6 +11,32 @@ image_key = runpy.run_path(str(ROOT / 'scripts/release/glpi-image.py'))['key']
 
 
 class IntegrationCostTest(unittest.TestCase):
+    def test_file_schedule_balances_e2e_and_queued_stacks(self):
+        plan = runpy.run_path(str(ROOT / 'scripts/release/integration-matrix.py'))['plan_files']
+        # Observed (case count, whole-file JUnit seconds), independent of planner hints.
+        sample = {
+            'compose-accessibility': (4, 26), 'compose-dock': (21, 179),
+            'compose-preload': (12, 96), 'compose-toolbar-layout': (3, 20),
+            'compose': (20, 229), 'exclusive-creation': (7, 121),
+            'private-notifications': (1, 2), 'ticket-status-permissions': (12, 108),
+            'ticket-status': (14, 94), 'timeline-button-height': (3, 7),
+            'unified': (13, 129),
+        }
+        files = {name + '.spec.js': values for name, values in sample.items()}
+        cases = {(file, i): [file, str(i)] for file, (count, _) in files.items() for i in range(count)}
+        for shards in (1, 2, 4):
+            with self.subTest(shards=shards):
+                groups = plan(cases, shards, shards)
+                self.assertEqual(groups, plan(dict(reversed(cases.items())), shards, shards))
+                self.assertEqual(len(groups), shards)
+                self.assertTrue(all(groups))
+                self.assertCountEqual([file for group in groups for file in group], files.keys())
+                # Each follow-up starts in the first free slot, not a fixed shard.
+                loads = [sum(files[file][1] for file in group) for group in groups]
+                for seconds in (220, 75):
+                    loads[loads.index(min(loads))] += seconds
+                self.assertLessEqual(max(loads), sum(loads) / shards + 10)
+
     def test_build_key_includes_context_base_and_both_arguments(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

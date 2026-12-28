@@ -64,7 +64,7 @@ Open a ticket and select **Email reply** or **Answer**. Write beside the timelin
 
 **Supported:** GLPI Superpowers 3.x requires GLPI 12.0.x and PHP 8.3 or later within the range supported by GLPI. The packaged integration target is GLPI 12.0.3. Marketplace listing has been submitted and is pending review; availability and acceptance have not been verified yet.
 
-For existing standalone installations, follow the [offline migration guide](docs/migration.md) first. Do not uninstall or simply rename the old directory.
+> Superpowers does not import data from standalone predecessors. Before installing, back up the database, configuration, plugin files and documents. **Deactivate the old plugins without uninstalling them.** Uninstalling can delete data. Do not rename their directories.
 
 1. For a fresh install, extract the release package so GLPI finds `plugins/superpowers/setup.php`.
 2. Install and enable **GLPI Superpowers** through GLPI’s plugin administration or run these commands from the GLPI root as the web server user, replacing ADMIN with a GLPI administrator login:

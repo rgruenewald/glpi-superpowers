@@ -9,7 +9,6 @@ parameters:
         - plugins/superpowers/tests/static/frontend.stub
     paths:
         - plugins/superpowers/src
-        - plugins/superpowers/bin
         - plugins/superpowers/inc
         - plugins/superpowers/front
         - plugins/superpowers/ajax

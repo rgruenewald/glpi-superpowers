@@ -40,7 +40,7 @@ if [[ ${1:-all} == all && ${SUPERPOWERS_CI_TRIGGER:-} == pre-push &&
       ${SP_SINGLE_BRANCH:-0} == 1 && ${SUPERPOWERS_SCREENSHOTS:-0} == 0 &&
       -z ${PERFORMANCE_CANDIDATE_SCRIPT:-} && -z ${CHROMIUM:-} ]]; then
   profile=$(python3 scripts/ci_profile.py)
-  [[ $profile == all || $profile == handbook || $profile == catalogs ]] || exit 1
+  [[ $profile =~ ^(all|handbook|catalogs|php-runtime|php-tests)$ ]] || exit 1
 fi
 
 # Workers share the parent evidence directory and never initialize/finalize it.
@@ -76,7 +76,7 @@ if [ "${1:-}" != _worker ]; then
   finish() {
     result=$?
     trap - EXIT
-    if [[ $result == 0 && $profile =~ ^(all|catalogs|quick|package|integration)$ ]]; then
+    if [[ $result == 0 && $profile =~ ^(all|catalogs|php-runtime|php-tests|quick|package|integration)$ ]]; then
       sha256sum --check "$SUPERPOWERS_EVIDENCE_DIR/archives.sha256" || result=1
     fi
     # A broken console must not interrupt finalization or replace a gate error.
@@ -120,13 +120,6 @@ build_php_test() {
   rm -f -- "$iid"
   BUILDKIT_PROGRESS=plain docker --context "$context" build --iidfile "$iid" --build-arg "PHP_IMAGE=$(php_image "$1")" \
     -t "superpowers/test-php:$1" docker/test 2>&1 | python3 scripts/ci-timing.py build-cache "php-$1-build"
-}
-
-run_php_lint() {
-  local ver="$1" image="$2"
-  echo "--- PHP $ver Syntax Lint ---"
-  docker --context "$context" run --rm -v "$PWD:/app:ro" -w /app "$image" sh -c \
-    "find plugins -name '*.php' -exec php -l {} +"
 }
 
 run_php_unit() {
@@ -189,8 +182,6 @@ gate_php_matrix() {
     # Another worktree may replace the shared tag between any two steps.
     image=$(<"$SUPERPOWERS_EVIDENCE_DIR/php-$ver.iid")
     [[ $image =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "Invalid PHP $ver image ID" >&2; return 1; }
-    timed "php-$ver-lint" run_php_lint "$ver" "$image"
-    timed "php-$ver-unit" run_php_unit "$ver" "$image"
     run_php_scripts "$ver" "$image"
   done
 }
@@ -283,11 +274,16 @@ case "$mode" in
     prepare_browser
     timed package-contracts gate_package_and_contracts
     # Keep UI timing measurements isolated from CodeQL, PHP and GLPI workloads.
-    timed parallel-gates python3 scripts/ci-parallel.py
-    if [[ $profile == catalogs ]]; then
-      echo '=== CATALOG PROFILE PASSED ==='
-    else
+    if [[ $profile == all ]]; then
+      timed parallel-gates python3 scripts/ci-parallel.py
       echo "=== ALL LOCAL CI GATES PASSED ==="
+    else
+      echo "Pre-push profile $profile: no CodeQL source or analysis inputs changed."
+      if [[ $profile == php-tests ]]; then
+        echo 'Only PHPUnit test classes changed; no GLPI integration inputs changed.'
+      fi
+      timed parallel-gates python3 scripts/ci-parallel.py "$profile"
+      echo "=== PRE-PUSH PROFILE $profile PASSED ==="
     fi
     ;;
   quick)

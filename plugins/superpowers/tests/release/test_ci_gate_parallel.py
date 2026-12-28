@@ -203,17 +203,22 @@ timed() {
                 self.assertEqual(steps.count('glpi-image-build'), int(mode == 'all'))
                 self.assertEqual(steps.count('integration-matrix'), int(mode == 'all'))
             full_steps = steps
-            for profile in ('catalogs', 'handbook'):
+            for profile in ('catalogs', 'php-runtime', 'php-tests', 'handbook'):
                 events.write_text('')
                 (scripts / 'ci_profile.py').write_text(f'print({profile!r})')
                 hook_env = dict(env, SP_SINGLE_BRANCH='1', SUPERPOWERS_CI_TRIGGER='pre-push')
                 subprocess.run(['bash', 'scripts/ci', 'all'], cwd=folder, env=hook_env,
                                check=True, capture_output=True, timeout=30)
                 actual = events.read_text().splitlines()
-                if profile == 'catalogs':
-                    self.assertCountEqual(actual, [step for step in full_steps if step != 'ui-performance'])
-                else:
+                if profile == 'handbook':
                     self.assertEqual(actual, ['wiki-links', 'handbook-navigation'])
+                    continue
+                omitted = {'security', 'codeql'}
+                if profile == 'catalogs':
+                    omitted.add('ui-performance')
+                if profile == 'php-tests':
+                    omitted.update(('glpi-image-build', 'integration-matrix'))
+                self.assertCountEqual(actual, [step for step in full_steps if step not in omitted])
             for override in ({'SUPERPOWERS_CI_TRIGGER': 'publisher'}, {'SUPERPOWERS_SCREENSHOTS': '1'},
                              {'SP_SINGLE_BRANCH': '0'}, {'PERFORMANCE_CANDIDATE_SCRIPT': 'override.js'}):
                 events.write_text('')

@@ -52,7 +52,7 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 mkdir "$RELEASE_PLUGIN_DIR" "$RELEASE_FIXTURE_DIR"
-cp -R plugins/superpowers/{ajax,bin,front,inc,locales,public,sql,src,templates,hook.php,setup.php,logo.png} "$RELEASE_PLUGIN_DIR/"
+cp -R plugins/superpowers/{ajax,front,inc,locales,public,sql,src,templates,hook.php,setup.php,logo.png} "$RELEASE_PLUGIN_DIR/"
 cp docker/glpi/e2e-fixture.php scripts/release/migration.php "$RELEASE_FIXTURE_DIR/"
 chmod -R a+rX "$work"
 build=--build

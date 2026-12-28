@@ -6,6 +6,8 @@ import subprocess
 
 HANDBOOK = re.compile(rb'(?:docs/(?:handbook|wiki)|plugins/superpowers/docs/wiki)/[A-Za-z0-9_-]+[.]md')
 CATALOG = re.compile(rb'plugins/superpowers/locales/(?:superpowers[.][a-z]{2}[.](?:po|mo)|[a-z]{2}_[A-Z]{2}[.]mo)')
+PHP_RUNTIME = re.compile(rb'plugins/superpowers/(?:src|inc|front|ajax)/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+[.]php')
+PHP_TEST = re.compile(rb'plugins/superpowers/tests/[A-Za-z0-9_]+Test[.]php')
 
 
 def profile(base, tip):
@@ -36,6 +38,10 @@ def profile(base, tip):
         return 'handbook'
     if all(CATALOG.fullmatch(path) for path in paths):
         return 'catalogs'
+    if all(PHP_RUNTIME.fullmatch(path) for path in paths):
+        return 'php-runtime'
+    if all(PHP_TEST.fullmatch(path) for path in paths):
+        return 'php-tests'
     return 'all'
 
 

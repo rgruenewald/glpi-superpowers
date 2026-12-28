@@ -89,16 +89,7 @@ check_upgrade() {
     lifecycle superpowers:uninstalled
 }
 timed suite-upgrade check_upgrade
-check_legacy() {
-    plugin install superpowers --username=glpi
-    php -- seed < scripts/integration/legacy.php
-    php plugins/superpowers/bin/migrate.php check
-    php plugins/superpowers/bin/migrate.php import --offline
-    php plugins/superpowers/bin/migrate.php import --offline
-    php -- verify < scripts/integration/legacy.php
-    plugin activate superpowers
-}
-timed suite-legacy check_legacy
+timed suite-reinstall install superpowers
 SP_FIXTURE=$(timed suite-fixture php /opt/suite/fixture.php)
 export SP_FIXTURE
 ui on

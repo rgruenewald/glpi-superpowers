@@ -24,6 +24,4 @@ php bin/console db:install \
   --db-user="${GLPI_DB_USER}" \
   --db-password="${GLPI_DB_PASSWORD}"
 
-# Activation is explicit: an upgrade may require an offline import first.
-
 echo "[glpi] first-boot setup complete."

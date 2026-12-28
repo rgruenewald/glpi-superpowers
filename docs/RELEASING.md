@@ -7,9 +7,9 @@ is one plugin with key `superpowers`, one VERSION, one Release Please package,
 tags `vX.Y.Z` and one set of assets in `dist/`. Appearance, navigation, workspace,
 mailer, agent notifications and knowledge base ship together. All modules default to off.
 Version 3.0.0 is the first Superpowers baseline, not evidence of publication.
-Do not overwrite a Ticketmailer installation in place. Back up the database and
-files, follow the [offline migration procedure](../plugins/superpowers/docs/INSTALLATION.md),
-then review settings before enabling individual modules.
+Superpowers does not import data from standalone plugins. Do not overwrite or
+uninstall a predecessor to switch products. Back up the database and files and
+follow the [installation guide](../plugins/superpowers/docs/INSTALLATION.md).
 
 For ordinary changes, merge a short-lived branch directly into `main` or use a
 squash PR, subject to the [integration rules](../CONTRIBUTING.md#integrating-changes).
@@ -86,7 +86,7 @@ The advertised compatibility range remains unchanged.
   Do not publish manually around failed gates.
 
 Assets: superpowers-X.Y.Z.tar.gz, superpowers.xml, superpowers.spdx.json, SHA256SUMS. The archive has a
-single superpowers/ runtime tree (including src/ and bin/migrate.php), no vendor/dev/test/agent files, and includes
+single superpowers/ runtime tree (including src/), no vendor/dev/test/agent files, and includes
 the shared license and security documentation. Repository tooling, including
 root composer.json, is not shipped. No runtime Composer packages are currently
 needed; adding one deliberately blocks packaging until its inclusion is designed.
@@ -200,8 +200,14 @@ the log explains the reduced scope. A reduced pass is not a full CI pass.
   link checks, their regression tests and the handbook language-navigation test.
   Edit the source and regenerate the Pages copy, never edit the copy directly.
 - `catalogs`: only existing plugin translation catalogs (language PO/MO files
-  and runtime MO aliases). Run every gate except the isolated UI benchmark:
-  its fixed markup, JavaScript and stylesheet do not use the catalogs.
+  and runtime MO aliases). Omit CodeQL and the isolated UI benchmark: neither
+  reads translation catalogs. Keep both PHP and GLPI matrices.
+- `php-runtime`: PHP files under the plugin's `src/`, `inc/`, `front/` or
+  `ajax/` only. Omit CodeQL, which analyzes JavaScript/TypeScript and Python.
+  Retain PHPStan, dependency audits, packaging, UI checks and both matrices.
+- `php-tests`: only top-level PHPUnit classes (`tests/*Test.php`). As above,
+  but omit disposable GLPI stacks too. Neither the package nor GLPI fixtures
+  consume these classes. Changes to shared fixtures still use full CI.
 
 Mixed or unknown paths, additions, removals, renames, file mode changes,
 unknown bases, tags, multiple destinations and explicit screenshot requests
@@ -239,11 +245,12 @@ full CI savings from this standalone comparison or change the default on one run
 
 ### COMPUTE WINS: isolated reuse within CI
 
-- The ten standalone PHP checks share one read-only disposable container per
+- Syntax lint and the nine standalone PHP checks share one read-only container per
   PHP version. Each runs in a separate interpreter with its own temporary and
   session directory and individual timing. The container is removed at exit;
-  its 30-minute lifetime also bounds orphaned containers. Lint and PHPUnit
-  remain separate. The first failing script fails the gate.
+  its 30-minute lifetime also bounds orphaned containers. PHPUnit still runs
+  between lint and the standalone checks in a separate container with a
+  writable JUnit mount. The first failure stops the gate.
 - Disposable suites bind running GLPI and database IDs once per needed service
   after startup. Non-interactive fixture commands keep stdin, user, environment
   and Docker context. Missing or ambiguous IDs fail closed. A lost container
@@ -280,6 +287,8 @@ The publisher copies only the four verified assets from the CI run
 it just launched to `dist/` (or `--out`), compares their hashes with that run's
 summary and verifies the staged assets. It does not rebuild or accept an old
 run. Only the explicit dry-run-only `--skip-ci` path builds its own assets.
+The publisher checks an existing output directory before CI and again before
+staging. Keep it empty or use only regular files from this release.
 Standalone Superpowers builds still default to `dist/`.
 
 In `all` and `quick`, Composer and npm install and audit independently. npm
@@ -347,8 +356,9 @@ process groups.
   do not prune unrelated networks. Leave unset for Docker allocation.
 
 The matrix groups spec files by estimated duration (rounded local JUnit
-seconds per case, seven for new files). When four shards occupy all four
-slots, two smaller groups leave room for the module and smoke suites.
+seconds per case, seven for new files). When two or four shards fill all
+slots, the scheduler budgets 220 and 75 seconds for the queued module and
+smoke suites when assigning files. These estimates never change the inventory.
 Review the weights in scripts/release/integration-matrix.py when timings drift.
 Discovery and execution share the private shard-N.txt Playwright test lists.
 If there are too few files to fill the groups, Playwright partitions individual
@@ -359,7 +369,7 @@ scenario still use browser login.
 Before startup, JSON discovery checks that the shards are nonempty, disjoint
 and exhaustively cover the unsharded suite; the private `e2e-inventory.json`
 records this mapping. Each worker checks JUnit file/title pairs against its
-assigned IDs. Workspace smoke uses a separate, fixed seven-case contract in
+assigned IDs. Workspace smoke uses a separate, fixed eight-case contract in
 `scripts/verify/e2e_report.py`. Review that list when changing smoke scenarios.
 Missing, extra, duplicate, skipped or failed cases and inconsistent counts fail CI.
 Reports and timings include the version and shard number.
@@ -384,36 +394,14 @@ The isolated shards check activation after installation, enable the mailer for
 browser tests, then deactivate and uninstall the plugin. Fresh GLPI processes
 check plugin status, schema retention on deactivation, and removal of plugin
 tables and configuration on uninstall. The separate module suite uses the same
-archive and tests offline import. Run it standalone with `bash scripts/integration/suite.sh`
+archive and exercises Superpowers upgrades and module interactions. Run it standalone with `bash scripts/integration/suite.sh`
 to build a disposable candidate instead.
 
-### Required predecessor rehearsal
+### Superpowers upgrades
 
-[Ticketmailer 2.11.0 imports directly](../plugins/superpowers/docs/migration.md)
-into the Superpowers candidate on the primary GLPI 12 target. This is an
-**offline import**, not an in-place Marketplace update. It does not certify
-other predecessor versions, GLPI upgrades or all previous Superpowers releases.
-
-Before running the gate, put the original [v2.11.0 release asset](https://github.com/rgruenewald/glpi-superpowers/releases/tag/v2.11.0)
-at `.cache/ticketmailer-2.11.0.tar.gz` (ignored, per checkout) or export
-`SUPERPOWERS_TICKETMAILER_211_ARCHIVE` pointing to the local file. No download
-or substitute build is attempted. Missing or different bytes fail the gate.
-Expected SHA-256: `b47644c1ffcdea193251eadff67f82b7f4056d3305f350b058aedca1e6073932`.
-
-- Full publisher CI always requires both cases, including its default dry run.
-- `scripts/ci all` and `scripts/ci integration` require both on changes to
-  installation, schema, importer, migration fixtures, package builder or
-  upgrade machinery (see `UPGRADE_PATHS` in `scripts/release/integration-matrix.py`).
-  Local checks compare the working tree including new files with the merge base
-  of HEAD and origin/main. The push hook compares against the destination SHA.
-  Unknown bases, new refs and multiple destinations require both cases.
-  Quick checks are not release evidence.
-- Each case uses a separate disposable project and the verified CI archive.
-  `upgrade-211-defaults.log` covers unmodified settings. `upgrade-211.log` covers
-  seeded history, attachments, preferences, conflict rejection, interrupted
-  import, repeat import, GLPI restart, browser access and restoration of the old
-  database and plugin documents. Both require empty Mailpit. Keep these timing
-  groups separate; the restart precludes complete GLPI resource totals.
+The module suite verifies the Superpowers upgrade lifecycle and a clean
+reinstall. No standalone plugin code, data or archive is required. Historical
+CI summaries retain their original stack names for comparisons only.
 
 The six wiki regression cases belong to the standalone `scripts/sync-wiki --dry-run`
 check alongside Pages comparison and link validation, not release discovery.

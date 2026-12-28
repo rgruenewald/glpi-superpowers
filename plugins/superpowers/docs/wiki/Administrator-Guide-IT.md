@@ -94,7 +94,7 @@ Ticketmailer è un **client per l’invio di email dal contesto dei ticket**, no
 
 In **Ticketmailer → Risposte e cronologia**, assegna i profili dell’interfaccia centrale che possono usare Ticketmailer. Gli altri profili mantengono le azioni native dei ticket di GLPI.
 
-Se necessario, attiva qui **Risposta pubblica senza email**. Nelle nuove installazioni è disattivata. L’[importazione offline diretta](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md) da Ticketmailer 2.11.0 a Superpowers 3.0.0 usa la precedente opzione combinata per risposte e soluzioni. Disattiva il plugin precedente senza disinstallarlo. Prima dell’attivazione verifica impostazioni, permessi, allegati e notifiche su una copia ripristinata.
+Se necessario, attiva qui **Risposta pubblica senza email**. Nelle nuove installazioni è disattivata.
 
 In **Azioni e campi** puoi fissare **Soluzione** e **Richiedi approvazione**. Entrambe sono disattivate per impostazione predefinita. Possono apparire solo le azioni consentite da GLPI per il ticket e non nascoste nei dettagli del ticket. **Entità superiori nell’elenco dei mittenti** mostra il percorso dell’entità senza cambiare i mittenti disponibili.
 

@@ -94,7 +94,7 @@ O Ticketmailer é um **cliente de envio de e-mails no contexto de chamados**, n�
 
 Em **Ticketmailer → Respostas e linha do tempo**, atribua os perfis da interface central que podem usar o Ticketmailer. Os demais perfis mantêm as ações nativas de chamados do GLPI.
 
-Se necessário, ative ali a opção **Resposta pública sem e-mail**. Ela vem desativada em novas instalações. A [importação offline direta](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md) do Ticketmailer 2.11.0 para o Superpowers 3.0.0 usa a opção anterior que combinava respostas e soluções. Desative o plugin anterior sem desinstalá-lo. Antes da ativação, verifique as configurações, permissões, anexos e notificações em uma cópia restaurada.
+Se necessário, ative ali a opção **Resposta pública sem e-mail**. Ela vem desativada em novas instalações.
 
 Em **Ações e campos**, você pode fixar **Solução** e **Solicitar aprovação**. Ambas vêm desativadas por padrão. Só podem aparecer ações permitidas pelo GLPI para o chamado e não ocultadas em Detalhes do chamado. **Entidades superiores na lista de remetentes** mostra o caminho da entidade sem alterar os remetentes disponíveis.
 

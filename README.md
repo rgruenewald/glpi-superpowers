@@ -97,11 +97,13 @@ Review these design boundaries before enabling **Ticketmailer** or **Agent Notif
 - **Two separate mail paths.** Ticketmailer sends composed emails directly through GLPI’s configured SMTP transport and sets `_disablenotif=1` on the resulting public followup so GLPI does not send a duplicate notification. **Internal note** mounts GLPI’s native private `ITILFollowup` (keeping native private-followup notifications). **Agent Notifications** uses GLPI’s native notification queue and never delivers composed Ticketmailer emails.
 - **Access control and attachments.** Viewing the send log, message details, or stored attachments requires `Ticket::canViewItem()`. Sending requires the central interface and active profile ticket `UPDATE` rights. Replies also require entity access, ticket `READ` + `UPDATE`, followup creation permission, and the applicable reply policy; **New email** requires `CREATE`, `READ`, and `UPDATE` in the selected sender entity. Private followups and their documents are never offered or sent.
 - **Best-effort mailbox guard.** Recipients matching an active `glpi_mailcollectors.login` email address trigger a warning and require an explicit CSRF-protected override. Aliases, forwarding, and non-email collector logins are **not** detected.
-- **Migrating from a standalone predecessor plugin?** Follow the [offline migration guide](plugins/superpowers/docs/migration.md) first. Do not uninstall, simply rename, or run overlapping predecessor plugins alongside GLPI Superpowers.
+- **Avoid duplicate actions.** Do not run plugins with overlapping functions alongside GLPI Superpowers.
 
 ---
 
 ## Quick Start
+
+> Superpowers does not import data from standalone predecessors. Before installing, back up the database, configuration, plugin files and documents. **Deactivate the old plugins without uninstalling them.** Uninstalling can delete data. Do not rename their directories.
 
 **Compatibility:** **GLPI 12.0.x** (`12.0.0–12.0.99`) and **PHP ≥ 8.3** within GLPI’s supported range. The packaged integration target is **GLPI 12.0.3**.
 
@@ -126,7 +128,7 @@ Review these design boundaries before enabling **Ticketmailer** or **Agent Notif
 1. Open **Setup → Plugins → Marketplace** in GLPI 12 and search for **GLPI Superpowers** (not the standalone predecessor).
 2. Install, enable, and configure modules under **Setup → Plugins → GLPI Superpowers**.
 
-For upgrades, checksum verification, and offline migration from a standalone predecessor plugin, see the installation guides in all six languages under [Documentation](#documentation) and the [offline migration guide](plugins/superpowers/docs/migration.md).
+For Superpowers upgrades and checksum verification, see the installation guides in all six languages under [Documentation](#documentation).
 
 ---
 

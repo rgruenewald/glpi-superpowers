@@ -10,7 +10,9 @@ Este guia se destina aos administradores do GLPI que vão instalar, atualizar ou
 
 - **GLPI 12.0.x** e **PHP ≥ 8.3** dentro da faixa de versões compatíveis com o GLPI.
 - Um backup atualizado do banco de dados, da configuração, dos arquivos dos plugins e dos documentos do GLPI.
-- **Vai migrar de plugins independentes anteriores?** Siga primeiro o [guia de migração offline](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md). Nunca desinstale ou renomeie esses plugins nem os execute junto com o GLPI Superpowers se tiverem funções em comum.
+- Não execute plugins com as mesmas funções em paralelo com o GLPI Superpowers.
+
+> O Superpowers não importa dados dos antigos plugins independentes. Antes da instalação, faça backup do banco de dados, da configuração, dos arquivos dos plugins e dos documentos. **Desative os plugins antigos sem desinstalá-los.** A desinstalação pode apagar dados. Não renomeie os diretórios desses plugins.
 
 ---
 
@@ -46,7 +48,6 @@ Estrutura esperada de diretórios:
 ├── templates/
 ├── public/
 ├── locales/
-├── bin/migrate.php
 └── sql/
 ```
 

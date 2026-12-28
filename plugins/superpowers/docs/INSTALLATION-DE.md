@@ -11,7 +11,9 @@
 - Für Neue E-Mail: Rechte zum Erstellen, Aktualisieren und Lesen von Tickets in einer berechtigten Einheit mit gültiger Absenderadresse.
 - Datenbankrechte für Installation und Aktualisierung von GLPI-Plugins.
 
-Für bestehende Installationen gilt die [Offline-Migration](migration.md). Ticketmailer nicht überschreiben oder deinstallieren. Aktivieren Sie unter Konfiguration → Plugins → GLPI Superpowers nur die benötigten Module. Alle sind zunächst aus. SMTP ist nur für den Mailversand erforderlich.
+> Superpowers übernimmt keine Daten aus früheren Einzelplugins. Sichern Sie vor der Installation Datenbank, Konfiguration, Plugin-Dateien und Dokumente. **Deaktivieren Sie die Vorgänger, ohne sie zu deinstallieren.** Eine Deinstallation kann Daten löschen. Benennen Sie die Plugin-Verzeichnisse nicht um.
+
+Aktivieren Sie unter Konfiguration → Plugins → GLPI Superpowers nur die benötigten Module. Alle sind zunächst aus. SMTP ist nur für den Mailversand erforderlich.
 
 Eine Veröffentlichung oder Annahme im GLPI Marketplace ist nicht nachgewiesen. Nutzen Sie ein GitHub-Release oder den Quellcode. Vorhandene Katalogmetadaten belegen keine Aufnahme in den Marketplace.
 

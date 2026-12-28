@@ -14,11 +14,11 @@ La protection antispam facultative place les messages bloqués en quarantaine. E
 
 ## À paraître : réponses dans le volet de rédaction du ticket
 
-Les courriels et les notes privées de GLPI partagent le même volet, mais leurs textes restent séparés. L’importation directe hors ligne depuis Ticketmailer 2.11.0 conserve l’option de publication sans courriel. Sélectionnez **Dans le ticket uniquement** au lieu de **Courriel**, puis confirmez la publication de la réponse ou de la solution. Choisissez le statut séparément. Pour envoyer une solution, choisissez **Résolu** en mode Courriel plutôt que de chercher un bouton Solution de Ticketmailer.
+Les courriels et les notes privées de GLPI partagent le même volet, mais leurs textes restent séparés. Sélectionnez **Dans le ticket uniquement** au lieu de **Courriel**, puis confirmez la publication de la réponse ou de la solution. Choisissez le statut séparément. Pour envoyer une solution, choisissez **Résolu** en mode Courriel plutôt que de chercher un bouton Solution de Ticketmailer.
 
 ## GLPI Superpowers 3.0.0
 
-GLPI Superpowers nécessite GLPI 12.0.x et PHP 8.3 ou une version ultérieure prise en charge par GLPI. Ticketmailer est l’un des cinq modules, tous désactivés à la première installation. Pour les installations autonomes, suivez le [guide de migration hors ligne](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md). Ne désinstallez rien. Vérifiez ensuite les paramètres, l’historique des envois et l’accès aux pièces jointes.
+GLPI Superpowers nécessite GLPI 12.0.x et PHP 8.3 ou une version ultérieure prise en charge par GLPI. Ticketmailer est l’un des cinq modules, tous désactivés à la première installation.
 
 Les notes qui suivent concernent les versions antérieures de Ticketmailer.
 

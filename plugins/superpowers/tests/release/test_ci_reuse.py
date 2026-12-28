@@ -13,7 +13,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[4]
 cache = runpy.run_path(str(ROOT / 'scripts/ci-phpstan.py'))
 CASES = ('board standard-filters notifications knowledge modules quick-settings quick-write '
-         'ticket-rules forwarded-requester legacy-migration').split()
+         'ticket-rules forwarded-requester').split()
 
 
 class ReuseTest(unittest.TestCase):
@@ -67,7 +67,10 @@ gate_php_matrix
                     self.assertEqual(calls, [])
                 else:
                     self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertEqual(len(calls), 3)
+                    self.assertEqual(len(calls), 2)
+                    self.assertIn('--read-only', calls[0])
+                    self.assertNotIn(':/evidence', calls[0])
+                    self.assertIn('vendor/bin/phpunit', calls[1])
                     for call in calls:
                         self.assertIn(identifier, call.split())
                         self.assertNotIn('superpowers/test-php:', call)
@@ -82,16 +85,30 @@ docker() {
     printf '%s %s\n' "$3" "${!#}" >>"$SUPERPOWERS_EVIDENCE_DIR/operations"
     case $3 in
         run) printf '%064d\n' 7 ;;
-        exec) [[ $4 == *7 ]] || return 56; if [[ ${!#} == "$FAIL" ]]; then return 23; fi ;;
-        rm) [[ $4 == -f && $5 == *7 ]] ;;
+        exec)
+            [[ $4 == *7 ]] || return 56
+            if [[ ${!#} == lint ]]; then
+                [[ $* == *'sys_temp_dir='* && $* == *'session.save_path='* && $* == *'-l {} +'* ]] || return 58
+            fi
+            if [[ ${!#} == "$FAIL" ]]; then return 23; fi ;;
+        rm) [[ $4 == -f && $5 == *7 && $CLEANUP == ok ]] ;;
         *) return 57 ;;
     esac
 }
+run_php_unit() {
+    echo 'exec unit' >> "$SUPERPOWERS_EVIDENCE_DIR/operations"
+    if [[ $FAIL == unit ]]; then return 23; fi
+}
 run_php_scripts 8.3 fixture-image
 '''
-        for failure, expected, code in [('', CASES, 0), ('knowledge', CASES[:4], 23)]:
-            with self.subTest(failure=failure):
-                result = self.shell(script, FAIL=failure)
+        steps = ['lint', 'unit', *CASES]
+        for failure, expected, cleanup, code in [
+            ('', steps, 'ok', 0), ('lint', steps[:1], 'ok', 23),
+            ('unit', steps[:2], 'ok', 23), ('knowledge', steps[:6], 'ok', 23),
+            ('', steps, 'failed', 1), ('unit', steps[:2], 'failed', 23),
+        ]:
+            with self.subTest(failure=failure, cleanup=cleanup):
+                result = self.shell(script, FAIL=failure, CLEANUP=cleanup)
                 self.assertEqual(result.returncode, code, result.stderr)
                 log = self.path / 'operations'
                 lines = log.read_text().splitlines()

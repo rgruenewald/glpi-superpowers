@@ -41,7 +41,6 @@ services:
     volumes:
       - ./plugins/superpowers/inc:/var/www/html/plugins/superpowers/inc:ro
       - ./plugins/superpowers/src:/var/www/html/plugins/superpowers/src:ro
-      - ./plugins/superpowers/bin:/var/www/html/plugins/superpowers/bin:ro
       - ./plugins/superpowers/front:/var/www/html/plugins/superpowers/front:ro
       - ./plugins/superpowers/ajax:/var/www/html/plugins/superpowers/ajax:ro
       - ./plugins/superpowers/templates:/var/www/html/plugins/superpowers/templates:ro

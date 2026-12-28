@@ -1,6 +1,6 @@
 # superpowers — project context
 
-One GLPI plugin for daily ticket work. All seven modules are independently selectable and off on a fresh install. GLPI owns tickets, saved searches, entities and permissions. Disabling a module retains its settings. See [module boundaries](../../docs/plugin-strategy.md) and [offline migration](docs/migration.md).
+One GLPI plugin for daily ticket work. All seven modules are independently selectable and off on a fresh install. GLPI owns tickets, saved searches, entities and permissions. Disabling a module retains its settings. See [module boundaries](../../docs/plugin-strategy.md).
 
 ## Identity
 

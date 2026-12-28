@@ -14,11 +14,11 @@ La protección opcional contra el spam pone los mensajes bloqueados en cuarenten
 
 ## Sin publicar: respuestas en el panel del ticket
 
-El correo electrónico y las notas privadas nativas comparten el panel, pero mantienen los textos separados. La importación directa sin conexión desde Ticketmailer 2.11.0 conserva la opción de publicar sin enviar correo. Selecciona **Solo ticket** en lugar de **Correo electrónico** y confirma la respuesta pública o la solución. Elige el estado por separado. Para enviar una solución, selecciona **Resuelto** en el modo de correo en vez de buscar un botón de solución de Ticketmailer.
+El correo electrónico y las notas privadas nativas comparten el panel, pero mantienen los textos separados. Selecciona **Solo ticket** en lugar de **Correo electrónico** y confirma la respuesta pública o la solución. Elige el estado por separado. Para enviar una solución, selecciona **Resuelto** en el modo de correo en vez de buscar un botón de solución de Ticketmailer.
 
 ## GLPI Superpowers 3.0.0
 
-GLPI Superpowers requiere GLPI 12.0.x y PHP 8.3 o posterior dentro del intervalo admitido por GLPI. Ticketmailer es uno de los cinco módulos, todos desactivados en instalaciones nuevas. Para instalaciones independientes, sigue la guía de [migración sin conexión](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md). No desinstales los complementos. Comprueba después los ajustes, el historial de envíos y el acceso a los adjuntos.
+GLPI Superpowers requiere GLPI 12.0.x y PHP 8.3 o posterior dentro del intervalo admitido por GLPI. Ticketmailer es uno de los cinco módulos, todos desactivados en instalaciones nuevas.
 
 Las notas restantes describen versiones anteriores de Ticketmailer.
 

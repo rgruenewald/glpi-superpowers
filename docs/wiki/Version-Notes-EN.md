@@ -14,11 +14,11 @@ Optional spam protection holds blocked messages in quarantine. It only filters S
 
 ## Unreleased: replies in the ticket dock
 
-Email and native private notes use the same dock but keep separate text. Direct offline import from Ticketmailer 2.11.0 preserves the option to post publicly without email. Select **Ticket only** instead of **Email** and confirm the public reply or solution. Choose status separately. To send a solution, choose **Solved** in Email mode instead of looking for a Ticketmailer Solution button.
+Email and native private notes use the same dock but keep separate text. Select **Ticket only** instead of **Email** and confirm the public reply or solution. Choose status separately. To send a solution, choose **Solved** in Email mode instead of looking for a Ticketmailer Solution button.
 
 ## GLPI Superpowers 3.0.0
 
-GLPI Superpowers requires GLPI 12.0.x and PHP 8.3 or later within GLPI’s supported range. Ticketmailer is one of five modules, all off on a fresh install. For standalone installations follow the [offline migration](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md) guide. Do not uninstall. Verify settings, delivery history and attachment access afterwards.
+GLPI Superpowers requires GLPI 12.0.x and PHP 8.3 or later within GLPI’s supported range. Ticketmailer is one of five modules, all off on a fresh install.
 
 The remaining notes describe earlier Ticketmailer versions.
 

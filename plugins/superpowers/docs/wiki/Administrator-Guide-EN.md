@@ -94,7 +94,7 @@ Ticketmailer is a **ticket-context outbound email client**, not an inbox or noti
 
 Under **Ticketmailer → Replies and timeline**, assign central profiles that may use Ticketmailer (other profiles keep native GLPI ticket actions).
 
-Enable **Public reply without email** there if needed. It is off on fresh installations. The [direct offline import](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md) from Ticketmailer 2.11.0 to Superpowers 3.0.0 uses the previous combined replies and solutions option. Deactivate the predecessor without uninstalling it. Check settings, permissions, attachments and notifications on a restored copy before activation.
+Enable **Public reply without email** there if needed. It is off on fresh installations.
 
 Under **Actions & fields**, you can pin **Solution** and **Request approval**. Both are off by default. Only actions allowed by GLPI for the ticket and not hidden in Ticket details can appear. **Parent entities in sender list** shows the entity path without changing the available senders.
 

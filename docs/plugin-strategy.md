@@ -1,6 +1,6 @@
 # GLPI Superpowers: one package, independent features
 
-Install, version and release only `plugins/superpowers/`. GLPI remains unmodified. All seven modules default to off. Enabling the mini dashboard, a new ticket view, a Navigation and Appearance feature or the Knowledge base article view activates its module if setup is complete. Switching off Workspace leaves GLPI’s global dashboard setting unchanged. Profile repairs and secondary settings do not activate modules. Spam protection, Ticket rules, Ticketmailer and Agent notifications require their own switches. Module changes do not uninstall code, delete history or modify native rules. Administration requires configuration UPDATE. Deactivating the plugin keeps its data. Uninstalling it removes its own operational data; never uninstall to migrate.
+Install, version and release only `plugins/superpowers/`. GLPI remains unmodified. All seven modules default to off. Enabling the mini dashboard, a new ticket view, a Navigation and Appearance feature or the Knowledge base article view activates its module if setup is complete. Switching off Workspace leaves GLPI’s global dashboard setting unchanged. Profile repairs and secondary settings do not activate modules. Spam protection, Ticket rules, Ticketmailer and Agent notifications require their own switches. Module changes do not uninstall code, delete history or modify native rules. Administration requires configuration UPDATE. Deactivating the plugin keeps its data. Uninstalling it removes its own operational data; never uninstall to upgrade.
 
 | Module | Responsibility |
 | --- | --- |
@@ -18,10 +18,6 @@ Install, version and release only `plugins/superpowers/`. GLPI remains unmodifie
 - Fail closed on overlapping active predecessor plugins. Disable and remove predecessor code from the web root before production use. A second sender cannot be made safe by UI settings alone.
 - Keep alternative interfaces, direct and AJAX controllers, uploads, downloads and preferences subject to the same module and native permission checks. Scope scripts and styles by route. Do not copy native timeline actions.
 - New features belong to the responsible module. Add another module only for an independently useful workflow. Test the default state, isolated module, combined hooks, module shutdown and recovery. No new plugin key or release process for an optional feature.
-
-## Transition
-
-Follow the [offline migration procedure](../plugins/superpowers/docs/migration.md). The import is explicit and verifies source and target; it never enables a sender. Do not replace historical releases or publish a catalog change as part of the migration.
 
 ## Spam protection
 

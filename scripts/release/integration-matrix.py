@@ -52,15 +52,15 @@ def validate_partitions(full, partitions):
     if seen != full:
         raise ValueError('E2E shards omit or add tests')
 
-# Rounded seconds per test from four local JUnit runs. These are scheduling
-# hints only: discover every file again, including new and renamed specs.
+# Rounded JUnit seconds per case under four-way load. Scheduling hints only:
+# discover every file again, including new and renamed specs.
 SECONDS_PER_CASE = {
-    'compose-accessibility.spec.js': 4, 'compose-dock.spec.js': 6,
-    'compose-preload.spec.js': 7, 'compose-toolbar-layout.spec.js': 6,
-    'compose.spec.js': 8, 'exclusive-creation.spec.js': 10,
-    'private-notifications.spec.js': 2, 'ticket-status-permissions.spec.js': 6,
-    'ticket-status.spec.js': 6, 'timeline-button-height.spec.js': 3,
-    'unified.spec.js': 8,
+    'compose-accessibility.spec.js': 6, 'compose-dock.spec.js': 9,
+    'compose-preload.spec.js': 8, 'compose-toolbar-layout.spec.js': 7,
+    'compose.spec.js': 11, 'exclusive-creation.spec.js': 17,
+    'private-notifications.spec.js': 2, 'ticket-status-permissions.spec.js': 9,
+    'ticket-status.spec.js': 7, 'timeline-button-height.spec.js': 2,
+    'unified.spec.js': 10,
 }
 
 
@@ -72,7 +72,9 @@ def plan_files(identities, shards, jobs):
         return None  # Fall back to Playwright's test-level partitioning.
     # With all slots occupied, the first two free slots will also run the
     # module suite and workspace smoke. Leave room for those follow-up jobs.
-    loads = [180, 70, 0, 0] if jobs == shards == 4 else [0] * shards
+    loads = [0] * shards
+    if jobs == shards and shards >= 2:
+        loads[:2] = [220, 75]  # Whole-stack seconds, including startup and teardown.
     groups = [[] for _ in loads]
     for file in sorted(costs, key=lambda name: (-costs[name], name)):
         slot = min(range(shards), key=loads.__getitem__)
@@ -114,45 +116,6 @@ EXTRA_STACKS = (
     ('superpowers-integration', ['bash', 'scripts/integration/suite.sh', '--ci']),
     ('workspace-smoke', ['bash', 'scripts/verify/workspace-smoke.sh']),
 )
-
-# A publisher always rehearses the supported predecessor. A push compares the
-# entire outgoing tree, including deletions, not only the tip commit.
-UPGRADE_PATHS = (
-    'plugins/superpowers/sql', 'plugins/superpowers/bin/migrate.php',
-    'plugins/superpowers/src/LegacyMigration.php', 'plugins/superpowers/src/Modules.php',
-    'plugins/superpowers/hook.php', 'plugins/superpowers/inc/hook.class.php',
-    'plugins/superpowers/inc/config.class.php', 'plugins/superpowers/setup.php',
-    'plugins/superpowers/VERSION', 'plugins/superpowers/tests/upgrade-211.php',
-    'scripts/integration/upgrade-211.sh', 'scripts/integration/upgrade-211.cjs',
-    'plugins/superpowers/src/Notifications.php', 'plugins/superpowers/docs/migration.md',
-    'plugins/superpowers/src/AgentTemplates.php', 'plugins/superpowers/src/Preferences.php',
-    'plugins/superpowers/tests/upgrade.php', 'plugins/superpowers/tests/legacy-migration.php',
-    'plugins/superpowers/tests/static/migrations.sha256', 'scripts/release/release.py',
-    'plugins/superpowers/src/Spam/Ledger.php', 'plugins/superpowers/src/Spam/Retention.php',
-    'scripts/integration/legacy.php', 'scripts/release/*.sql',
-    'scripts/release/integration-matrix.py', 'scripts/release/migration.php',
-)
-
-
-def extra_stacks(env, root=ROOT):
-    trigger = env.get('SUPERPOWERS_CI_TRIGGER')
-    if trigger != 'publisher':
-        if trigger == 'pre-push':
-            base = env.get('SP_PUSH_BASE')
-        else:
-            merge = subprocess.run(['git', 'merge-base', 'origin/main', 'HEAD'], cwd=root,
-                                   text=True, capture_output=True)
-            base = merge.stdout.strip() if not merge.returncode else None
-        # Unknown base (including a new remote ref): require the full rehearsal.
-        if base and len(base) in (40, 64) and base.isalnum() and base.strip('0'):
-            changed = subprocess.run(['git', 'diff', '--quiet', '--no-renames', base, '--', *UPGRADE_PATHS], cwd=root)
-            if changed.returncode == 0 and not subprocess.check_output(
-                    ['git', 'ls-files', '--others', '--exclude-standard', '--', *UPGRADE_PATHS], cwd=root):
-                return EXTRA_STACKS
-    archive = env.get('SUPERPOWERS_TICKETMAILER_211_ARCHIVE') or '.cache/ticketmailer-2.11.0.tar.gz'
-    command = ['bash', 'scripts/integration/upgrade-211.sh', archive]
-    return (*EXTRA_STACKS, ('upgrade-211', command), ('upgrade-211-defaults', [*command, '--defaults']))
-
 
 def run_matrix(jobs, targets, environment, command=None, shards=1, extras=(), budget=None):
     validate_config(jobs, shards)
@@ -248,16 +211,10 @@ def main():
     validate_config(jobs, shards)
     if env.get('RELEASE_E2E_ALL') != '1' or not env.get('SUPERPOWERS_EVIDENCE_DIR'):
         raise ValueError('Matrix requires full E2E execution and a report directory')
-    extras = extra_stacks(env)
-    for name, command in extras:
-        if name == 'upgrade-211':
-            check = subprocess.run([*command, '--check-only'], cwd=ROOT, env=env)
-            if check.returncode:
-                return check.returncode
     verify_inventory(shards, env, jobs)
     env['SP_E2E_INVENTORY'] = str(Path(env['SUPERPOWERS_EVIDENCE_DIR']) / 'e2e-inventory.json')
     targets = [(env['GLPI_PRIMARY'], env['GLPI_PRIMARY_SHA256'])]
-    return run_matrix(jobs, targets, env, shards=shards, extras=extras,
+    return run_matrix(jobs, targets, env, shards=shards, extras=EXTRA_STACKS,
                       budget=ci_resources.budget_directory())
 
 if __name__ == '__main__':

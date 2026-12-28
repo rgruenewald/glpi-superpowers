@@ -14,11 +14,11 @@ Der optionale Spamschutz hält gesperrte E-Mails in Quarantäne. Er wirkt nur be
 
 ## Noch nicht veröffentlicht: Antworten direkt im Ticket
 
-E-Mail und native private Notiz nutzen denselben Editorbereich, behalten aber getrennte Texte. Beim direkten Offline-Import aus Ticketmailer 2.11.0 bleibt die Option für öffentliche Beiträge ohne E-Mail erhalten. Wählen Sie dafür **Nur im Ticket** statt **E-Mail** und bestätigen Sie die öffentliche Antwort oder Lösung. Den Status wählen Sie getrennt. Für eine Lösung wählen Sie im E-Mail-Modus **Gelöst** statt einer eigenen Lösungsschaltfläche von Ticketmailer.
+E-Mail und native private Notiz nutzen denselben Editorbereich, behalten aber getrennte Texte. Für eine öffentliche Antwort ohne E-Mail wählen Sie **Nur im Ticket** statt **E-Mail** und bestätigen Sie die öffentliche Antwort oder Lösung. Den Status wählen Sie getrennt. Für eine Lösung wählen Sie im E-Mail-Modus **Gelöst** statt einer eigenen Lösungsschaltfläche von Ticketmailer.
 
 ## GLPI Superpowers 3.0.0
 
-GLPI Superpowers benötigt GLPI 12.0.x und eine von GLPI unterstützte PHP-Version ab 8.3. Ticketmailer ist eines von fünf Modulen. Bei einer Neuinstallation sind alle Module aus. Für bisherige Einzelplugins gilt die Anleitung zur [Offline-Umstellung](https://github.com/rgruenewald/glpi-superpowers/blob/main/plugins/superpowers/docs/migration.md). Nicht deinstallieren. Prüfen Sie danach Einstellungen, Versandprotokoll und Anhänge.
+GLPI Superpowers benötigt GLPI 12.0.x und eine von GLPI unterstützte PHP-Version ab 8.3. Ticketmailer ist eines von fünf Modulen. Bei einer Neuinstallation sind alle Module aus.
 
 Die folgenden Hinweise betreffen frühere Ticketmailer-Versionen.
 

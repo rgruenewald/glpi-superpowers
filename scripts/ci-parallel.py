@@ -14,6 +14,9 @@ GATES = ('security', 'php-matrix', 'integration')
 
 GROUPS = {
     'gates': GATES,
+    'php-runtime': ('php-matrix', 'integration'),
+    'catalogs': ('php-matrix', 'integration'),
+    'php-tests': ('php-matrix',),
     'quick': ('security', 'php-matrix'),
     'contracts': ('release-contracts', 'ui-contracts', 'offline-contracts'),
     'dependencies': ('composer', 'npm'),

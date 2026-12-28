@@ -19,6 +19,8 @@ def stats(values):
             'mad': median(abs(x - center) for x in ordered)}
 
 
+# Old summaries include predecessor stacks. Keep their timings separate from
+# current runs even though those stacks are no longer scheduled.
 def stack_name(name):
     return name in ('superpowers-integration', 'workspace-smoke', 'upgrade-211', 'upgrade-211-defaults') or (
         name.startswith('integration-') and name[12:13].isdigit())

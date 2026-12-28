@@ -178,6 +178,32 @@ class ReleaseTest(unittest.TestCase):
                 publisher.plan_or_publish(self.root, self.out, publish=True)
             self.assertEqual(invoke.call_args_list, [create_tag])
 
+    def test_publisher_checks_destination_before_and_after_ci(self):
+        spec = importlib.util.spec_from_file_location('publish', ROOT / 'scripts/release/publish.py')
+        publisher = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(publisher)
+        run = self.make_run()
+        self.out.mkdir()
+        foreign = self.out / 'foreign.txt'
+        foreign.write_text('keep')
+        with (patch.object(publisher, 'check_gh_auth', return_value=(False, 'offline')),
+              patch.object(publisher, 'run_local_ci', return_value=run) as ci):
+            with self.assertRaisesRegex(ValueError, 'Output directory'):
+                publisher.plan_or_publish(self.root, self.out, allow_dirty=True)
+            ci.assert_not_called()
+            foreign.unlink()
+
+            def concurrent_write(mode, root):
+                foreign.write_text('keep')
+                return run
+
+            ci.side_effect = concurrent_write
+            with self.assertRaisesRegex(ValueError, 'Output directory'):
+                publisher.plan_or_publish(self.root, self.out, allow_dirty=True)
+            ci.assert_called_once()
+            self.assertEqual(list(self.out.iterdir()), [foreign])
+            self.assertEqual(foreign.read_text(), 'keep')
+
     def test_publisher_stages_only_current_verified_bytes(self):
         spec = importlib.util.spec_from_file_location('publish', ROOT / 'scripts/release/publish.py')
         publisher = importlib.util.module_from_spec(spec)
@@ -244,9 +270,9 @@ class ReleaseTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "manifest"):
                 release.check(self.root)
 
-    def test_migration_script_cannot_escape_through_symlink(self):
-        (self.plugin / 'bin').rename(self.root / 'elsewhere')
-        (self.plugin / 'bin').symlink_to(self.root / 'elsewhere')
+    def test_runtime_directory_cannot_escape_through_symlink(self):
+        (self.plugin / 'src').rename(self.root / 'elsewhere')
+        (self.plugin / 'src').symlink_to(self.root / 'elsewhere')
         with self.assertRaises(ValueError):
             release.check(self.root)
 
@@ -263,7 +289,9 @@ class ReleaseTest(unittest.TestCase):
             self.assertEqual(archive.extractfile("superpowers/logo.png").read(8), bytes.fromhex("89504e470d0a1a0a"))
             self.assertIn("superpowers/LICENSE", names)
             self.assertTrue(any(n.startswith("superpowers/src/") for n in names))
-            for path in ("hook.php", "bin/migrate.php", "public/css/superpowers.css",
+            self.assertNotIn("superpowers/bin/migrate.php", names)
+            self.assertNotIn("superpowers/src/LegacyMigration.php", names)
+            for path in ("hook.php", "public/css/superpowers.css",
                          "locales/superpowers.pot", "locales/superpowers.de.po", "locales/superpowers.en.po",
                          "locales/superpowers.de.mo", "locales/superpowers.en.mo", "locales/superpowers.fr.po",
                          "locales/superpowers.fr.mo", "locales/fr_FR.mo", "locales/de_DE.mo", "locales/en_GB.mo"):
@@ -276,7 +304,7 @@ class ReleaseTest(unittest.TestCase):
             self.assertTrue(all(m.uid == m.gid == 0 and m.mode == 0o644 for m in archive.getmembers()))
 
     def test_required_module_and_translation_files_cannot_be_omitted(self):
-        for name in ("src/Modules.php", "src/LegacyMigration.php", "locales/superpowers.de.mo", "locales/fr_FR.mo",
+        for name in ("src/Modules.php", "locales/superpowers.de.mo", "locales/fr_FR.mo",
                      "locales/es_ES.mo", "locales/it_IT.mo", "locales/pt_BR.mo", "public/js/locales/pt.js"):
             with self.subTest(path=name):
                 (self.plugin / name).unlink()
@@ -312,6 +340,29 @@ class ReleaseTest(unittest.TestCase):
         release.write_checksums(self.out)
         with self.assertRaisesRegex(ValueError, "SBOM differs"):
             release.verify(self.root, self.out)
+
+    def test_verify_reads_archive_forward_only(self):
+        archive = release.build(self.root, self.out, 1700000000)
+        with tarfile.open(archive, 'r|gz') as stream, patch.object(release.tarfile, 'open', return_value=stream):
+            release.verify(self.root, self.out)
+
+    def test_archive_rejects_wrong_order_count_and_content(self):
+        source = Path(self.tmp.name) / 'source.txt'
+        source.write_bytes(b'expected')
+        expected = {'a': source, 'b': source}
+        for names in ('', 'a', 'ba', 'aa', 'abb', 'ab'):
+            with self.subTest(names=names):
+                data = io.BytesIO()
+                with tarfile.open(fileobj=data, mode='w') as stream:
+                    for name in names:
+                        member = tarfile.TarInfo(name)
+                        payload = b'modified' if names == 'ab' else source.read_bytes()
+                        member.size = len(payload)
+                        stream.addfile(member, io.BytesIO(payload))
+                data.seek(0)
+                error = 'Archive content differs' if names == 'ab' else 'Unexpected.*archive members'
+                with tarfile.open(fileobj=data) as stream, self.assertRaisesRegex(ValueError, error):
+                    release.check_archive(stream, expected)
 
     def test_rejects_changed_archive(self):
         archive = release.build(self.root, self.out, 1700000000)

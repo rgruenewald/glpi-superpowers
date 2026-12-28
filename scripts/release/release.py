@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import gzip
 import hashlib
 import io
+from itertools import zip_longest
 import json
 import os
 from pathlib import Path
@@ -18,7 +19,7 @@ REPOSITORY = "https://github.com/rgruenewald/glpi-superpowers"
 PLUGIN = "plugins/superpowers"
 RAW_PLUGIN = "https://raw.githubusercontent.com/rgruenewald/glpi-superpowers/main/" + PLUGIN
 LOGO_URL = RAW_PLUGIN + "/logo.png"
-PACKAGE_PATHS = ("logo.png", "setup.php", "hook.php", "src", "bin/migrate.php", "inc", "front", "ajax", "templates", "locales", "public", "sql", "README.md", "composer.json")
+PACKAGE_PATHS = ("logo.png", "setup.php", "hook.php", "src", "inc", "front", "ajax", "templates", "locales", "public", "sql", "README.md", "composer.json")
 SHARED_PATHS = ("LICENSE", "SECURITY.md")
 SEMVER = r"[0-9]+\.[0-9]+\.[0-9]+"
 # One Composer-style range term as used in the GLPI directory compatibility field.
@@ -95,7 +96,7 @@ def check(root=ROOT, tag=None, packaged=None):
     if composer.exists() and any(not (name == "php" or name.startswith("ext-")) for name in json.loads(composer.read_text()).get("require", {})):
         raise ValueError("Runtime Composer dependencies require an explicit packaging design")
     packaged = package_files(root) if packaged is None else packaged
-    required = {"src/Modules.php", "src/LegacyMigration.php", "public/css/superpowers.css",
+    required = {"src/Modules.php", "public/css/superpowers.css",
                 "locales/superpowers.pot", "src/Language.php"}
     for locale in DESCRIPTIONS:
         code = locale[:2]
@@ -140,37 +141,37 @@ DESCRIPTIONS = {
         "Customize GLPI and manage ticket emails, notifications and knowledge articles.",
         "Adjust navigation and appearance, organize your ticket workspace and search the knowledge base. "
         "Send emails from tickets via GLPI SMTP and choose which agent notifications to receive. "
-        "All modules start disabled. Moving from Ticketmailer requires an offline migration, not an in-place update.",
+        "All modules start disabled. Superpowers does not import data from Ticketmailer.",
     ),
     "de_DE": (
         "GLPI anpassen und E-Mails, Benachrichtigungen und Wissensartikel direkt am Ticket nutzen.",
         "Passen Sie Navigation und Erscheinungsbild an, organisieren Sie Ihren Ticket-Arbeitsbereich und durchsuchen Sie die Wissensdatenbank. "
         "Versenden Sie E-Mails über GLPI-SMTP und wählen Sie Ihre Technikerbenachrichtigungen aus. "
-        "Alle Module sind anfangs deaktiviert. Der Wechsel von Ticketmailer erfordert eine Offline-Migration statt eines direkten Updates.",
+        "Alle Module sind anfangs deaktiviert. Superpowers übernimmt keine Daten aus Ticketmailer.",
     ),
     "fr_FR": (
         "Personnalisez GLPI et gérez les courriels, les notifications et les articles de la base de connaissances.",
         "Adaptez la navigation et l’apparence, organisez votre espace de travail et consultez la base de connaissances. "
         "Envoyez des courriels depuis les tickets via le serveur SMTP de GLPI et choisissez vos notifications de technicien. "
-        "Tous les modules sont désactivés par défaut. Le passage de Ticketmailer nécessite une migration hors ligne, pas une mise à jour directe.",
+        "Tous les modules sont désactivés par défaut. Superpowers n’importe pas de données de Ticketmailer.",
     ),
     "es_ES": (
         "Personalice GLPI y gestione correos, notificaciones y artículos de la base de conocimientos.",
         "Ajuste la navegación y la apariencia, organice su espacio de trabajo con tickets y consulte la base de conocimientos. "
         "Envíe correos desde los tickets mediante el servidor SMTP de GLPI y elija sus notificaciones de técnico. "
-        "Todos los módulos están desactivados de forma predeterminada. El cambio desde Ticketmailer requiere una migración sin conexión, no una actualización directa.",
+        "Todos los módulos están desactivados de forma predeterminada. Superpowers no importa datos de Ticketmailer.",
     ),
     "it_IT": (
         "Personalizza GLPI e gestisci email, notifiche e articoli della base di conoscenza.",
         "Adatta la navigazione e l’aspetto, organizza lo spazio di lavoro dei ticket e consulta la base di conoscenza. "
         "Invia email dai ticket tramite il server SMTP di GLPI e scegli quali notifiche ricevere come tecnico. "
-        "Tutti i moduli sono disattivati per impostazione predefinita. Il passaggio da Ticketmailer richiede una migrazione offline, non un aggiornamento diretto.",
+        "Tutti i moduli sono disattivati per impostazione predefinita. Superpowers non importa dati da Ticketmailer.",
     ),
     "pt_BR": (
         "Personalize o GLPI e gerencie e-mails, notificações e artigos da base de conhecimento.",
         "Ajuste a navegação e a aparência, organize seu espaço de trabalho com chamados e consulte a base de conhecimento. "
         "Envie e-mails pelos chamados via SMTP do GLPI e escolha quais notificações receber como técnico. "
-        "Todos os módulos começam desativados. A mudança do Ticketmailer exige uma migração offline, não uma atualização direta.",
+        "Todos os módulos começam desativados. O Superpowers não importa dados do Ticketmailer.",
     ),
 }
 
@@ -263,21 +264,31 @@ def write_archive(archive, entries, epoch):
                 tar.addfile(info, io.BytesIO(data))
 
 
-def check_archive(tar, members, expected):
-    if [m.name for m in members] != sorted(expected):
-        raise ValueError("Unexpected, duplicate, unsorted or missing archive members")
-    for member in members:
+def check_archive(tar, expected):
+    # Read each payload before advancing to the next header. Collecting all
+    # headers first would rewind gzip and decompress the archive twice.
+    epoch = None
+    for member, name in zip_longest(tar, sorted(expected)):
+        if member is None or member.name != name:
+            raise ValueError("Unexpected, duplicate, unsorted or missing archive members")
+        if epoch is None:
+            epoch = member.mtime
         if not member.isfile() or member.mode != 0o644 or member.uid or member.gid:
             raise ValueError("Unsafe archive entry")
         if tar.extractfile(member).read() != expected[member.name].read_bytes():
             raise ValueError("Archive content differs: " + member.name)
+    return epoch
+
+
+def check_output(out, version):
+    expected = {"superpowers-" + version + ".tar.gz", "superpowers.xml", "superpowers.spdx.json", "SHA256SUMS"}
+    if any(p.name not in expected or p.is_symlink() or not p.is_file() for p in out.iterdir()):
+        raise ValueError("Output directory must be empty or contain only this release")
 
 
 def prepare_output(out, version):
     out.mkdir(parents=True, exist_ok=True)
-    expected = {"superpowers-" + version + ".tar.gz", "superpowers.xml", "superpowers.spdx.json", "SHA256SUMS"}
-    if any(p.name not in expected or p.is_symlink() or not p.is_file() for p in out.iterdir()):
-        raise ValueError("Output directory must be empty or contain only this release")
+    check_output(out, version)
 
 
 def build(root, out, epoch):
@@ -309,10 +320,9 @@ def verify(root, out, packaged=None):
         raise ValueError("Catalog differs from current release metadata")
     expected = {"superpowers/" + n: source for n, source in packaged.items()}
     with tarfile.open(archive, "r:gz") as tar:
-        members = tar.getmembers()
-        if not members or (out / "superpowers.spdx.json").read_bytes() != sbom(root, meta, members[0].mtime, packaged):
+        epoch = check_archive(tar, expected)
+        if epoch is None or (out / "superpowers.spdx.json").read_bytes() != sbom(root, meta, epoch, packaged):
             raise ValueError("SBOM differs from packaged runtime inventory")
-        check_archive(tar, members, expected)
     return meta
 
 
