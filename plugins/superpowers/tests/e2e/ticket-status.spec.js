@@ -1,13 +1,11 @@
 const { test, expect } = require('@playwright/test');
+const { login: fixtureLogin } = require('./fixture-login');
 const path = require('node:path');
 const { compose, sql, openDock, testWithoutMail } = require('./status-helpers');
 async function fixture(page, status) {
  const f = JSON.parse(compose('exec', '-T', '--user', 'www-data', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php'));
  sql('UPDATE glpi_tickets SET status=' + status + ' WHERE id=' + f.ticket);
- await page.goto('/');
- await page.locator('#login_name').fill('glpi');
- await page.locator('#login_password').fill('glpi');
- await page.locator('[name=submit]').click();
+ await fixtureLogin(page);
  await page.goto('/front/ticket.form.php?id=' + f.ticket);
  return f;
 }

@@ -5,13 +5,9 @@ const { phases } = require('../../../../scripts/ci-phases.cjs');
 const fixture = scenario => JSON.parse(compose('exec', '-T', '--user', 'www-data', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php', scenario));
 const mailURL = process.env.SUPERPOWERS_MAIL_URL || 'http://127.0.0.1:8025';
 
-async function login(page, user, ticket, password = 'E2E-local-only-123!') {
-  await page.goto('/');
-  if (await page.isChecked('[name=login_remember]')) await page.uncheck('[name=login_remember]');
-  await page.locator('#login_name').fill(user);
-  await page.locator('#login_password').fill(password);
-  await page.locator('[name=submit]').click();
-  if (ticket) await page.goto('/front/ticket.form.php?id=' + ticket);
+const { login: fixtureLogin } = require('./fixture-login');
+async function login(page, user, password = 'E2E-local-only-123!') {
+  await fixtureLogin(page, user, password);
 }
 
 function policy(entity, profile, mode) {
@@ -45,7 +41,7 @@ async function verifyCreation(page, request, assignment) {
   policy(entity, 0, 'exclusive');
   done('setup');
 
-  await login(page, writer, data.ownTicket);
+  await login(page, writer);
   done('login');
   await page.goto('/front/ticket.php');
   await expect(page.locator('a[href*="/plugins/superpowers/front/new.php"]')).toHaveCount(2);
@@ -205,7 +201,7 @@ async function verifyCreation(page, request, assignment) {
 }
 
 test('stale mail settings cannot overwrite another tab, subsequent saves use the new revision', async ({ page }) => {
-  await login(page, 'glpi', null, 'glpi');
+  await fixtureLogin(page);
   const url = '/plugins/superpowers/front/config.form.php?entities_id=0#replies';
   const stale = await page.context().newPage();
   await page.goto(url);
@@ -237,7 +233,7 @@ test('configuration form saves entity policy and profile override restores nativ
   const superProfile = sql("SELECT id FROM glpi_profiles WHERE name='Super-Admin'");
   const configURL = '/plugins/superpowers/front/config.form.php?entities_id=0';
   try {
-    await login(page, 'glpi', null, 'glpi');
+    await fixtureLogin(page);
     await page.goto(configURL + '#creation');
     const form = page.locator('#creation-0');
     await expect(form).toBeVisible();

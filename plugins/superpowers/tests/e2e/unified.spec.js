@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { login: fixtureLogin } = require('./fixture-login');
 const { compose, sql, mailURL } = require('./status-helpers');
 
 // GLPI cron may send unrelated receiver alerts in the same disposable stack.
@@ -31,10 +32,8 @@ for (const mode of ['public', 'public-solution', 'public-address', 'public-image
             const enablePublic = local || mode === 'send';
             if (!enablePublic) sql('UPDATE glpi_configs SET value=0 ' + option);
             if (enablePublic) sql("INSERT INTO glpi_configs(context,name,value) VALUES ('plugin:superpowers','public_reply','1') ON DUPLICATE KEY UPDATE value='1'");
-            await page.goto('/');
-            await page.fill('#login_name', denied ? fixture.users.writer.login : 'glpi');
-            await page.fill('#login_password', denied ? 'E2E-local-only-123!' : 'glpi');
-            await page.click('[name=submit]');
+            if (denied) await fixtureLogin(page, fixture.users.writer.login, 'E2E-local-only-123!');
+            else await fixtureLogin(page);
             await page.goto('/front/ticket.form.php?id=' + ticket);
             await expect(page.locator('.superpowers-action-internal_note')).toBeVisible();
             await expect(page.locator('.superpowers-action-solution')).toHaveCount(0);

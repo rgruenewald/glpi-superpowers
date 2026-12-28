@@ -2,7 +2,10 @@ const { test, expect } = require('@playwright/test');
 const { compose, sql, openDock, mailIDs, restartMailpit } = require('./status-helpers');
 const path = require('node:path');
 const { phases } = require('../../../../scripts/ci-phases.cjs');
-async function login(page, user = 'glpi', password = 'glpi') {
+const { login: fixtureLogin } = require('./fixture-login');
+// Keep a browser login for the default account and every role switch.
+async function login(page, user, password) {
+  if (user === undefined) return fixtureLogin(page);
   await page.goto('/');
   await page.locator('#login_name').fill(user);
   await page.locator('#login_password').fill(password);
@@ -25,7 +28,7 @@ async function composeMail(page, ticket, subject, recipient = 'recipient@example
 }
 test('two replies to the same ticket render independent delivery radio groups', async ({ page }) => {
   const { ticket } = fixture('basic');
-  await login(page);
+  await login(page, 'glpi', 'glpi');
   const url = '/plugins/superpowers/front/compose.php?tickets_id=' + ticket;
   await page.goto(url);
   const second = await page.request.get(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });

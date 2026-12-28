@@ -15,13 +15,7 @@ test.beforeAll(() => {
   sql('INSERT INTO glpi_itilfollowups (itemtype, items_id, date, users_id, content, is_private, date_creation, date_mod, timeline_position) VALUES ' + rows);
 });
 
-async function login(page) {
-  await page.goto('/');
-  await page.locator('#login_name').fill('glpi');
-  await page.locator('#login_password').fill('glpi');
-  await page.locator('[name=submit]').click();
-  await expect(page.locator('#login_name')).toHaveCount(0);
-}
+const { login } = require('./fixture-login');
 
 async function openTicket(page) {
   await page.goto('/front/ticket.form.php?id=' + ticket);

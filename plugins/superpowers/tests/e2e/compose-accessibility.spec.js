@@ -1,13 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { compose, openDock } = require('./status-helpers');
 
-async function login(page) {
-  await page.goto('/');
-  await page.locator('#login_name').fill('glpi');
-  await page.locator('#login_password').fill('glpi');
-  await page.locator('[name=submit]').click();
-  await expect(page.locator('#login_name')).toHaveCount(0);
-}
+const { login } = require('./fixture-login');
 
 for (const mode of ['email', 'internal_note']) {
   test('Escape retains the ' + mode + ' draft in the dock', async ({ page }) => {

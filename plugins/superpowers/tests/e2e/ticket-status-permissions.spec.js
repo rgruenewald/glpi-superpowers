@@ -1,9 +1,9 @@
 const { test, expect } = require('@playwright/test');
+const { login: fixtureLogin } = require('./fixture-login');
 const { compose, sql, mailIDs, openDock, testWithoutMail } = require('./status-helpers');
 const fixture=()=>JSON.parse(compose('exec','-T','--user','www-data','glpi','php','/usr/local/bin/e2e-fixture.php','acl'));
 async function login(page,user,ticket) {
- await page.goto('/'); await page.locator('#login_name').fill(user);
- await page.locator('#login_password').fill('E2E-local-only-123!'); await page.locator('[name=submit]').click();
+ await fixtureLogin(page, user, 'E2E-local-only-123!');
  await page.goto('/front/ticket.form.php?id='+ticket);
 }
 function sendInput(token,ticket,extra={}) {

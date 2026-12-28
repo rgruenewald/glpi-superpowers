@@ -19,7 +19,7 @@ Die lokale CI (scripts/ci package bzw. make ci / make package-check) läuft bei 
 - 30 aktive Formularwechsel mit nativen/jQuery-Collapse-Ereignissen und Ajax: höchstens 150 document.querySelectorAll-Aufrufe und 45 jQuery-Toggles. Verlorene Bündelung und doppelte Abgleiche werden erkannt.
 - Funktionale Browserprüfungen ohne künstliche Ajax-Hilfe für Observer-Lifecycles: Einfügen/Entfernen von Formularen, Klassenentfernung, verborgene Vorfahren und native Collapse-Zustände.
 - JavaScript-Fehler im Browser lassen den Test fehlschlagen, statt scheinbar schnelle Ergebnisse zu erzeugen.
-- Zeitbudgets: Median aus neun Messungen, zusätzlich ein verworfener Aufwärmlauf je Szenario. Feste optimierte Referenz und aktueller Code werden im selben Browser auf demselben Rechner gemessen.
+- Zeitbudgets: Median aus neun Messungen, zusätzlich ein verworfener Aufwärmlauf je Szenario. Referenz und Kandidat verwenden getrennte Chromium-Instanzen auf demselben Rechner. Die Vorbereitung läuft parallel. Erst wenn beide Seiten bereit sind, beginnen die Messungen nacheinander mit wechselnder Reihenfolge.
 
 Zeitgrenze für unbeteiligte Mutationen: größerer Wert aus Referenz × 1,6 und Referenz + 1 ms. Für aktive Wechsel: größerer Wert aus Referenz × 1,4 und Referenz + 3 ms. Überschreitungen führen zu einem Fehlercode. Die Toleranz reduziert CI-Fehlalarme; sie garantiert nicht, jede minimale Verlangsamung zu erkennen. Deterministische Arbeitsbudgets sind strenger als Zeitmessungen.
 

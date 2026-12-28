@@ -329,7 +329,10 @@ slots, two smaller groups leave room for the module and smoke suites.
 Review the weights in scripts/release/integration-matrix.py when timings drift.
 Discovery and execution share the private shard-N.txt Playwright test lists.
 If there are too few files to fill the groups, Playwright partitions individual
-tests instead. Tests run serially inside each stack. No session state is cached.
+tests instead. Tests run serially inside each stack. No session state is cached. For tests that go straight to a ticket or
+compose page, the page's isolated request context submits the GLPI login
+form and verifies the redirect without rendering the dashboard. Role switches in the compose suite, portal branding and the first compose
+scenario still use browser login.
 Before startup, JSON discovery checks that the shards are nonempty, disjoint
 and exhaustively cover the unsharded suite; the private `e2e-inventory.json`
 records this mapping. Each worker checks JUnit file/title pairs against its

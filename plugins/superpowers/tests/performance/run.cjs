@@ -20,15 +20,19 @@ async function run() {
  const reference = measurement('reference', path.join(__dirname, 'reference-timeline.js'), path.join(__dirname, 'reference.css'));
  const candidate = measurement('candidate', process.env.PERFORMANCE_CANDIDATE_SCRIPT || path.join(root, 'public/js/ticket-timeline.js'), path.join(root, 'public/css/superpowers.css'));
  const pair = [reference, candidate];
+ // Only overlap unmeasured work. Both setups (including their settle period)
+ // must finish before either browser starts collecting a sample.
+ const advanceBoth = () => Promise.all(pair.map(browser => browser.next()));
  try {
   for (const phase of ['noise', 'active']) {
-   for (const browser of pair) assert.equal((await browser.next()).done, false, phase + ' warm-up');
+   for (const step of await advanceBoth()) assert.equal(step.done, false, phase + ' warm-up');
    for (let i = 0; i < repetitions; i++) {
+    for (const step of await advanceBoth()) assert.equal(step.value, 'ready', phase + ' setup');
     for (const browser of pair) assert.equal((await browser.next()).done, false, phase + ' sample');
     pair.reverse();
    }
   }
-  for (const browser of pair) assert.equal((await browser.next()).done, true, 'functional checks');
+  for (const step of await advanceBoth()) assert.equal(step.done, true, 'functional checks');
  } finally {
   await Promise.all(pair.map(browser => browser.return()));
  }

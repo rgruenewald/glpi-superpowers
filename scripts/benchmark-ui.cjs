@@ -40,6 +40,7 @@ async function* benchmark({root, output, env, repetitions}) {
  const samples=[];
  for(let i=0;i<repetitions;i++) {
   await setup();
+  yield 'ready';
   await page.evaluate(()=>{window.uiCounts={queries:0,toggles:0};});
   const before=await metrics();
   await page.evaluate(async()=>{for(let i=0;i<30;i++){document.querySelector('#noise').classList.toggle('busy'); await new Promise(requestAnimationFrame);} });
@@ -53,6 +54,7 @@ async function* benchmark({root, output, env, repetitions}) {
  const activeSamples=[];
  for(let i=0;i<repetitions;i++) {
   await setup();
+  yield 'ready';
   await page.evaluate(()=>{window.uiCounts={queries:0,toggles:0};});
   const before=await metrics();
   await page.evaluate(async()=>{for(let i=0;i<30;i++){

@@ -7,11 +7,10 @@ test.skip(!fixture || !/^workspace-[a-z0-9]+-sp2$/.test(process.env.COMPOSE_PROJ
     'Run scripts/verify/workspace-smoke.sh on a disposable stack');
 test.use({ viewport: { width: 1680, height: 1000 }, actionTimeout: 10000 });
 
+const { login: fixtureLogin } = require('./fixture-login');
 async function login(page, role = 'writer') {
-    await page.goto('/');
-    await page.fill('#login_name', role === 'admin' ? 'glpi' : fixture.users[role].login);
-    await page.fill('#login_password', role === 'admin' ? 'glpi' : 'E2E-local-only-123!');
-    await page.click('[name=submit]');
+    if (role === 'admin') return fixtureLogin(page);
+    return fixtureLogin(page, fixture.users[role].login, 'E2E-local-only-123!');
 }
 
 const ticket = id => '/front/ticket.form.php?id=' + id;

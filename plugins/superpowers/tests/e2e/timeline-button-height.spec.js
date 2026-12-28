@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { login: fixtureLogin } = require('./fixture-login');
 const { compose } = require('./status-helpers');
 let ticket;
 
@@ -11,11 +12,7 @@ test.beforeAll(() => {
 for (const width of [390, 1440, 1920]) {
   test('timeline actions match the Save button height at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
-    await page.goto('/');
-    await page.locator('#login_name').fill('glpi');
-    await page.locator('#login_password').fill('glpi');
-    await page.locator('[name=submit]').click();
-    await expect(page.locator('#login_name')).toHaveCount(0);
+    await fixtureLogin(page);
     await page.goto('/front/ticket.form.php?id=' + ticket);
     const footer = page.locator('#itil-footer');
     await expect(footer.locator('.superpowers-action-reply')).toBeVisible();

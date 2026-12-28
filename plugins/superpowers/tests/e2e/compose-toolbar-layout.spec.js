@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { login: fixtureLogin } = require('./fixture-login');
 const { compose, openDock } = require('./status-helpers');
 let ticket;
 test.beforeEach(() => {
@@ -8,10 +9,7 @@ test.beforeEach(() => {
 for (const width of [1920, 1440, 390]) {
   test('email menus and internal note keep controls aligned at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
-    await page.goto('/');
-    await page.locator('#login_name').fill('glpi');
-    await page.locator('#login_password').fill('glpi');
-    await page.locator('[name=submit]').click();
+    await fixtureLogin(page);
     await page.goto('/front/ticket.form.php?id=' + ticket);
     const dock = await openDock(page);
     const email = dock.locator('.superpowers-mail-row--followup-meta');

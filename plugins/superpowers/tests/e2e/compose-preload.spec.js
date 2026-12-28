@@ -7,13 +7,7 @@ function createTicket() {
 test.beforeEach(() => {
   ticket = createTicket();
 });
-async function login(page) {
-  await page.goto('/');
-  await page.locator('#login_name').fill('glpi');
-  await page.locator('#login_password').fill('glpi');
-  await page.locator('[name=submit]').click();
-  await expect(page.locator('#login_name')).toHaveCount(0);
-}
+const { login } = require('./fixture-login');
 test('both modes share one prefetch; a private note validates on switching to email', async ({page}) => {
   await login(page);
   await page.clock.install();

@@ -3,6 +3,7 @@ const { chromium, expect } = require('@playwright/test');
 const { ticket, search, article } = JSON.parse(process.env.SP_FIXTURE);
 const { runScenarios, checkArticle } = require('./scenarios.cjs');
 const { phases } = require('../ci-phases.cjs');
+const { login: fixtureLogin } = require('../../plugins/superpowers/tests/e2e/fixture-login');
 const baseURL = 'http://127.0.0.1:' + Number(process.env.RELEASE_HTTP_PORT);
 const config = '/plugins/superpowers/front/config.php';
 
@@ -10,6 +11,10 @@ async function login(browser, user = 'glpi') {
   const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(7500);
   page.on('pageerror', error => console.error(error.message.slice(0, 160)));
+  if (user === 'glpi') {
+    await fixtureLogin(page);
+    return page;
+  }
   await page.goto('/');
   await page.fill('#login_name', user);
   await page.fill('#login_password', user);
