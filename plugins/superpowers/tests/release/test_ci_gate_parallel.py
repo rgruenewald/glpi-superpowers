@@ -164,6 +164,7 @@ timed() {
   case "$name" in
     dependencies|package-contracts|parallel-gates|security|php-matrix) "$@" ;;
     package-build) echo fixture > "$RELEASE_ASSET_DIR/test.tar.gz" ;;
+    php-8.3-build) printf 'sha256:%064d' 1 > "$SUPERPOWERS_EVIDENCE_DIR/php-8.3.iid" ;;
     glpi-image-build) echo fixture > "$SUPERPOWERS_EVIDENCE_DIR/glpi.iid" ;;
     codeql) test "${FAIL_SCAN:-0}" = 0 ;;
   esac

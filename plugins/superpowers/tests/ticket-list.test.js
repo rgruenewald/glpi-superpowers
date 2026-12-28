@@ -176,54 +176,106 @@ test('ticket groups preserve native actions and use totals beyond the current pa
     assert.deepEqual(errors, []);
 });
 
+async function cachedGroupPage(t, saved = '', regroup = false) {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(3000);
+    const card = '<div class="search-card"><div class="search-controls">'
+        + '<form class="search-form-container" action="/front/ticket.php?sort[0]=12"></form>'
+        + '<button class="show-search-sorts"></button><div class="dropdown-menu"></div>'
+        + '<div class="secondary-controls"><button class="refresh-search"></button></div></div>'
+        + '<div class="massiveactions-control"><a class="btn">GLPI</a></div>'
+        + '<table class="search-results"><thead><tr><th></th><th data-searchopt-id="1">Title</th></tr></thead><tbody>'
+        + [11,12].map(id => '<tr><td><input type="checkbox" class="massive_action_checkbox" name="item[Ticket][' + id + ']"></td>'
+            + '<td data-searchopt-content-id="1"><a href="/front/ticket.form.php?id=' + id + '">Ticket ' + id + '</a></td></tr>').join('')
+        + '</tbody></table></div>';
+    await page.route('https://glpi.invalid/front/ticket.php*', route => route.fulfill({contentType:'text/html', body:
+        `<meta name="ticketworkspace-overview" content='{"user":7,"quick":{"bulk":true,"primary":["transfer"],"more":[]}}'>`
+        + '<div class="search_page"><div data-glpi-search-container><div class="search-display-data">' + card + '</div></div></div>'}));
+    await page.goto('https://glpi.invalid/front/ticket.php' + (saved ? '?savedsearches_id=7&sp_group=' + saved : ''));
+    await page.evaluate(regroup => {
+        const saved = new URLSearchParams(location.search).get('sp_group');
+        localStorage.setItem('ticketworkspace..7.groupBy', saved === '12' ? '' : '12');
+        if (saved) Storage.prototype.setItem = () => { throw new DOMException('Storage disabled'); };
+        window.bootstrap = {Dropdown:{getInstance() {}, getOrCreateInstance() { return {}; }}};
+        const summary = count => regroup ? {
+            groups:[{key:'1',label:'New',count:1,start:0},{key:'4',label:'Pending',count:1,start:1}],
+            membership:count === 2 ? {11:'1',12:'4'} : {11:'4',12:'1'},
+        } : {groups:[{key:'1',label:'New',count,start:0}], membership:{11:'1',12:'1'}};
+        let cached = false;
+        window.fetch = async (url, {body}) => {
+            if (url.includes('ticket_groups.php')) {
+                if (cached) return new Promise(resolve => {
+                    window.finish = success => resolve({ok:success, json:async () => summary(3)});
+                });
+                cached = true;
+                return Response.json(summary(2));
+            }
+            const action = body.get('action');
+            if (action === 'choices') return Response.json({revision:'v1', source:'A', targets:[{id:2,name:'B'}]});
+            if (action === 'preview') return Response.json({confirmation:'ok',status:'New'});
+            if (action === 'move') return Response.json({moved:Number(body.get('id'))});
+            throw Error('Unexpected request');
+        };
+    }, regroup);
+    for (const script of ['entity-picker','native-actions','quick-write','quick-actions']) {
+        await page.addScriptTag({path:require.resolve('../public/js/workspace/' + script + '.js')});
+    }
+    await loadWorkspace(page, 'overview');
+    assert.deepEqual((await page.pageErrors()).map(error => error.message), []);
+    if (saved) return page;
+    const group = page.locator('.sp-status-group').first();
+    await group.waitFor();
+    await page.locator('.search-display-data').evaluate((node, html) => { node.innerHTML = html; }, card);
+    await group.waitFor(); // Cached render while the second summary is pending.
+    return page;
+}
+
+for (const saved of ['12', 'none']) {
+    test('saved grouping with read-only storage: ' + saved, async t => {
+        const page = await cachedGroupPage(t, saved);
+        assert.equal(await page.locator('.sp-group-label').getAttribute('data-field'), saved === '12' ? '12' : '');
+    });
+}
+
+test('ticket moving into a folded group focuses its new heading', async t => {
+    const page = await cachedGroupPage(t, '', true);
+    await page.locator('#sp-group-1').click();
+    const ticket = page.getByText('Ticket 11');
+    await ticket.focus();
+    await page.evaluate(() => window.finish(true));
+    await ticket.waitFor({state:'hidden'});
+    assert.equal(await page.locator('#sp-group-1:focus').count(), 1);
+    await page.keyboard.press('Enter');
+    await ticket.waitFor();
+});
+
+test('lost grouping returns focus to the group menu', async t => {
+    const page = await cachedGroupPage(t);
+    await page.locator('.sp-status-group button').focus();
+    await page.evaluate(() => window.finish(false));
+    await page.locator('.sp-status-group').waitFor({state:'detached'});
+    assert.equal(await page.locator('.sp-group-label .sp-list-button:focus').count(), 1);
+});
+
+for (const target of ['.sp-status-group button', '.sp-group-values .sp-preset-list button']) {
+    test('group refresh retains keyboard focus: ' + target, async t => {
+        const page = await cachedGroupPage(t);
+        const button = page.locator(target);
+        await button.focus();
+        assert.equal(await button.evaluate(node => node === document.activeElement), true);
+        await page.evaluate(() => window.finish(true));
+        await page.locator('.sp-group-values small').filter({hasText:'3'}).waitFor();
+        assert.equal(await button.evaluate(node => node === document.activeElement), true);
+        await page.keyboard.press('Enter');
+        assert.equal(await page.locator('.sp-status-group button:focus').count(), 1);
+    });
+}
+
 for (const outcome of ['success', 'failure']) {
     test('late group ' + outcome + ' after transfer cannot restore a cached ticket', async t => {
-        const browser = await chromium.launch();
-        t.after(() => browser.close());
-        const page = await browser.newPage();
-        page.setDefaultTimeout(3000);
-        const card = '<div class="search-card"><div class="search-controls">'
-            + '<form class="search-form-container" action="/front/ticket.php?sort[0]=12"></form>'
-            + '<button class="show-search-sorts"></button><div class="dropdown-menu"></div>'
-            + '<div class="secondary-controls"><button class="refresh-search"></button></div></div>'
-            + '<div class="massiveactions-control"><a class="btn">GLPI</a></div>'
-            + '<table class="search-results"><thead><tr><th></th><th data-searchopt-id="1">Title</th></tr></thead><tbody>'
-            + [11,12].map(id => '<tr><td><input type="checkbox" class="massive_action_checkbox" name="item[Ticket][' + id + ']"></td>'
-                + '<td data-searchopt-content-id="1"><a href="/front/ticket.form.php?id=' + id + '">Ticket ' + id + '</a></td></tr>').join('')
-            + '</tbody></table></div>';
-        await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType:'text/html', body:
-            `<meta name="ticketworkspace-overview" content='{"user":7,"quick":{"bulk":true,"primary":["transfer"],"more":[]}}'>`
-            + '<div class="search_page"><div data-glpi-search-container><div class="search-display-data">' + card + '</div></div></div>'}));
-        await page.goto('https://glpi.invalid/front/ticket.php');
-        await page.evaluate(() => {
-            localStorage.setItem('ticketworkspace..7.groupBy', '12');
-            window.bootstrap = {Dropdown:{getInstance() {}, getOrCreateInstance() { return {}; }}};
-            const summary = count => ({groups:[{key:'1',label:'New',count,start:0}], membership:{11:'1',12:'1'}});
-            let cached = false;
-            window.fetch = async (url, {body}) => {
-                if (url.includes('ticket_groups.php')) {
-                    if (cached) return new Promise(resolve => {
-                        window.finish = success => resolve({ok:success, json:async () => summary(3)});
-                    });
-                    cached = true;
-                    return Response.json(summary(2));
-                }
-                const action = body.get('action');
-                if (action === 'choices') return Response.json({revision:'v1', source:'A', targets:[{id:2,name:'B'}]});
-                if (action === 'preview') return Response.json({confirmation:'ok',status:'New'});
-                if (action === 'move') return Response.json({moved:Number(body.get('id'))});
-                throw Error('Unexpected request');
-            };
-        });
-        for (const script of ['entity-picker','native-actions','quick-write','quick-actions']) {
-            await page.addScriptTag({path:require.resolve('../public/js/workspace/' + script + '.js')});
-        }
-        await loadWorkspace(page, 'overview');
-        assert.deepEqual((await page.pageErrors()).map(error => error.message), []);
-        const group = page.locator('.sp-status-group');
-        await group.waitFor();
-        await page.locator('.search-display-data').evaluate((node, html) => { node.innerHTML = html; }, card);
-        await group.waitFor(); // Cached render while the second summary is pending.
+        const page = await cachedGroupPage(t);
         const boxes = page.locator('tbody .massive_action_checkbox');
         await boxes.first().check();
         await page.locator('.sp-selection [data-action=transfer]').click();

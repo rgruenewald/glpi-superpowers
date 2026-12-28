@@ -110,7 +110,12 @@ class PluginSuperpowersTimeline {
 }
 class PluginSuperpowersActionstate {
     public static array $phases = [];
-    public static function saveState(array $context, array $state): void { self::$phases[] = $state['phase']; }
+    public static function saveState(array $context, array $state): void {
+        if ($GLOBALS['argv'][1] === 'fail-state-' . $state['phase']) {
+            throw new RuntimeException('synthetic private diagnostic');
+        }
+        self::$phases[] = $state['phase'];
+    }
 }
 require __DIR__ . '/../../inc/config.class.php';
 require __DIR__ . '/../../inc/recipients.class.php';

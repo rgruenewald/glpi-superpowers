@@ -1,10 +1,10 @@
 # One disposable, read-only container per version for the standalone scripts.
 # Each docker exec starts a fresh PHP interpreter with its own temporary tree.
 run_php_scripts() (
-  local ver=$1 id test
+  local ver=$1 image=$2 id test
   local -a engine=(docker --context "$context")
   id=$("${engine[@]}" run -d --rm --read-only --tmpfs /tmp:rw,nosuid,nodev \
-    -v "$PWD:/app:ro" -w /app "superpowers/test-php:$ver" sleep 1800)
+    -v "$PWD:/app:ro" -w /app "$image" sleep 1800)
   [[ $id =~ ^[0-9a-f]{64}$ ]] || { echo 'Missing PHP test container ID' >&2; exit 1; }
   trap '"${engine[@]}" rm -f "$id" >/dev/null || exit 1' EXIT
   trap 'exit 130' INT

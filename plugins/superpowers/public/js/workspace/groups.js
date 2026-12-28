@@ -54,6 +54,7 @@
   function groupChoices(list, field, groups, go) {
     const add = (parent, name, group, icon) => {
       const item = choice(parent, icon, name, () => go(group));
+      item.dataset.groupKey = group.key;
       item.append(element('small', 'ms-auto text-muted', String(group.count)));
       return item;
     };
@@ -102,6 +103,9 @@
       members.get(key).push(row);
     });
     if ([...members.keys()].some(key => !groups.has(key))) throw new Error('Stale page');
+    const active = document.activeElement;
+    const focusArea = jump.list.contains(active) ? jump.list : table.tBodies[0];
+    const focused = focusArea.contains(active) ? active : null;
     jump.list.replaceChildren();
     const go = target => {
       window.bootstrap.Dropdown.getInstance(jump.trigger)?.hide();
@@ -120,7 +124,6 @@
     const hideStatus = field === '12' && !!table.querySelector('thead [data-searchopt-id="12"]');
     table.classList.toggle('sp-grouped', hideStatus);
     const body = table.tBodies[0];
-    const focused = body.querySelector(':focus');
     const fragment = document.createDocumentFragment();
     for (const [key, items] of members) {
       const group = groups.get(key);
@@ -129,6 +132,7 @@
       cell.colSpan = table.tHead.rows[0].cells.length - table.querySelectorAll('thead .sp-merged').length - Number(hideStatus || table.dataset.statusStyle === 'subject');
       const toggle = button('', '');
       toggle.id = 'sp-group-' + group.start;
+      toggle.dataset.groupKey = key;
       const token = field + ':' + key;
       const count = items.length === group.count ? String(group.count) : items.length + t(" of ") + group.count;
       toggle.append(element('i', 'ti ti-chevron-down'), element('strong', '', groupName(field, group)), element('span', '', count));
@@ -147,7 +151,22 @@
     }
     body.replaceChildren(fragment);
     // Moving native rows through the fragment detaches their focused control.
-    if (focused?.isConnected) focused.focus();
+    if (focused?.isConnected) {
+      focused.focus();
+      // A ticket can move under a collapsed heading during revalidation.
+      if (document.activeElement !== focused) {
+        const index = rows.indexOf(focused.closest('tr'));
+        const group = groups.get(result.membership[ids[index]]);
+        const heading = group && body.querySelector('#sp-group-' + group.start);
+        (heading || jump.trigger).focus();
+      }
+    } else if (focused?.dataset.groupKey !== undefined) {
+      // A refreshed count can move the group to a different start offset.
+      const replacement = [...focusArea.querySelectorAll('button[data-group-key]')]
+        .find(node => node.dataset.groupKey === focused.dataset.groupKey);
+      replacement?.focus();
+      if (document.activeElement !== replacement) jump.trigger.focus();
+    }
     if (/^#sp-group-[0-9]+$/.test(location.hash)) {
       const target = table.querySelector(location.hash);
       if (target) {
@@ -220,9 +239,14 @@
       if (!current()) return;
       lastGroups = null;
       if (cached) {
+        const focused = document.activeElement;
+        const inRows = table.tBodies[0].contains(focused);
+        const inMenu = jump.list.contains(focused);
         table.classList.remove('sp-grouped');
         for (const row of rows) row.hidden = false;
         table.tBodies[0].replaceChildren(...rows);
+        if (inRows && focused.isConnected) focused.focus();
+        else if (inRows || inMenu) jump.trigger.focus();
       }
       jump.unavailable();
     });

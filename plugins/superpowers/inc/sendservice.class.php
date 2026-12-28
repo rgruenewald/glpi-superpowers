@@ -86,7 +86,13 @@ class PluginSuperpowersSendservice
             $result['msg_id'],
         );
 
-        PluginSuperpowersActionstate::saveState($action, ['phase'=>$result['status'], 'tickets_id'=>$tickets_id, 'log_id'=>$log_id]);
+        try {
+            PluginSuperpowersActionstate::saveState($action, ['phase'=>$result['status'], 'tickets_id'=>$tickets_id, 'log_id'=>$log_id]);
+        } catch (RuntimeException | ErrorException) {
+            // The atomic write leaves the sending claim in place. The audit now
+            // owns the SMTP result; finish documentation without another send.
+            error_log("Superpowers: could not finalize outbound state for audit $log_id.");
+        }
 
         $status_updated = null;
         $timeline_recorded = false;

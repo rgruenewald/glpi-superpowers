@@ -223,11 +223,7 @@ final class Mailbox extends Imap
         if (count($ids) > $limit) {
             $last = $cursor && $cursor['binding'] === $this->receiver->binding && (int) $cursor['validity'] === $this->validity
                 ? (int) $cursor['last_uid'] : 0;
-            $offset = 0;
-            while (isset($ids[$offset]) && (int) $ids[$offset] <= $last) {
-                ++$offset;
-            }
-            $ids = array_slice(array_merge(array_slice($ids, $offset), array_slice($ids, 0, $offset)), 0, $limit);
+            $ids = Quarantine::fetchWindow($ids, $last, $limit);
             $data = ['binding' => $this->receiver->binding, 'validity' => $this->validity, 'last_uid' => (int) end($ids)];
             if (!($cursor ? $DB->update(self::CURSORS, $data, $key) : $DB->insert(self::CURSORS, $key + $data))) {
                 throw new DomainException('cursor');

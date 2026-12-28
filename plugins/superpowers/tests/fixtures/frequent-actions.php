@@ -62,9 +62,14 @@ if (!class_exists('Plugin')) {
 }
 function frequentActionsFile(): string
 {
-    if (!is_dir(GLPI_DOC_DIR)) { mkdir(GLPI_DOC_DIR, 0700); }
+    if (!is_dir(GLPI_DOC_DIR) && !mkdir(GLPI_DOC_DIR, 0700)) {
+        throw new RuntimeException('Cannot create the synthetic attachment directory.');
+    }
     $path = GLPI_DOC_DIR . '/fixture.txt';
-    file_put_contents($path, 'synthetic attachment');
+    $content = 'synthetic attachment';
+    if (file_put_contents($path, $content) !== strlen($content)) {
+        throw new RuntimeException('Cannot prepare the synthetic attachment.');
+    }
     register_shutdown_function(static function () use ($path): void { unlink($path); rmdir(GLPI_DOC_DIR); });
     return 'fixture.txt';
 }

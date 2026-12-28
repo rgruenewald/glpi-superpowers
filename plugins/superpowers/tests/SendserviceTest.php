@@ -13,7 +13,11 @@ final class SendserviceTest extends TestCase
         fclose($pipes[1]);
         fclose($pipes[2]);
         self::assertSame(0, proc_close($process), $errors);
-        self::assertSame('', $errors);
+        if ($scenario === 'fail-state-sent') {
+            self::assertSame("Superpowers: could not finalize outbound state for audit 8.\n", $errors);
+        } else {
+            self::assertSame('', $errors);
+        }
         return json_decode($output, true, 512, JSON_THROW_ON_ERROR);
     }
 
@@ -141,6 +145,20 @@ final class SendserviceTest extends TestCase
             self::assertSame([], $result['audit']);
             self::assertSame([], $result['phases']);
         }
+    }
+
+    public function testStateWriteFailureBeforeAndAfterSmtp(): void
+    {
+        $before = $this->probe('fail-state-sending');
+        self::assertSame(0, $before['attempts']);
+        self::assertSame([], $before['authors']);
+
+        $after = $this->probe('fail-state-sent');
+        self::assertSame(['sending'], $after['phases']);
+        self::assertSame(1, $after['attempts']);
+        self::assertSame([7], $after['authors']);
+        $this->assertAuditWrites($after['writes'], true);
+        self::assertTrue($after['result']['timelineRecorded']);
     }
 
     public function testNoSmtpWithoutDurableAudit(): void

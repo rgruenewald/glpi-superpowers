@@ -34,9 +34,9 @@ Product paths are relative to `plugins/superpowers/`. Run shared tools at the re
 
 ## Modules (src/)
 
-- Modules owns the six opt-in switches and predecessor conflict detection. Keep administrative access available with everything disabled. A module must also guard direct endpoints.
+- `Modules::KEYS` lists the stored switches. `Modules` owns opt-in activation and predecessor conflict detection. Keep administrative access available with everything disabled. A module must also guard direct endpoints.
 - Navigation owns logo, shortcuts and landing. Board owns workspace views. Share profile scope and saved searches, not feature activation.
-- Notifications owns the GLPI queue. Compose colliding callbacks with the mailer explicitly in setup.php and hook.php. Verify all 64 combinations with tests/modules.php.
+- Notifications owns the GLPI queue. Compose colliding callbacks with the mailer explicitly in setup.php and hook.php. Verify all switch combinations with `tests/modules.php`, which derives the matrix from `Modules::KEYS`.
 - LegacyMigration is an explicit CLI-only offline copy, never an install hook.
 
 ## Class map (inc/)

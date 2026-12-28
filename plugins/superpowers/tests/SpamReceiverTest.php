@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use GlpiPlugin\Superpowers\Spam\Quarantine;
 use GlpiPlugin\Superpowers\Spam\Receiver;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../src/Spam/Receiver.php';
+require_once __DIR__ . '/../src/Spam/Quarantine.php';
 
 if (!class_exists('Rule')) {
     class Rule
@@ -29,6 +31,19 @@ final class SpamReceiverTest extends TestCase
     protected function tearDown(): void
     {
         $GLOBALS['DB'] = $this->previous;
+    }
+
+    public function testBoundedSnapshotRotatesAcrossMissingAndExpungedCursors(): void
+    {
+        $ids = [1, 4, 10, 99, 4294967295];
+        foreach ([0, 1, 2, 4, 9, 10, 99, 100, 4294967295] as $last) {
+            $after = array_filter($ids, static fn(int $id): bool => $id > $last);
+            $before = array_filter($ids, static fn(int $id): bool => $id <= $last);
+            for ($limit = 1; $limit < count($ids); ++$limit) {
+                self::assertSame(array_slice([...$after, ...$before], 0, $limit),
+                    Quarantine::fetchWindow($ids, $last, $limit));
+            }
+        }
     }
 
     public function testEarlyCoverageAndEqualRankConflictAcrossBatches(): void

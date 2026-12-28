@@ -27,6 +27,51 @@ class ReuseTest(unittest.TestCase):
                               env=dict(os.environ, SUPERPOWERS_EVIDENCE_DIR=str(self.path), **env),
                               capture_output=True, text=True)
 
+    def test_matrix_binds_all_consumers_to_the_build_id(self):
+        ci = (ROOT / 'scripts/ci').read_text()
+        functions = ci[ci.index('composer_cmd() {'):ci.index('build_packages() {')]
+        script = functions + '''
+source scripts/ci-php.sh
+context=isolated
+PHP_IMAGE_83=fixture
+PHP_MATRIX=(8.3)
+timed() { shift; "$@"; }
+docker() {
+    shift 2
+    case $1 in
+        build)
+            while (( $# )); do
+                if [[ $1 == --iidfile ]]; then
+                    [[ $BUILD_ID == missing ]] || printf '%s' "$BUILD_ID" > "$2"
+                    break
+                fi
+                shift
+            done ;;
+        run)
+            echo "$*" >> "$SUPERPOWERS_EVIDENCE_DIR/runs"
+            printf '%064d\n' 7 ;;
+        exec|rm) return 0 ;;
+        *) return 57 ;;
+    esac
+}
+gate_php_matrix
+'''
+        runs = self.path / 'runs'
+        for identifier in ('sha256:' + 'a' * 64, 'sha256:' + 'b' * 64, 'bad', 'missing'):
+            with self.subTest(identifier=identifier):
+                runs.write_text('')
+                result = self.shell(script, BUILD_ID=identifier)
+                calls = runs.read_text().splitlines()
+                if identifier in ('bad', 'missing'):
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(calls, [])
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(len(calls), 3)
+                    for call in calls:
+                        self.assertIn(identifier, call.split())
+                        self.assertNotIn('superpowers/test-php:', call)
+
     def test_batch_runs_each_case_once_and_cleans_up_on_failure(self):
         script = '''
 source scripts/ci-timing.sh
@@ -42,7 +87,7 @@ docker() {
         *) return 57 ;;
     esac
 }
-run_php_scripts 8.3
+run_php_scripts 8.3 fixture-image
 '''
         for failure, expected, code in [('', CASES, 0), ('knowledge', CASES[:4], 23)]:
             with self.subTest(failure=failure):

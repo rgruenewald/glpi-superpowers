@@ -77,6 +77,23 @@ class PushHookTest(unittest.TestCase):
         (self.root / 'new-source.js').write_text('uncommitted')
         self.assertNotEqual(self.hook().returncode, 0)
 
+    def test_failed_inventory_blocks_push_before_and_after_checks(self):
+        wrapper = self.root / '.git/git'
+        wrapper.write_text('''#!/bin/bash
+if [[ $1 == ls-files ]] && { [[ $FAIL_STAGE == before ]] || [[ -f checks.log ]]; }; then
+    exit 128
+fi
+exec "$REAL_GIT" "$@"
+''')
+        wrapper.chmod(0o700)
+        self.env.update(REAL_GIT=shutil.which('git'), PATH=str(wrapper.parent) + os.pathsep + self.env['PATH'])
+        for stage in ('before', 'after'):
+            with self.subTest(stage=stage):
+                self.env['FAIL_STAGE'] = stage
+                result = self.hook()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual((self.root / 'checks.log').exists(), stage == 'after')
+
     def test_changes_during_checks_block_push(self):
         (self.root / 'scripts/check-local').write_text('echo changed >> .gitignore\n')
         self.git('add', '.')

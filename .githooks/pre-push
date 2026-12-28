@@ -20,7 +20,10 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 done
 if $check; then
   clean_tree() {
-    git diff --quiet HEAD -- && [ -z "$(git ls-files --others --exclude-standard)" ]
+    local untracked
+    git diff --quiet HEAD -- || return 1
+    untracked=$(git ls-files --others --exclude-standard) || return 1
+    [[ -z "$untracked" ]]
   }
   clean_tree || { echo 'Push rejected: commit changes and untracked source files before testing.' >&2; exit 1; }
   tested_head=$(git rev-parse HEAD)

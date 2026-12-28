@@ -99,6 +99,29 @@ final class Quarantine
         return $ids;
     }
 
+    /** Select a bounded window of the sorted snapshot after the cursor, wrapping once.
+     * @param list<int> $ids
+     * @return list<int>
+     */
+    public static function fetchWindow(array $ids, int $last, int $limit): array
+    {
+        $offset = 0;
+        $end = count($ids);
+        while ($offset < $end) {
+            $mid = intdiv($offset + $end, 2);
+            if ($ids[$mid] <= $last) {
+                $offset = $mid + 1;
+            } else {
+                $end = $mid;
+            }
+        }
+        $window = array_slice($ids, $offset, $limit);
+        if (count($window) < $limit) {
+            $window = array_merge($window, array_slice($ids, 0, $limit - count($window)));
+        }
+        return $window;
+    }
+
     public static function remember(Receiver $receiver, string $uid, ?Origin $origin, ?array $delivery = null, ?string $reply = null): void
     {
         self::$pending[$receiver->id][$uid] = [$origin, $delivery, $receiver, $reply];

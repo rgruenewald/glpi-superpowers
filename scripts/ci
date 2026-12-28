@@ -102,22 +102,24 @@ php_image() {
 }
 
 build_php_test() {
-  BUILDKIT_PROGRESS=plain docker --context "$context" build --build-arg "PHP_IMAGE=$(php_image "$1")" \
+  local iid="$SUPERPOWERS_EVIDENCE_DIR/php-$1.iid"
+  rm -f -- "$iid"
+  BUILDKIT_PROGRESS=plain docker --context "$context" build --iidfile "$iid" --build-arg "PHP_IMAGE=$(php_image "$1")" \
     -t "superpowers/test-php:$1" docker/test 2>&1 | python3 scripts/ci-timing.py build-cache "php-$1-build"
 }
 
 run_php_lint() {
-  local ver="$1"
+  local ver="$1" image="$2"
   echo "--- PHP $ver Syntax Lint ---"
-  docker --context "$context" run --rm -v "$PWD:/app:ro" -w /app "superpowers/test-php:$ver" sh -c \
+  docker --context "$context" run --rm -v "$PWD:/app:ro" -w /app "$image" sh -c \
     "find plugins -name '*.php' -exec php -l {} +"
 }
 
 run_php_unit() {
-  local ver="$1"
+  local ver="$1" image="$2"
   echo "--- PHP $ver Unit Tests (PHPUnit) ---"
   docker --context "$context" run --rm -v "$PWD:/app:ro" \
-    -v "$SUPERPOWERS_EVIDENCE_DIR:/evidence" -w /app "superpowers/test-php:$ver" \
+    -v "$SUPERPOWERS_EVIDENCE_DIR:/evidence" -w /app "$image" \
     php vendor/bin/phpunit --fail-on-warning --do-not-cache-result --log-junit "/evidence/phpunit-$ver.xml"
 }
 
@@ -166,12 +168,16 @@ gate_security_and_php() {
 }
 
 gate_php_matrix() {
+  local ver image
   echo "=== Gate: PHP Matrix (${PHP_MATRIX[*]}) ==="
   for ver in "${PHP_MATRIX[@]}"; do
     timed "php-$ver-build" build_php_test "$ver"
-    timed "php-$ver-lint" run_php_lint "$ver"
-    timed "php-$ver-unit" run_php_unit "$ver"
-    run_php_scripts "$ver"
+    # Another worktree may replace the shared tag between any two steps.
+    image=$(<"$SUPERPOWERS_EVIDENCE_DIR/php-$ver.iid")
+    [[ $image =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "Invalid PHP $ver image ID" >&2; return 1; }
+    timed "php-$ver-lint" run_php_lint "$ver" "$image"
+    timed "php-$ver-unit" run_php_unit "$ver" "$image"
+    run_php_scripts "$ver" "$image"
   done
 }
 

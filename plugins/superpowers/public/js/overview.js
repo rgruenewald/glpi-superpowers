@@ -58,11 +58,17 @@
     const alphabet = new Intl.Collator((window.SuperpowersLocale || 'en'), {numeric: true, sensitivity: 'base'});
     const storagePrefix = 'ticketworkspace.' + root + '.' + context.user + '.';
     const searchGroups = new Map();
+    const unsaved = new Map();
     function preference(key, value) {
+      if (value === undefined && unsaved.has(key)) return unsaved.get(key);
       try {
         if (value === undefined) return localStorage.getItem(storagePrefix + key);
         localStorage.setItem(storagePrefix + key, value);
-      } catch { /* Optional, scoped to this browser. */ }
+        unsaved.delete(key);
+      } catch {
+        // A saved search still applies to this page when storage is read-only.
+        if (value !== undefined) unsaved.set(key, value);
+      }
     }
 
     function rememberWorkGroup(output) {
