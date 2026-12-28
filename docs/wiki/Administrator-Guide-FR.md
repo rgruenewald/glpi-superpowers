@@ -58,6 +58,8 @@ Comme Super-Admin, activez la protection et suspendez la collecte. Réservez un 
 
 Utilisez uniquement des règles de refus sans réponse. Suspendez la collecte avant de modifier les règles. Les messages en quarantaine comptent dans la limite de collecte commune. Si le journal mailgate signale un import interrompu, suspendez le collecteur. Comparez UIDVALIDITY et UID avec la boîte et vérifiez les tickets et suivis avant toute récupération manuelle. Le message reste dans la boîte sans nouvel import automatique.
 
+Chaque cycle de collecte traite les messages présents au début du cycle. Les nouveaux messages attendent le cycle suivant. La collecte peut ainsi réexaminer les messages illisibles même si de nouveaux courriels arrivent en continu.
+
 Les exceptions sont enregistrées automatiquement. Superpowers utilise From sans l’authentifier. Filtrez les usurpations sur votre serveur de messagerie. Les réponses directes des participants autorisés par GLPI sur un ticket ouvert de la même entité échappent au blocage. Le numéro de ticket ne suffit pas.
 
 Seuls les Super-Admins gèrent les domaines, la protection prioritaire, la restauration, la suppression définitive et l’audit séparé. Une chaîne endommagée bloque les écritures du journal. Une restauration complète de la base est indétectable localement. Surveillez **SpamRetention** : les originaux chiffrés, même libérés, sont supprimés après 30 jours par défaut (1–365). Suspendez la collecte et vérifiez les imports en attente avant de désactiver le module. GLPI collecte ensuite sans filtre. Revenez à IMAP avant de désactiver le plugin entier. La désinstallation supprime les données du plugin.

@@ -1,7 +1,7 @@
 (window.SuperpowersOverview ??= {}).filters = function (dependencies) {
   'use strict';
   const {appliedSearch, copyView, listUrl, advancedRules, choice, clearChoice, dimensions, fieldIcons, groupName, listMenu, shortField, summary, alphabet,
-    button, context, element, root, t} = dependencies;
+    button, context, element, navigateList, root, t} = dependencies;
 
   function quickSort(card, native, grouped) {
     const original = card.querySelector('.show-search-sorts');
@@ -28,7 +28,7 @@
         url.searchParams.set('sort[' + index + ']', id);
         url.searchParams.set('order[' + index + ']', direction);
       }
-      location.assign(url);
+      navigateList(url);
     };
     if (current && (current !== '19' || order !== 'DESC' || params.has('sort[' + (index + 1) + ']'))) {
       clearChoice(controls, t("Reset sorting"), () => choose('19', 'DESC'));

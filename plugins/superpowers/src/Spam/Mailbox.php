@@ -15,6 +15,10 @@ final class Mailbox extends Imap
     private const CURSORS = 'glpi_plugin_superpowers_spam_cursors';
     private int $validity = 0;
     private ?array $uids = null;
+    private array $cycleMaxByUid = [];
+    private bool $cursorExists = false;
+    private bool $deferAcknowledgements = false;
+    private int $protocolUid = 0;
     private ?Message $message = null;
     private bool $locked = false;
     private array $checksums = [];
@@ -91,16 +95,43 @@ final class Mailbox extends Imap
                 fn() => $this->protocol->requestAndResponse('UID SEARCH', ['ALL']));
             $this->limitSnapshot(max(1, $caller['object']->maxfetch_emails));
         }
+        $buffered = $this->message !== null;
         $this->message = null;
         $pending = [];
+        try {
+            // Never retain the collector (and its locked connection) in exception arguments.
+            $this->collectNext($caller['object']->fetch_emails, (string) ($caller['object']->fields['accepted'] ?? ''), $pending);
+        } catch (\Throwable $error) {
+            // A later FETCH can fail on every round. Commit earlier decisions,
+            // but leave acknowledgement to a healthy connection on the next pass.
+            $this->flushHeld($pending, false);
+            $interrupted = $error instanceof \Laminas\Mail\Protocol\Exception\RuntimeException
+                || ($error instanceof DomainException && $error->getMessage() === 'acknowledge');
+            if (!$buffered || !$interrupted) {
+                throw $error;
+            }
+            // GLPI imports buffered messages only after iteration ends. Throwing
+            // here would starve valid mail before a failed FETCH or final STORE/EXPUNGE.
+            $this->iterationMax = $this->iterationPos - 1;
+            $this->deferAcknowledgements = true;
+            \Toolbox::logInFile('mailgate', sprintf("Superpowers: receiver %d, UID %d: IMAP interrupted; acknowledgements deferred\n",
+                $this->receiver->id, $this->protocolUid));
+        }
+    }
+
+    private function collectNext(int &$fetched, string $folder, array &$pending): void
+    {
         $bytes = 0;
         while (++$this->iterationPos <= $this->iterationMax) {
             $uid = (int) $this->getUniqueId($this->iterationPos);
             if ($uid < 1) {
                 throw new DomainException('uid');
             }
+            // A failed FETCH advances one position, never the entire planned window.
+            $this->reserve($uid);
             // GLPI increments only for messages returned by current(). Count internal work too.
-            ++$caller['object']->fetch_emails;
+            ++$fetched;
+            $this->protocolUid = $uid;
             try {
                 $data = $this->protocol->fetch(['UID', 'FLAGS', 'RFC822.SIZE', 'BODY.PEEK[]'], $uid, null, true);
             } catch (\Laminas\Mail\Protocol\Exception\RuntimeException $error) {
@@ -147,7 +178,6 @@ final class Mailbox extends Imap
                 $pending[] = [null, $failure];
                 if (count($pending) >= 50) {
                     $this->flushHeld($pending);
-                    $pending = [];
                     $bytes = 0;
                 }
                 // Leave malformed messages untouched. Do not log addresses or MIME.
@@ -163,13 +193,11 @@ final class Mailbox extends Imap
                 $bytes += strlen($raw);
                 if ($bytes >= 4194304 || count($pending) >= 50) {
                     $this->flushHeld($pending);
-                    $pending = [];
                     $bytes = 0;
                 }
                 continue;
             }
             $this->flushHeld($pending);
-            $pending = [];
             $bytes = 0;
             if (is_bool($decision) ? $decision : Ledger::write($decision)) {
                 $this->removeMessage($this->iterationPos);
@@ -177,7 +205,6 @@ final class Mailbox extends Imap
             }
             $this->receiver->assertCurrent();
             $this->message = $mail;
-            $folder = (string) ($caller['object']->fields['accepted'] ?? '');
             Quarantine::remember($this->receiver, (string) $uid, $origin, [
                 'fingerprint' => $this->fingerprint($uid), 'binding' => Quarantine::scope($this->receiver, $this->validity),
                 'mailcollectors_id' => $this->receiver->id, 'entities_id' => $this->receiver->entity,
@@ -185,26 +212,32 @@ final class Mailbox extends Imap
                 'state' => $folder === '' ? 'delete' : 'archive',
                 'archive_folder' => mb_convert_encoding($folder, 'UTF7-IMAP', 'UTF-8'),
             ], is_bool($decision) ? null : $raw);
-            --$caller['object']->fetch_emails;
+            --$fetched;
             return;
         }
         $this->flushHeld($pending);
     }
 
     /** Verify the entire chain once per group. No IMAP writes until commit. */
-    private function flushHeld(array $pending): void
+    private function flushHeld(array &$pending, bool $acknowledge = true): void
     {
         if (!$pending) {
             return;
         }
-        Ledger::write(static function (Ledger $journal) use ($pending): void {
-            foreach ($pending as [, $decision]) {
+        // Never replay the transaction if writing or acknowledging it throws.
+        $batch = $pending;
+        $pending = [];
+        Ledger::write(static function (Ledger $journal) use ($batch): void {
+            foreach ($batch as [, $decision]) {
                 if (!$decision($journal)) {
                     throw new DomainException('stale');
                 }
             }
         });
-        foreach ($pending as [$position]) {
+        if (!$acknowledge) {
+            return;
+        }
+        foreach ($batch as [$position]) {
             // A malformed message is journaled only, never acknowledged.
             if ($position !== null) {
                 $this->removeMessage($position);
@@ -217,22 +250,26 @@ final class Mailbox extends Imap
     private function limitSnapshot(int $limit): void
     {
         global $DB;
-        $ids = array_values($this->uids);
         $key = ['id' => $this->receiver->id];
         $cursor = $DB->request(['FROM' => self::CURSORS, 'WHERE' => $key])->current();
-        if (count($ids) > $limit) {
-            $last = $cursor && $cursor['binding'] === $this->receiver->binding && (int) $cursor['validity'] === $this->validity
-                ? (int) $cursor['last_uid'] : 0;
-            $ids = Quarantine::fetchWindow($ids, $last, $limit);
-            $data = ['binding' => $this->receiver->binding, 'validity' => $this->validity, 'last_uid' => (int) end($ids)];
-            if (!($cursor ? $DB->update(self::CURSORS, $data, $key) : $DB->insert(self::CURSORS, $key + $data))) {
-                throw new DomainException('cursor');
-            }
-        } elseif ($cursor) {
-            $DB->delete(self::CURSORS, $key);
+        $this->cursorExists = (bool) $cursor;
+        $matches = $cursor && $cursor['binding'] === $this->receiver->binding && (int) $cursor['validity'] === $this->validity;
+        $this->cycleMaxByUid = Quarantine::fetchWindow($this->uids, $matches ? (int) $cursor['last_uid'] : 0,
+            $limit, $matches ? (int) $cursor['cycle_max_uid'] : 0);
+        $this->iterationMax = count($this->cycleMaxByUid);
+        $this->uids = $this->iterationMax ? array_combine(range(1, $this->iterationMax), array_keys($this->cycleMaxByUid)) : [];
+    }
+
+    private function reserve(int $uid): void
+    {
+        global $DB;
+        $key = ['id' => $this->receiver->id];
+        $data = ['binding' => $this->receiver->binding, 'validity' => $this->validity,
+            'last_uid' => $uid, 'cycle_max_uid' => $this->cycleMaxByUid[$uid]];
+        if (!($this->cursorExists ? $DB->update(self::CURSORS, $data, $key) : $DB->insert(self::CURSORS, $key + $data))) {
+            throw new DomainException('cursor');
         }
-        $this->iterationMax = count($ids);
-        $this->uids = $ids ? array_combine(range(1, count($ids)), $ids) : [];
+        $this->cursorExists = true;
     }
 
     public function getMessage($id): Message
@@ -301,7 +338,11 @@ final class Mailbox extends Imap
         ])) {
             throw new DomainException('archive');
         }
+        if ($this->deferAcknowledgements) {
+            return;
+        }
         if (($record['state'] ?? '') !== 'copied') {
+            $this->protocolUid = $uid;
             if (!$this->protocol->requestAndResponse('UID COPY', [$uid, $this->protocol->escapeString($folder)])) {
                 \Toolbox::logInFile('mailgate', sprintf("Superpowers: receiver %d, UID %d archive pending\n", $this->receiver->id, $uid));
                 return;
@@ -338,6 +379,11 @@ final class Mailbox extends Imap
         ])) {
             throw new DomainException('storage');
         }
+        if ($this->deferAcknowledgements) {
+            return;
+        }
+        // During the final flush the iterator has already moved past the last UID.
+        $this->protocolUid = $uid;
         if (!$this->protocol->requestAndResponse('UID STORE', [$uid, '+FLAGS.SILENT', '(\Deleted)'])
             || !$this->protocol->requestAndResponse('UID EXPUNGE', [$uid])) {
             throw new DomainException('acknowledge');

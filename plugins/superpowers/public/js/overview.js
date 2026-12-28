@@ -66,7 +66,7 @@
         localStorage.setItem(storagePrefix + key, value);
         unsaved.delete(key);
       } catch {
-        // A saved search still applies to this page when storage is read-only.
+        // Keep failed writes ahead of stale values in read-only storage.
         if (value !== undefined) unsaved.set(key, value);
       }
     }
@@ -82,10 +82,39 @@
     const {createTicketSearch, criteriaKey, saveViewButton} = query;
     const menus = modules.menus({...ui, listUrl: query.listUrl});
     const {dimensions} = menus;
+    // Carry only unsaved display choices across list navigation, never in the request or saved search.
+    const loaded = new URLSearchParams(location.search);
+    const validGroup = value => value === 'none' || dimensions.has(value);
+    const validStyle = value => ['both', 'icon', 'text', 'subject'].includes(value);
+    const pending = location.hash.match(/^(#sp-(?:pick-)?group-\d+)?#sp-view=(\w*):(\w*)$/);
+    if (pending) {
+      const [, anchor, group, style] = pending;
+      if (group === 'none') unsaved.set('groupBy', '');
+      else if (dimensions.has(group) && loaded.get('sort[0]') === group) {
+        unsaved.set('groupBy', group);
+      }
+      if (validStyle(style)) unsaved.set('statusStyle', style);
+      history.replaceState(history.state, '', location.pathname + location.search + (anchor || ''));
+    }
+    function navigateList(url, replace = false) {
+      if (unsaved.size) {
+        const group = unsaved.get('groupBy') === '' ? 'none' : unsaved.get('groupBy');
+        const style = unsaved.get('statusStyle');
+        url.hash += '#sp-view=' + (validGroup(group) ? group : '') + ':' + (validStyle(style) ? style : '');
+        // A fragment change alone would not remount the result card.
+        if (url.search === location.search) {
+          history.replaceState(history.state, '', url);
+          location.reload();
+          return;
+        }
+      }
+      if (replace) location.replace(url);
+      else location.assign(url);
+    }
     const {changeEntity, mountEntity, waitForEntity} = modules.entities({...ui, ...menus, alphabet, context});
-    const {quickFilters, quickSort} = modules.filters({...ui, ...menus, ...query, alphabet, context});
+    const {quickFilters, quickSort} = modules.filters({...ui, ...menus, ...query, alphabet, context, navigateList});
     const {ticketGroups} = modules.groups({
-      ...ui, ...menus, alphabet, preference, quickSort, criteriaKey, listUrl: query.listUrl,
+      ...ui, ...menus, alphabet, preference, navigateList, quickSort, criteriaKey, listUrl: query.listUrl,
     });
     const previews = modules.previews({...ui, ticketDate, shortField: menus.shortField});
     const {insertAction, reduceTools, autoRefresh} = modules.toolbar({...ui, alphabet});
@@ -97,9 +126,8 @@
     // GLPI ersetzt die Karte per AJAX. Das eigene Formular samt Eingabe behalten
     // und außerhalb des nativen Filterformulars in die Werkzeugleiste einsetzen.
     container.parentElement.classList.add('sp-ticket-grid');
-    const loaded = new URLSearchParams(location.search);
     const group = loaded.get('sp_group');
-    if (loaded.has('savedsearches_id') && (group === 'none' || dimensions.has(group))) {
+    if (loaded.has('savedsearches_id') && validGroup(group)) {
       preference('groupBy', group === 'none' ? '' : group);
       loaded.delete('sp_group');
       history.replaceState(history.state, '', location.pathname + '?' + loaded + location.hash);

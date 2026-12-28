@@ -58,6 +58,8 @@ As Super-Admin, enable **Spam protection**. Pause collection. Give a dedicated G
 
 Use only rejection rules without a reply. Pause collection before changing rules. Quarantined mail counts towards the shared fetch limit. If the mailgate log reports an interrupted import, pause the receiver. Match UIDVALIDITY and UID against the mailbox and check tickets and followups before any manual recovery. The message stays in the mailbox and is not imported again automatically.
 
+Each collection round covers the messages present when it starts. New arrivals join the next round. This lets the collector revisit unreadable messages even when mail keeps arriving.
+
 Exceptions save automatically. Superpowers uses From without authenticating it. Have your mail infrastructure filter spoofed addresses. Direct replies from participants with GLPI reply permission on an open ticket in the same entity bypass a block. A ticket number alone is not sufficient.
 
 Only Super-Admins manage domains, protection, restoration, permanent deletion and the separate audit. Protection takes precedence. A broken audit chain stops journal writes; a complete database rollback cannot be detected locally. Monitor **SpamRetention**: it clears encrypted originals, including released mail, after 30 days by default (1–365). Pause collection and resolve pending imports before switching off. With the module off, GLPI collects unfiltered mail. Restore IMAP on all receivers before deactivating the entire plugin. Uninstall deletes plugin data.

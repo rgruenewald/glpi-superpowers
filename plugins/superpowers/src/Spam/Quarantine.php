@@ -99,12 +99,19 @@ final class Quarantine
         return $ids;
     }
 
-    /** Select a bounded window of the sorted snapshot after the cursor, wrapping once.
-     * @param list<int> $ids
-     * @return list<int>
+    /** Finish the frozen round before admitting new arrivals. Spend any remaining
+     * budget from the beginning of the full snapshot, skipping UIDs already planned.
+     * @param list<int> $ids Sorted UID SEARCH result
+     * @return array<int, int> UID => round maximum, in FETCH order
      */
-    public static function fetchWindow(array $ids, int $last, int $limit): array
+    public static function fetchWindow(array $ids, int $last, int $limit, int $cycleMax): array
     {
+        if (!$ids || $limit < 1) {
+            return [];
+        }
+        $maximum = $ids[count($ids) - 1];
+        // Pre-migration cursors have a position but no frozen maximum yet.
+        $cycleMax = $cycleMax ?: $maximum;
         $offset = 0;
         $end = count($ids);
         while ($offset < $end) {
@@ -115,9 +122,18 @@ final class Quarantine
                 $end = $mid;
             }
         }
-        $window = array_slice($ids, $offset, $limit);
-        if (count($window) < $limit) {
-            $window = array_merge($window, array_slice($ids, 0, $limit - count($window)));
+        $window = [];
+        for ($i = $offset; isset($ids[$i]) && $ids[$i] <= $cycleMax; ++$i) {
+            $window[$ids[$i]] = $cycleMax;
+            if (count($window) === $limit) {
+                return $window;
+            }
+        }
+        foreach ($ids as $uid) {
+            $window[$uid] ??= $maximum;
+            if (count($window) === $limit) {
+                break;
+            }
         }
         return $window;
     }

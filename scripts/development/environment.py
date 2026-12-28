@@ -938,6 +938,35 @@ def main(argv):
             return dispatch(args, key)
 
 
+def stack_identity(e):
+    return {"id": e["id"], "owner": e["owner"]}
+
+
+def ready_stack(key, root):
+    # The caller holds the worktree lock or the exclusive maintenance lock.
+    items = [x for x in records() if x["key"] == key and x["phase"] == "ready"]
+    if not items:
+        return None
+    if len(items) == 1:
+        verify(items[0])
+        return items[0]
+    check(len(items) == 2, "Ambiguous mapping")
+    a, b = items
+    matches = [
+        (fresh, old) for fresh, old in ((a, b), (b, a))
+        if fresh.get("replaces") == stack_identity(old)
+    ]
+    check(len(matches) == 1, "Ambiguous mapping")
+    fresh, old = matches[0]
+    if key != "golden":
+        check(Path(old["root"]) == Path(fresh["root"]) == root, "Unexpected worktree path")
+    verify(fresh)
+    verify(old)
+    # Only complete the registry transition. Removal needs a new cleanup confirmation.
+    save(dict(old, phase="retired"))
+    return fresh
+
+
 def dispatch(args, key="golden"):
     root = ROOT
     check(
@@ -964,11 +993,8 @@ def dispatch(args, key="golden"):
         destroy(probe)
         print("Verified", snap.name)
         return
-    items = [x for x in records() if x["key"] == key and x["phase"] == "ready"]
-    check(len(items) <= 1, "Ambiguous mapping")
-    e = items[0] if items else None
+    e = ready_stack(key, root)
     if e:
-        verify(e)
         if key == "golden":
             if action not in ("finish", "status", "stop", "restore"):
                 check(
@@ -1022,6 +1048,8 @@ def dispatch(args, key="golden"):
         fresh = create(key, root, snap)
         # Publish the replacement before retiring old data. On interruption
         # never treat the only validated replacement as an abandoned build.
+        if e:
+            fresh["replaces"] = stack_identity(e)
         fresh["phase"] = "ready"
         save(fresh)
         if e:

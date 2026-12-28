@@ -41,9 +41,35 @@ final class SpamReceiverTest extends TestCase
             $before = array_filter($ids, static fn(int $id): bool => $id <= $last);
             for ($limit = 1; $limit < count($ids); ++$limit) {
                 self::assertSame(array_slice([...$after, ...$before], 0, $limit),
-                    Quarantine::fetchWindow($ids, $last, $limit));
+                    array_keys(Quarantine::fetchWindow($ids, $last, $limit, 0)));
             }
         }
+    }
+
+    public function testFrozenRoundRetriesFailuresDespiteContinuousArrivals(): void
+    {
+        $ids = [1, 2, 3];
+        $last = $maximum = 0;
+        $attempts = [];
+        for ($run = 0; $run < 5; ++$run) {
+            // Every run aborts during its first FETCH, even with a larger budget.
+            $window = Quarantine::fetchWindow($ids, $last, 10, $maximum);
+            $last = array_key_first($window);
+            $maximum = $window[$last];
+            $attempts[] = [$last, $maximum];
+            $ids[] = 4 + $run;
+        }
+        self::assertSame([[1, 3], [2, 3], [3, 3], [1, 6], [2, 6]], $attempts);
+    }
+
+    public function testOneBudgetAcrossRoundsWithExpungesAndRepeatedSearchHits(): void
+    {
+        $ids = [1, 4, 4, 8, 11, 12];
+        self::assertSame([4 => 10, 8 => 10, 1 => 12], Quarantine::fetchWindow($ids, 3, 3, 10));
+        self::assertSame([4 => 10, 8 => 10, 1 => 12, 11 => 12, 12 => 12],
+            Quarantine::fetchWindow($ids, 3, 10, 10));
+        self::assertSame([1 => 12], Quarantine::fetchWindow([1, 11, 12], 3, 1, 10));
+        self::assertSame([], Quarantine::fetchWindow([], 3, 10, 10));
     }
 
     public function testEarlyCoverageAndEqualRankConflictAcrossBatches(): void

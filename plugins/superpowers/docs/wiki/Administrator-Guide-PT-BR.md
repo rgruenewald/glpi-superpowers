@@ -58,6 +58,8 @@ Como Super-Admin, ative a proteção e pause a coleta. Dedique um coletor GLPI c
 
 Use apenas regras de recusa sem resposta. Pause a coleta antes de alterar regras. As mensagens em quarentena contam para o limite compartilhado de coleta. Se o registro do mailgate indicar uma importação interrompida, pause o receptor. Compare UIDVALIDITY e UID com a caixa postal e confira chamados e acompanhamentos antes da recuperação manual. A mensagem permanece na caixa e não é importada novamente de forma automática.
 
+Cada ciclo de coleta considera as mensagens presentes no início do ciclo. As novas mensagens entram no ciclo seguinte. Assim, é possível verificar novamente as mensagens ilegíveis mesmo com a chegada constante de novos e-mails.
+
 As exceções são salvas automaticamente. O Superpowers usa From sem autenticá-lo. Filtre remetentes falsos no servidor de e-mail. Respostas diretas de participantes autorizados pelo GLPI em um chamado aberto da mesma entidade ignoram o bloqueio. O número do chamado não basta.
 
 Só os Super-Admins gerenciam domínios, proteção prioritária, restauração, exclusão definitiva e auditoria separada. Uma cadeia danificada impede a gravação no registro. A restauração completa do banco não é detectável localmente. Monitore **SpamRetention**: os originais criptografados, mesmo liberados, são excluídos após 30 dias por padrão (1–365). Pause a coleta e resolva importações pendentes antes de desativar o módulo. O GLPI coletará e-mails sem filtro. Volte para IMAP antes de desativar todo o plugin. A desinstalação exclui os dados do plugin.

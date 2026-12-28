@@ -1,4 +1,7 @@
 -- Only for the disposable release-check database, never production.
+ALTER TABLE glpi_plugin_superpowers_spam_cursors DROP COLUMN cycle_max_uid;
+INSERT INTO glpi_plugin_superpowers_spam_cursors (id, binding, validity, last_uid)
+  VALUES (42, REPEAT('a',64), 100, 4294967295);
 ALTER TABLE glpi_plugin_superpowers_logs
   MODIFY id BIGINT NOT NULL AUTO_INCREMENT, MODIFY tickets_id INT NOT NULL,
   MODIFY users_id INT NOT NULL, MODIFY sent_at DATETIME NOT NULL,

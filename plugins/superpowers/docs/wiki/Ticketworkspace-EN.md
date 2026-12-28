@@ -28,7 +28,7 @@ On the left side of the ticket list, filters are grouped into collapsible sectio
 - **Search box:** The magnifying glass starts a new search across all non-deleted tickets you can see. The funnel narrows the current search across all pages. Enter `123` or `#123` to find exactly ticket 123. Other terms search the title and description. Click **×** to clear.
 - **Quick filters:** Narrow the current list by status, assignee, requester, priority, or date range. Click **×** on an active filter chip to remove it, or **×** on the toolbar to clear all quick filters.
 - **Entity picker:** Filter by department or entity using **Find entity**. Click **×** to show all entities you have access to.
-- **Sort & Group:** Sort by any field (click again to reverse) or group tickets by status, entity, assignee, requester, priority, category, or date. Click a group heading to collapse or expand it.
+- **Sort & Group:** Sort by any field (click again to reverse) or group tickets by status, entity, assignee, requester, priority, category, or date. Click a group heading to collapse or expand it. If your browser cannot save settings, sorting still keeps your grouping and status display.
 - **Save your own search:** Apply your filters, click the **star** next to the search box, enter a name, and click **Save**. Your personal search appears under **My searches**. Click the star inside a row to make it your default view; click the trash icon to delete a personal search (tickets are never deleted).
 
 #### Ticket list & quick preview

@@ -145,5 +145,6 @@ CREATE TABLE IF NOT EXISTS glpi_plugin_superpowers_spam_cursors (
     binding CHAR(64) NOT NULL,
     validity BIGINT UNSIGNED NOT NULL,
     last_uid BIGINT UNSIGNED NOT NULL,
+    cycle_max_uid INT UNSIGNED NOT NULL DEFAULT 0,
     PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

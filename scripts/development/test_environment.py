@@ -411,6 +411,80 @@ class EnvironmentTest(unittest.TestCase):
         self.assertEqual(dev.read(self.current), "v1")
         self.assertEqual(list(self.snaps.iterdir()), [])
 
+    def test_interrupted_replacement_retries_retirement_without_removal(self):
+        save = dev.save
+
+        def fail_retirement(stack):
+            if stack["phase"] == "retired":
+                raise OSError("interrupted")
+            save(stack)
+
+        for section, action, key in (
+            ("worktree", "reset", "worktree"),
+            ("snapshot", "restore", "golden"),
+        ):
+            with self.subTest(section=section):
+                old = dict(self.stack, key=key)
+                if key == "golden":
+                    old["id"] = "gsp-" + "f" * 16
+                    dev.folder(old).mkdir()
+                    path = dev.folder(old) / "compose.json"
+                    dev.write(path, {"name": old["id"]})
+                    old["config"] = dev.digest(path)
+                save(old)
+                fresh = dict(
+                    old, id="gsp-" + ("b" if key == "golden" else "c") * 16,
+                    phase="building", owner="new",
+                )
+                dev.folder(fresh).mkdir()
+                path = dev.folder(fresh) / "compose.json"
+                dev.write(path, {"name": fresh["id"]})
+                fresh["config"] = dev.digest(path)
+                save(fresh)
+                status = ["fixtures" if key == "golden" else section, "status"]
+                with (
+                    patch.multiple(
+                        dev,
+                        configure=lambda: None,
+                        identity=lambda root: key,
+                        current=lambda: self.snaps,
+                        run=lambda *a, **kw: "name=rootless" if "info" in a else "",
+                    ),
+                    patch("builtins.input", return_value="delete"),
+                    patch.object(dev, "destroy") as destroy,
+                    patch.object(dev, "create", return_value=fresh) as create,
+                    patch.object(dev, "info") as info,
+                    contextlib.redirect_stdout(io.StringIO()),
+                ):
+                    with patch.object(dev, "save", side_effect=fail_retirement):
+                        for command in ([section, action], status):
+                            with self.assertRaisesRegex(OSError, "interrupted"):
+                                dev.main(command)
+                    dev.write(path, {"name": "foreign"})
+                    with self.assertRaisesRegex(RuntimeError, "Invalid Compose association"):
+                        dev.main(status)
+                    self.assertIn(old, dev.records())
+                    dev.write(path, {"name": fresh["id"]})
+                    dev.main(status)
+                    dev.main(status)
+                    create.assert_called_once()
+                    destroy.assert_not_called()
+                    self.assertEqual([call.args[0] for call in info.call_args_list], [fresh, fresh])
+                    self.assertIn(dict(old, phase="retired"), dev.records())
+
+    def test_unrelated_ready_stacks_remain_ambiguous(self):
+        other = dict(self.stack, id="gsp-" + "b" * 16)
+        dev.folder(other).mkdir()
+        for marker in ({}, {"replaces": {"id": self.stack["id"], "owner": "foreign"}}):
+            dev.save(dict(other, **marker))
+            with (
+                patch.object(dev, "run", return_value="name=rootless"),
+                patch.object(dev, "save") as save,
+                self.assertRaisesRegex(RuntimeError, "Ambiguous mapping"),
+            ):
+                dev.dispatch(dev.parse(["worktree", "status"]), "worktree")
+            save.assert_not_called()
+
     def test_failed_reset_keeps_current_data(self):
         with (
             patch.multiple(

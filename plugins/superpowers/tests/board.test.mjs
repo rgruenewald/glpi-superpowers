@@ -12,7 +12,7 @@ const source = scripts(['js/overview-sidebar.js', ...assets.overview]);
 
 function render({lang = 'en', deleted = '0', saved, storage, view, sidebar, user = 72, action = '/front/ticket.php?criteria[0][link]=AND&criteria[0][field]=12&criteria[0][value]=open&sort[0]=19&start=20'} = {}) {
   const origin = 'https://glpi.invalid';
-  const location = {origin, pathname: '/front/ticket.php', assign(url) { this.target = new URL(url, origin); }};
+  const location = {origin, pathname: '/front/ticket.php', hash: '', assign(url) { this.target = new URL(url, origin); }};
   const native = {
     action: new URL(action, origin).href,
     querySelector(selector) {

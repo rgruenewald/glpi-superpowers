@@ -14,9 +14,10 @@ final class Migration
     public static bool $current = false;
 
     public function __construct(string $version) {}
-    public function changeField(string $table, string $field, string $new, string $type, array $options): void
+    public function changeField(string $table, string $field, string $new, string $type, array $options): bool
     {
         self::$changes[] = $table . '.' . $field;
+        return true;
     }
     public function addField(string $table, string $field, string $type, array $options = []): bool
     {
@@ -40,6 +41,7 @@ final class SchemaMigrationDatabase
     public array $updates = [];
     public array $fields = [];
     public bool $invalid = false;
+    public bool $failUpdate = false;
     public function listFields(string $table, bool $usecache): array { return $this->fields[$table] ?? []; }
     public function doQuery(string $query): string { return $query; }
     public function numrows(string $query): int { return (int) $this->invalid; }
@@ -47,7 +49,7 @@ final class SchemaMigrationDatabase
     public function update(string $table, array $values, array $where): bool
     {
         $this->updates[] = [$table, $values, $where];
-        return true;
+        return !$this->failUpdate;
     }
 }
 
@@ -63,6 +65,35 @@ final class SchemaMigrationTest extends TestCase
     public function does_not_backfill_again_when_the_current_schema_is_present(): void
     {
         $this->verifyMigration(true);
+    }
+
+    #[Test]
+    public function resumes_after_ddl_and_never_promotes_real_pending_entries(): void
+    {
+        global $DB;
+        $previous = $DB ?? null;
+        $DB = new SchemaMigrationDatabase();
+        Migration::$current = true;
+        Migration::$changes = [];
+        $logs = 'glpi_plugin_superpowers_logs';
+        $DB->fields[$logs]['timeline_status'] = [
+            'Type' => "enum('pending','recorded','failed')", 'Null' => 'YES', 'Default' => null,
+        ];
+        try {
+            $DB->failUpdate = true;
+            self::assertFalse(PluginSuperpowersHook::migrateSchema());
+            self::assertSame([], Migration::$changes);
+            $DB->failUpdate = false;
+            self::assertTrue(PluginSuperpowersHook::migrateSchema());
+            self::assertSame([$logs . '.timeline_status'], Migration::$changes);
+            self::assertCount(3, $DB->updates);
+            foreach ($DB->updates as [, , $where]) {
+                self::assertArrayHasKey('timeline_status', $where);
+                self::assertNull($where['timeline_status']);
+            }
+        } finally {
+            $DB = $previous;
+        }
     }
 
     #[Test]
@@ -142,7 +173,11 @@ final class SchemaMigrationTest extends TestCase
                 self::assertSame(1, array_count_values(Migration::$changes)['glpi_plugin_superpowers_configs.open_reply_on_ticket']);
                 self::assertContains('glpi_plugin_superpowers_logs.timeline_status', Migration::$changes);
                 self::assertContains('glpi_plugin_superpowers_configs.hide_native_answer', Migration::$changes);
-                self::assertSame([['glpi_plugin_superpowers_logs', ['timeline_status' => 'recorded'], ['status' => ['sent', 'failed']]]], $DB->updates);
+                self::assertContains('glpi_plugin_superpowers_spam_cursors.cycle_max_uid', Migration::$changes);
+                self::assertSame([
+                    ['glpi_plugin_superpowers_logs', ['timeline_status' => 'recorded'], ['timeline_status' => null, 'status' => ['sent', 'failed']]],
+                    ['glpi_plugin_superpowers_logs', ['timeline_status' => 'pending'], ['timeline_status' => null, 'status' => 'pending']],
+                ], $DB->updates);
             }
         } finally {
             $DB = $previous;

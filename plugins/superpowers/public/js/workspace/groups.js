@@ -1,7 +1,7 @@
 (window.SuperpowersOverview ??= {}).groups = function (dependencies) {
   'use strict';
   const {criteriaKey, listUrl, quickSort, choice, clearChoice, dimensions, fieldIcons, groupName, listMenu, menuSearch, orderedUrl, shortField, summary, alphabet,
-    button, element, preference, t} = dependencies;
+    button, element, navigateList, preference, t} = dependencies;
 
   const foldedGroups = new Set();
 
@@ -30,7 +30,7 @@
       window.bootstrap.Dropdown.getInstance(trigger)?.hide();
       const url = listUrl(native);
       if (Number(new URL(native.action).searchParams.get('start') || new URL(location.href).searchParams.get('start'))) {
-        location.assign(url);
+        navigateList(url);
       } else {
         for (const toggle of trigger.closest('.search-card').querySelectorAll('.sp-status-group button[aria-expanded=false]')) toggle.click();
         trigger.focus();
@@ -117,7 +117,7 @@
         if (toggle.getAttribute('aria-expanded') === 'false') toggle.click();
         toggle.focus();
         toggle.scrollIntoView({block: 'center'});
-      } else location.assign(url);
+      } else navigateList(url);
     };
     groupChoices(jump.list, field, [...groups.values()], go);
     jump.filter();
@@ -196,7 +196,7 @@
       preference('groupBy', id);
       const url = orderedUrl(native, selected, id);
       if (id && rows.length) url.hash = 'sp-pick-group-' + id;
-      location.assign(url);
+      navigateList(url);
     };
     for (const [id, name] of [...dimensions].sort((a, b) => alphabet.compare(a[1], b[1]))) {
       choice(group.list, fieldIcons[id], name, () => change(id), selected === id ? 'check' : '');
@@ -207,7 +207,7 @@
     // GLPI sorts the entire result before pagination. Keep the user's other sort fields.
     if (first !== selected) {
       const url = orderedUrl(native, selected, selected);
-      if (location.href !== url.href && new URL(location.href).searchParams.get('sort[0]') !== selected) location.replace(url);
+      if (location.href !== url.href && new URL(location.href).searchParams.get('sort[0]') !== selected) navigateList(url, true);
       return;
     }
     const sortName = sort.querySelector('span');

@@ -239,6 +239,73 @@ for (const saved of ['12', 'none']) {
     });
 }
 
+test('read-only view survives saved-search reordering, quick sorting and grouping changes', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(3000);
+    const base = 'https://glpi.invalid/front/ticket.php';
+    await page.route(base + '*', route => route.fulfill({contentType:'text/html', body:
+        `<meta name="ticketworkspace-overview" content='{"user":7}'>
+        <div class="search_page"><div data-glpi-search-container><div class="search-display-data">
+        <div class="search-card"><div class="search-controls">
+        <form class="search-form-container"></form><button class="show-search-sorts"></button><div class="dropdown-menu"></div>
+        <div class="secondary-controls"><button class="refresh-search"></button></div></div>
+        <table class="search-results"><thead><tr><th data-searchopt-id="1">Title</th></tr></thead>
+        <tbody><tr><td data-searchopt-content-id="1"><a href="/front/ticket.form.php?id=11">Ticket</a></td></tr></tbody></table>
+        </div></div></div></div>`}));
+    await page.addInitScript(() => {
+        Storage.prototype.setItem = () => { throw new DOMException('Read only'); };
+        window.bootstrap = {Dropdown:{getInstance() {}, getOrCreateInstance() { return {show() { window.opened = true; }}; }}};
+        window.fetch = async () => Response.json({groups:[{key:'1',label:'New',count:1,start:0}], membership:{11:'1'}});
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelector('form').action = location.search.includes('savedsearches_id')
+                ? '/front/ticket.php?sort[0]=19' : location.pathname + location.search;
+        });
+    });
+    const mount = () => loadWorkspace(page, 'overview');
+    const group = page.locator('.sp-group-label');
+    const style = page.locator('.sp-status-style select');
+    await page.goto(base + '?savedsearches_id=7&sp_group=12');
+    await Promise.all([page.waitForURL(url => url.searchParams.get('sort[0]') === '12'), mount()]);
+    await mount();
+    assert.equal(await group.getAttribute('data-field'), '12');
+    await style.selectOption('icon');
+    await page.locator('.sp-quick-sort').getByText('Subject', {exact:true}).click();
+    await mount();
+    assert.equal(new URL(page.url()).searchParams.get('sort[1]'), '1');
+    assert.equal(await group.getAttribute('data-field'), '12');
+    assert.equal(await style.inputValue(), 'icon');
+    // An older persisted grouping must not undo the explicit reset on the next page.
+    await page.addInitScript(() => {
+        Storage.prototype.getItem = key => key.endsWith('.groupBy') ? '12' : null;
+    });
+    await group.getByLabel('Reset grouping').click();
+    await mount();
+    assert.equal(await group.getAttribute('data-field'), '');
+    await group.getByText('Status', {exact:true}).click();
+    await mount();
+    assert.equal(await group.getAttribute('data-field'), '12');
+    assert.equal(await style.inputValue(), 'icon');
+    assert.equal(await page.evaluate(() => window.opened), true);
+    assert.equal(new URL(page.url()).hash, '');
+    assert.deepEqual([...new URL(page.url()).searchParams.keys()].sort(), ['order[0]', 'order[1]', 'reset', 'sort[0]', 'sort[1]']);
+    // Grouping by the current primary sort only changes the fragment, but still needs a fresh card.
+    await page.goto(base + '?reset=reset&sort%5B0%5D=12&order%5B0%5D=ASC#sp-view=none:icon');
+    await mount();
+    assert.equal(await group.getAttribute('data-field'), '');
+    await Promise.all([page.waitForEvent('load'), group.getByText('Status', {exact:true}).click()]);
+    await mount();
+    assert.equal(await group.getAttribute('data-field'), '12');
+    assert.equal(await style.inputValue(), 'icon');
+    // A forged hint cannot force a different primary sort or inject a style.
+    await page.goto(base + '?sort[0]=12#sp-view=5:unexpected');
+    await mount();
+    assert.equal(await group.getAttribute('data-field'), '12');
+    assert.equal(await style.inputValue(), 'both');
+    assert.deepEqual((await page.pageErrors()).map(error => error.message), []);
+});
+
 test('ticket moving into a folded group focuses its new heading', async t => {
     const page = await cachedGroupPage(t, '', true);
     await page.locator('#sp-group-1').click();

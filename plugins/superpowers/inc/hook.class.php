@@ -37,7 +37,10 @@ class PluginSuperpowersHook
         $migration->addField($logs, 'new_conversation', 'bool');
         $migration->addField($logs, 'sender_email', 'VARCHAR(255) NULL');
         $migration->addKey($logs, 'followups_id', 'idx_followup');
-        $backfill = $migration->addField($logs, 'timeline_status', "ENUM('pending','recorded','failed') NOT NULL DEFAULT 'pending'");
+        // DDL commits independently. NULL identifies legacy rows even after a crash;
+        // the delivery path explicitly writes pending and must never be backfilled.
+        $timeline = "ENUM('pending','recorded','failed')";
+        $backfill = $migration->addField($logs, 'timeline_status', $timeline . ' NULL DEFAULT NULL');
         $migration->addField($configs, 'timeline_newest_first', 'bool', ['value' => 1]);
         $migration->addField($configs, 'open_reply_on_ticket', 'bool', ['value' => 1]);
         $migration->addField($configs, 'recipient_autocomplete_show_email', 'bool', ['value' => 1]);
@@ -48,9 +51,19 @@ class PluginSuperpowersHook
         $migration->addField($events, 'hold_message_id', 'BIGINT UNSIGNED GENERATED ALWAYS AS ('
             . "CASE WHEN action = 'hold' THEN CAST(JSON_EXTRACT(details, '$.message') AS UNSIGNED) END) STORED");
         $migration->addKey($events, 'hold_message_id', 'idx_hold_message');
+        $migration->addField('glpi_plugin_superpowers_spam_cursors', 'cycle_max_uid', 'INT UNSIGNED NOT NULL DEFAULT 0');
         $migration->executeMigration();
-        if ($backfill) {
-            return $DB->update($logs, ['timeline_status' => 'recorded'], ['status' => ['sent', 'failed']]);
+        $field = $DB->listFields($logs, false)['timeline_status'] ?? null;
+        if ($backfill || ($field['Null'] ?? '') === 'YES') {
+            if (!$DB->update($logs, ['timeline_status' => 'recorded'], ['timeline_status' => null, 'status' => ['sent', 'failed']])
+                || !$DB->update($logs, ['timeline_status' => 'pending'], ['timeline_status' => null, 'status' => 'pending'])) {
+                return false;
+            }
+            $finish = new Migration(PLUGIN_SUPERPOWERS_VERSION);
+            if (!$finish->changeField($logs, 'timeline_status', 'timeline_status', $timeline . " NOT NULL DEFAULT 'pending'", ['nodefault' => true])) {
+                return false;
+            }
+            $finish->executeMigration();
         }
         return true;
     }

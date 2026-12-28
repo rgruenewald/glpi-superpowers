@@ -148,6 +148,14 @@ fresh volumes. Use only trusted local snapshots and cache files.
 `scripts/dev environments` lists managed projects and resource usage.
 `scripts/dev stop-all` stops all managed projects including the template.
 `scripts/dev cleanup` asks before removing an orphan or incomplete build.
+If a reset or template restore stops after publishing its replacement, run
+`scripts/dev worktree status` or `scripts/dev fixtures status` respectively.
+The controller verifies both stacks and uses the recorded predecessor ID and
+owner to finish retirement. Recovery can be retried and does not stop or delete
+the previous stack. Review its ID in `scripts/dev environments` before confirming
+removal with `scripts/dev cleanup`. Unrelated or older duplicate ready entries
+without a unique replacement link remain ambiguous; do not guess by age.
+
 Different updated worktrees can start, stop and query services concurrently.
 Commands within a worktree serialize. Image preparation and port reservation
 use separate locks. Maintenance, snapshots, template operations and older

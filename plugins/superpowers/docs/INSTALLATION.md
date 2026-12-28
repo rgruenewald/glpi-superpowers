@@ -56,6 +56,10 @@ Native internal notes are separate: they do not use Ticketmailer SMTP/audit, but
 
 The update adds an indexed message ID to the spam journal so the quarantine list can find the original blocking rule. The database derives it from existing and new hold events. It does not replace journal verification. Allow time and free disk space for a possible table rebuild, especially on large journals. Pause mail collection and other plugin writes during the update. Afterward, reload open tabs and check that held messages still show their original active rules. If you need to roll back, restore the matching database backup and plugin version together.
 
+The spam collector stores an upper UID limit for each round. Existing cursors retain their position and establish the limit on the next fetch. Run the plugin installer before restarting collectors, even if the table already exists.
+
+For older audit tables without a timeline column, keep writes paused until installation finishes. If interrupted, rerun the installer with the same code. It resumes only rows marked by the migration, leaving explicit pending and failed timeline entries unchanged. Check audit counts and pending operations against your backup before resuming mail. If an older installer already wrote a pending default before it stopped, those rows cannot be distinguished from genuine pending work. Do not mark them all recorded or resend mail. Rehearse the upgrade from the pre-upgrade backup and reconcile any later activity before restoring data.
+
 When upgrading from 3.0.0, pause writes and use the database time zone in which the existing mail dates were recorded. The installer converts the audit date to TIMESTAMP and nine keys to unsigned integers. It rejects negative keys and dates that cannot be represented without changing the displayed time. Review the affected table before retrying. Do not run a global GLPI migration or the legacy importer for this upgrade. The versioned SQL files document the schema changes. Do not edit plugin tables manually during an upgrade.
 
 ## Configuration

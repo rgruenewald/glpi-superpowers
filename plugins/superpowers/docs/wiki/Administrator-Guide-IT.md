@@ -58,6 +58,8 @@ Come Super-Admin, attiva la protezione e sospendi la raccolta. Dedica un ricevit
 
 Usa solo regole di rifiuto senza risposta. Sospendi la raccolta prima di modificare le regole. I messaggi in quarantena contano nel limite comune di raccolta. Se il registro mailgate segnala un’importazione interrotta, sospendi il ricevitore. Confronta UIDVALIDITY e UID con la casella e verifica ticket e follow-up prima del recupero manuale. Il messaggio resta nella casella e non viene reimportato automaticamente.
 
+Ogni ciclo di raccolta considera i messaggi presenti al suo avvio. I nuovi messaggi entrano nel ciclo successivo. In questo modo è possibile ricontrollare i messaggi illeggibili anche se continuano ad arrivare nuove email.
+
 Le eccezioni si salvano automaticamente. Superpowers usa From senza autenticarlo. Filtra le falsificazioni sul server di posta. Le risposte dirette dei partecipanti autorizzati da GLPI su un ticket aperto della stessa entità superano il blocco. Il numero del ticket non basta.
 
 Solo i Super-Admin gestiscono domini, protezione prioritaria, ripristino, eliminazione definitiva e audit separato. Una catena danneggiata impedisce la scrittura nel registro. Un ripristino completo del database non è rilevabile localmente. Controlla **SpamRetention**: elimina gli originali cifrati, anche rilasciati, dopo 30 giorni per impostazione predefinita (1–365). Sospendi la raccolta e risolvi le importazioni in sospeso prima di disattivare il modulo. GLPI raccoglierà le email senza filtro. Ripristina IMAP prima di disattivare tutto il plugin. La disinstallazione cancella i dati del plugin.

@@ -30,7 +30,7 @@ if (isset($argv[1])) {
     echo stream_socket_get_name($socket, false) . "\n";
     // GLPI opens the next storage before releasing the previous one. Serve the
     // first cron connection independently so neither TLS handshake blocks LOGOUT.
-    $retries = array_merge(range(0, 4), [5, 5, 5], range(5, 20));
+    $retries = array_merge(range(0, 4), [5, 5, 5], range(5, 26));
     $cronPeer = ($argv[2] ?? '') === 'cron';
     foreach ($retries as $attempt => $retry) {
         if (($retry === 15) !== $cronPeer) {
@@ -72,6 +72,18 @@ if (isset($argv[1])) {
             $mails = [74 => str_replace('<reply', '<closing', $mails[73])];
         } elseif ($retry === 13 || $retry === 14) {
             $mails = [75 => str_replace(['blocked', 'Inbound ', 'Message-ID: <'], ['crash', 'Crash ', 'Message-ID: <crash'], $raw)];
+        } elseif ($retry >= 23) {
+            $first = $retry <= 24 ? 88 : 90;
+            $mails = [
+                $first => str_replace(['blocked', 'Inbound ', 'Message-ID: <'], ['clean', "BeforeAck$first ", "Message-ID: <ack$first"], $raw),
+                $first + 1 => str_replace('blocked', 'queued', $raw),
+            ];
+        } elseif ($retry >= 21) {
+            $mails = [84 => str_replace(['blocked', 'Inbound ', 'Message-ID: <'], ['clean', 'Buffered ', 'Message-ID: <buffered'], $raw),
+                85 => str_replace('blocked', 'queued', $raw), 86 => $raw];
+            if ($retry === 22) {
+                $mails[87] = $raw;
+            }
         } elseif ($retry >= 19) {
             $mails = [];
             foreach ([79, 80, 81, 82, 83] as $uid) {
@@ -116,6 +128,13 @@ if (isset($argv[1])) {
             } elseif (preg_match('/^UID FETCH ([0-9]+) /', $command, $match)) {
                 $key = (int) $match[1];
                 $fetched[] = $key;
+                if ($key === 86) {
+                    $expected = $retry === 21 ? [] : ['UID STORE 84 +FLAGS.SILENT (\Deleted)', 'UID EXPUNGE 84',
+                        'UID STORE 85 +FLAGS.SILENT (\Deleted)', 'UID EXPUNGE 85'];
+                    verifyInbound($fetched === [84, 85, 86] && $ack === $expected, 'only acknowledge after durable import and hold on reconnect');
+                    fclose($client);
+                    continue 2;
+                }
                 $body = $mails[$key];
                 $size = strlen($body);
                 $declared = $key === 79 ? $size + 1 : $size;
@@ -130,7 +149,14 @@ if (isset($argv[1])) {
                     }
                 } else {
                     $ack[] = $command;
-                    if ($command === 'UID EXPUNGE 52' || (in_array($retry, [2, 8, 10], true) && str_starts_with($command, 'UID STORE')) || ($retry === 3 && str_starts_with($command, 'UID EXPUNGE'))) {
+                    if ($command === 'UID EXPUNGE 91') {
+                        $expected = $retry === 25 ? [] : ['UID STORE 90 +FLAGS.SILENT (\Deleted)', 'UID EXPUNGE 90'];
+                        verifyInbound($fetched === [90, 91] && $ack === [...$expected, 'UID STORE 91 +FLAGS.SILENT (\Deleted)', $command],
+                            'disconnect on the final EXPUNGE');
+                        fclose($client);
+                        continue 2;
+                    }
+                    if (str_starts_with($command, 'UID STORE 89 ') || $command === 'UID EXPUNGE 52' || (in_array($retry, [2, 8, 10], true) && str_starts_with($command, 'UID STORE')) || ($retry === 3 && str_starts_with($command, 'UID EXPUNGE'))) {
                         fwrite($client, "$token NO temporary failure\r\n");
                         continue;
                     }
@@ -186,6 +212,12 @@ if (isset($argv[1])) {
                     $expected = ['UID STORE 52 +FLAGS.SILENT (\Deleted)', 'UID EXPUNGE 52'];
                 } elseif ($retry === 5) {
                     $expected = $step === 5 ? ['copy'] : array_merge(['copy'], $expected);
+                } elseif ($retry === 23 || $retry === 24) {
+                    verifyInbound($fetched === [88, 89], 'both messages fetched before STORE refusal');
+                    $expected = $retry === 23 ? [] : ['UID STORE 88 +FLAGS.SILENT (\Deleted)', 'UID EXPUNGE 88'];
+                    $expected[] = 'UID STORE 89 +FLAGS.SILENT (\Deleted)';
+                } elseif ($retry >= 21) {
+                    throw new RuntimeException('Missing simulated disconnect');
                 } elseif ($retry >= 19) {
                     verifyInbound($fetched === [79, 80, 81, 82, 83], 'small mailbox traversal');
                     $expected = ['UID STORE 80 +FLAGS.SILENT (\Deleted)', 'UID EXPUNGE 80'];
@@ -269,12 +301,16 @@ try {
     verifyInbound(countElementsInTable('glpi_tickets', ['name' => 'Regular ' . $tag]) === 1
         && !countElementsInTable(Quarantine::TABLE, ['mailcollectors_id' => $id, 'state' => 'archive']), 'malformed skipped, archive retried without re-import');
     $DB->update('glpi_mailcollectors', ['accepted' => ''], ['id' => $id]);
+    $cursors = 'glpi_plugin_superpowers_spam_cursors';
     foreach (['STORE', 'EXPUNGE'] as $failure) {
         try {
             (new MailCollector())->collect($id);
             throw new RuntimeException('Unexpected acknowledgement');
         } catch (DomainException $error) {
             verifyInbound($error->getMessage() === 'acknowledge', $failure . ' interruption');
+            verifyInbound(countElementsInTable($cursors, ['id' => $id, 'binding' => $receiver->binding, 'validity' => 913,
+                'last_uid' => $failure === 'STORE' ? 51 : 50, 'cycle_max_uid' => 51]) === 1,
+                'interruption reserves only the last attempted UID');
             verifyInbound(countElementsInTable(Quarantine::TABLE, ['mailcollectors_id' => $id, 'state' => 'delete']) === 2,
                 'both delivery markers before first acknowledgement');
         }
@@ -513,12 +549,53 @@ try {
     }
     $DB->update('glpi_mailcollectors', ['collect_only_unread' => 1], ['id' => $id]);
     foreach ([19, 20] as $attempt) {
+        // Each mismatch alone must reset both position and round, even below the limit.
+        $DB->update($cursors, ['binding' => $attempt === 19 ? str_repeat('0', 64) : $receiver->binding,
+            'validity' => $attempt === 19 ? 913 : 914, 'last_uid' => 80, 'cycle_max_uid' => 90], ['id' => $id]);
         (new MailCollector())->collect($id);
+        verifyInbound(countElementsInTable($cursors, ['id' => $id, 'binding' => $receiver->binding, 'validity' => 913,
+            'last_uid' => 83, 'cycle_max_uid' => 83]) === 1, 'stale cursor scope replaced');
         verifyInbound(countElementsInTable('glpi_tickets', ['name' => 'Valid' . $attempt . ' ' . $tag]) === 1
             && !countElementsInTable('glpi_tickets', ['name' => ['LIKE', 'Seen% ' . $tag]])
             && !countElementsInTable('glpi_tickets', ['name' => 'BrokenSize ' . $tag]), 'incomplete first UID skipped and seen flags respected');
     }
     $DB->update('glpi_mailcollectors', ['collect_only_unread' => 0], ['id' => $id]);
+    $queued = 'queued' . $tag . '@example.test';
+    $rule = Entries::add('block', $queued, 'Interrupted batch');
+    foreach ([86, 87] as $maximum) {
+        try {
+            (new MailCollector())->collect($id);
+            verifyInbound($maximum === 86, 'interrupted batch finishes buffered imports only');
+        } catch (Laminas\Mail\Protocol\Exception\RuntimeException $error) {
+            verifyInbound($maximum === 87, 'FETCH error propagated when no imports are buffered');
+        }
+        verifyInbound(countElementsInTable($cursors, ['id' => $id, 'last_uid' => 86, 'cycle_max_uid' => $maximum]) === 1,
+            'failed FETCH advances only attempted UID');
+        verifyInbound(countElementsInTable('glpi_tickets', ['name' => 'Buffered ' . $tag]) === 1
+            && countElementsInTable(Quarantine::TABLE, ['state' => 'delete', 'mailcollectors_id' => $id,
+                'fingerprint' => Quarantine::fingerprint($receiver, 913, 84)]) === ($maximum === 86 ? 1 : 0),
+            'import once and defer acknowledgement until reconnect');
+        verifyInbound(countElementsInTable(Quarantine::TABLE, ['sender' => $queued, 'state' => 'held', 'mailcollectors_id' => $id]) === 1
+            && countElementsInTable(Entries::TABLE, ['id' => $rule, 'hits' => 1]) === 1 && Ledger::intact(),
+            'held once despite repeated FETCH failure');
+    }
+    // GLPI has not imported the first UID when the final hold is acknowledged.
+    foreach ([88, 90] as $first) {
+        foreach ([1, 2] as $attempt) {
+            try {
+                (new MailCollector())->collect($id);
+                verifyInbound($attempt === 1, 'finish buffered import after final acknowledgement failure');
+            } catch (DomainException $error) {
+                verifyInbound($attempt === 2 && $first === 88 && $error->getMessage() === 'acknowledge', 'repeated STORE refusal');
+            } catch (Laminas\Mail\Protocol\Exception\RuntimeException $error) {
+                verifyInbound($attempt === 2 && $first === 90, 'repeated EXPUNGE disconnect');
+            }
+            verifyInbound(countElementsInTable('glpi_tickets', ['name' => "BeforeAck$first " . $tag]) === 1
+                && countElementsInTable(Quarantine::TABLE, ['fingerprint' => Quarantine::fingerprint($receiver, 913, $first + 1),
+                    'state' => 'held']) === 1 && Ledger::intact(), 'one ticket and durable final hold despite acknowledgement failure');
+        }
+    }
+    Entries::change($rule, 'remove');
 } finally {
     if (isset($cronServer) && is_resource($cronServer)) {
         proc_terminate($cronServer);
@@ -736,14 +813,14 @@ verifyInbound(Quarantine::malformed($receiver, 'probe', hash('sha256', 'probe'))
 Management::submit(['operation' => 'retention', 'confirmed' => '1', 'days' => '90',
     'revision' => Management::view('held', [])['revision']]);
 verifyInbound(Quarantine::expire() === 0 && countElementsInTable(Quarantine::TABLE,
-    ['mailcollectors_id' => $id, 'state' => ['held', 'released']]) === 12, 'longer retention preserves originals');
+    ['mailcollectors_id' => $id, 'state' => ['held', 'released']]) === 15, 'longer retention preserves originals including three interrupted batches');
 Management::submit(['operation' => 'retention', 'confirmed' => '1', 'days' => '30',
     'revision' => Management::view('held', [])['revision']]);
 $DB->update('glpi_mailcollectors', ['is_active' => 0], ['id' => $id]);
 $task = new CronTask();
 verifyInbound($task->getFromDBbyName(GlpiPlugin\Superpowers\Spam\Retention::class, 'SpamRetention')
     && GlpiPlugin\Superpowers\Spam\Retention::cronSpamRetention($task) === 1, 'scheduled expiry without mailbox');
-verifyInbound(countElementsInTable(Quarantine::TABLE, ['mailcollectors_id' => $id, 'state' => 'expired', 'payload' => null]) === 12 && Ledger::intact(), 'expiry and audit');
+verifyInbound(countElementsInTable(Quarantine::TABLE, ['mailcollectors_id' => $id, 'state' => 'expired', 'payload' => null]) === 15 && Ledger::intact(), 'expiry and audit');
 Entries::change($entry, 'remove');
 try {
     Modules::save('toggle', ['module' => 'spam', 'enabled' => '0', 'revision' => Modules::revision(), 'complete' => '1']);
