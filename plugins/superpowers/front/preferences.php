@@ -52,6 +52,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!is_array($row) || ($row['complete'] ?? '') !== '1') {
                 $badRequest();
             }
+            if (isset($row['edited'])) {
+                if (!$inline || !is_array($row['edited']) || array_diff_key($row['edited'], Preferences::DEFAULTS)) {
+                    $badRequest();
+                }
+                foreach ($row['edited'] as $marker) {
+                    if ($marker !== '1') {
+                        $badRequest();
+                    }
+                }
+            }
             foreach (array_intersect_key($row, Preferences::DEFAULTS + ['inherit' => 0]) as $value) {
                 if (!in_array($value, ['0', '1'], true)) {
                     $badRequest();

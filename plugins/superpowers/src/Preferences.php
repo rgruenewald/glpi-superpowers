@@ -323,7 +323,8 @@ final class Preferences
             $index = 1;
             foreach (self::DEFAULTS as $field => $_) {
                 $value = (int) (($values[$field] ?? '') === '1');
-                if ($preset !== null || $value !== (int) $before[$index]) {
+                // An explicit undo can match the old baseline after a lost response.
+                if ($preset !== null || ($values['edited'][$field] ?? '') === '1' || $value !== (int) $before[$index]) {
                     $fields[$field] = $value;
                 }
                 ++$index;

@@ -164,6 +164,13 @@
                 const prefix = row.dataset.entity + ':';
                 data.set('original', data.get('original').split(',').find(value => value.startsWith(prefix)) || '');
             }
+            // A failed response may hide a commit. Keep explicit edits until the
+            // server returns a fresh baseline, even if a switch is toggled back.
+            const previous = failed.get(key)?.data;
+            for (const input of row.querySelectorAll('input[type="checkbox"][name]')) {
+                const marker = input.name.replace(/\[([^\]]+)\]$/, '[edited][$1]');
+                if (marker !== input.name && (input === preference || previous?.has(marker))) data.set(marker, '1');
+            }
             form.inert = true;
         }
         data.set('inline_save', '1');

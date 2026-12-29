@@ -103,6 +103,37 @@ test('notification autosave submits one baseline, refreshes presets and preserve
     assert.deepEqual(await page.evaluate(() => sent.map(s => s.original)), ['0:10000','4:01000']);
 });
 
+test('reversing a notification after a lost response keeps explicit intent across retries', async t => {
+    const page = await open(t, '<form data-autosave data-sp-preferences><input type="hidden" name="original" value="0:10000">' +
+        '<table><tr data-entity="0"><td><input type="checkbox" name="prefs[0][notify_new]" value="1">' +
+        '<input type="checkbox" name="prefs[0][notify_assignment]" value="1"></td></tr></table></form>');
+    await page.evaluate(() => {
+        const preferences = document.querySelector('form').outerHTML;
+        window.fetch = async (_, {body}) => {
+            window.sent.push(Object.fromEntries(body));
+            if (window.sent.length < 3) throw new TypeError('Response lost');
+            return Response.json({saved:true, preferences});
+        };
+    });
+    const toggle = page.getByRole('checkbox').first();
+    await toggle.check();
+    await page.waitForSelector('#sp-save-status.bg-danger');
+    await toggle.uncheck();
+    await page.waitForSelector('#sp-save-status.bg-danger');
+    // The successful response replaces the form during the click.
+    await page.getByRole('checkbox').last().click();
+    await saved(page);
+    const sent = await page.evaluate(() => window.sent);
+    assert.equal(sent.length, 3);
+    assert.equal(sent[0]['prefs[0][notify_new]'], '1');
+    for (const data of sent.slice(1)) {
+        assert.equal(data.original, '0:10000');
+        assert.equal(data['prefs[0][notify_new]'], undefined);
+        assert.equal(data['prefs[0][edited][notify_new]'], '1');
+    }
+    assert.equal(sent[1]['prefs[0][edited][notify_assignment]'], undefined);
+});
+
 test('failed preferences block other entities until the failed row is saved', async t => {
     const page = await open(t, '<form data-autosave data-sp-preferences><table>' + [1,2].map(n =>
         '<tr><td><input type="checkbox" name="prefs['+n+'][notify]"></td></tr>').join('') + '</table></form>');

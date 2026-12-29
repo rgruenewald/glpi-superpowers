@@ -302,6 +302,18 @@ namespace {
     check(substr_count($form, 'name="original" value="0:11000,4:01000"') === 2, 'both forms carry visible state and inheritance');
     $original = [0 => '11000', 4 => '01000'];
     $new = ['complete' => '1', 'notify_new' => '1'];
+    // A committed response was lost. Undo the same switch against the old baseline.
+    foreach ([['complete' => '1'], $new] as $initial) {
+        $baseline = [0 => isset($initial['notify_new']) ? '11000' : '10000'];
+        $DB->rows[11][0]['notify_new'] = (int) isset($initial['notify_new']);
+        $opposite = isset($initial['notify_new']) ? ['complete' => '1'] : $new;
+        check(Preferences::save(11, [0 => $opposite], $baseline), 'first edit committed');
+        $DB->rows[11][0]['notify_unassigned'] = 1;
+        check(Preferences::save(11, [0 => $initial + ['edited' => ['notify_new' => '1']]], $baseline)
+            && Preferences::all(11)[0]['notify_new'] === (int) isset($initial['notify_new'])
+            && Preferences::all(11)[0]['notify_unassigned'] === 1, 'undo lost response without reverting another tab');
+        $DB->rows = $before;
+    }
     $DB->onLock = function () use ($DB) {
         $DB->rows[11][0]['notify_unassigned'] = 1; // Another tab committed while we waited.
     };
@@ -435,6 +447,9 @@ namespace {
     submitInvalidPreferences(['prefs' => '']);
     foreach (['', '0:0000', '0:01000,0:11000', '0:0000x', '4:00000', ['0:00000']] as $invalid) {
         submitInvalidPreferences(['inline_save' => '1', 'prefs' => [0 => $optIn], 'original' => $invalid]);
+    }
+    foreach (['1', ['unknown' => '1'], ['notify_new' => '0'], ['notify_new' => ['1']]] as $edited) {
+        submitInvalidPreferences(['inline_save' => '1', 'original' => '0:11000', 'prefs' => [0 => $optIn + ['edited' => $edited]]]);
     }
     submitInvalidPreferences(['complete' => '1', 'prefs' => [0 => $optIn]]);
     submitInvalidPreferences(['complete' => '1', 'preset' => 'mine', 'entities' => [4], 'entity_scope' => '']);
