@@ -57,6 +57,19 @@ class IntegrationCostTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 image_key(args[0], 'unverified', folder)
 
+    def test_cli_bytecode_is_opt_in_for_matrix_builds_only(self):
+        dockerfile = (ROOT / 'docker/glpi/Dockerfile').read_text()
+        base, stages = dockerfile.split('FROM glpi AS cli-seed')
+        seed, runtime = stages.split('FROM glpi AS runtime')
+        common, matrix = runtime.split('FROM runtime AS matrix')
+        self.assertNotIn('COPY ', base + seed)
+        self.assertNotIn('opcache.', base + common)
+        self.assertIn('COPY --from=cli-seed /opt/cli-cache /opt/cli-cache', matrix)
+        self.assertIn('opcache.file_cache_read_only=1', matrix)
+        self.assertIn('$PHP_INI_DIR/php-cli.ini', matrix)
+        self.assertTrue(matrix.rstrip().endswith('FROM runtime AS standalone'))
+        self.assertIn('--target matrix', (ROOT / 'scripts/release/glpi-image.sh').read_text())
+
     def test_fast_start_requires_both_compose_and_engine_support(self):
         script = '''
 source scripts/release/glpi-image.sh
@@ -92,6 +105,23 @@ if stack_bind lookup glpi; then exit 32; fi
                                 cwd=ROOT, capture_output=True, timeout=10)
         self.assertEqual(result.returncode, 0)
         self.assertIn(b'GLPI build inputs changed', result.stderr)
+
+    def test_browser_install_matches_headless_workers_and_preserves_override(self):
+        ci = (ROOT / 'scripts/ci').read_text()
+        prepare = ci[ci.index('prepare_browser()'):ci.index('gate_integration()')]
+        script = prepare + '''
+timed() { echo "$@"; return "$STATUS"; }
+prepare_browser
+test "$RELEASE_DEPS_READY" = 1
+'''
+        for chromium, status in [('', 0), ('/custom/chrome', 0), ('', 23)]:
+            with self.subTest(chromium=chromium, status=status):
+                result = subprocess.run(['bash', '-eu', '-c', script], cwd=ROOT, timeout=5,
+                                        env={'CHROMIUM': chromium, 'STATUS': str(status)},
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, status, result.stderr)
+                args = 'chromium' if chromium else '--only-shell chromium'
+                self.assertEqual(result.stdout.strip(), 'browser-install node_modules/.bin/playwright install ' + args)
 
     def test_phpstan_failure_stops_before_browser_and_parallel_work(self):
         ci = (ROOT / 'scripts/ci').read_text()

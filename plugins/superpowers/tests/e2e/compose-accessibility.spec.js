@@ -1,12 +1,11 @@
 const { test, expect } = require('@playwright/test');
-const { compose, openDock } = require('./status-helpers');
+const { loginWithTicket, openDock } = require('./status-helpers');
 
 const { login } = require('./fixture-login');
 
 for (const mode of ['email', 'internal_note']) {
   test('Escape retains the ' + mode + ' draft in the dock', async ({ page }) => {
-    const { ticket } = JSON.parse(compose('exec', '-T', '--user', 'www-data', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php', 'basic'));
-    await login(page);
+    const { ticket } = await loginWithTicket(page);
     await page.goto('/front/ticket.form.php?id=' + ticket);
     const trigger = page.locator(mode === 'email' ? '.superpowers-action-reply' : '.superpowers-action-internal_note');
     const composer = await openDock(page, mode);

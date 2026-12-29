@@ -1,9 +1,10 @@
 const { test, expect } = require('@playwright/test');
-const { execFileSync } = require('node:child_process');
+const { promisify } = require('node:util');
+const { execFile, execFileSync } = require('node:child_process');
 const path = require('node:path');
 // The release or workspace shell owns the binding. Never resolve a replacement on a retry
 // or in a new Playwright worker. Other projects and Mailpit use Compose.
-function composeWithInput(input, ...args) {
+function dockerArgs(input, args) {
   const env = process.env;
   const context = env.SUPERPOWERS_DOCKER_CONTEXT || 'rootless';
   const project = env.COMPOSE_PROJECT_NAME;
@@ -18,9 +19,25 @@ function composeWithInput(input, ...args) {
     }
     command = ['exec', ...(input ? ['-i'] : []), ...args.slice(2, serviceIndex), id, ...args.slice(serviceIndex + 1)];
   }
-  return execFileSync('docker', ['--context', context, ...command], {
-    cwd: path.resolve(__dirname, '../../../..'), encoding: 'utf8', input,
-  });
+  return ['--context', context, ...command];
+}
+const options = { cwd: path.resolve(__dirname, '../../../..'), encoding: 'utf8' };
+function composeWithInput(input, ...args) {
+  return execFileSync('docker', dockerArgs(input, args), { ...options, input });
+}
+
+// Only the existing default account is independent of these fresh tickets.
+// Join both branches even on failure, before teardown or a worker retry.
+async function loginWithTicket(page, scenario = 'basic') {
+  const { login } = require('./fixture-login');
+  const args = dockerArgs(undefined, ['exec', '-T', '--user', 'www-data', 'glpi', 'php',
+    '/usr/local/bin/e2e-fixture.php', scenario]);
+  const [fixture, session] = await Promise.allSettled([
+    promisify(execFile)('docker', args, options), login(page),
+  ]);
+  if (fixture.status === 'rejected') throw fixture.reason;
+  if (session.status === 'rejected') throw session.reason;
+  return JSON.parse(fixture.value.stdout);
 }
 const compose = (...args) => composeWithInput(undefined, ...args);
 const sql = query => compose('exec','-T','db','mariadb','-uglpi','-pglpi','--batch','--skip-column-names','glpi','-e',query).trim();
@@ -57,4 +74,4 @@ const testWithoutMail = test.extend({
     expect(await mailIDs(request)).toEqual(before);
   }, { auto: true }],
 });
-module.exports={compose,composeWithInput,sql,mailURL,mailIDs,openDock,restartMailpit,testWithoutMail};
+module.exports={loginWithTicket,compose,composeWithInput,sql,mailURL,mailIDs,openDock,restartMailpit,testWithoutMail};

@@ -72,8 +72,8 @@ elif (( $# )); then
 elif [[ $RELEASE_GLPI_VERSION == 12.0.2 ]]; then
     # 12.0.2 refuses PHP 8.6. Use the reviewed PHP 8.5 Apache image.
     base=php:8.5-apache@sha256:482f5e761acf3dae9115046094165205ec33f6492de9d0f1fc714a634f2b2d5e
-    sed "s|^FROM php:.*-apache@sha256:.*|FROM $base|" docker/glpi/Dockerfile >"$work/Dockerfile"
-    grep -Fxq "FROM $base" "$work/Dockerfile"
+    sed "s|^FROM php:.*-apache@sha256:.*|FROM $base AS glpi|" docker/glpi/Dockerfile >"$work/Dockerfile"
+    grep -Fxq "FROM $base AS glpi" "$work/Dockerfile"
     printf 'services:\n  glpi:\n    build:\n      dockerfile: "%s/Dockerfile"\n' "$work" >"$work/php85.yml"
     COMPOSE_FILE+=":$work/php85.yml"
 fi

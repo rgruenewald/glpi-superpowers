@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { login: fixtureLogin } = require('./fixture-login');
 const { compose, sql, mailIDs, openDock, testWithoutMail } = require('./status-helpers');
-const fixture=()=>JSON.parse(compose('exec','-T','--user','www-data','glpi','php','/usr/local/bin/e2e-fixture.php','acl'));
+const fixture=(role='writer')=>JSON.parse(compose('exec','-T','--user','www-data','glpi','php','/usr/local/bin/e2e-fixture.php',role));
 async function login(page,user,ticket) {
  await fixtureLogin(page, user, 'E2E-local-only-123!');
  await page.goto('/front/ticket.form.php?id='+ticket);
@@ -71,7 +71,7 @@ async function expectDeniedReply(page, form) {
  expect(sql('SELECT status FROM glpi_tickets WHERE id='+form.tickets_id)).toBe(form.expected_status);
 }
 testWithoutMail('ticket UPDATE alone cannot bypass followup CREATE permission',async({page})=>{
- const f=fixture();
+ const f=fixture('reader');
  sql("UPDATE glpi_profilerights SET rights=rights | 2 WHERE profiles_id="+f.users.reader.profile+" AND name='ticket'");
  // GLPI caches profile rights at login. Revoke ADDMY by removing the requester, not by editing the session.
  const user=sql("SELECT id FROM glpi_users WHERE name='"+f.users.reader.login+"'");

@@ -129,6 +129,55 @@ class PushHookTest(unittest.TestCase):
                                                  env=dict(self.env, SP_PUSH_BASE=base, SP_PUSH_HEAD=tip))
                 self.assertEqual(result.strip(), profile)
 
+    def test_only_known_non_benchmark_files_get_runtime_profiles(self):
+        plugin = 'plugins/superpowers/'
+        inputs = {
+            'public/css/branding.css': 'styles', 'public/css/header.css': 'styles',
+            'public/js/branding.js': 'scripts', 'public/js/navigation.js': 'scripts',
+            'public/js/locales/de.js': 'scripts', 'locales/superpowers.de.po': 'catalogs',
+            'src/Branding.php': 'php-runtime', 'src/QuickSettings.php': 'php-runtime',
+            'inc/mailer.class.php': 'php-runtime', 'tests/MailerTest.php': 'php-tests',
+            'inc/sendservice.class.php': 'php-runtime', 'tests/SendserviceTest.php': 'php-tests',
+            'inc/unknown.class.php': 'php-runtime', 'tests/UnknownTest.php': 'php-tests',
+            'src/Modules.php': 'php-runtime', 'src/LegacyMigration.php': 'php-runtime',
+            'public/js/ticket-timeline.js': 'all', 'public/css/superpowers.css': 'all',
+            'public/css/unknown.css': 'all', 'public/js/unknown.js': 'all',
+            'tests/performance/run.cjs': 'all', 'setup.php': 'all',
+            'public/js/workspace/timeline.js': 'scripts', 'tests/detail-timeline.test.js': 'scripts',
+            'public/js/workspace/compose.js': 'scripts', 'tests/e2e/compose-dock.spec.js': 'scripts',
+            'public/js/workspace/unknown.js': 'all', 'tests/e2e/unknown.spec.js': 'all',
+            'tests/performance/reference-timeline.js': 'all', 'tests/ticket-timeline.test.js': 'all',
+        }
+        for name in inputs:
+            path = self.root / plugin / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('initial')
+        self.git('add', '.')
+        self.git('commit', '-qm', 'inputs')
+        base = self.git('rev-parse', 'HEAD').stdout.strip()
+        for names, expected in [*(([path], value) for path, value in inputs.items()),
+                                (['public/css/header.css', 'public/css/branding.css'], 'styles'),
+                                (['public/css/header.css', 'public/css/superpowers.css'], 'all'),
+                                (['public/js/branding.js', 'src/Branding.php'], 'all'),
+                                (['inc/mailer.class.php', 'tests/MailerTest.php'], 'all'),
+                                (['inc/sendservice.class.php', 'public/js/ticket-timeline.js'], 'all'),
+                                (['tests/MailerTest.php', 'tests/performance/run.cjs'], 'all'),
+                                (['inc/mailer.class.php', 'public/js/branding.js'], 'all'),
+                                (['public/js/workspace/timeline.js', 'tests/detail-timeline.test.js'], 'scripts'),
+                                (['public/js/workspace/compose.js', 'tests/e2e/compose-dock.spec.js'], 'scripts'),
+                                (['public/js/ticket-timeline.js', 'tests/detail-timeline.test.js'], 'all'),
+                                (['public/js/workspace/timeline.js', 'tests/performance/reference-timeline.js'], 'all'),
+                                (['public/js/locales/de.js', 'locales/superpowers.de.po'], 'all')]:
+            with self.subTest(paths=names):
+                self.git('restore', '--source', base, '--staged', '--worktree', plugin)
+                for name in names:
+                    (self.root / plugin / name).write_text('changed')
+                self.git('commit', '-qam', 'candidate')
+                env = dict(self.env, SP_PUSH_BASE=base, SP_PUSH_HEAD=self.git('rev-parse', 'HEAD').stdout.strip())
+                actual = subprocess.check_output([sys.executable, str(ROOT / 'scripts/ci_profile.py')],
+                                                 cwd=self.root, env=env, text=True).strip()
+                self.assertEqual(actual, expected)
+
     def test_success_runs_checks(self):
         result = self.hook()
         self.assertEqual(result.returncode, 0, result.stderr)

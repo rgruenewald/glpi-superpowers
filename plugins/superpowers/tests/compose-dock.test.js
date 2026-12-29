@@ -2,12 +2,10 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const {chromium} = require('playwright');
+const newPage = require('./browser-page.cjs')();
 
 test('late compose mount only focuses the empty To field if focus stayed on the dock opener control', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     await page.addScriptTag({path: 'plugins/superpowers/public/js/compose-workspace.js'});
     for (const moveFocus of [false, true]) {
         await page.evaluate(() => {
@@ -29,9 +27,7 @@ test('late compose mount only focuses the empty To field if focus stayed on the 
 });
 
 test('dock requests only history text and displays it literally', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     await page.route('https://dock.test/**', route => route.fulfill({contentType: 'text/html', body:
         '<section class="superpowers-dock"><div data-superpowers-delivery>' +
         '<form class="superpowers-compose" data-upload-url="/ajax/upload.php">' +
@@ -53,9 +49,7 @@ test('dock requests only history text and displays it literally', async t => {
 });
 
 test('attachment previews wait for steady hover but follow focus immediately', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     await page.route('https://dock.test/**', route => route.fulfill({contentType: 'text/html', body:
         '<section class="superpowers-dock"><div data-superpowers-delivery><form class="superpowers-compose">' +
         '<details data-history-attachments open><summary>Files <span data-file-count></span></summary>' +

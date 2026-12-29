@@ -25,7 +25,12 @@ $raw = implode("\r\n", ['Date: Mon, 16 Mar 2026 10:00:00 +0000', 'From: Alex <bl
     'Content-Type: text/plain; charset=utf-8', '', 'A message with trailing spaces  ', '']);
 $raw = str_replace('blockedTAG', 'blocked' . $tag, $raw);
 if (isset($argv[1])) {
-    $context = stream_context_create(['ssl' => ['local_cert' => __DIR__ . '/cert', 'local_pk' => __DIR__ . '/key']]);
+    // Send untagged data and the final tagged response without waiting for
+    // a delayed TCP ACK between the two TLS writes on every IMAP command.
+    $context = stream_context_create([
+        'socket' => ['tcp_nodelay' => true],
+        'ssl' => ['local_cert' => __DIR__ . '/cert', 'local_pk' => __DIR__ . '/key'],
+    ]);
     $socket = stream_socket_server('tls://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $context);
     echo stream_socket_get_name($socket, false) . "\n";
     // GLPI opens the next storage before releasing the previous one. Serve the

@@ -14,7 +14,7 @@ for (const mode of ['public', 'public-solution', 'public-address', 'public-image
         const local = mode.startsWith('public');
         const saved = ['public', 'public-solution'].includes(mode);
         const denied = mode === 'denied' || mode === 'public-denied';
-        const fixture = JSON.parse(compose('exec','-T','--user','www-data','glpi','php','/usr/local/bin/e2e-fixture.php', denied ? 'acl' : 'default'));
+        const fixture = JSON.parse(compose('exec','-T','--user','www-data','glpi','php','/usr/local/bin/e2e-fixture.php', denied ? 'writer' : 'default'));
         const ticket = denied ? fixture.ownTicket : fixture.ticket;
         const duplicate = mode === 'send' ? JSON.parse(compose('exec','-T','--user','www-data','glpi','php','/usr/local/bin/e2e-fixture.php')).ticket : null;
         if (duplicate) {
@@ -23,9 +23,12 @@ for (const mode of ['public', 'public-solution', 'public-address', 'public-image
         }
         const before = await ticketMail(request, ticket);
         const flags = "WHERE context='core' AND name IN ('use_notifications','notifications_mailing')";
-        const original = sql('SELECT name,value FROM glpi_configs ' + flags).split('\n');
         const option = "WHERE context='plugin:superpowers' AND name='public_reply'";
-        const prior = sql('SELECT value FROM glpi_configs ' + option);
+        const settings = new Map(sql('SELECT name,value FROM glpi_configs ' + flags
+            + ' UNION ALL SELECT name,value FROM glpi_configs ' + option)
+            .split('\n').filter(Boolean).map(row => row.split('\t')));
+        const prior = settings.get('public_reply') ?? '';
+        settings.delete('public_reply');
         try {
             const enablePublic = local || mode === 'send';
             const setPublic = enablePublic
@@ -182,29 +185,44 @@ for (const mode of ['public', 'public-solution', 'public-address', 'public-image
                 if (mode === 'stale-save') expect((await response).status()).toBe(400);
                 else await response;
             }
-            expect(sql("SELECT COUNT(*) FROM glpi_queuednotifications WHERE itemtype='Ticket' AND items_id=" + ticket)).toBe('0');
+            // One database snapshot per observation point. Keep UI and Mailpit checks
+            // between snapshots; scalar subqueries fail on unexpected duplicate rows.
             const sent = mode === 'send';
-            expect(sql('SELECT status FROM glpi_tickets WHERE id=' + ticket)).toBe(sent || mode === 'public-solution' ? '5' : '1');
+            const ticketState = id => `(SELECT COUNT(*) FROM glpi_queuednotifications WHERE itemtype='Ticket' AND items_id=${id}),
+                (SELECT status FROM glpi_tickets WHERE id=${id})`;
+            const states = [ticketState(ticket)];
+            const expected = ['0', sent || mode === 'public-solution' ? '5' : '1'];
             if (duplicate) {
-                expect(sql('SELECT status FROM glpi_tickets WHERE id=' + duplicate)).toBe('5');
-                expect(sql("SELECT COUNT(*) FROM glpi_queuednotifications WHERE itemtype='Ticket' AND items_id=" + duplicate)).toBe('0');
+                states.push(ticketState(duplicate));
+                expected.push('0', '5');
             }
+            expect(sql('SELECT ' + states.join(',')).split('\t')).toEqual(expected);
             if (!local && !sent && !['empty', 'stale-save'].includes(mode)) {
                 await expect(page.locator('.superpowers-errors')).toContainText(mode === 'invalid' ? 'bad-address' : 'At least one recipient');
                 await expect(page.locator('textarea[name=body_html]')).toHaveValue(new RegExp(marker));
                 if (mode === 'image') await expect(page.locator('[name=new_conversation]')).toBeChecked();
             }
-            for (const table of ['glpi_itilfollowups', 'glpi_itilsolutions']) {
-                expect(sql('SELECT COUNT(*) FROM ' + table + " WHERE itemtype='Ticket' AND items_id=" + ticket + " AND content LIKE '%" + marker + "%'" )).toBe(sent || (saved && table === (mode === 'public' ? 'glpi_itilfollowups' : 'glpi_itilsolutions')) ? '1' : '0');
+            const item = " WHERE itemtype='Ticket' AND items_id=" + ticket;
+            const content = item + " AND content LIKE '%" + marker + "%'";
+            const timeline = [
+                '(SELECT COUNT(*) FROM glpi_itilfollowups' + content + ')',
+                '(SELECT COUNT(*) FROM glpi_itilsolutions' + content + ')',
+            ];
+            const counts = [sent || mode === 'public' ? '1' : '0', sent || mode === 'public-solution' ? '1' : '0'];
+            if (mode === 'public') {
+                timeline.push('(SELECT is_private FROM glpi_itilfollowups' + content + ')');
+                counts.push('0');
             }
-            if (mode === 'public') expect(sql("SELECT is_private FROM glpi_itilfollowups WHERE itemtype='Ticket' AND items_id=" + ticket + " AND content LIKE '%" + marker + "%'")).toBe('0');
-            if (!sent) expect(sql("SELECT COUNT(*) FROM glpi_documents_items WHERE itemtype='Ticket' AND items_id=" + ticket)).toBe(mode === 'public' ? '1' : '0');
+            if (!sent) {
+                timeline.push('(SELECT COUNT(*) FROM glpi_documents_items' + item + ')');
+                counts.push(mode === 'public' ? '1' : '0');
+            }
+            expect(sql('SELECT ' + timeline.join(',')).split('\t')).toEqual(counts);
             expect((await ticketMail(request, ticket)).length).toBe(before.length + Number(sent));
             expect(sql('SELECT COUNT(*) FROM glpi_plugin_superpowers_logs WHERE tickets_id=' + ticket)).toBe(sent ? '1' : '0');
         } finally {
             const restore = [prior === '' ? 'DELETE FROM glpi_configs ' + option : 'UPDATE glpi_configs SET value=' + Number(prior) + ' ' + option];
-            for (const row of original) {
-                const [key, value] = row.split('\t');
+            for (const [key, value] of settings) {
                 restore.push('UPDATE glpi_configs SET value=' + Number(value) + " WHERE context='core' AND name='" + key + "'");
             }
             sql(restore.join('; '));

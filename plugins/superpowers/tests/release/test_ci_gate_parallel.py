@@ -24,6 +24,11 @@ def stop(sig, frame):
 signal.signal(signal.SIGTERM, stop)
 start = time.monotonic()
 (root / (name + '.ready')).touch()
+if os.environ.get('REFILL') and name == 'integration':
+    while not (root / 'offline-contracts.ready').exists():
+        if time.monotonic() - start > 5:
+            raise TimeoutError('integration blocked the contract queue')
+        time.sleep(0.01)
 if os.environ.get('NESTED'):
     subprocess.Popen([sys.executable, __file__, name + '-child'], env={k:v for k,v in os.environ.items() if k != 'NESTED'})
 # A fixed sleep can expire before a loaded host schedules the third interpreter.
@@ -63,6 +68,7 @@ class GateSchedulingTest(unittest.TestCase):
         other = {case.id() for case in groups['release']}
         self.assertTrue(archive and other and archive.isdisjoint(other))
         self.assertCountEqual(expected, archive | other)
+        self.assertEqual({name.split('.')[0] for name in archive}, {'test_release', 'test_package_handoff'})
 
     def test_three_gates_overlap(self):
         result, reports = self.exercise(3)
@@ -82,6 +88,52 @@ class GateSchedulingTest(unittest.TestCase):
                 result = parallel.run_gates(3, env, [sys.executable, str(worker)], gates=gates)
                 self.assertEqual(result, 1)
                 self.assertEqual({p.stem for p in folder.glob('*.json')}, set(gates))
+
+    def test_full_queue_refills_during_integration_and_joins_failed_contract(self):
+        gates = parallel.GROUPS['full']
+        self.assertEqual(gates, parallel.GATES + parallel.GROUPS['contracts'])
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            worker = folder / 'worker.py'
+            worker.write_text(WORKER)
+            env = dict(os.environ, RESULTS=tmp, SUPERPOWERS_EVIDENCE_DIR=tmp,
+                       REFILL='1', EXPECTED_WORKERS='3', FAIL='release-contracts')
+            self.assertEqual(parallel.run_gates(3, env, [sys.executable, str(worker)], gates=gates), 1)
+            reports = {p.stem: json.loads(p.read_text()) for p in folder.glob('*.json')}
+            self.assertEqual(set(reports), set(gates))
+            self.assertLess(reports['offline-contracts']['start'], reports['integration']['end'])
+            events = sorted((report[key], change) for report in reports.values()
+                            for key, change in [('start', 1), ('end', -1)])
+            active = 0
+            for _, change in events:
+                active += change
+                self.assertLessEqual(active, 3)
+
+    def test_last_contract_failure_is_visible_before_integration_finishes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            worker = folder / 'worker.py'
+            worker.write_text('''import pathlib, sys, time
+root = pathlib.Path(__file__).parent
+if sys.argv[-1] == 'offline-contracts':
+    sys.exit(23)
+deadline = time.monotonic() + 3
+while not (root / 'reported').exists():
+    if time.monotonic() > deadline:
+        sys.exit(24)
+    time.sleep(0.01)
+(root / 'cleaned').touch()
+''')
+            env = dict(os.environ, SUPERPOWERS_EVIDENCE_DIR=tmp)
+            def observe(message, *, flush):
+                if 'CI gate offline-contracts: exit 23' in message and flush:
+                    (folder / 'reported').touch()
+            with patch.object(parallel, 'print', observe, create=True):
+                result = parallel.run_gates(3, env, [sys.executable, str(worker)],
+                                            gates=('integration', 'offline-contracts'))
+            self.assertEqual(result, 1)
+            self.assertTrue((folder / 'reported').exists())
+            self.assertTrue((folder / 'cleaned').exists())
 
     def test_serial_control_retains_every_gate(self):
         result, reports = self.exercise(1)
@@ -182,6 +234,9 @@ timed() {
     package-build) echo fixture > "$RELEASE_ASSET_DIR/test.tar.gz" ;;
     php-8.3-build) printf 'sha256:%064d' 1 > "$SUPERPOWERS_EVIDENCE_DIR/php-8.3.iid" ;;
     glpi-image-build) echo fixture > "$SUPERPOWERS_EVIDENCE_DIR/glpi.iid" ;;
+    ui-performance|ui-timeline)
+      echo "$name $*" >> benchmark-commands
+      if [[ $name == ui-timeline ]]; then test "${FAIL_TIMELINE:-0}" = 0; fi ;;
     codeql) test "${FAIL_SCAN:-0}" = 0 ;;
   esac
 }
@@ -203,15 +258,38 @@ timed() {
                 self.assertEqual(steps.count('glpi-image-build'), int(mode == 'all'))
                 self.assertEqual(steps.count('integration-matrix'), int(mode == 'all'))
             full_steps = steps
-            for profile in ('catalogs', 'php-runtime', 'php-tests', 'handbook'):
+            events.write_text('')
+            subprocess.run(['bash', 'scripts/ci', 'all'], cwd=folder,
+                           env=dict(env, SUPERPOWERS_GATE_JOBS='3'), check=True, capture_output=True, timeout=30)
+            concurrent = events.read_text().splitlines()
+            self.assertCountEqual(concurrent, full_steps + ['ui-timeline'])
+            self.assertLess(concurrent.index('ui-contracts'), concurrent.index('ui-timeline'))
+            self.assertEqual((folder / 'benchmark-commands').read_text().splitlines(), [
+                'ui-performance npm run test:performance',  # quick
+                'ui-performance npm run test:performance',  # serial
+                'ui-performance npm run test:performance -- measure',
+                'ui-timeline npm run test:performance -- functional',
+            ])
+            failed_ui = subprocess.run(['bash', 'scripts/ci', 'all'], cwd=folder,
+                                       env=dict(env, SUPERPOWERS_GATE_JOBS='3', FAIL_TIMELINE='1'),
+                                       capture_output=True, timeout=30)
+            self.assertNotEqual(failed_ui.returncode, 0)
+            for name in ('release-contracts', 'ui-contracts', 'archive-contracts'):
+                self.assertLess(concurrent.index('parallel-gates'), concurrent.index(name))
+                self.assertLess(full_steps.index(name), full_steps.index('ui-performance'))
+            for profile in ('catalogs', 'styles', 'scripts', 'php-runtime', 'php-tests', 'handbook'):
                 events.write_text('')
                 (scripts / 'ci_profile.py').write_text(f'print({profile!r})')
-                hook_env = dict(env, SP_SINGLE_BRANCH='1', SUPERPOWERS_CI_TRIGGER='pre-push')
+                hook_env = dict(env, SP_SINGLE_BRANCH='1', SUPERPOWERS_CI_TRIGGER='pre-push',
+                                SP_TIMELINE_CONTRACTS='1')
                 subprocess.run(['bash', 'scripts/ci', 'all'], cwd=folder, env=hook_env,
                                check=True, capture_output=True, timeout=30)
                 actual = events.read_text().splitlines()
                 if profile == 'handbook':
                     self.assertEqual(actual, ['wiki-links', 'handbook-navigation'])
+                    continue
+                if profile in ('styles', 'scripts'):
+                    self.assertCountEqual(actual, [step for step in full_steps if step != 'ui-performance'])
                     continue
                 omitted = {'security', 'codeql'}
                 if profile == 'catalogs':

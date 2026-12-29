@@ -5,7 +5,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 # Archive builds use private output trees. Leave process/signal tests together.
-ARCHIVE_MODULES = {'test_release'}
+ARCHIVE_MODULES = {'test_release', 'test_package_handoff'}
 
 
 def cases(suite):

@@ -33,8 +33,10 @@ case "${0##*/}:$*" in
     curl:*'/api/v1/messages?limit=1') echo '{"total":0}' ;;
     node:'-p '*'.total') read -r response && [[ $response == '{"total":0}' ]] && echo 0 ;;
     docker:*'compose down '*) exit "${DOWN_STATUS:-0}" ;;
-    npx:'playwright test'*)
-        [[ $SP_E2E_GLPI_ID == "$(printf '%064d' 1)" && $SP_E2E_DB_ID == "$(printf '%064d' 2)" ]] || exit 38 ;;
+    npx:*) exit 39 ;;
+    node:'node_modules/@playwright/test/cli.js test'*)
+        [[ $SP_E2E_GLPI_ID == "$(printf '%064d' 1)" && $SP_E2E_DB_ID == "$(printf '%064d' 2)" ]] || exit 38
+        exit "${PLAYWRIGHT_STATUS:-0}" ;;
     docker:*'ps -q glpi') printf '%064d\n' 1 ;;
     docker:*'ps -q db') printf '%064d\n' 2 ;;
     docker:*'mktemp -d /tmp/spam.XXXXXXXX') echo /tmp/spam.12345678 ;;
@@ -77,6 +79,14 @@ esac
                 self.assertNotIn(' exec -T ', commands)
                 if args == (SHARD,):
                     self.assertIn('mounted extracted package', commands)
+                    cli = 'node node_modules/@playwright/test/cli.js '
+                    self.assertIn(cli + 'test plugins/superpowers/tests/e2e/compose.spec.js '
+                                  'plugins/superpowers/tests/e2e/exclusive-creation.spec.js', commands)
+                    self.env.update(RELEASE_E2E_ALL='1', RELEASE_E2E_SHARDS='2', PLAYWRIGHT_STATUS='41')
+                    self.integration(SHARD, success=False)
+                    self.assertIn(cli + 'test --fully-parallel --workers=1 --shard=1/2', self.log.read_text())
+                    for key in ('RELEASE_E2E_ALL', 'RELEASE_E2E_SHARDS', 'PLAYWRIGHT_STATUS'):
+                        del self.env[key]
                     self.assertEqual(commands.count('ps -q db'), 1)
                     self.env['DOWN_STATUS'] = '42'
                     self.assertIn('Stack cleanup failed', self.integration(SHARD, success=False))

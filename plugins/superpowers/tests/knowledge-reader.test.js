@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { chromium } = require('playwright');
+const newPage = require('./browser-page.cjs')();
 
 const labels = { error: 'Search failed', more: 'More results', search: 'Search', activity: 'Activity', publishing: 'Access', management: 'Management', favorite: 'Favorite article',
     allArticles: 'All articles', actionGroup: 'Actions', visibility: 'Visibility', filter: 'Filters', filterError: 'Filter error', kind: 'Article type', internal: 'Internal', faq: 'FAQ', all: 'All',
@@ -12,9 +12,7 @@ const row = (id, name, extra = '') => '<li data-glpi-kb-article-id="' + id + '" 
     + '<span data-glpi-kb-search-result-excerpt>Excerpt ' + id + '</span></a></li>';
 
 async function reader(t, fixture, onFilter) {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     page.setDefaultTimeout(3000);
 
     await page.route('https://kb.test/**', async route => {

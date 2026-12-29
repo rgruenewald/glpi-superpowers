@@ -2,16 +2,16 @@
 import fcntl
 import json
 import os
-from pathlib import Path
-import subprocess
 import sys
-import tempfile
 import time
 
 CAPACITY = {'stack': 4, 'codeql': 1}
 
 
 def budget_directory():
+    from pathlib import Path
+    import subprocess
+
     common = subprocess.check_output(
         ['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], text=True, timeout=10
     ).strip()
@@ -26,9 +26,17 @@ def budget_directory():
 def record(section, data):
     destination = os.environ.get('SUPERPOWERS_EVIDENCE_DIR')
     if destination:
-        directory = Path(destination) / section
-        directory.mkdir(exist_ok=True)
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', dir=directory, delete=False) as stream:
+        # Every timed step exits through here. Keep this path independent of
+        # the slot manager, subprocess machinery and temporary-file discovery.
+        directory = os.path.join(destination, section)
+        try:
+            os.mkdir(directory)
+        except FileExistsError:
+            if not os.path.isdir(directory):
+                raise
+        path = os.path.join(directory, os.urandom(16).hex() + '.json')
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, 'w') as stream:
             json.dump(data, stream)
 
 
@@ -41,6 +49,8 @@ def remember_stack(slot, context, project):
 
 
 def stack_blocker(slot):
+    import subprocess
+
     # Even SIGKILL releases flock, not necessarily the Docker resources.
     slot.seek(0)
     marker = slot.read()

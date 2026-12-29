@@ -1,7 +1,7 @@
 # GLPI 12 image with explicit plugin lifecycle. Pinned to a
 # specific minor version so updates don't drift.
 
-FROM php:8.6-apache@sha256:e3165d36189834070b41574d388dbd831cc5ecfefe0e925e2bcc49dfdf42fca5
+FROM php:8.6-apache@sha256:e3165d36189834070b41574d388dbd831cc5ecfefe0e925e2bcc49dfdf42fca5 AS glpi
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -56,9 +56,31 @@ RUN set -eux; \
         > /etc/apache2/conf-available/glpi-plugins.conf; \
     a2enconf glpi-plugins
 
+# Compile the pinned upstream code before any plugin, configuration or DB exists.
+# Discard every other side effect of booting the console with this stage.
+FROM glpi AS cli-seed
+RUN set -eu; \
+    mkdir /opt/cli-cache; \
+    php -d opcache.enable_cli=1 -d opcache.file_cache_only=1 -d opcache.file_cache=/opt/cli-cache \
+        bin/console --version --allow-superuser; \
+    find /opt/cli-cache -type f ! -path '*/var/www/html/src/*.bin' ! -path '*/var/www/html/vendor/*.bin' -delete; \
+    test -n "$(find /opt/cli-cache -name '*.bin' -print -quit)"; \
+    chmod -R a+rX /opt/cli-cache
+
+FROM glpi AS runtime
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 COPY setup-glpi.sh         /usr/local/bin/setup-glpi.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh /usr/local/bin/setup-glpi.sh
 
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["apache2-foreground"]
+
+# CLI only. Keep timestamp and integrity validation; misses compile normally.
+FROM runtime AS matrix
+COPY --from=cli-seed /opt/cli-cache /opt/cli-cache
+RUN test ! -e "$PHP_INI_DIR/php.ini" && test ! -e "$PHP_INI_DIR/php-cli.ini" \
+ && printf '%s\n' opcache.enable_cli=1 opcache.file_cache_only=1 \
+    opcache.file_cache=/opt/cli-cache opcache.file_cache_read_only=1 > "$PHP_INI_DIR/php-cli.ini"
+
+# Default target for development and standalone builds.
+FROM runtime AS standalone

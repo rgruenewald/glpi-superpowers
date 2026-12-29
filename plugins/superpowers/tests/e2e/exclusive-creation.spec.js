@@ -257,7 +257,7 @@ test('configuration form saves entity policy and profile override restores nativ
 });
 
 test('expired session cannot create a ticket through the native form', async ({ page }) => {
-  const data = fixture('acl');
+  const data = fixture('creation');
   const entity = data.entity;
   const { login: writer, profile } = data.users.writer;
   sql(`UPDATE glpi_profilerights SET rights=rights|4 WHERE profiles_id=${profile} AND name='ticket'`);
@@ -289,7 +289,7 @@ test('expired session cannot create a ticket through the native form', async ({ 
 });
 
 test('native add cannot forge an exclusive target entity from a standard entity', async ({ page }) => {
-  const data = fixture('acl');
+  const data = fixture('creation');
   const entity = data.entity;
   const { login: writer, profile } = data.users.writer;
   sql(`UPDATE glpi_profilerights SET rights=rights|4 WHERE profiles_id=${profile} AND name='ticket'`);
@@ -309,7 +309,7 @@ test('native add cannot forge an exclusive target entity from a standard entity'
 });
 
 test('SMTP outage during exclusive creation leaves one failed audit and no followup', async ({ page, request }) => {
-  const data = fixture('acl');
+  const data = fixture('creation');
   const entity = data.entity;
   const { login: writer, profile } = data.users.writer;
   sql(`UPDATE glpi_profilerights SET rights=rights|4 WHERE profiles_id=${profile} AND name='ticket'`);

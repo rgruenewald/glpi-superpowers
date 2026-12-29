@@ -177,8 +177,14 @@ test('browser compose delivers once and creates audit and timeline; anonymous ac
   const detail = await (await request.get((process.env.SUPERPOWERS_MAIL_URL || 'http://127.0.0.1:8025') + '/api/v1/message/' + messages.messages[0].ID)).json();
   expect(detail.HTML).toContain('Ticketmailer browser E2E content');
   expect(detail.To[0].Address).toBe('recipient@example.test');
-  await page.goto('/plugins/superpowers/front/log_entry.php?id=' + audit[0]);
-  await expect(page.locator('.superpowers-log-entry .superpowers-recipients')).toContainText(detail.From.Address);
+  // Keep the actual post-send ticket (and its compose prefetch) for the next reply.
+  const log = await page.context().newPage();
+  try {
+    await log.goto('/plugins/superpowers/front/log_entry.php?id=' + audit[0]);
+    await expect(log.locator('.superpowers-log-entry .superpowers-recipients')).toContainText(detail.From.Address);
+  } finally {
+    await log.close();
+  }
   expect(detail.Cc[0].Address).toBe('copy@example.test');
   expect(detail.Attachments).toHaveLength(1);
   expect(detail.Attachments[0].FileName).toBe('e2e.txt');
@@ -189,7 +195,6 @@ test('browser compose delivers once and creates audit and timeline; anonymous ac
   const download = await page.request.get(downloadPath);
   expect(download.status()).toBe(200);
   expect(await download.text()).toBe('Synthetic E2E attachment');
-  await page.goto('/front/ticket.form.php?id=' + fixture.ticket);
   await expect(page.locator('body')).toContainText('Ticketmailer browser E2E content');
   // Uploaded attachments become ordinary ticket documents and remain available when the dock reopens.
   const documentId = sql('SELECT d.id FROM glpi_documents d JOIN glpi_documents_items di ON di.documents_id=d.id WHERE di.itemtype="Ticket" AND di.items_id=' + fixture.ticket + ' AND d.filename="e2e.txt"');
@@ -291,7 +296,9 @@ function fixture(scenario) {
   return JSON.parse(compose('exec', '-T', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php', scenario));
 }
 async function post(page, url, fields = {}, files = {}) {
-  const token = (await page.locator('meta[property="glpi:csrf_token"]').getAttribute('content', { timeout: 1000 }).catch(() => null)) ?? '';
+  // The document has loaded. Error pages can omit this optional header source;
+  // read it afresh without waiting for a missing element on every denied POST.
+  const token = await page.evaluate(() => document.querySelector('meta[property="glpi:csrf_token"]')?.content);
   const headers = { 'X-Requested-With': 'XMLHttpRequest' };
   if (token) {
     headers['X-Glpi-Csrf-Token'] = token;
@@ -661,7 +668,7 @@ test('entity boundaries, recursive grants and profile reply policy protect direc
 });
 
 test('native ticket UPDATE is required even with followup permission', async ({ page }) => {
-  const f = fixture('acl');
+  const f = fixture('writer');
   const composeUrl = '/plugins/superpowers/front/compose.php?tickets_id=' + f.ownTicket;
   const profile = ' WHERE profiles_id=' + f.users.writer.profile + " AND name='ticket'";
   await login(page, f.users.writer.login, 'E2E-local-only-123!');
@@ -729,8 +736,9 @@ for (const proactive of [false, true]) {
     await form.locator('button[type=submit]').click();
     await expect(page).toHaveURL(/ticket[.]form[.]php[?]id=/);
     const id = Number(new URL(page.url()).searchParams.get('id'));
-    await page.goto('/plugins/superpowers/front/compose.php?tickets_id=' + id);
-    const fresh = await form.locator('[name=_glpi_csrf_token]').inputValue({timeout: 5000});
+    // The redirected ticket already prefetches a fresh reply form in this session.
+    const dock = await openDock(page);
+    const fresh = await dock.locator('form.superpowers-compose [name=_glpi_csrf_token]').inputValue({timeout: 5000});
     if (fresh) expect(fresh).not.toBe(replay._glpi_csrf_token);
     expect(replay[proactive ? 'compose_token' : 'reply_token']).toMatch(/^[a-f0-9]{48}$/);
     const duplicate = await page.request.post('/plugins/superpowers/front/send.php', {

@@ -73,8 +73,18 @@ def plan_files(identities, shards, jobs):
     # With all slots occupied, the first two free slots will also run the
     # module suite and workspace smoke. Leave room for those follow-up jobs.
     loads = [0] * shards
-    if jobs == shards and shards >= 2:
-        loads[:2] = [220, 75]  # Whole-stack seconds, including startup and teardown.
+    module, smoke = 220, 75
+    if shards == 4 and jobs == 2:
+        # Balance the first pair evenly; the second pair hands off to the suites.
+        average = (module + smoke) / 2
+        loads = [average, average, module, smoke]
+    elif shards == 4 and jobs == 3:
+        # One slot takes two shards, the others a shard and a suite each.
+        # Aim for half a slot's work in each of the paired shards.
+        half = (sum(costs.values()) + module + smoke) / (2 * jobs)
+        loads = [half, module, smoke, half]
+    elif jobs == shards and shards >= 2:
+        loads[:2] = [module, smoke]
     groups = [[] for _ in loads]
     for file in sorted(costs, key=lambda name: (-costs[name], name)):
         slot = min(range(shards), key=loads.__getitem__)

@@ -6,12 +6,13 @@ const { assertBudgets } = require('./budgets.cjs');
 const root = path.resolve(__dirname, '../..');
 const output = path.resolve(root, '../../test-results/performance');
 const repetitions = 9;
+const phase = process.argv[2] || 'all';
 
 function measurement(name, script, stylesheet) {
  const destination = path.join(output, name + '.json');
  const env = {...process.env, TIMELINE_SCRIPT: script, UI_STYLESHEET: stylesheet,
   OBSERVER_CHECKS: '1', DOCK_CHECKS: name === 'candidate' ? '1' : '0'};
- return benchmark({root, output: destination, env, repetitions});
+ return benchmark({root, output: destination, env, repetitions, phase});
 }
 
 async function run() {
@@ -24,15 +25,20 @@ async function run() {
  // must finish before either browser starts collecting a sample.
  const advanceBoth = () => Promise.all(pair.map(browser => browser.next()));
  try {
-  for (const phase of ['noise', 'active']) {
-   for (const step of await advanceBoth()) assert.equal(step.done, false, phase + ' warm-up');
+  if (phase === 'functional') {
+   for (const step of await advanceBoth()) assert.equal(step.done, true, 'functional checks');
+   console.log('PASS: timeline interactions in reference and candidate');
+   return;
+  }
+  for (const scenario of ['noise', 'active']) {
+   for (const step of await advanceBoth()) assert.equal(step.done, false, scenario + ' warm-up');
    for (let i = 0; i < repetitions; i++) {
-    for (const step of await advanceBoth()) assert.equal(step.value, 'ready', phase + ' setup');
-    for (const browser of pair) assert.equal((await browser.next()).done, false, phase + ' sample');
+    for (const step of await advanceBoth()) assert.equal(step.value, 'ready', scenario + ' setup');
+    for (const browser of pair) assert.equal((await browser.next()).done, false, scenario + ' sample');
     pair.reverse();
    }
   }
-  for (const step of await advanceBoth()) assert.equal(step.done, true, 'functional checks');
+  for (const step of await advanceBoth()) assert.equal(step.done, true, 'benchmark completion');
  } finally {
   await Promise.all(pair.map(browser => browser.return()));
  }

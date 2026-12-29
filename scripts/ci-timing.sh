@@ -1,7 +1,7 @@
 # Shared by local CI and disposable integration; timings never contain arguments.
 timed() {
   local stamp
-  stamp=$(python3 scripts/ci-timing.py start)
+  stamp=$(python3 -S scripts/ci-timing.py start)
   timed_subshell "$stamp" "$@"
 }
 
@@ -11,7 +11,7 @@ timed() {
 timed_subshell() (
   ci_started=$1 ci_step=$2
   shift 2
-  trap 'exec python3 scripts/ci-timing.py "$ci_step" "$ci_started" "$?"' EXIT
+  trap 'exec python3 -S scripts/ci-timing.py "$ci_step" "$ci_started" "$?"' EXIT
   "$@"
 )
 

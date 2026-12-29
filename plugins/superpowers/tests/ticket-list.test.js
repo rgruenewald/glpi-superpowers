@@ -1,12 +1,10 @@
 const {loadWorkspace} = require('./workspace-assets.cjs');
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {chromium} = require('playwright');
+const newPage = require('./browser-page.cjs')();
 
 test('ticket form labels the creation link without initializing list sorting', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     await page.route('https://glpi.test/**', route => route.fulfill({contentType:'text/html', body:
         `<meta name="ticketworkspace-overview" content='{"user":7}'>` +
         '<a class="btn-primary" href="/front/ticket.form.php"><i class="ti-plus"></i><span class="visually-hidden">Add</span></a>'}));
@@ -23,9 +21,7 @@ test('ticket form labels the creation link without initializing list sorting', a
 });
 
 test('ticket groups preserve native actions and use totals beyond the current page', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     page.setDefaultTimeout(2500);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -177,9 +173,7 @@ test('ticket groups preserve native actions and use totals beyond the current pa
 });
 
 async function cachedGroupPage(t, saved = '', regroup = false) {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     page.setDefaultTimeout(3000);
     const card = '<div class="search-card"><div class="search-controls">'
         + '<form class="search-form-container" action="/front/ticket.php?sort[0]=12"></form>'
@@ -240,9 +234,7 @@ for (const saved of ['12', 'none']) {
 }
 
 test('read-only view survives saved-search reordering, quick sorting and grouping changes', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     page.setDefaultTimeout(3000);
     const base = 'https://glpi.invalid/front/ticket.php';
     await page.route(base + '*', route => route.fulfill({contentType:'text/html', body:
@@ -357,9 +349,7 @@ for (const outcome of ['success', 'failure']) {
 }
 
 test('preview loads on demand, respects reauthentication and discards stale cards', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     page.setDefaultTimeout(2200);
     const requests = [];
     await page.route('https://glpi.invalid/front/ticket.php', r => r.fulfill({contentType: 'text/html', body:

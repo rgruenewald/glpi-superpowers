@@ -15,6 +15,22 @@ matrix = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(matrix)
 
 class MatrixTest(unittest.TestCase):
+    def test_auto_shards_follow_slots_without_overriding_explicit_partitions(self):
+        ci = (ROOT / 'scripts/ci').read_text()
+        selection = ci[ci.index('  if [[ ! -v SUPERPOWERS_INTEGRATION_JOBS'):ci.index('  export SUPERPOWERS_SCREENSHOTS')]
+        for jobs, override, expected in [(1, None, '1'), (2, None, '2'), (3, None, '2'),
+                                         (4, None, '4'), (1, '2', '2'), (1, '4', '4'),
+                                         (4, '1', '1'), (1, 'invalid', 'invalid')]:
+            with self.subTest(jobs=jobs, override=override):
+                env = dict(os.environ, SUPERPOWERS_INTEGRATION_JOBS=str(jobs))
+                env.pop('SUPERPOWERS_INTEGRATION_SHARDS', None)
+                if override is not None:
+                    env['SUPERPOWERS_INTEGRATION_SHARDS'] = override
+                selected = subprocess.check_output(
+                    ['bash', '-eu', '-c', selection + 'printenv SUPERPOWERS_INTEGRATION_SHARDS'],
+                    env=env, text=True, timeout=5)
+                self.assertEqual(selected.strip(), expected)
+
     def exercise(self, jobs, fail=False, shards=1):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -108,6 +124,35 @@ class MatrixTest(unittest.TestCase):
         self.assertLess(len(groups[0]), len(groups[-1]))
         self.assertEqual([len(g) for g in matrix.plan_files(cases, 2, 4)], [4, 4])
         self.assertIsNone(matrix.plan_files({'a': ['one.spec.js', 'test']}, 2, 2))
+
+    def test_two_busy_slots_balance_follow_up_work_not_just_e2e(self):
+        cases = {i: [f'new-{i % 10}.spec.js', str(i)] for i in range(80)}
+        groups = matrix.plan_files(cases, 2, 2)
+        self.assertCountEqual([file for group in groups for file in group],
+                              [f'new-{i}.spec.js' for i in range(10)])
+        # Ten files of 56 seconds each. The module suite starts first.
+        short, long = sorted(56 * len(group) for group in groups)
+        self.assertLess(max(short + 220, long + 75), 5 * 56 + 220)
+        # With spare slots both follow-ups can start immediately.
+        self.assertEqual([len(g) for g in matrix.plan_files(cases, 2, 4)], [5, 5])
+
+    def test_queued_shards_make_room_for_follow_up_stacks(self):
+        cases = {i: [f'new-{i % 40}.spec.js', str(i)] for i in range(120)}
+        for jobs in (2, 3):
+            groups = matrix.plan_files(cases, 4, jobs)
+            self.assertCountEqual([file for group in groups for file in group],
+                                  [f'new-{i}.spec.js' for i in range(40)])
+            for extras in ((220, 75), (180, 70)):
+                def finish(counts):
+                    slots = [0] * jobs
+                    # Every shard pays its own startup and cleanup cost.
+                    for duration in [20 + 21 * count for count in counts] + list(extras):
+                        slots[0] += duration
+                        slots.sort()
+                    return slots[-1]
+
+                with self.subTest(jobs=jobs, extras=extras):
+                    self.assertLess(finish(list(map(len, groups))), finish([10] * 4))
 
     def test_inventory_collects_nested_test_ids_and_rejects_errors_and_duplicates(self):
         item = {'id':'a','tests':[{'projectName':''}]}
