@@ -62,7 +62,7 @@ Open a ticket and select **Email reply** or **Answer**. Write beside the timelin
 
 ## Get started
 
-**Supported:** GLPI Superpowers 3.x requires GLPI 12.0.x and PHP 8.3 or later within the range supported by GLPI. The packaged integration target is GLPI 12.0.3. Marketplace listing has been submitted and is pending review; availability and acceptance have not been verified yet.
+**Supported:** GLPI Superpowers 4.x requires GLPI 12.0.x and PHP 8.3 or later within the range supported by GLPI. The packaged integration target is GLPI 12.0.3. Marketplace listing has been submitted and is pending review; availability and acceptance have not been verified yet.
 
 > Superpowers does not import data from standalone predecessors. Before installing, back up the database, configuration, plugin files and documents. **Deactivate the old plugins without uninstalling them.** Uninstalling can delete data. Do not rename their directories.
 

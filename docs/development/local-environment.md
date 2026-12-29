@@ -179,7 +179,7 @@ and indexes, including `idx_followup`. For schema changes keep that method and
 and basename to `plugins/superpowers/tests/static/migrations.sha256`. Never
 replace existing entries or edit snapshot manifests to make a check pass.
 
-Two historical filenames do not match the plugin version. The 3.4.2 code
+Two historical filenames do not match the plugin version. The 4.0.0 code
 already includes both changes relative to 3.4.1:
 
 | Immutable SQL record | Change applied by the GLPI update |

@@ -29,7 +29,7 @@ when this process was introduced. The baseline is not a historical published
 release. The next version follows new Conventional Commits. Never invent old tags.
 The bootstrap SHA is ignored after the first managed release.
 
-GLPI Superpowers 3.x advertises GLPI 12.0.0 through 12.0.99 only (ADR 0003).
+GLPI Superpowers 4.x advertises GLPI 12.0.0 through 12.0.99 only (ADR 0003).
 Packaged integration targets GLPI 12.0.3 / PHP 8.6. Unit CI covers PHP 8.3–8.6.
 PHP 8.3 is the plugin minimum; GLPI host requirements also apply. Consult run
 evidence for actual verification.

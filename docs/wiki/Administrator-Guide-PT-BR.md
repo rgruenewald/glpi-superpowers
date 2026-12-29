@@ -4,7 +4,7 @@
 
 [English](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-EN) · [Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Administratorhandbuch-DE) · [Français](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-FR) · [Español](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-ES) · [Italiano](https://github.com/rgruenewald/glpi-superpowers/wiki/Administrator-Guide-IT)
 
-Referência técnica de configuração para administradores que usam o **GLPI Superpowers 3.x** no GLPI 12.0.x (PHP ≥ 8.3).
+Referência técnica de configuração para administradores que usam o **GLPI Superpowers 4.x** no GLPI 12.0.x (PHP ≥ 8.3).
 
 ---
 

@@ -4,7 +4,7 @@
 
 ## Kompatibilität und Voraussetzungen
 
-- GLPI Superpowers 3.x benötigt GLPI 12.0.x und eine von GLPI unterstützte PHP-Version ab 8.3. Für GLPI 11.0.x bleibt Ticketmailer 2.11.0 die letzte kompatible Version.
+- GLPI Superpowers 4.x benötigt GLPI 12.0.x und eine von GLPI unterstützte PHP-Version ab 8.3. Für GLPI 11.0.x bleibt Ticketmailer 2.11.0 die letzte kompatible Version.
 - Eine funktionierende SMTP-Konfiguration in GLPI.
 - Für Antworten: zentrale Oberfläche, Ticketrecht `UPDATE` im aktiven Profil, Einheitszugriff, Lese- und Änderungsrechte am Ticket und das Recht für Folgeeinträge.
 - Zum Lesen von Versandprotokoll und Anhängen: Leserecht auf das zugehörige Ticket.

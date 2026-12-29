@@ -2,7 +2,7 @@
 
 [Deutsch](INSTALLATION-DE.md) · [Français](wiki/Installation-FR.md) · [Español](wiki/Installation-ES.md) · [Italiano](wiki/Installation-IT.md) · [Português (Brasil)](wiki/Installation-PT-BR.md) · [English user guide](wiki/User-Guide-EN.md)
 
-**Compatibility:** GLPI Superpowers 3.x requires GLPI 12.0.x and PHP 8.3 or later within the range supported by GLPI. For GLPI 11.0.x, use Ticketmailer 2.11.0. Packaged integration targets GLPI 12.0.3.
+**Compatibility:** GLPI Superpowers 4.x requires GLPI 12.0.x and PHP 8.3 or later within the range supported by GLPI. For GLPI 11.0.x, use Ticketmailer 2.11.0. Packaged integration targets GLPI 12.0.3.
 
 > Superpowers does not import data from standalone predecessors. Before installing, back up the database, configuration, plugin files and documents. **Deactivate the old plugins without uninstalling them.** Uninstalling can delete data. Do not rename their directories.
 
@@ -54,7 +54,7 @@ Native internal notes are separate: they do not use Ticketmailer SMTP/audit, but
 1. Back up the GLPI database and document directory using your normal GLPI maintenance procedure.
 2. Replace the plugin directory with the new release while preserving the directory name `superpowers`.
 3. Run GLPI's plugin update flow from the administration UI or CLI.
-4. Confirm that the plugin reports version `3.4.2` and execute the smoke checks below. <!-- x-release-please-version -->
+4. Confirm that the plugin reports version `4.0.0` and execute the smoke checks below. <!-- x-release-please-version -->
 
 The update adds an indexed message ID to the spam journal so the quarantine list can find the original blocking rule. The database derives it from existing and new hold events. It does not replace journal verification. Allow time and free disk space for a possible table rebuild, especially on large journals. Pause mail collection and other plugin writes during the update. Afterward, reload open tabs and check that held messages still show their original active rules. If you need to roll back, restore the matching database backup and plugin version together.
 

@@ -4,7 +4,7 @@
 
 [English](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-EN) · [Deutsch](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-DE) · [Français](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-FR) · [Español](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-ES) · [Italiano](https://github.com/rgruenewald/glpi-superpowers/wiki/Installation-IT)
 
-Este guia se destina aos administradores do GLPI que vão instalar, atualizar ou remover o **GLPI Superpowers 3.x**.
+Este guia se destina aos administradores do GLPI que vão instalar, atualizar ou remover o **GLPI Superpowers 4.x**.
 
 ## Requisitos
 

@@ -1,9 +1,19 @@
 # Changelog
 
-## [3.4.2]
+## [4.0.0]
+
+### Breaking change for standalone plugins
+
+* The offline importer and `bin/migrate.php` have been removed. Superpowers does not import data from standalone predecessors. Back up the database, configuration, plugin files and documents. Deactivate the old plugins without uninstalling them or renaming their directories. Uninstalling can delete data.
+* Existing Superpowers installations still use GLPI's normal plugin update process. No standalone importer is needed.
+
+### Performance
+
+* The new optional Performance module is off by default. Administrators can limit automatic dashboard refreshes to visible dashboards and enable in-memory page load measurements. Only profiles with configuration read and update rights can view the page timings.
 
 ### Ticket Workspace and Ticketmailer
 
+* The workspace retains list preferences across concurrent edits and resumes polling after a failed refresh. Ticketmailer reduces delays during recipient validation and supports attachment storage without hard links.
 * Changing the placement of a quick action now saves the layout once. A delayed grouping response no longer brings a transferred ticket back into the list.
 * If a selected history attachment is missing or cannot be copied, Ticketmailer reports the problem before sending any email and cleans up partial copies.
 * The administrator guides now clarify that **Show Answer button** controls whether Ticketmailer replaces GLPI’s native Answer menu entry. The saved reply mode does not change button visibility.
@@ -12,6 +22,7 @@
 ### Knowledge base and Agent Notifications
 
 * Knowledge base filters load the article index only when needed. If you change filters while it loads, the latest selection applies.
+* Agent Notifications preserves explicit switch changes when a save response is lost.
 * Agent Notifications rechecks inherited settings for the next recipient if a GLPI queue hook changes the entity hierarchy.
 
 ### Spam protection
@@ -20,7 +31,7 @@
 
 ### Upgrade from 3.4.1
 
-* Back up the database and files, then run the standard plugin update in GLPI. The update automatically migrates the database schema for spam protection, adding two columns and an index. No manual SQL or settings changes are required. Reload open GLPI tabs after the update. The supported GLPI range remains 12.0.x.
+* Back up the database and files. Pause mail collection and other plugin writes, allow time and disk space for a possible spam journal rebuild, then run the standard plugin update in GLPI. The update automatically migrates the database schema for spam protection, adding two columns and an index. No manual SQL or settings changes are required. Reload open GLPI tabs, check that held messages show their original rules, then resume writes and mail collection. GLPI 12.0.x and PHP 8.3 or later within GLPI’s supported range are required.
 
 ## [3.4.1]
 
