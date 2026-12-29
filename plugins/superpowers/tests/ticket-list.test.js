@@ -242,6 +242,7 @@ test('read-only view survives saved-search reordering, quick sorting and groupin
         <div class="search_page"><div data-glpi-search-container><div class="search-display-data">
         <div class="search-card"><div class="search-controls">
         <form class="search-form-container"></form><button class="show-search-sorts"></button><div class="dropdown-menu"></div>
+        <button class="show-search-filters"></button><div class="dropdown-menu"></div>
         <div class="secondary-controls"><button class="refresh-search"></button></div></div>
         <table class="search-results"><thead><tr><th data-searchopt-id="1">Title</th></tr></thead>
         <tbody><tr><td data-searchopt-content-id="1"><a href="/front/ticket.form.php?id=11">Ticket</a></td></tr></tbody></table>
@@ -290,6 +291,24 @@ test('read-only view survives saved-search reordering, quick sorting and groupin
     await mount();
     assert.equal(await group.getAttribute('data-field'), '12');
     assert.equal(await style.inputValue(), 'icon');
+    // A stale saved grouping must also stay cleared across quick filter navigation.
+    await page.goto(base + '?sort[0]=12&criteria[0][field]=12&criteria[0][value]=2#sp-view=none:icon');
+    await mount();
+    const filters = page.locator('.sp-quick-filters');
+    const checkView = async () => {
+        await mount();
+        assert.equal(await group.getAttribute('data-field'), '');
+        assert.equal(await style.inputValue(), 'icon');
+        assert.equal(new URL(page.url()).hash, '');
+    };
+    await filters.getByText('Status', {exact:true}).click();
+    await filters.locator('.sp-filter-values div button').first().click();
+    await checkView();
+    await filters.locator('.sp-active-filters button').click();
+    await checkView();
+    await filters.getByLabel('Reset filter').click();
+    await checkView();
+    assert.equal(new URL(page.url()).searchParams.get('criteria[0][value]'), 'notold');
     // A forged hint cannot force a different primary sort or inject a style.
     await page.goto(base + '?sort[0]=12#sp-view=5:unexpected');
     await mount();

@@ -116,6 +116,36 @@ test('Only passive vertical navigation is exempt from the adaptive dropdown guar
   }
 });
 
+for (const failure of ['network', 'invalid response']) {
+  test('Manual search resumes polling after a failed automatic request: ' + failure, () => {
+    const s = simulate(30);
+    const $ = s.window.jQuery;
+    const handlers = new Map();
+    const events = {
+      on(name, fn) { handlers.set(name, fn); },
+      off(name, fn) { if (handlers.get(name) === fn) handlers.delete(name); },
+    };
+    s.window.jQuery = node => node === s.document ? events : $(node);
+    let reject, resolve;
+    const xhr = {fail(fn) { reject = fn; return this; }, done(fn) { resolve = fn; return this; }};
+    s.view.refreshResults = () => {
+      s.calls.push('request');
+      handlers.get('ajaxSend')?.({}, xhr, {url: '/ajax/search.php?action=display_results'});
+    };
+    s.advance(1);
+    assert.equal(handlers.size, 0);
+    // A draft's beforeunload prompt can cancel GLPI's fallback reload.
+    if (failure === 'network') reject?.();
+    else resolve?.('not a search result');
+    s.dirty();
+    s.advance(1);
+    assert.equal(s.calls.length, 1);
+    s.changed(); // manual search applied the filters
+    s.advance(1);
+    assert.equal(s.calls.length, 2);
+  });
+}
+
 test('Late automatic results do not clear filters edited during the request', () => {
   const s = simulate(30);
   s.view.refreshResults = () => s.calls.push('request');

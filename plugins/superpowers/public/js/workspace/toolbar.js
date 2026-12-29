@@ -135,14 +135,26 @@
         const history = view.push_history;
         // GLPI 12 calls showLoadingSpinner synchronously before sending the request.
         // Suppress it only for this idle call, never for manual actions.
+        // GLPI 12 returns no jqXHR. Observe only the search sent during this call:
+        // a draft prompt can cancel GLPI's fallback reload on failure.
+        const events = adaptive ? $(document) : null;
+        const trackSearch = (_, xhr, settings) => {
+          if (!settings.url.includes('/ajax/search.php?')) return;
+          const failed = () => { automaticResult = false; };
+          xhr.fail(failed).done(content => {
+            if (typeof content !== 'string' || !content.includes('search-card')) failed();
+          });
+        };
         const spinner = Object.getOwnPropertyDescriptor(view, 'showLoadingSpinner');
         try {
           if (typeof view.showLoadingSpinner === 'function') view.showLoadingSpinner = () => {};
           view.push_history = false;
           postpone();
           automaticResult = adaptive;
+          events?.on?.('ajaxSend', trackSearch);
           view.refreshResults();
         } finally {
+          events?.off?.('ajaxSend', trackSearch);
           view.push_history = history;
           if (spinner) Object.defineProperty(view, 'showLoadingSpinner', spinner);
           else delete view.showLoadingSpinner;

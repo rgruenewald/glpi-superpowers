@@ -88,7 +88,7 @@
       for (const [key, val] of criteria) {
         if (key.startsWith(prefix + '[')) url.searchParams.append(target + key.slice(prefix.length), val);
       }
-      location.assign(url);
+      navigateList(url);
     };
     return {layers, remove};
   }
@@ -155,7 +155,7 @@
         url.searchParams.set('criteria[0][field]', '12');
         url.searchParams.set('criteria[0][searchtype]', 'equals');
         url.searchParams.set('criteria[0][value]', 'notold');
-        location.assign(url);
+        navigateList(url);
       });
     }
     const apply = (id, value, type) => {
@@ -171,7 +171,7 @@
       params.set('criteria[1][field]', id);
       params.set('criteria[1][searchtype]', type);
       params.set('criteria[1][value]', value);
-      location.assign(url);
+      navigateList(url);
     };
     let active;
     function back() {
