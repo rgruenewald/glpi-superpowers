@@ -26,6 +26,9 @@ def fingerprint():
         digest.update(hashlib.sha256(path.read_bytes()).digest() if path.is_file() else b'deleted')
     return digest.hexdigest()
 
+def cpu_count():
+    return getattr(os, 'process_cpu_count', os.cpu_count)()
+
 def main():
     action, destination, value = sys.argv[1:]
     path = Path(destination) / 'summary.json'
@@ -38,10 +41,13 @@ def main():
             'integration_jobs': int(os.environ.get('SUPERPOWERS_INTEGRATION_JOBS', '2')),
             'gate_jobs': int(os.environ.get('SUPERPOWERS_GATE_JOBS', '3')),
             'integration_shards': int(os.environ.get('SUPERPOWERS_INTEGRATION_SHARDS', '2')),
+            'screenshots': (os.environ.get('SUPERPOWERS_SCREENSHOTS') or '0') != '0',
+            'custom_candidate': bool(os.environ.get('PERFORMANCE_CANDIDATE_SCRIPT')),
+            'custom_chromium': bool(os.environ.get('CHROMIUM')),
             'revision': command('git', 'rev-parse', 'HEAD'),
             'source_sha256': fingerprint(),
             'dirty': bool(command('git', 'status', '--porcelain')),
-            'host': {'platform': sys.platform, 'arch': os.uname().machine, 'cpus': os.process_cpu_count()},
+            'host': {'platform': sys.platform, 'arch': os.uname().machine, 'cpus': cpu_count()},
             'tools': {'node': command('node', '--version'), 'npm': command('npm', '--version'),
                       'python': sys.version.split()[0]},
             'toolchain_sha256': hashlib.sha256((ROOT / 'scripts/toolchain.env').read_bytes()).hexdigest(),

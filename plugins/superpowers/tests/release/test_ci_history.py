@@ -11,7 +11,8 @@ class HistoryTest(unittest.TestCase):
     def test_comparability_and_failure_accounting(self):
         base = dict(status='passed', exit_code=0, source_unchanged=True, duration_seconds=10,
                     source_sha256='a', toolchain_sha256='b', tools={'node': '1'}, host={'cpus': 4},
-                    mode='all', gate_jobs=3, integration_jobs=4, integration_shards=2)
+                    mode='all', gate_jobs=3, integration_jobs=4, integration_shards=2,
+                    screenshots=False, custom_candidate=False, custom_chromium=False)
         variants = [{}, {'duration_seconds': 14}, {'integration_shards': 4}, {'host': None},
                     {'host': None}, {'mode': 'integration'}, {'source_sha256': 'other'},
                     {'status': 'failed', 'timings': [{'step': 'security', 'exit_code': 1}]},
@@ -29,6 +30,23 @@ class HistoryTest(unittest.TestCase):
         self.assertEqual(len(result['successful_groups']), 6)
         self.assertEqual(result['successful_groups'][0]['seconds']['wall'],
                          {'n': 2, 'median': 12, 'mad': 2, 'p90': 14})
+
+    def test_screenshots_and_untracked_inputs_are_not_pooled(self):
+        base = dict(status='passed', exit_code=0, source_unchanged=True, duration_seconds=10,
+                    source_sha256='a', toolchain_sha256='b', tools={'node': '1'}, host={'cpus': 4},
+                    mode='all', gate_jobs=3, integration_jobs=4, integration_shards=2)
+        regular = base | dict(screenshots=False, custom_candidate=False, custom_chromium=False)
+        variants = [regular, regular | {'screenshots': True}, base,
+                    regular | {'custom_candidate': True}, regular | {'custom_chromium': True}]
+        with tempfile.TemporaryDirectory() as root:
+            paths = []
+            for i, run in enumerate(variants * 2):
+                path = Path(root) / str(i) / 'summary.json'
+                path.parent.mkdir()
+                path.write_text(json.dumps(run))
+                paths.append(path)
+            groups = report['history'](paths)['successful_groups']
+        self.assertEqual(sorted(g['seconds']['wall']['n'] for g in groups), [1] * 6 + [2, 2])
 
     def test_last_finisher_not_longest_stack_and_no_nested_double_count(self):
         run = dict(duration_seconds=25, integration_shards=1, timings=[

@@ -89,6 +89,11 @@ class ToolchainTest(unittest.TestCase):
         self.assertIn('phpVersion: 80300', config)
         self.assertIn('phpstan analyse', (ROOT / 'scripts/ci').read_text())
 
+    def test_evidence_without_process_cpu_count(self):
+        from types import SimpleNamespace
+        with patch.object(evidence, 'os', SimpleNamespace(cpu_count=lambda: 7)):
+            self.assertEqual(evidence.cpu_count(), 7)
+
     def test_evidence_rejects_changed_source_and_failed_gate(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -102,7 +107,11 @@ class ToolchainTest(unittest.TestCase):
                 return '' if args == ('git', 'status', '--porcelain') else 'fixture-version'
             for code, mutate, passed in ((0, False, True), (1, False, False), (143, False, False), (0, True, False)):
                 with patch.object(evidence, 'ROOT', root), patch.object(evidence, 'command', side_effect=command):
-                    with patch.object(sys, 'argv', ['evidence', 'start', str(output), 'quick']):
+                    options = dict(SUPERPOWERS_SCREENSHOTS='1' if mutate else '0',
+                                   PERFORMANCE_CANDIDATE_SCRIPT='candidate.js' if code == 1 else '',
+                                   CHROMIUM='browser' if code == 143 else '')
+                    with patch.dict(evidence.os.environ, options), patch.object(
+                            sys, 'argv', ['evidence', 'start', str(output), 'quick']):
                         evidence.main()
                     if mutate:
                         (root / 'changed.php').write_text('<?php')
@@ -116,6 +125,9 @@ class ToolchainTest(unittest.TestCase):
                 self.assertEqual(report['status'], 'passed' if passed else 'failed')
                 self.assertFalse(report['independently_attested'])
                 self.assertIn('release_assets', report)
+                self.assertIs(report['screenshots'], mutate)
+                self.assertIs(report['custom_candidate'], code == 1)
+                self.assertIs(report['custom_chromium'], code == 143)
             with patch.object(evidence, 'ROOT', root):
                 before = evidence.fingerprint()
                 (root / '.gitignore').chmod(0o755)

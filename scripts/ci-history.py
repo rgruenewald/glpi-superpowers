@@ -9,7 +9,8 @@ from statistics import median
 
 
 GROUP = ('source_sha256', 'toolchain_sha256', 'tools', 'host', 'mode',
-         'gate_jobs', 'integration_jobs', 'integration_shards')
+         'gate_jobs', 'integration_jobs', 'integration_shards',
+         'screenshots', 'custom_candidate', 'custom_chromium')
 
 
 def stats(values):
@@ -74,8 +75,9 @@ def history(paths):
                 group = {key: run.get(key) for key in GROUP}
                 group['upgrade_steps'] = sorted(t['step'] for t in run.get('timings', [])
                                                 if t['step'].startswith('upgrade-211'))
-                # Legacy evidence lacks host information. Never pool unknown environments.
-                if any(value is None for value in group.values()):
+                # Legacy metadata and external inputs cannot establish comparability.
+                if (any(value is None for value in group.values())
+                        or group['custom_candidate'] or group['custom_chromium']):
                     group['unmatched'] = path.parent.name + ':' + str(counts['passed'])
                 sample = measures(run)
                 groups[json.dumps(group, sort_keys=True)].append(sample)

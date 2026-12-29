@@ -114,7 +114,9 @@ Optional media follows [Release media](RELEASE-MEDIA.md); it is not a release ga
 
 ## Deterministic offline checks
 
-From the repository root, with Python 3.11+:
+From the repository root, use Python 3.11+ with the pinned tools on PATH.
+The logging tests invoke the CI entry point, which checks the pinned Python,
+Node and npm versions. Use `mise exec --` before each command if needed.
 
     python3 -m unittest discover -s plugins/superpowers/tests/release -v
     python3 scripts/release/release.py check
@@ -243,8 +245,10 @@ these shortcuts. No prior success is reused.
 Run `python3 scripts/ci-history.py .cache/ci` from the checkout. Additional CI
 roots or individual run directories are accepted. Keep the JSON private. Only
 successful runs with unchanged inputs contribute timings. Groups distinguish
-source, toolchain, tool versions, platform/architecture/CPU count, mode, slots
-and shards. Missing group metadata keeps legacy runs separate. Failed steps are
+source, toolchain, tool versions, platform/architecture/CPU count, mode, slots,
+shards and screenshot capture. Runs with a custom Chromium executable or
+benchmark candidate stay separate because their contents are not tracked.
+Missing group metadata keeps legacy runs separate. Failed steps are
 counted once per run; failure signatures group the complete set of failed
 steps per run, not independent causes or proof of flakiness.
 
