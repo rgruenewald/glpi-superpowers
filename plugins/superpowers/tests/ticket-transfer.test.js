@@ -1,14 +1,12 @@
 const {loadWorkspace} = require('./workspace-assets.cjs');
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {chromium} = require('playwright');
+const newPage = require('./browser-page.cjs')();
 
 const prefix = 'ticketworkspace..4.details.transfer.';
 
 async function ticketPage(t, overrides = {}, separateDraft = true) {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     page.setDefaultTimeout(3000);
     const data = {id:1, root:'', user:4, layout:{fields:{entity:'show'},groups:{}},
         transfer:{source:'Team A',revision:'v1',targets:[{id:0,name:'Root',mayLoseAccess:true}]}, ...overrides};

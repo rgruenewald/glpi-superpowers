@@ -1,11 +1,9 @@
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {chromium} = require('playwright');
+const newPage = require('./browser-page.cjs')();
 
 test('bulk, row, inline and private note actions keep separate targets across list replacements', async t => {
-  const browser = await chromium.launch();
-  t.after(() => browser.close());
-  const page = await browser.newPage();
+  const page = await newPage(t);
   page.setDefaultTimeout(3000);
   const writes = [];
   const errors = [];
@@ -164,9 +162,7 @@ test('bulk, row, inline and private note actions keep separate targets across li
 });
 
 test('claim preflight batches stop on failure or close and keep the last single request', async t => {
-  const browser = await chromium.launch();
-  t.after(() => browser.close());
-  const page = await browser.newPage();
+  const page = await newPage(t);
   await page.addScriptTag({path:require.resolve('../public/js/workspace/quick-write.js')});
   const run = mode => page.evaluate(async mode => {
     const calls = [];
@@ -203,9 +199,7 @@ test('claim preflight batches stop on failure or close and keep the last single 
 });
 
 test('selection bar and German row menu honor configured placements, permissions and grouping', async t => {
-  const browser = await chromium.launch();
-  t.after(() => browser.close());
-  const page = await browser.newPage();
+  const page = await newPage(t);
   page.setDefaultTimeout(3000);
   await page.addScriptTag({path:require.resolve('../public/js/workspace/quick-actions.js')});
   await page.addScriptTag({path:require.resolve('../public/js/locales/de.js')});
@@ -238,9 +232,7 @@ test('selection bar and German row menu honor configured placements, permissions
 });
 
 test('settings group actions, sort labels and serialize keyboard and drag changes', async t => {
-  const browser = await chromium.launch();
-  t.after(() => browser.close());
-  const page = await browser.newPage();
+  const page = await newPage(t);
   page.setDefaultTimeout(3000);
   const placements = ['primary', 'more', 'off'];
   const item = (name, group) => '<div data-quick-item draggable="true"><strong>' + name + '</strong>'

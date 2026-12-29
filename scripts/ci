@@ -55,11 +55,17 @@ test "$(npm --version)" = 12.2.3 || { echo "Use the npm version pinned by mise."
 # Only the pre-push hook can request a reduced profile. Explicit developer
 # runs and publisher evidence keep their original modes.
 profile=${1:-all}
+if [[ $profile != _worker ]]; then unset SP_TIMELINE_CONTRACTS; fi
+skip_benchmark=false
 if [[ ${1:-all} == all && ${SUPERPOWERS_CI_TRIGGER:-} == pre-push &&
       ${SP_SINGLE_BRANCH:-0} == 1 && ${SUPERPOWERS_SCREENSHOTS:-0} == 0 &&
       -z ${PERFORMANCE_CANDIDATE_SCRIPT:-} && -z ${CHROMIUM:-} ]]; then
   profile=$(python3 scripts/ci_profile.py)
-  [[ $profile =~ ^(all|handbook|catalogs|php-runtime|php-tests)$ ]] || exit 1
+  case "$profile" in
+    catalogs|styles|scripts) skip_benchmark=true ;;
+    all|handbook|php-runtime|php-tests) : ;;
+    *) exit 1 ;;
+  esac
 fi
 
 # Workers share the parent evidence directory and never initialize/finalize it.
@@ -75,8 +81,13 @@ if [ "${1:-}" != _worker ]; then
     fi
     export SUPERPOWERS_INTEGRATION_JOBS
   fi
-  if [[ ! -v SUPERPOWERS_INTEGRATION_SHARDS && $SUPERPOWERS_INTEGRATION_JOBS == 4 ]]; then
-    export SUPERPOWERS_INTEGRATION_SHARDS=4
+  # With one slot a second shard repeats stack setup without any overlap.
+  # Select before evidence capture so the parent and workers agree.
+  if [[ ! -v SUPERPOWERS_INTEGRATION_SHARDS ]]; then
+    case $SUPERPOWERS_INTEGRATION_JOBS in
+      1|4) export SUPERPOWERS_INTEGRATION_SHARDS=$SUPERPOWERS_INTEGRATION_JOBS ;;
+      *)   export SUPERPOWERS_INTEGRATION_SHARDS=2 ;;
+    esac
   fi
   export SUPERPOWERS_SCREENSHOTS="${SUPERPOWERS_SCREENSHOTS:-0}"
   # Private, persistent evidence; Playwright must not clean this directory.
@@ -95,7 +106,7 @@ if [ "${1:-}" != _worker ]; then
   finish() {
     result=$?
     trap - EXIT
-    if [[ $result == 0 && $profile =~ ^(all|catalogs|php-runtime|php-tests|quick|package|integration)$ ]]; then
+    if [[ $result == 0 && $profile != handbook && $mode =~ ^(all|quick|package|integration)$ ]]; then
       sha256sum --check "$SUPERPOWERS_EVIDENCE_DIR/archives.sha256" || result=1
     fi
     # A broken console must not interrupt finalization or replace a gate error.
@@ -214,10 +225,14 @@ build_packages() {
 
 gate_package_and_contracts() {
   echo "=== Gate: Package, Contracts, UI & Performance ==="
-  python3 scripts/ci-parallel.py contracts
+  if [[ ${1:-gates} != full ]]; then
+    python3 scripts/ci-parallel.py contracts
+  fi
   build_packages
-  if [[ $profile == catalogs ]]; then
-    echo 'Skipped ui-performance: only existing translation catalogs changed; benchmark uses fixed markup, JS and CSS.'
+  if $skip_benchmark; then
+    echo "Skipped ui-performance ($profile): no changes to the isolated benchmark or its inputs."
+  elif [[ ${SP_TIMELINE_CONTRACTS:-0} == 1 ]]; then
+    timed ui-performance npm run test:performance -- measure
   else
     timed ui-performance npm run test:performance
   fi
@@ -232,7 +247,11 @@ offline_contracts() {
 }
 
 prepare_browser() {
-  timed browser-install node_modules/.bin/playwright install chromium
+  # Headless Playwright launches the shell. A benchmark override can point
+  # at Playwright's full Chrome executable, so retain both in that case.
+  local -a browsers=(--only-shell chromium)
+  if [[ -n ${CHROMIUM:-} ]]; then browsers=(chromium); fi
+  timed browser-install node_modules/.bin/playwright install "${browsers[@]}"
   export RELEASE_DEPS_READY=1
 }
 
@@ -272,7 +291,12 @@ case "$mode" in
       composer) composer_deps ;;
       npm) npm_deps ;;
       release-contracts) timed release-contracts python3 scripts/ci-contracts.py release ;;
-      ui-contracts) timed ui-contracts npm run test:ui ;;
+      ui-contracts)
+        timed ui-contracts npm run test:ui
+        if [[ ${SP_TIMELINE_CONTRACTS:-0} == 1 ]]; then
+          timed ui-timeline npm run test:performance -- functional
+        fi
+        ;;
       offline-contracts) offline_contracts ;;
       security) timed security gate_security ;;
       php-matrix) timed php-matrix gate_php_matrix ;;
@@ -291,11 +315,16 @@ case "$mode" in
     timed dependencies gate_deps
     gate_phpstan
     prepare_browser
-    timed package-contracts gate_package_and_contracts
-    # Keep UI timing measurements isolated from CodeQL, PHP and GLPI workloads.
-    if [[ $profile == all ]]; then
-      timed parallel-gates python3 scripts/ci-parallel.py
-      echo "=== ALL LOCAL CI GATES PASSED ==="
+    group=gates
+    if [[ $profile == all && ${SUPERPOWERS_GATE_JOBS:-3} == 3 ]]; then
+      group=full
+      export SP_TIMELINE_CONTRACTS=1
+    fi
+    timed package-contracts gate_package_and_contracts "$group"
+    # Keep UI timing measurements isolated from every worker.
+    if [[ $profile == all || $profile == styles || $profile == scripts ]]; then
+      timed parallel-gates python3 scripts/ci-parallel.py "$group"
+      echo "=== LOCAL CI PASSED: $profile ==="
     else
       echo "Pre-push profile $profile: no CodeQL source or analysis inputs changed."
       if [[ $profile == php-tests ]]; then

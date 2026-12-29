@@ -50,9 +50,30 @@ if (($argv[1] ?? '') === 'policy') {
     ], JSON_THROW_ON_ERROR) . PHP_EOL;
     exit;
 }
-$ticket = addTicket();
-$result = ['ticket' => $ticket];
 $scenario = $argv[1] ?? 'basic';
+// Only the cross-entity ACL test needs both profiles and the foreign document.
+$roles = match ($scenario) {
+    'acl' => ['writer', 'reader'],
+    'writer', 'creation', 'status-required' => ['writer'],
+    'reader' => ['reader'],
+    default => [],
+};
+$result = [];
+if (!$roles || $scenario === 'acl') {
+    $ticket = addTicket();
+    $result['ticket'] = $ticket;
+}
+if ($scenario === 'pair') {
+    $result['other'] = addTicket();
+}
+if (in_array($scenario, ['status-1', 'status-4', 'status-5'], true)) {
+    // Set the initial state after Ticket::add, without running transition hooks.
+    $status = (int) substr($scenario, 7);
+    if (!$DB->update('glpi_tickets', ['status' => $status], ['id' => $ticket])) {
+        throw new RuntimeException('Could not set initial ticket status');
+    }
+    $result['status'] = $status;
+}
 if ($scenario === 'recipients') {
     $suffix = bin2hex(random_bytes(5));
     $result['recipients'] = [];
@@ -101,21 +122,31 @@ if ($scenario === 'history') {
     $result['private'] = addDocument((int) $private, 'ITILFollowup', 'E2E_PRIVATE_FILE');
     $result['foreign'] = addDocument(addTicket(), 'Ticket', 'E2E_FOREIGN_FILE');
 }
-if (in_array($scenario, ['acl', 'status-required'], true)) {
+if ($roles) {
     $suffix = bin2hex(random_bytes(5));
     $entity = (new Entity())->add(['name' => 'E2E own ' . $suffix, 'entities_id' => 0]);
-    $foreign = (new Entity())->add(['name' => 'E2E foreign ' . $suffix, 'entities_id' => 0]);
-    $child = (new Entity())->add(['name' => 'E2E child ' . $suffix, 'entities_id' => $entity]);
-    if (!$entity || !$foreign || !$child) {
-        throw new RuntimeException('Could not create entities');
+    if (!$entity) {
+        throw new RuntimeException('Could not create own entity');
     }
-    $result['ownTicket'] = addTicket((int) $entity);
-    $result['foreignTicket'] = addTicket((int) $foreign);
-    $result['childTicket'] = addTicket((int) $child);
     $result['entity'] = (int) $entity;
-    $result['foreignDocument'] = addDocument($result['foreignTicket'], 'Ticket', 'E2E_FOREIGN_ENTITY_FILE');
+    $result['ownTicket'] = addTicket((int) $entity);
+    if ($scenario === 'acl') {
+        $foreign = (new Entity())->add(['name' => 'E2E foreign ' . $suffix, 'entities_id' => 0]);
+        if (!$foreign) {
+            throw new RuntimeException('Could not create foreign entity');
+        }
+        $result['foreignTicket'] = addTicket((int) $foreign);
+        $result['foreignDocument'] = addDocument($result['foreignTicket'], 'Ticket', 'E2E_FOREIGN_ENTITY_FILE');
+    }
+    if (in_array($scenario, ['acl', 'creation', 'status-required'], true)) {
+        $child = (new Entity())->add(['name' => 'E2E child ' . $suffix, 'entities_id' => $entity]);
+        if (!$child) {
+            throw new RuntimeException('Could not create child entity');
+        }
+        $result['childTicket'] = addTicket((int) $child);
+    }
     $result['users'] = [];
-    foreach (['writer', 'reader'] as $role) {
+    foreach ($roles as $role) {
         $profile = (new Profile())->add(['name' => 'E2E ' . $role . ' ' . $suffix, 'interface' => 'central']);
         if (!$profile) {
             throw new RuntimeException('Could not create profile');

@@ -98,10 +98,25 @@ class ReleaseTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    @classmethod
+    def setUpClass(cls):
+        cls.fixture_dir = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
+        cls.fixture_archive = None
+
+    def copy_package(self, destination):
+        # Only consumers of an unchanged package share preparation. Build tests
+        # still call build directly, including both reproducibility passes.
+        cls = type(self)
+        if cls.fixture_archive is None:
+            cls.fixture_archive = release.build(ROOT, cls.fixture_dir, 1700000000)
+        shutil.copytree(cls.fixture_dir, destination)
+        release.verify(self.root, destination)
+        return destination / cls.fixture_archive.name
+
     def make_run(self):
-        run = Path(self.tmp.name) / 'run'
+        run = Path(tempfile.mkdtemp(dir=self.tmp.name))
         package = run / 'package'
-        release.build(self.root, package, 1700000000)
+        self.copy_package(package)
         hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in package.iterdir()}
         (run / 'summary.json').write_text(json.dumps({
             'mode': 'all', 'status': 'passed', 'release_assets': hashes,
@@ -329,7 +344,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertNotEqual(first["documentNamespace"], second["documentNamespace"])
 
     def test_sbom_inventory_and_tampering(self):
-        release.build(self.root, self.out, 1700000000)
+        self.copy_package(self.out)
         path = self.out / "superpowers.spdx.json"
         document = json.loads(path.read_text())
         self.assertEqual(document["spdxVersion"], "SPDX-2.3")
@@ -365,14 +380,14 @@ class ReleaseTest(unittest.TestCase):
                     release.check_archive(stream, expected)
 
     def test_rejects_changed_archive(self):
-        archive = release.build(self.root, self.out, 1700000000)
+        archive = self.copy_package(self.out)
         with archive.open("ab") as stream:
             stream.write(b"changed")
         with self.assertRaises(ValueError):
             release.verify(self.root, self.out)
 
     def test_rejects_unexpected_archive_member_even_with_new_checksum(self):
-        archive = release.build(self.root, self.out, 1700000000)
+        archive = self.copy_package(self.out)
         with tarfile.open(archive, "w:gz") as stream:
             member = tarfile.TarInfo("../unsafe")
             member.mtime = 1700000000
@@ -383,7 +398,7 @@ class ReleaseTest(unittest.TestCase):
             release.verify(self.root, self.out)
 
     def test_catalog_contains_exact_version_and_download(self):
-        release.build(self.root, self.out, 1700000000)
+        self.copy_package(self.out)
         import xml.etree.ElementTree as ET
         catalog = ET.parse(self.out / "superpowers.xml").getroot()
         self.assertEqual(catalog.findtext("name"), "GLPI Superpowers")

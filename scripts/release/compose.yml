@@ -39,6 +39,7 @@ services:
       GLPI_DB_PASSWORD: glpi
       GLPI_INSTALL: '1'
       SUPERPOWERS_E2E: '1'
+      GLPI_CI_MAILPIT: '1'
       GLPI_SMTP_HOST: mailpit
       GLPI_SMTP_PORT: '1025'
       GLPI_SMTP_MODE: '1'

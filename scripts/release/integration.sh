@@ -114,9 +114,11 @@ timed "$prefix-patch-upgrade" compose exec -T --user www-data glpi php /usr/loca
 compose exec -T db mariadb -uglpi -pglpi glpi < scripts/release/legacy-schema.sql
 timed "$prefix-migration" compose exec -T --user www-data glpi php /usr/local/bin/release-migration.php
 timed "$prefix-migration-repeat" compose exec -T --user www-data glpi php /usr/local/bin/release-migration.php --cleanup
+# Use the locked CLI directly in every shard, without npm resolution or fallback downloads.
+playwright=(node node_modules/@playwright/test/cli.js)
 if [ "${RELEASE_DEPS_READY:-0}" != 1 ]; then
   timed "$prefix-npm-install" npm ci --ignore-scripts
-  timed "$prefix-browser-install" npx playwright install chromium
+  timed "$prefix-browser-install" "${playwright[@]}" install --only-shell chromium
 fi
 e2e_args=()
 # Test-level partitioning across isolated stacks, never parallel in one stack.
@@ -129,12 +131,12 @@ if [ "$shards" -gt 1 ]; then
 fi
 if [ "${RELEASE_E2E_ALL:-0}" = 1 ]; then
   if [[ -n ${SP_E2E_INVENTORY:-} ]]; then rm -f -- "${SUPERPOWERS_E2E_REPORT_DIR:?}/junit.xml"; fi
-  timed "$prefix-e2e" npx playwright test "${e2e_args[@]}"
+  timed "$prefix-e2e" "${playwright[@]}" test "${e2e_args[@]}"
   if [[ -n ${SP_E2E_INVENTORY:-} ]]; then
     python3 scripts/verify/e2e_report.py "$SUPERPOWERS_E2E_REPORT_DIR/junit.xml" "$SP_E2E_INVENTORY" "$shard"
   fi
 else
-  timed "$prefix-e2e" npx playwright test plugins/superpowers/tests/e2e/compose.spec.js plugins/superpowers/tests/e2e/exclusive-creation.spec.js "${e2e_args[@]}"
+  timed "$prefix-e2e" "${playwright[@]}" test plugins/superpowers/tests/e2e/compose.spec.js plugins/superpowers/tests/e2e/exclusive-creation.spec.js "${e2e_args[@]}"
 fi
 timed "$prefix-plugin-deactivate" compose exec -T --user www-data glpi php bin/console plugin:deactivate superpowers --no-interaction
 lifecycle disabled

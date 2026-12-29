@@ -1,12 +1,10 @@
 const {loadWorkspace} = require('./workspace-assets.cjs');
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {chromium} = require('playwright');
+const newPage = require('./browser-page.cjs')();
 
 test('badges request only exposed presets, once; native counts and hidden groups stay untouched', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage({viewport: {width: 1100, height: 720}});
+    const page = await newPage(t, {viewport: {width: 1100, height: 720}});
     page.setDefaultTimeout(2500);
     const calls = [];
     await page.route('**/ajax/standard_counts.php*', route => {
@@ -52,9 +50,7 @@ test('badges request only exposed presets, once; native counts and hidden groups
 });
 
 test('quick filters count only remaining activity choices once per menu', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     page.setDefaultTimeout(2500);
     const activity = {unread:87101, reply:87102};
     for (const [active, expected, available = activity] of [
@@ -108,9 +104,7 @@ async function openFilters(page, query, available) {
 }
 
 test('closed quick filters discard delayed counts and retry only unfinished requests', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     page.setDefaultTimeout(2500);
     await openFilters(page, 'criteria[0][field]=12', {unread:87101});
     await page.evaluate(() => {

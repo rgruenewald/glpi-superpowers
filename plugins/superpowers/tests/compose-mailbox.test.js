@@ -1,11 +1,9 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {chromium} = require('playwright');
+const newPage = require('./browser-page.cjs')();
 
 test('committed recipients validate promptly and a superseded response only rotates CSRF', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     await page.clock.install();
     await page.clock.pauseAt(new Date(Date.now() + 5000));
     await page.setContent('<form data-validate-url="/validate"><div data-recipient-control>' +
@@ -76,9 +74,7 @@ test('committed recipients validate promptly and a superseded response only rota
 });
 
 test('Escape dismisses recipient suggestions before the dock handles Escape', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     await page.setContent(
         '<form data-user-autocomplete-url="https://example.test/users"><div data-recipient-control>' +
         '<div class="superpowers-recipient-chips"></div><input class="superpowers-recipient-input">' +
@@ -109,9 +105,7 @@ test('Escape dismisses recipient suggestions before the dock handles Escape', as
 });
 
 test('switching sender invalidates visible and pending directory results for each recipient field', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     await page.clock.install();
     await page.clock.pauseAt(new Date(Date.now() + 5000));
     await page.setContent('<form data-user-autocomplete-url="/users">' +
@@ -155,9 +149,7 @@ test('switching sender invalidates visible and pending directory results for eac
 });
 
 test('returning to a recipient field cancels the previous delayed blur commit', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     await page.clock.install();
     await page.setContent(
         '<form><div data-recipient-control><div class="superpowers-recipient-chips"></div>' +
@@ -184,9 +176,7 @@ test('returning to a recipient field cancels the previous delayed blur commit', 
 });
 
 test('failed public post releases the email button after a delayed recipient blur', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     await page.clock.install();
     await page.setContent(`<div data-superpowers-delivery><form class="superpowers-compose">
         <div data-recipient-control><div class="superpowers-recipient-chips"></div>
@@ -219,9 +209,7 @@ test('failed public post releases the email button after a delayed recipient blu
 });
 
 test('changing sender refreshes a restored mailbox warning without losing recipients', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     await page.setContent(`
         <form data-validate-url="/validate">
             <select name="sender_entity"><option>1</option><option>2</option></select>

@@ -1,20 +1,16 @@
 #!/usr/bin/env python3
 """Monotonic step time, waited-for child usage and concurrent host pressure."""
 import json
-from pathlib import Path
-import re
-import resource
 import sys
 import time
-
-from ci_resources import record
 
 
 def pressure():
     totals = {}
     for kind in ('cpu', 'memory', 'io'):
         try:
-            line = (Path('/proc/pressure') / kind).read_text().splitlines()[0]
+            with open(f'/proc/pressure/{kind}', encoding='ascii') as stream:
+                line = stream.readline()
             totals[kind] = int(line.split('total=')[1])
         except (OSError, IndexError, ValueError):
             pass  # PSI is optional, not zero when unavailable.
@@ -22,6 +18,9 @@ def pressure():
 
 
 def build_cache(step):
+    import re
+    from ci_resources import record
+
     # Only RUN/COPY/ADD vertices. Metadata, pulls and exports aren't misses.
     layers = {}
     legacy = None
@@ -48,9 +47,15 @@ def main():
     if sys.argv[1] == 'build-cache':
         build_cache(sys.argv[2])
         return 0
+    # Every timed command starts a separate clock probe. Only the EXIT
+    # process needs resource accounting and the evidence writer's imports.
     if sys.argv[1:] == ['start']:
         print(json.dumps([time.monotonic_ns(), pressure()]))
         return 0
+
+    import resource
+    from ci_resources import record
+
     name, stamp, code = sys.argv[1:]
     started, before = json.loads(stamp)
     elapsed = (time.monotonic_ns() - started) / 1_000_000_000

@@ -5,6 +5,7 @@ from pathlib import Path
 import signal
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -21,6 +22,7 @@ GROUPS = {
     'contracts': ('release-contracts', 'ui-contracts', 'offline-contracts'),
     'dependencies': ('composer', 'npm'),
 }
+GROUPS['full'] = GATES + GROUPS['contracts']
 
 def run_gates(jobs, environment, command=None, gates=GATES):
     if jobs not in (1, 3):
@@ -36,28 +38,47 @@ def run_gates(jobs, environment, command=None, gates=GATES):
     try:
         for sig in (signal.SIGINT, signal.SIGTERM):
             previous[sig] = signal.signal(sig, interrupted)
-        for offset in range(0, len(gates), jobs):
-            for gate in gates[offset:offset + jobs]:
-                stream = None
-                if environment.get('SUPERPOWERS_EVIDENCE_DIR'):
-                    stream = (Path(environment['SUPERPOWERS_EVIDENCE_DIR']) / ('gate-' + gate + '.log')).open('w')
-                print('Starting CI gate ' + gate, flush=True)
-                try:
-                    with interrupted.registering():
-                        process = subprocess.Popen([*command, gate], cwd=ROOT, env=environment,
-                                                   stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
-                        running.append((gate, process, stream))
-                except BaseException:
-                    if stream:
-                        stream.close()
-                    raise
-            for gate, process, stream in running:
-                result = process.wait()
-                results.append(result)
-                print('CI gate ' + gate + ': exit ' + str(result), flush=True)
+
+        def join_one():
+            # Even after the last launch, don't hide a failed contract behind
+            # integration. Wait for any exit, leaving reaping to Popen so its
+            # return code and process-group cleanup remain authoritative.
+            if len(running) == 1:
+                running[0][1].wait()
+            elif hasattr(os, 'waitid') and hasattr(os, 'WNOWAIT'):
+                os.waitid(os.P_ALL, 0, os.WEXITED | os.WNOWAIT)
+            while True:
+                for entry in running:
+                    gate, process, stream = entry
+                    result = process.poll()
+                    if result is not None:
+                        results.append(result)
+                        detail = f' (see {stream.name})' if result and stream else ''
+                        print(f'CI gate {gate}: exit {result}{detail}', flush=True)
+                        if stream:
+                            stream.close()
+                        running.remove(entry)
+                        return
+                time.sleep(0.05)
+
+        for gate in gates:
+            if len(running) == jobs:
+                join_one()
+            stream = None
+            if environment.get('SUPERPOWERS_EVIDENCE_DIR'):
+                stream = (Path(environment['SUPERPOWERS_EVIDENCE_DIR']) / ('gate-' + gate + '.log')).open('w')
+            print('Starting CI gate ' + gate, flush=True)
+            try:
+                with interrupted.registering():
+                    process = subprocess.Popen([*command, gate], cwd=ROOT, env=environment,
+                                               stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
+                    running.append((gate, process, stream))
+            except BaseException:
                 if stream:
                     stream.close()
-            running.clear()
+                raise
+        while running:
+            join_one()
         return 1 if any(results) else 0
     finally:
         for gate, process, stream in running:

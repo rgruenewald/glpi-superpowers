@@ -1,11 +1,9 @@
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {chromium} = require('playwright');
+const newPage = require('./browser-page.cjs')();
 
 test('visual editor preserves unavailable search IDs and their group labels on every redraw', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     page.setDefaultTimeout(1800);
     await page.setContent(`<form><fieldset id="sp-groups">
       <input type="hidden" data-standard-editor='{"groups":{},"defaults":{},"matches":{}}'>
@@ -27,9 +25,7 @@ test('visual editor preserves unavailable search IDs and their group labels on e
 });
 
 test('group editor keeps desktop and compact layouts with the settings stylesheets', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     await page.setContent(`<div id="superpowers-settings"><form class="sp-settings"><fieldset id="sp-groups">
       <input type="hidden" data-standard-editor='{"groups":{},"defaults":{},"matches":{}}'>
       <div id="sp-group-editor" data-searches='{"7":"Shared"}'></div><div id="sp-group-preview"></div>
@@ -51,9 +47,7 @@ test('group editor keeps desktop and compact layouts with the settings styleshee
 });
 
 test('one tree: protected groups and presets, independent switches and shared searches', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     page.setDefaultTimeout(1800);
     const defaults = {
         open: {enabled:true, group:'team', label:'', days:0},

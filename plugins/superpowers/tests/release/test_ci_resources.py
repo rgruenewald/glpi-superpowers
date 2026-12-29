@@ -151,6 +151,21 @@ class ResourceTest(unittest.TestCase):
             for i in range(4):
                 held.enter_context(resources.acquire(self.root, 'stack', 'retry', timeout=0))
 
+    def test_pressure_uses_only_some_and_omits_unavailable_counters(self):
+        probe = runpy.run_path(str(SCRIPTS / 'ci-timing.py'))
+        with patch('builtins.open', side_effect=[io.StringIO('some total=0\nfull total=5\n'),
+                                                OSError(), io.StringIO('malformed\n')]):
+            self.assertEqual(probe['pressure'](), {'cpu': 0})
+
+    def test_evidence_is_private_and_never_overwrites_a_collision(self):
+        with patch.object(os, 'urandom', return_value=bytes(16)):
+            resources.record('timings', {'step': 'first'})
+            with self.assertRaises(FileExistsError):
+                resources.record('timings', {'step': 'second'})
+        entry, = (self.root / 'timings').glob('*.json')
+        self.assertEqual(entry.stat().st_mode & 0o077, 0)
+        self.assertEqual(self.records('timings'), [{'step': 'first'}])
+
     def test_timing_counts_real_children_not_arguments(self):
         result = subprocess.run(['bash', 'scripts/ci-timing.sh', 'probe', sys.executable, '-c',
                                  'data=bytearray(32*1024**2); print(sum(range(1000000))); exit(23)',

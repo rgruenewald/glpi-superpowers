@@ -400,6 +400,9 @@ async function branding(page, browser) {
   await logoInput.fill(imageURL);
   await logoInput.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-sp-logo', '1');
+  // Routing disables Chromium's HTTP cache for every request. The import is
+  // complete; let later reloads and ticket navigation reuse static assets.
+  await page.unroute(imageURL);
   await page.locator('#sp-clear-logo').click();
   await expect(page.locator('html')).not.toHaveAttribute('data-sp-logo', '1');
   const drop = async (type) => page.locator('#sp-logo-drop').evaluate((node, [bytes, type]) => {

@@ -192,8 +192,16 @@ Read these additional fields in each private `summary.json`:
 
 UI performance runs the fixed reference and candidate in separate browsers.
 After each scenario's warm-up, nine sample pairs alternate which browser runs
-first. The log includes both script-time series. All samples count toward the
+first. Before timing either browser, both must show the initial active compose
+state and reach the next animation frame. Each measured sample still includes
+400 ms after its 30 frames. The log includes both script-time series. All samples count toward the
 existing median budgets; a breach fails the gate without a retry.
+
+In parallel full runs, the UI worker runs the unmeasured timeline interactions
+and optional screenshots in fresh browsers after the isolated measurements.
+The sample files mark these checks as `separate`. Check the mandatory
+`ui-timeline` step in the same run for their result. Serial and standalone
+benchmarks still run both parts together.
 
 Disposable stack startup failures report a bounded reason and the state and
 health of each service before cleanup. Raw startup output is temporary; the
@@ -213,6 +221,11 @@ the log explains the reduced scope. A reduced pass is not a full CI pass.
 - `catalogs`: only existing plugin translation catalogs (language PO/MO files
   and runtime MO aliases). Omit CodeQL and the isolated UI benchmark: neither
   reads translation catalogs. Keep both PHP and GLPI matrices.
+- `styles` or `scripts`: a single group of listed CSS or JavaScript files,
+  including listed workspace tests and browser translations. Skip only the
+  isolated UI benchmark. Keep CodeQL and both matrices. Review the allowlist
+  in `scripts/ci_profile.py` if the benchmark inputs change. Its own
+  `ticket-timeline.js` and `superpowers.css` always require full CI.
 - `php-runtime`: PHP files under the plugin's `src/`, `inc/`, `front/` or
   `ajax/` only. Omit CodeQL, which analyzes JavaScript/TypeScript and Python.
   Retain PHPStan, dependency audits, packaging, UI checks and both matrices.
@@ -307,16 +320,23 @@ prefers its download cache but still does a clean lockfile install and an
 explicit online audit. PHPStan runs once immediately after both dependency
 workers succeed. Its failure stops the run before browser setup, CodeQL or
 stack startup; see `phpstan.json` and the step status. The standalone
-`security` command runs both PHPStan and CodeQL. The release, UI and other offline contracts run in
-parallel. The offline worker takes the archive-building `test_release` module;
-the release worker runs the rest of the same discovered test inventory. Their
-logs are in `gate-*.log`. After they pass, CI builds and verifies the package
-and runs the UI performance benchmark in isolation (except for the restricted
-pre-push profiles above).
+`security` command runs both PHPStan and CodeQL.
 
-CodeQL and the PHP matrix then run concurrently, joined in `all` by integration.
+In parallel `all` runs, CI builds and verifies the package and runs the UI
+performance benchmark in isolation (except for the restricted pre-push profiles
+above). CodeQL, the PHP matrix and integration start next. As workers finish,
+the same three slots take the release, UI and offline contracts without waiting
+for integration. These contracts use the checkout and private test outputs, not
+the integration stack. A contract failure can therefore surface after stack
+startup. In serial runs, `quick` and `package`, contracts still run before the
+package build. The offline worker takes both archive-building modules
+(`test_release` and `test_package_handoff`) in sequence; the release worker runs
+the rest of the same discovered test inventory. Their logs are in `gate-*.log`.
+
 PHP 8.3+ checks multiple files per lint invocation. Each gate must succeed;
-a failing peer does not hide other results. Workers share the parent evidence
+a failing peer does not hide other results. CI reports failed workers and their
+log paths as they finish, even while integration is still running. It still
+waits for all workers and cleanup. Workers share the parent evidence
 directory but never initialize or finalize its summary. Interruption terminates
 their process groups and allows cleanup before escalating to SIGKILL after 60
 seconds per worker. Set `SUPERPOWERS_GATE_JOBS=1` to serialize the worker groups
@@ -331,7 +351,11 @@ the Dockerfile and pinned base. Each consumer verifies the inputs and ID, uses
 Compose without rebuilding or pulling GLPI, and checks the running container's
 image before executing fixtures. A mismatch fails the run; rerun from the start
 with consistent inputs. No application state or mutable tag is shared. Standalone
-suite scripts retain their own builds. On Engine 25+ and Compose 2.25+, the
+suite scripts retain their own builds. Only the matrix image uses a read-only
+PHP CLI bytecode cache seeded from the pinned GLPI source and vendor tree
+before plugin mounts or database setup. Apache and standalone images keep their
+defaults. Every command still runs in a fresh process, including plugin
+installation and migrations. On Engine 25+ and Compose 2.25+, the
 matrix polls readiness every second during startup only. Every database
 still starts empty. The health checks and steady-state intervals are unchanged. Build timing measures the Docker client
 and helper processes, not the daemon's CPU consumption.
@@ -344,9 +368,16 @@ on failure. A fixture change starts a new process. See `suite-ui-*` timers and
 
 The `integration-matrix` timer covers the subsequent matrix, including
 inventory discovery, the packaged module suite and the separate source-tree
-workspace smoke. Each has a separate log. GLPI 12 uses two E2E shards by default, or four when four stack slots are available. Each stack has its own Compose project, database, Mailpit, ports and
+workspace smoke. Each has a separate log. GLPI 12 uses one E2E shard with a single
+stack slot, two with two or three slots and four with four slots. With one
+slot the full suite runs in one fresh stack instead of repeating setup and
+migration serially. Module and smoke stacks stay separate.
+Each stack has its own Compose project, database, Mailpit, ports and
 reports. Tests within each stack stay serial because they mutate shared state.
-Dependencies are ready before startup. Packaged and workspace Playwright workers inherit
+Dependencies are ready before startup. CI installs Chromium's headless shell
+and FFmpeg, not the unused headed browser. With a `CHROMIUM` benchmark override
+CI keeps the full install because the path may point at Playwright's Chrome.
+Packaged and workspace Playwright workers inherit
 the GLPI and database IDs bound by their launch script. Fixture commands fail
 on lost bindings instead of resolving a replacement. Mailpit lifecycle commands
 still use Compose. Shard logs are named
@@ -369,7 +400,8 @@ process groups.
 The matrix groups spec files by estimated duration (rounded local JUnit
 seconds per case, seven for new files). When two or four shards fill all
 slots, the scheduler budgets 220 and 75 seconds for the queued module and
-smoke suites when assigning files. These estimates never change the inventory.
+smoke suites when assigning files. With four explicit shards on two or three
+slots it also accounts for queued shards before the suites. These estimates never change the inventory.
 Review the weights in scripts/release/integration-matrix.py when timings drift.
 Discovery and execution share the private shard-N.txt Playwright test lists.
 If there are too few files to fill the groups, Playwright partitions individual
@@ -388,7 +420,9 @@ See [Playwright sharding](https://playwright.dev/docs/test-sharding) for partiti
 semantics. More stacks require additional CPU and memory; no tests are omitted.
 
 For a serial run, use
-`SUPERPOWERS_GATE_JOBS=1 SUPERPOWERS_INTEGRATION_SHARDS=1 SUPERPOWERS_INTEGRATION_JOBS=1 ./scripts/ci all`.
+`SUPERPOWERS_GATE_JOBS=1 SUPERPOWERS_INTEGRATION_JOBS=1 ./scripts/ci all`
+with no shard override. Set `SUPERPOWERS_INTEGRATION_SHARDS=2` to reproduce
+the two-shard partition serially, for example to investigate order dependence.
 All settings retain every gate. Compare the same source snapshot,
 toolchain and warm cache without concurrent unrelated test workloads. No CI
 evidence is reused to bypass publication gates.

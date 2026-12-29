@@ -6,7 +6,7 @@ build_glpi_image() {
     if docker --context "$context" buildx version >/dev/null 2>&1; then
         builder=(buildx build --load)
     fi
-    BUILDKIT_PROGRESS=plain docker --context "$context" "${builder[@]}" --iidfile "$file" \
+    BUILDKIT_PROGRESS=plain docker --context "$context" "${builder[@]}" --target matrix --iidfile "$file" \
         --build-arg "GLPI_VERSION=$GLPI_PRIMARY" --build-arg "GLPI_SHA256=$GLPI_PRIMARY_SHA256" \
         --label "local.superpowers.inputs=$key" docker/glpi 2>&1 | python3 scripts/ci-timing.py build-cache glpi-image
     [[ $(<"$file") =~ ^sha256:[a-f0-9]{64}$ ]]

@@ -1,15 +1,8 @@
 const { test, expect } = require('@playwright/test');
-const { compose } = require('./status-helpers');
-let ticket;
-function createTicket() {
-  return JSON.parse(compose('exec', '-T', '--user', 'www-data', 'glpi', 'php', '/usr/local/bin/e2e-fixture.php', 'basic')).ticket;
-}
-test.beforeEach(() => {
-  ticket = createTicket();
-});
-const { login } = require('./fixture-login');
+const { loginWithTicket } = require('./status-helpers');
+
 test('both modes share one prefetch; a private note validates on switching to email', async ({page}) => {
-  await login(page);
+  const { ticket } = await loginWithTicket(page);
   await page.clock.install();
   const modes = [];
   const validation = request => new URL(request.url()).pathname.endsWith('/plugins/superpowers/ajax/validate_recipients.php');
@@ -47,7 +40,7 @@ test('both modes share one prefetch; a private note validates on switching to em
 
 for (const first of ['email', 'internal_note']) {
   test('mounts each rich text editor on first use only: ' + first, async ({page}) => {
-    await login(page);
+    const { ticket } = await loginWithTicket(page);
     await page.goto('/front/ticket.form.php?id=' + ticket);
     const other = first === 'email' ? 'internal_note' : 'email';
     const dock = page.locator('#superpowers-dock');
@@ -77,7 +70,7 @@ for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
   for (const destination of ['same', 'different']) {
   test('prepares without opening, retains drafts and editor size ' + viewport.width + ' then opens ' + destination + ' ticket', async ({page}) => {
     await page.setViewportSize(viewport);
-    await login(page);
+    const { ticket, other } = await loginWithTicket(page, 'pair');
     const errors = [];
     const requests = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -123,7 +116,7 @@ for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
     expect(requests).toHaveLength(1);
     expect(errors).toEqual([]);
     // A ticket navigation must not reuse the previous ticket's draft.
-    const secondTicket = destination === 'same' ? ticket : createTicket();
+    const secondTicket = destination === 'same' ? ticket : other;
     if (destination === 'different') expect(secondTicket).not.toBe(ticket);
     await preload(secondTicket);
     await expect(page.locator('.superpowers-dock')).toHaveCount(0);
@@ -138,7 +131,6 @@ for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
     if (destination === 'different') return;
 
     const subject = dock.locator('[name=subject]');
-    const other = createTicket();
     expect(other).not.toBe(ticket);
     const editor = mode => dock.locator('[data-superpowers-panel=' + mode + ']').frameLocator('iframe').first().locator('body');
     const select = mode => dock.locator('[data-delivery-mode][value=' + mode + ']').check();
@@ -177,7 +169,7 @@ test('early click shares the in-flight preload', async ({ page }) => {
     }
     await route.continue();
   });
-  await login(page);
+  const { ticket } = await loginWithTicket(page);
   try {
     await Promise.all([
       page.waitForRequest(isWorkspaceRequest),
@@ -204,7 +196,7 @@ test('normal dock entry retries a failed prefetch', async ({page}) => {
     await held;
     await route.continue();
   });
-  await login(page);
+  const { ticket } = await loginWithTicket(page);
   try {
     const [failedPrefetch] = await Promise.all([
       page.waitForEvent('requestfailed', isWorkspaceRequest),
@@ -241,7 +233,7 @@ test('closing a loading dock retry keeps one reachable email draft', async ({pag
     await route.continue();
   });
   await page.setViewportSize({width: 1440, height: 1000});
-  await login(page);
+  const { ticket } = await loginWithTicket(page);
   await page.goto('/front/ticket.form.php?id=' + ticket);
   const url = page.url();
   const reply = page.locator('.superpowers-action-reply');
@@ -290,7 +282,7 @@ test('closing a loading dock retry keeps one reachable email draft', async ({pag
 
 for (const entry of ['closed dock', 'open dock']) {
  test('AJAX replacement tears down the ' + entry, async ({page}) => {
-  await login(page);
+  const { ticket } = await loginWithTicket(page);
   await page.goto('/front/ticket.form.php?id=' + ticket);
   await page.locator('.superpowers-action-reply').click();
   const container = page.locator('#superpowers-dock');

@@ -129,7 +129,8 @@ one of the [restricted push profiles](../RELEASING.md#pre-push-profiles).
 Handbook-only text changes run documentation checks. Catalog-only updates omit
 CodeQL and the UI benchmark. Selected PHP-only changes omit CodeQL, but retain
 PHPStan and the PHP matrix. Only PHPUnit-class-only changes also omit GLPI
-integration among the PHP profiles. Changes to the scanner, lockfiles, JS/TS or
+integration among the PHP profiles. Listed CSS-only or JS-only groups skip only the UI benchmark, not CodeQL.
+Changes to the scanner, lockfiles, other JS/TS or
 Python still require full CI. No reduced profile is release evidence and no
 success cache is used.
 

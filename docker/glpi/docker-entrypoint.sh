@@ -79,7 +79,33 @@ fi
 
 # Configure GLPI core SMTP from the container environment on every boot.
 # Leave GLPI's existing mail configuration untouched when no host is supplied.
-if [ -n "${GLPI_SMTP_HOST:-}" ]; then
+if [ "${GLPI_CI_MAILPIT:-0}" = 1 ]; then
+  # Disposable Mailpit only: config:set calls this API once per key. Boot
+  # GLPI once instead, and check all five stored values before serving HTTP.
+  php <<'PHP'
+<?php
+require '/var/www/html/vendor/autoload.php';
+(new Glpi\Kernel\Kernel())->boot();
+$settings = [
+    'smtp_mode' => getenv('GLPI_SMTP_MODE'),
+    'smtp_host' => getenv('GLPI_SMTP_HOST'),
+    'smtp_port' => getenv('GLPI_SMTP_PORT'),
+    'smtp_username' => '',
+    'smtp_passwd' => '',
+];
+if ($settings['smtp_host'] !== 'mailpit' || $settings['smtp_mode'] !== '1' || $settings['smtp_port'] !== '1025'
+    || (string) getenv('GLPI_SMTP_USERNAME') !== '' || (string) getenv('GLPI_SMTP_PASSWORD') !== '') {
+    throw new RuntimeException('Unexpected CI Mailpit configuration');
+}
+Config::setConfigurationValues('core', $settings);
+$stored = Config::getConfigurationValues('core', array_keys($settings));
+foreach ($settings as $key => $value) {
+    if (($stored[$key] ?? null) !== $value) {
+        throw new RuntimeException('Failed to configure ' . $key);
+    }
+}
+PHP
+elif [ -n "${GLPI_SMTP_HOST:-}" ]; then
   : "${GLPI_SMTP_PORT:=587}"
   : "${GLPI_SMTP_MODE:=3}"
   : "${GLPI_SMTP_USERNAME:=}"

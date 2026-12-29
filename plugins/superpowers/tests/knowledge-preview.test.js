@@ -1,11 +1,9 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { chromium } = require('playwright');
+const newPage = require('./browser-page.cjs')();
 
 test('knowledge picker never copies a login page after a redirect or an article during dismissal', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     const server = require('node:http').createServer((req, res) => {
         if (req.url === '/Knowbase/KnowbaseItem/2/Content') {
             res.writeHead(302, { Location: '/login' });
@@ -49,9 +47,7 @@ test('knowledge picker never copies a login page after a redirect or an article 
 });
 
 test('knowledge picker aborts an in-progress response body on dismissal', { timeout: 10000 }, async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     const server = require('node:http').createServer((req, res) => {
         if (req.url !== '/Knowbase/KnowbaseItem/1/Content') return res.end('Ready');
         res.setHeader('Content-Type', 'text/html');
@@ -86,9 +82,7 @@ test('knowledge picker aborts an in-progress response body on dismissal', { time
 });
 
 test('knowledge preview separates all heading levels when switching between identically titled articles', async (t) => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     await page.setContent(`
         <div class="sp-work"><div id="superpowers-dock"></div></div>
         <div id="modal_search_knowbaseitem"><div class="search-card"><div class="list-group">

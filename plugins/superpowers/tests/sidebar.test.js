@@ -1,13 +1,11 @@
 const {loadWorkspace} = require('./workspace-assets.cjs');
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {chromium} = require('playwright');
+const newPage = require('./browser-page.cjs')();
 
 test('sidebar follows the landing catalog without copying inaccessible or private links', async t => {
     const fixture = require('./fixtures/filter-catalog.json');
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     const {groups, standardGroups, hiddenSearches} = fixture;
     const context = {user: 7, groups, standardGroups, hiddenSearches, standards: {
         open: {label: 'Open', saved: 67, query: 'open=1'},
@@ -43,9 +41,7 @@ test('sidebar follows the landing catalog without copying inaccessible or privat
 });
 
 test('preset highlight follows the applied ticket results after AJAX, not the initial URL', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     const query = value => 'criteria[0][field]=12&criteria[0][searchtype]=equals&criteria[0][value]=' + value;
     const context = {user: 7, standardGroups: [{label: 'Team', presets: ['open', 'new'], ids: []}], standards: {
         open: {label: 'Open', query: query('notold')}, new: {label: 'New', query: query('1')},
@@ -87,9 +83,7 @@ test('preset highlight follows the applied ticket results after AJAX, not the in
 });
 
 test('Performance triggers one native load per opening across both sidebar breakpoints', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage({viewport: {width: 900, height: 800}});
+    const page = await newPage(t, {viewport: {width: 900, height: 800}});
     await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType: 'text/html', body:
         `<meta name="ticketworkspace-overview" content='{"user":1,"coalesceSidebar":true}'>
         <div class="search_page"><div class="saved-searches-panel ticket">
@@ -113,9 +107,7 @@ test('Performance triggers one native load per opening across both sidebar break
 });
 
 test('opening saved searches with an arrow keeps the separator focused for repeated resizing', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage({viewport: {width: 1100, height: 800}});
+    const page = await newPage(t, {viewport: {width: 1100, height: 800}});
     page.setDefaultTimeout(2000);
     await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType: 'text/html', body:
         `<meta name="ticketworkspace-overview" content='{"user":1}'>
@@ -159,9 +151,7 @@ test('opening saved searches with an arrow keeps the separator focused for repea
 });
 
 test('a temporary empty result container does not turn the previous search into a draft', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     page.setDefaultTimeout(2500);
     const url = 'https://glpi.invalid/front/ticket.php';
     const card = query => '<div class="search-controls"><form class="search-form-container" action="?'
@@ -187,9 +177,7 @@ test('a temporary empty result container does not turn the previous search into 
 
 // GLPI loads the tab only if its link still has a layout box (jQuery :visible).
 test('star saves the applied view privately, never the draft or pagination', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     page.setDefaultTimeout(2500);
     const url = 'https://glpi.invalid/front/ticket.php';
     await page.route(url, route => route.fulfill({contentType:'text/html', body:
@@ -230,9 +218,7 @@ test('star saves the applied view privately, never the draft or pagination', asy
 });
 
 test('saved filters: compact navigation, permissions and dynamic filter threshold', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     page.setDefaultTimeout(2000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -320,9 +306,7 @@ test('saved filters: compact navigation, permissions and dynamic filter threshol
 });
 
 test('compact top bar preserves native links, search and fallback on AJAX replacement', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     page.setDefaultTimeout(2000);
     const card = `<div class="search-card"><div class="search-controls"><div class="secondary-controls"><button class="refresh-search"></button></div></div>
         <div class="search-footer"><div class="search-pager"><select class="search-limit-dropdown"><option value="20">20</option></select>
@@ -371,9 +355,7 @@ test('compact top bar preserves native links, search and fallback on AJAX replac
 });
 
 test('shared header respects create permission and keeps unknown page actions available', async t => {
-    const browser = await chromium.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage();
+    const page = await newPage(t);
     await page.route('https://glpi.invalid/front/**', route => route.fulfill({contentType: 'text/html', body:
         `<html lang="de"><meta name="superpowers-header" content="view">
         <div class="page"><header class="topbar"><div class="header-container"><nav class="navbar-collapse"></nav></div></header>
