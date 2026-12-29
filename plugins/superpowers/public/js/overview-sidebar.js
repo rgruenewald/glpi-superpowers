@@ -259,12 +259,22 @@ window.SuperpowersSidebar = function (output, options) {
     const resize = width => {
       const value = Math.max(220, Math.min(480, width));
       panel.style.setProperty('--sp-sidebar-width', value + 'px');
-      rail.setAttribute('aria-valuenow', String(value));
       return value;
     };
     let width = resize(sidebar.width === false ? 240 : Number(read(key + '.width')) || 240);
+    let measuredWidth = width;
+    function reportWidth(pixels) {
+      if (!pixels) return;
+      measuredWidth = Math.round(pixels);
+      rail.setAttribute('aria-valuenow', String(measuredWidth));
+    }
+    // CSS can cap the preferred width. Measure after layout, not during result updates.
+    new ResizeObserver(([entry]) => {
+      if (!panel.classList.contains('d-none')) reportWidth(entry.borderBoxSize[0].inlineSize);
+    }).observe(panel, {box: 'border-box'});
     const commitWidth = value => {
       width = resize(value);
+      reportWidth(panel.offsetWidth);
       if (sidebar.width !== false) remember(key + '.width', String(width));
     };
     let drag;
@@ -305,7 +315,7 @@ window.SuperpowersSidebar = function (output, options) {
       }
       commitWidth(event.key === 'Home' ? 240 : panel.offsetWidth + (event.key === 'ArrowLeft' ? -16 : 16));
     });
-    return {rail, focusPanel() {
+    return {rail, currentWidth: () => measuredWidth, focusPanel() {
       if (!openingToResize) panel.querySelector('.close-saved-searches-panel')?.focus();
       openingToResize = false;
     }};
@@ -327,7 +337,7 @@ window.SuperpowersSidebar = function (output, options) {
     };
     let preferred = sidebar.visibility === false ? null : read(key);
     let open;
-    const {rail, focusPanel} = sidebarRail(panel, trigger, key, read, remember);
+    const {rail, currentWidth, focusPanel} = sidebarRail(panel, trigger, key, read, remember);
     const sync = () => {
       syncPresets();
       const toggle = trigger();
@@ -341,7 +351,7 @@ window.SuperpowersSidebar = function (output, options) {
         rail.setAttribute('aria-orientation', 'vertical');
         rail.setAttribute('aria-valuemin', '220');
         rail.setAttribute('aria-valuemax', '480');
-        rail.setAttribute('aria-valuenow', String(panel.offsetWidth));
+        rail.setAttribute('aria-valuenow', String(currentWidth()));
       } else {
         for (const attr of ['role', 'aria-orientation', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow']) {
           rail.removeAttribute(attr);

@@ -118,7 +118,7 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 				const evidence = form.querySelector('input[name="mailbox_evidence"]');
 				if (evidence) evidence.value = "";
 				updateMailboxState(form, form.superpowersMailboxMatches, true);
-				validateRecipients(true);
+				validateRecipients();
 			});
 		}
 		var suggestionList = document.createElement("ul");
@@ -145,7 +145,7 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 			});
 		}
 
-		function validateRecipients(initial) {
+		function validateRecipients(submission) {
 			var url = form.dataset.validateUrl || "";
 			if (!url) {
 				return;
@@ -153,6 +153,8 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 			window.clearTimeout(validation.timer);
 			var currentRequest = ++validation.requestId;
 			validation.timer = window.setTimeout(() => {
+				// A native send already checks the mailbox on the server. A cancelled send stays editable.
+				if (submission && !submission.defaultPrevented && form.dataset.superpowersSending) return;
 				queueAjax(form, (resolve) => {
 					if (currentRequest !== validation.requestId) return resolve();
 					var data = new FormData();
@@ -172,13 +174,14 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 						xhr.setRequestHeader("X-Glpi-Csrf-Token", token);
 					}
 					xhr.onload = () => {
-						if (currentRequest !== validation.requestId) {
-							resolve();
-							return;
-						}
 						try {
 							var response = JSON.parse(xhr.responseText);
+							// The next queued request needs the rotated token even if recipients changed.
 							setAjaxCsrf(form, response.csrf || "");
+							if (currentRequest !== validation.requestId) {
+								resolve();
+								return;
+							}
 							if (xhr.status < 200 || xhr.status >= 300) {
 								resolve();
 								return;
@@ -201,15 +204,16 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 					xhr.onerror = resolve;
 					xhr.send(data);
 				});
-			}, initial ? 0 : 200);
+			}, submission ? 200 : 0);
 		}
 
-		function render(initial = false) {
+		function render(submission) {
 			if (clear) clear.hidden = !recipients.length && !input.value;
 			value.value = recipients.map((recipient) => recipient.email).join(", ");
             const missing = form.querySelector('[data-missing-recipient]');
             if (recipients.length && missing) missing.hidden = true;
-			validateRecipients(initial);
+			// Render runs on committed changes, not individual keystrokes.
+			validateRecipients(submission);
 			chips.replaceChildren();
 			recipients.forEach((recipient) => {
 				var chip = document.createElement("span");
@@ -367,19 +371,19 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 			});
 		}
 
-		function commit() {
+		function commit(submission) {
 			var tokens = splitRecipientTokens(input.value);
 			tokens.valid.forEach((email) => add(email));
 			input.value = tokens.invalid.join(", ");
 			hideSuggestions();
-			render();
+			render(submission);
 		}
 
 		const initial = splitRecipientTokens(value.value);
 		initial.valid.forEach((email) => add(email));
 		input.value = initial.invalid.join(", ");
-		// Coalesce synchronous mount calls without the typing delay.
-		render(true);
+		// The zero-delay timer coalesces all controls mounted together.
+		render();
 		if (clear) {
 			clear.addEventListener("click", (event) => {
 				event.stopPropagation();
@@ -421,7 +425,10 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 		let blurTimer;
 		input.addEventListener("focus", () => window.clearTimeout(blurTimer));
 		input.addEventListener("blur", () => {
-			blurTimer = window.setTimeout(commit, 150);
+			blurTimer = window.setTimeout(() => {
+				if (input.value) commit();
+				else hideSuggestions();
+			}, 150);
 		});
 		input.addEventListener("paste", (event) => {
 			// Single-line inputs flatten line breaks before the input event.
@@ -435,8 +442,9 @@ window.superpowersRecipients = function ({ getAjaxCsrf, setAjaxCsrf, queueAjax, 
 			}
 			window.setTimeout(commit, 0);
 		});
-		form.addEventListener("submit", () => {
-			commit();
+		form.addEventListener("submit", (event) => {
+			if (blurTimer) window.clearTimeout(blurTimer);
+			commit(event);
 			value.value = recipients
 				.map((recipient) => recipient.email)
 				.concat(input.value.trim() ? [input.value.trim()] : [])

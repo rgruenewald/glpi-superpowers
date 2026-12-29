@@ -115,6 +115,21 @@ test('opening saved searches with an arrow keeps the separator focused for repea
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
     assert.equal(await page.locator('.close-saved-searches-panel:focus').count(), 1);
+    // The CSS cap can change without crossing a layout breakpoint.
+    await page.addStyleTag({content: '.search_page {width: 700px}'});
+    const checkWidth = () => page.waitForFunction(() => {
+        const panel = document.querySelector('#filters');
+        return panel.offsetWidth === Number(document.querySelector('.sp-sidebar-rail').getAttribute('aria-valuenow'));
+    });
+    assert.equal(await page.locator('#filters').evaluate(panel => panel.offsetWidth), 238);
+    await checkWidth();
+    await rail.press('ArrowRight');
+    await rail.press('ArrowRight');
+    await checkWidth();
+    await page.locator('.show-saved-searches').click();
+    assert.equal(await rail.getAttribute('aria-valuenow'), null);
+    await page.locator('.show-saved-searches').click();
+    await checkWidth();
 });
 
 test('a temporary empty result container does not turn the previous search into a draft', async t => {

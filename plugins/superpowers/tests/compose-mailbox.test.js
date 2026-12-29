@@ -2,6 +2,79 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 
+test('committed recipients validate promptly and a superseded response only rotates CSRF', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(Date.now() + 5000));
+    await page.setContent('<form data-validate-url="/validate"><div data-recipient-control>' +
+        '<div class="superpowers-recipient-chips"></div><input class="superpowers-recipient-input">' +
+        '<input type="hidden" name="recipients_to"></div><input name="mailbox_evidence">' +
+        '<button type="submit">Send</button></form>');
+    await page.addScriptTag({path:'plugins/superpowers/public/js/compose-recipients.js'});
+    await page.evaluate(() => {
+        window.calls = [];
+        let token = 'initial';
+        window.XMLHttpRequest = class {
+            open() {}
+            setRequestHeader() {}
+            send(data) {
+                calls.push([data.get('_glpi_csrf_token'), data.get('recipients_to')]);
+                window.respond = (csrf, matches) => {
+                    this.status = 200;
+                    this.responseText = JSON.stringify({csrf, mailbox_matches:matches, mailbox_evidence:csrf});
+                    this.onload();
+                };
+            }
+        };
+        window.superpowersRecipients({
+            getAjaxCsrf: () => token, setAjaxCsrf: (_, value) => { token = value; },
+            appendRecipientContext: () => {},
+            queueAjax: (form, send) => form.pending = (form.pending || Promise.resolve()).then(() => new Promise(send)),
+        }).mount(document.querySelector('form'));
+    });
+    await page.clock.runFor(10);
+    await page.evaluate(() => respond('one', []));
+    const input = page.locator('.superpowers-recipient-input');
+    await input.fill('box@example.test');
+    await input.press('Enter');
+    await page.clock.runFor(10);
+    assert.equal(await page.evaluate(() => calls.length), 2);
+    await page.evaluate(() => document.querySelector('.superpowers-recipient-remove').click());
+    await page.clock.runFor(10);
+    await page.evaluate(() => respond('two', ['box@example.test']));
+    assert.equal(await page.locator('[name=mailbox_evidence]').inputValue(), 'one');
+    assert.equal(await page.locator('[type=submit]').isEnabled(), true);
+    assert.deepEqual(await page.evaluate(() => calls[2]), ['two', '']);
+    await page.evaluate(() => respond('three', []));
+    await input.blur();
+    await page.clock.runFor(500);
+    assert.equal(await page.evaluate(() => calls.length), 3);
+    assert.equal(await page.locator('[name=mailbox_evidence]').inputValue(), 'three');
+
+    // Cancelled submissions still need validation; native sends already validate server-side.
+    await input.fill('next@example.test');
+    await page.evaluate(() => {
+        const form = document.querySelector('form');
+        form.addEventListener('submit', event => event.preventDefault(), {once:true});
+        form.dispatchEvent(new Event('submit', {cancelable:true}));
+    });
+    await page.clock.runFor(250);
+    assert.deepEqual(await page.evaluate(() => calls[3]), ['three', 'next@example.test']);
+    await input.fill('not-an-address');
+    await input.blur();
+    await page.evaluate(() => {
+        respond('four', []);
+        const form = document.querySelector('form');
+        form.addEventListener('submit', () => { form.dataset.superpowersSending = 'true'; }, {once:true});
+        form.dispatchEvent(new Event('submit', {cancelable:true}));
+    });
+    await page.clock.runFor(250);
+    assert.equal(await page.evaluate(() => calls.length), 4);
+    assert.equal(await page.locator('[name=recipients_to]').inputValue(), 'next@example.test, not-an-address');
+});
+
 test('Escape dismisses recipient suggestions before the dock handles Escape', async t => {
     const browser = await chromium.launch();
     t.after(() => browser.close());

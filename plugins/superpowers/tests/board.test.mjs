@@ -55,6 +55,14 @@ function render({lang = 'en', deleted = '0', saved, storage, view, sidebar, user
     navigator: {onLine: true}, Date: {now: () => now}, clearTimeout,
     setInterval(callback) { tick = callback; }, clearInterval() { tick = null; },
     sessionStorage: storage, localStorage: storage, matchMedia: sidebar?.matchMedia,
+    ResizeObserver: class {
+      constructor(callback) { this.callback = callback; }
+      observe(target, options) {
+        assert.equal(target, sidebar.panel);
+        assert.equal(options.box, 'border-box');
+        target.resized = () => this.callback([{borderBoxSize: [{inlineSize: target.offsetWidth}]}]);
+      }
+    },
     MutationObserver: class {
       constructor(callback) { this.callback = callback; }
       observe(target) { if (target === sidebar?.panel) target.changed = this.callback; }
@@ -206,6 +214,7 @@ test('desktop sidebar remembers visibility and width per user, mobile opens sepa
     };
     const matchMedia = query => ({matches: width >= Number(query.match(/\d+/)[0]), addEventListener() {}});
     render({storage, user, sidebar: {panel, toggle, matchMedia}});
+    panel.resized();
     assert.equal(toggle['aria-controls'], 'panel');
     assert.equal(classes.has('pinned'), width >= 992);
     return {

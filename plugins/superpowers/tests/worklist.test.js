@@ -63,6 +63,31 @@ test('100 tickets: compact and full worklists preserve order and lookup; only fu
     }
 });
 
+test('worklist reuses equal search results but replaces them after save and updates empty searches', async t => {
+    const page = await openTicket(t);
+    await page.evaluate(() => {
+        let revision = 0;
+        window.fetch = async () => ({ok:true, json:async () => ({
+            page:[{id:2, title:'Ticket ' + ++revision, state:1, status:'Neu'}], recent:[],
+        })});
+    });
+    await loadWorkspace(page, 'details');
+    await page.click('.sp-queue-toggle');
+    const input = page.getByRole('searchbox');
+    await input.fill('Ti');
+    const link = page.locator('.sp-list-part a');
+    const first = await link.elementHandle();
+    await input.fill('Tick');
+    assert.equal(await first.evaluate(el => el.isConnected), true);
+    await page.evaluate(() => document.querySelector('.sp-work').dispatchEvent(new Event('sp-ticket-saved')));
+    await page.getByText('Ticket 2', {exact:true}).waitFor();
+    assert.equal(await first.evaluate(el => el.isConnected), false);
+    await input.fill('absent');
+    const before = await link.getAttribute('href');
+    await input.fill('absent2');
+    assert.notEqual(await link.getAttribute('href'), before);
+});
+
 test('worklist offers only current page statuses after a save', async t => {
     const page = await openTicket(t);
     await page.evaluate(() => {

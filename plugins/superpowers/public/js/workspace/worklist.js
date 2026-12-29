@@ -12,13 +12,15 @@
   }
 
   // Project only the supplied GLPI page. Recent visits stay outside search and sorting.
-  function queuePage(rows, visibleRecent, {search, filter, group, sort, reverse}) {
+  function queuePage(rows, visibleRecent, {search, filter, group, sort, reverse}, previous) {
     const query = search.trim().toLowerCase();
     const shown = new Set(visibleRecent.map(row => row.id));
     const matched = rows.filter(row => (filter === 'all' || filter === 's'+row.state
       || (filter === 'mine' && row.mine) || (filter === 'free' && row.free)
       || (filter === 'high' && row.high)) && ('#'+row.id+' '+row.title).toLowerCase().includes(query));
     const items = matched.filter(row => !shown.has(row.id));
+    if (items.length && items.length === previous?.length && items.every((row,i) => row === previous[i])) return null;
+    const order = items.slice();
     const descending = ['priority','updated','created','id'].includes(sort) !== reverse;
     if (sort !== 'none') {
       items.sort((a,b) => (descending ? -1 : 1) * String(a[sort]).localeCompare(String(b[sort]),(window.SuperpowersLocale || 'en'),{numeric:true}));
@@ -30,7 +32,7 @@
       if (!groups.has(name)) groups.set(name,[]);
       groups.get(name).push(row);
     }
-    return {groups, descending, count:items.length, hasMatches:matched.length > 0};
+    return {groups, order, descending, count:items.length, hasMatches:matched.length > 0};
   }
 
   function queueView(list, result, data, storage, message) {
@@ -143,11 +145,18 @@
       if (row.id === data.id) { link.setAttribute('aria-current','page'); link.removeAttribute('href'); }
       parent.append(link);
     }
-    function render() {
+    let lastMatches;
+    function render(inputOnly = false) {
       const visibleRecent = features.recent !== false && expanded.recent ? recent : [];
-      const {groups, descending, count, hasMatches} = queuePage(rows, visibleRecent, {
+      // Only a search edit can reuse the previous view. Refreshes always rebuild links.
+      const searching = search.value.trim() !== '';
+      const reuse = inputOnly && searching && !list.querySelector('details:not([open]):not(.sp-list-part), .sp-list-part:last-child:not([open])');
+      const result = queuePage(rows, visibleRecent, {
         search:search.value, filter:filter.value, group:group.value, sort:sort.value, reverse,
-      });
+      }, reuse ? lastMatches : null);
+      if (!result) return;
+      lastMatches = searching ? result.order : null;
+      const {groups, descending, count, hasMatches} = result;
       direction.replaceChildren(icon(descending ? 'sort-descending':'sort-ascending'));
       direction.hidden = sort.value === 'none';
 
@@ -209,7 +218,7 @@
         }
       }
     }
-    search.oninput = render;
+    search.oninput = () => render(true);
     render();
     return refreshed => {
       // The same ticket can also exist in a collapsed recent section.
