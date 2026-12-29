@@ -363,6 +363,10 @@ namespace {
         check(in_array('/plugins/superpowers/' . $detailsScript . '?v=cache-' . PLUGIN_SUPERPOWERS_VERSION, $links, true) === $active['workspace'], 'preload only enabled ticket scripts');
         check(!in_array('css/compact.css', $css, true), 'legacy appearance never overrides native table spacing');
         check(in_array('public/js/compose-dock.js', $scripts, true) === $active['mailer'], 'mailer');
+        $uploads = 'public/js/compose-attachments.js';
+        $revision = hash_file('sha256', __DIR__ . '/../' . $uploads);
+        check(in_array("$uploads?rev=$revision", $scripts, true) === $active['mailer'], 'fresh upload client');
+        check(!in_array($uploads, $scripts, true), 'no stale upload client');
         check(!in_array('css/knowledge.css', $css, true), 'no article CSS on tickets');
         $protocols = $PLUGIN_HOOKS['mail_server_protocols']['superpowers']([]);
         check(isset($protocols['spimap']) === $active['spam'] && !isset($protocols['imap']), 'opt-in IMAP');

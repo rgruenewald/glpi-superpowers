@@ -93,6 +93,11 @@ final class UploadRequestTest extends TestCase
     {
         $request = new UploadRequest();
         $ticket = ['tickets_id' => 42];
+        $legacy = $request->prepare($ticket, [], self::FILE);
+        self::assertSame(403, $legacy['status']);
+        self::assertStringContainsString('reload the ticket', $legacy['error']);
+        self::assertStringContainsString('Drafts', $legacy['error']);
+        self::assertDirectoryDoesNotExist(GLPI_PLUGIN_DOC_DIR);
         $expired = PluginSuperpowersActionstate::replyToken(42, 7);
         $_SESSION['superpowers_replies'][$expired]['expires'] = time() - 1;
         foreach (['', $expired, PluginSuperpowersActionstate::replyToken(41, 7),
@@ -143,6 +148,17 @@ final class UploadRequestTest extends TestCase
         self::assertDirectoryExists($second);
         self::assertSame('sent', file_get_contents("$target/$selected"));
         self::assertSame('existing', file_get_contents("$target/legacy"));
+    }
+
+    public function testReplyAndProactiveUploadsWithoutHardlinks(): void
+    {
+        $process = proc_open([PHP_BINARY, '-d', 'disable_functions=link', __DIR__ . '/fixtures/upload-copy-probe.php', GLPI_PLUGIN_DOC_DIR],
+            [1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
+        self::assertIsResource($process);
+        $output = stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        self::assertSame(0, proc_close($process), $output);
+        self::assertSame('', $output);
     }
 
     public function testFailedAdoptionLeavesExistingAttachmentsAndRemovesPartialCopies(): void

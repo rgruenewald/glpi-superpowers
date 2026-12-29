@@ -135,7 +135,7 @@ class PluginSuperpowersProactive
         return $tickets_id;
     }
 
-    /** @return list<string> Only the links created by this call, never existing attachments. */
+    /** @return list<string> Only files created by this call, never existing attachments. */
     public static function adoptUploads(array $context, int $ticket, array $uploads): array
     {
         try {
@@ -154,8 +154,7 @@ class PluginSuperpowersProactive
             throw new RuntimeException('Could not store ticket attachments.');
         }
         $root = PluginSuperpowersActionstate::uploads($context);
-        // Both directories share the plugin filesystem. Link without overwriting
-        // existing files. Expiry removes only the staging name, not the audit copy.
+        // Keep staging intact until expiry. Never overwrite an existing attachment.
         $published = [];
         try {
             foreach (array_unique(array_column($uploads, 'stored')) as $name) {
@@ -165,12 +164,15 @@ class PluginSuperpowersProactive
                     || is_link($target) || is_link($source) || !is_file($source) || is_link($destination)) {
                     throw new RuntimeException('Invalid upload source or destination.');
                 }
-                if (is_file($destination) && fileinode($destination) === fileinode($source)) {
-                    continue; // Same locked action after a pre-claim failure.
-                }
-                if (file_exists($destination) || !link($source, $destination)) {
+                if (file_exists($destination)) {
+                    $from = stat($source);
+                    $to = stat($destination);
+                    if ($from && $to && $from['ino'] !== 0 && $from['ino'] === $to['ino'] && $from['dev'] === $to['dev']) {
+                        continue; // Same hardlink after a pre-claim failure.
+                    }
                     throw new RuntimeException('Could not transfer ticket attachment.');
                 }
+                self::publishFile($source, $destination);
                 $published[] = $destination;
             }
             return $published;
@@ -179,6 +181,44 @@ class PluginSuperpowersProactive
                 unlink($path);
             }
             throw $error;
+        }
+    }
+
+    private static function publishFile(string $source, string $destination): void
+    {
+        // Hardlinks are optional on shared document stores and in restricted PHP.
+        try {
+            if (function_exists('link') && @link($source, $destination)) {
+                return;
+            }
+        } catch (ErrorException) {
+            // Some error handlers turn an unsupported link into an exception.
+        }
+        $input = fopen($source, 'rb');
+        if (!$input) {
+            throw new RuntimeException('Could not read ticket attachment.');
+        }
+        try {
+            $size = fstat($input)['size'] ?? null;
+            $output = fopen($destination, 'xb');
+            if (!$output) {
+                throw new RuntimeException('Could not transfer ticket attachment.');
+            }
+            try {
+                try {
+                    $complete = $size !== null && stream_copy_to_stream($input, $output) === $size && fflush($output);
+                } finally {
+                    $closed = fclose($output);
+                }
+                if (!$complete || !$closed) {
+                    throw new RuntimeException('Incomplete ticket attachment.');
+                }
+            } catch (Throwable $error) {
+                unlink($destination);
+                throw $error;
+            }
+        } finally {
+            fclose($input);
         }
     }
 }

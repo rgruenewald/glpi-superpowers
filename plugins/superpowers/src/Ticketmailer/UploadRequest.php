@@ -46,8 +46,13 @@ final class UploadRequest
             if ($tickets_id <= 0 || !$ticket->getFromDB($tickets_id) || !PluginSuperpowersTimelineAction::canUse($ticket)) {
                 return ['status' => 403, 'error' => __('Not allowed.', 'superpowers')];
             }
+            // A reply form opened before the upgrade cannot send its action token.
+            if (!isset($post['reply_token'])) {
+                return ['status' => 403, 'error' => __('Drafts stay in this tab only. Reloading can erase them.', 'superpowers')
+                    . ' ' . __('Check permissions and reload the ticket.', 'superpowers')];
+            }
             $context = PluginSuperpowersActionstate::replyContext(
-                (string) ($post['reply_token'] ?? ''), $tickets_id, (int) Session::getLoginUserID(),
+                (string) $post['reply_token'], $tickets_id, (int) Session::getLoginUserID(),
             );
             if ($context === null) {
                 return ['status' => 403, 'error' => __('Not allowed.', 'superpowers')];
