@@ -155,6 +155,15 @@ namespace {
         check(page($path)['add_javascript']['superpowers'] === ['js/knowledge.js'], 'reader script');
         check(page($path)['add_css']['superpowers'] === ['css/knowledge.css'], $path);
     }
+    foreach (['de_DE', 'es_ES', 'fr_FR', 'it_IT', 'pt_BR'] as $locale) {
+        $_SESSION['glpilanguage'] = $locale;
+        $hooks = page($article);
+        $scripts = $hooks['add_javascript']['superpowers'];
+        check(count($scripts) === 1 && str_starts_with($scripts[0], 'js/knowledge.js?rev='), 'localized reader without JS dictionary');
+        $meta = $hooks['add_header_tag']['superpowers'][0]['properties'];
+        check($meta['data-locale'] === str_replace('_', '-', $locale), 'reader sort locale');
+    }
+    unset($_SESSION['glpilanguage']);
     check(!isset(page('central.php?next=helpdesk.faq.php')['add_css']), 'no CSS outside article and FAQ');
     \GlpiPlugin\Superpowers\WorkspaceSettings::save('knowledge', ['article_view' => '0']);
     check(!isset(page($article)['add_css']) && KnowledgeSettings::get('knowledge') === '1', 'standard view retains settings');

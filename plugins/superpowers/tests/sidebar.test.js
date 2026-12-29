@@ -86,6 +86,32 @@ test('preset highlight follows the applied ticket results after AJAX, not the in
     }
 });
 
+test('Performance triggers one native load per opening across both sidebar breakpoints', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({viewport: {width: 900, height: 800}});
+    await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType: 'text/html', body:
+        `<meta name="ticketworkspace-overview" content='{"user":1,"coalesceSidebar":true}'>
+        <div class="search_page"><div class="saved-searches-panel ticket">
+          <div id="itemtype-filtered"><div class="spinner-border"></div></div></div>
+          <div data-glpi-search-container><div class="search-display-data">
+          <button class="show-saved-searches" data-itemtype="Ticket"></button></div></div></div>`}));
+    await page.goto('https://glpi.invalid/front/ticket.php');
+    await page.evaluate(() => {
+        window.loads = 0;
+        window.jQuery = () => ({find: () => ({trigger: event => {
+            if (event === 'shown.bs.tab') window.loads++;
+        }})});
+    });
+    await page.addScriptTag({path: require.resolve('../public/js/overview-sidebar.js')});
+    await loadWorkspace(page, 'overview');
+    for (const [width, expected] of [[1400, 1], [900, 1], [1400, 2]]) {
+        await page.setViewportSize({width, height: 800});
+        await page.waitForFunction(open => document.querySelector('.sp-sidebar-rail')?.ariaExpanded === String(open), width === 1400, {timeout: 2000});
+        assert.equal(await page.evaluate(() => window.loads), expected);
+    }
+});
+
 test('opening saved searches with an arrow keeps the separator focused for repeated resizing', async t => {
     const browser = await chromium.launch();
     t.after(() => browser.close());

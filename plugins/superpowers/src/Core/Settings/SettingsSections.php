@@ -8,6 +8,7 @@ use Config;
 use GlpiPlugin\Superpowers\Core\Access\ProfileSelection;
 use GlpiPlugin\Superpowers\KnowledgeSettings;
 use GlpiPlugin\Superpowers\Navigation\NavigationSettings;
+use GlpiPlugin\Superpowers\Performance;
 use GlpiPlugin\Superpowers\TicketRuleSettings;
 use GlpiPlugin\Superpowers\WorkspaceSettings;
 use InvalidArgumentException;
@@ -28,6 +29,18 @@ final class SettingsSections
         } elseif ($section === 'layout' || $section === 'start') {
             NavigationSettings::apply($section, $values, $input);
             $default = $section === 'layout' ? 'page_layout' : null;
+        } elseif ($section === 'performance') {
+            $idle = $input['idle'] ?? '15';
+            if (!in_array($idle, Performance::IDLE_INTERVALS, true)) {
+                throw new InvalidArgumentException();
+            }
+            $values['performance']['idle'] = $idle;
+            foreach (['refresh', 'measure'] as $key) {
+                if (array_key_exists($key, $input) && $input[$key] !== '1') {
+                    throw new InvalidArgumentException();
+                }
+                $values['performance'][$key] = isset($input[$key]);
+            }
         } elseif ($section === 'rules') {
             TicketRuleSettings::apply($values, $input);
         } elseif ($section === 'knowledge') {

@@ -120,10 +120,12 @@ final class KnowledgeSettings
                 session_id(), $_SESSION['glpiID'] ?? null, $_SESSION['glpiactiveprofile']['id'] ?? null,
                 $_SESSION['glpiactiveentities'] ?? [],
             ]));
+            $language = Language::current();
             $PLUGIN_HOOKS['add_header_tag']['superpowers'][] = [
                 'tag' => 'meta',
                 'properties' => [
                     'name' => 'superpowers-knowledge',
+                    'data-locale' => $language === 'en' ? 'en' : str_replace('_', '-', Language::CATALOGS[$language]),
                     'content' => json_encode(compact('labels', 'scope', 'options'), JSON_THROW_ON_ERROR),
                 ],
             ];

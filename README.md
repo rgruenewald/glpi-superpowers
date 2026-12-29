@@ -4,11 +4,11 @@
 
 # GLPI Superpowers
 
-**Seven modular, opt-in upgrades that make daily ticket work in GLPI 12 faster, clearer, and calmer — in one plugin, with zero core patches.**
+**Eight modular, opt-in upgrades that make daily ticket work in GLPI 12 faster, clearer, and calmer — in one plugin, with zero core patches.**
 
 **GLPI 12.0.x (packaged target: 12.0.3)** · **PHP ≥ 8.3** · **7 Opt-In Modules** · **6 languages** · **GPL-3.0-or-later**
 
-[Why Superpowers](#why-glpi-superpowers) · [Modules](#seven-independent-modules) · [Security & Limits](#before-you-install-security-privacy-and-limits) · [Quick Start](#quick-start) · [Documentation](#documentation) · [Development](#development) · [Releases](https://github.com/rgruenewald/glpi-superpowers/releases)
+[Why Superpowers](#why-glpi-superpowers) · [Modules](#eight-independent-modules) · [Security & Limits](#before-you-install-security-privacy-and-limits) · [Quick Start](#quick-start) · [Documentation](#documentation) · [Development](#development) · [Releases](https://github.com/rgruenewald/glpi-superpowers/releases)
 
 </div>
 
@@ -22,9 +22,9 @@ https://github.com/user-attachments/assets/6ac4fc8b-823d-446f-b460-5f7150508c83
 
 ## Why GLPI Superpowers?
 
-Support teams spend hours every day triaging queues, switching tickets, and emailing customers. **GLPI Superpowers** bundles seven focused upgrades into a single GLPI plugin — without modifying GLPI core or forcing an all-or-nothing rollout.
+Support teams spend hours every day triaging queues, switching tickets, and emailing customers. **GLPI Superpowers** bundles eight focused upgrades into a single GLPI plugin — without modifying GLPI core or forcing an all-or-nothing rollout.
 
-- **One plugin, zero lock-in** — Install once; **all seven modules start off**. Enable only what your team needs, scope UI features per GLPI profile, and disable modules after meeting their shutdown requirements without losing its settings.
+- **One plugin, zero lock-in** — Install once; **all eight modules start off**. Enable only what your team needs, scope UI features per GLPI profile, and disable modules after meeting their shutdown requirements without losing its settings.
 - **Faster ticket triage** — Organize shared and personal saved searches into collapsible sidebar groups, narrow views with quick filters, and step through tickets via a slide-out worklist.
 - **Direct email replies inside the ticket** — Compose with **To, CC, BCC**, rich text, templates, and attachments through GLPI’s existing SMTP transport. Every sent email is recorded in the ticket timeline and a durable audit log.
 - **Native GLPI boundaries** — GLPI continues to own tickets, saved searches, entities, SMTP settings, and permissions. The interface follows your GLPI user language across 6 languages, with English as the fallback.
@@ -64,19 +64,20 @@ Every module is managed from a single page under **Setup → Plugins → GLPI Su
 </p>
 
 <p align="center">
-  <sub>Example configuration, not the initial state. All seven modules start off.</sub>
+  <sub>Example configuration, not the initial state. All eight modules start off.</sub>
 </p>
 
 ---
 
-## Seven Independent Modules
+## Eight Independent Modules
 
-All seven modules are independently selectable and start **off** on a fresh install.
+All eight modules are independently selectable and start **off** on a fresh install.
 
 | Module | What it adds | Highlights |
 | --- | --- | --- |
 | **Navigation & Appearance** | Streamlined central navigation and start behavior | Compact top header, pinned shortcuts, custom logo target, branding/colors, and once-per-session agent landing page |
 | **Ticket Workspace** | Modern ticket overview and detail workflow | Grouped searches, optional row and bulk actions, confirmed requester suggestions from forwarded messages, and entity transfers with favorites and a preview |
+| **[Performance](plugins/superpowers/docs/wiki/Administrator-Guide-EN.md#performance)** | Reduce background dashboard requests | Defer automatic updates until visible, check OPcache and optionally measure page loads in the browser |
 | **[Spam protection](plugins/superpowers/docs/wiki/Administrator-Guide-EN.md#spam-protection)** | Filter dedicated GLPI receivers before ticket creation | Confirm global sender blocks, quarantine messages without a reply and release individual messages through GLPI ticket and reply rules |
 | **[Ticket rules](plugins/superpowers/docs/wiki/Administrator-Guide-EN.md#ticket-rules)** | Server-side rules independent of Ticket Workspace | Protect opening dates, handle observer replies and control closure or rejection by solution type |
 | **Knowledge Base** | Enhanced article and FAQ reading | Start-page shortcuts (favorites & recently opened), preview search with type/entity/favorite filters, collapsible article tree, image zoom, duplicate H1 suppression, and metadata below content — without changing content or permissions |

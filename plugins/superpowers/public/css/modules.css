@@ -94,6 +94,8 @@
     #sp-landing > summary strong { grid-area: 2 / 2 / 3 / 4; }
 }
 #sp-group-editor [draggable=true] { cursor: grab; }
+/* Leave anchored settings below GLPI's fixed header. */
+form#superpowers-settings [id^="sp-"] { scroll-margin-block-start: 5rem; }
 #sp-groups { scroll-margin-top: 6rem; }
 @media (min-width: 1100px) {
     #superpowers-settings .sp-columns { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }

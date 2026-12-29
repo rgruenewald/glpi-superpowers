@@ -132,6 +132,9 @@ function plugin_superpowers_register_modules(array $active, string $path, ?array
             $PLUGIN_HOOKS['item_add']['superpowers'][ITILFollowup::class] = 'plugin_superpowers_followup_added';
         }
     }
+    if (!empty($active['performance'])) {
+        GlpiPlugin\Superpowers\Performance::register($path);
+    }
     if (!empty($active['rules'])) {
         // One slot per item and hook. Keep the mailer's validation first for
         // followups and let notifications see the effective ticket input.

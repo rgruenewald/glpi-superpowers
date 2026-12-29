@@ -12,7 +12,7 @@ Le plugin utilise la langue choisie dans vos préférences GLPI. Il est disponib
 
 ## Configurer les modules
 
-Avec le droit `UPDATE` sur la configuration, ouvrez **Configuration → Plugins → GLPI Superpowers** (`front/config.php`). À la première installation, les **sept modules** sont **désactivés**.
+Avec le droit `UPDATE` sur la configuration, ouvrez **Configuration → Plugins → GLPI Superpowers** (`front/config.php`). À la première installation, les **huit modules** sont **désactivés**.
 
 ![Sept modules, seul Ticket Workspace est actif](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
 
@@ -23,6 +23,22 @@ Avec le droit `UPDATE` sur la configuration, ouvrez **Configuration → Plugins 
 - Modifier des fonctions existantes ou des profils ne suffit pas à activer un module. Utilisez l’interrupteur dans la vue d’ensemble des modules. Sur les pages de détail, vous pouvez aussi sélectionner **Actif** ou **Inactif** à côté du titre.
 - Si vous choisissez une fonction sans profil associé, la liste des profils s’ouvre. Sélectionner le premier profil enregistre les deux choix ensemble. Le retrait du dernier profil exige une confirmation : la fonction revient au mode GLPI standard ou le module se désactive s’il ne reste aucune fonction utilisable.
 - La sélection des profils détermine **uniquement la disponibilité de l’interface**. Elle n’accorde aucun droit GLPI sur les tickets, les entités ou les recherches.
+
+### Performances
+
+Sur la page d’accueil et la liste des tickets, GLPI regroupe les mises à jour en attente lorsque le tableau de bord redevient visible. Activez le rafraîchissement automatique dans GLPI comme d’habitude. Le chargement initial, les actions manuelles et la recherche restent inchangés.
+
+Si vous changez de profil ou d’entité dans un autre onglet, rechargez cette page. Le nouveau profil peut ne pas avoir accès au tableau de bord précédent.
+
+**Liste des tickets Workspace : intervalle après une minute d’inactivité (secondes)**: La valeur par défaut est de 15 secondes. Avec 30, 60 ou 120 secondes, la liste (recherches enregistrées comprises) vérifie si une actualisation est due au retour dans l’onglet ou au déplacement du pointeur. La modification et la sélection suspendent toujours l’actualisation. Avec ces intervalles plus longs, l’actualisation est aussi suspendue lorsque les résultats ont le focus clavier. La section active dépliée du menu vertical ne suffit pas à la suspendre.
+
+Si l’agrandissement de la fenêtre ouvre automatiquement la barre latérale de Workspace, celle-ci ne demande les recherches de tickets enregistrées qu’une seule fois. GLPI compte les résultats comme d’habitude.
+
+Le diagnostic vérifie PHP OPcache et le mode débogage de la session. La mesure locale facultative couvre aussi les détails des tickets, la recherche globale et la base de connaissances. Mesurer localement le chargement pour tous les utilisateurs. Une fois le module actif, rechargez l’accueil et ouvrez « Chargement » en bas de page (administrateurs uniquement). Aucun stockage ni envoi.
+
+Les deux durées partent du début de la navigation. Ne les additionnez pas. Le décompte inclut les fichiers en cache et peut être incomplet. Ces valeurs ne disent pas quand la page est devenue utilisable. Comparez plusieurs rechargements de la même page avec le même profil et un cache comparable. La désactivation prend effet au prochain chargement complet. `window.superpowersTiming`: `responseMs`, `loadMs`, `resources`.
+
+Seule la page des paramètres de performance vérifie si PHP OPcache est plein, si PHP peut écrire dans le répertoire du cache local de GLPI, si le journal général des requêtes est activé et si des actions automatiques sont en attente en mode GLPI. Une action en attente n’est pas forcément en retard. Vérifiez le planificateur système avant de passer au mode CLI. Le contrôle ne teste ni les caches distants ni l’exécution CLI. Si les droits ou les informations manquent, le statut reste inconnu.
 
 ### Navigation et apparence
 

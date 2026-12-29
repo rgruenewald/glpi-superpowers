@@ -45,6 +45,10 @@ final class SettingsView
                 'articleView' => $this->value('article_view') === '0' ? '0' : '1',
                 'panels' => ['knowledge' => $this->panel('knowledge', __('Knowledge base', 'superpowers'), 'article_view')],
             ],
+            'performance' => [
+                'options' => Performance::options($this->submission),
+                'checks' => PerformanceCheck::read(),
+            ],
             'rules' => TicketRuleSettings::form($this->submission),
             'mailer' => [],
         };

@@ -59,7 +59,7 @@ namespace {
     require __DIR__ . '/../hook.php';
     require __DIR__ . '/../src/Spam/Quarantine.php';
     require __DIR__ . '/../src/Spam/Receiver.php';
-    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'TimelineAuthors', 'TicketActivity', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'Preferences', 'NotificationSettings', 'AgentTemplates', 'KnowledgeSettings', 'TicketRules', 'TicketRuleSettings'] as $class) {
+    foreach (['Modules', 'WorkspaceSettings', 'TicketDetails', 'TimelineAuthors', 'TicketActivity', 'StandardFilters', 'Branding', 'Navigation', 'Board', 'Notifications', 'Preferences', 'NotificationSettings', 'AgentTemplates', 'KnowledgeSettings', 'TicketRules', 'TicketRuleSettings', 'Performance'] as $class) {
         require __DIR__ . '/../src/' . $class . '.php';
     }
     class PluginSuperpowersProactive {
@@ -71,10 +71,11 @@ namespace {
     function __($text, $domain) { return $text; }
     class Session {
         public static bool $readsAllTickets = false;
+        public static bool $readsConfig = false;
         public static function getNewCSRFToken(): string { return 'synthetic'; }
         public static function getLoginUserID(): int { return 1; }
         public static function getCurrentInterface(): string { return 'central'; }
-        public static function haveRight($key, $right): bool { return ($key === 'followup' && ITILFollowup::$visible) || ($key === 'ticket' && $right === Ticket::READALL && self::$readsAllTickets) || ($key === 'ticket' && Ticket::$record && $right === UPDATE) || ($key === 'config' && $right === UPDATE) || ($key === 'bookmark_public' && $right === READ && SavedSearch::$record); }
+        public static function haveRight($key, $right): bool { return ($key === 'followup' && ITILFollowup::$visible) || ($key === 'ticket' && $right === Ticket::READALL && self::$readsAllTickets) || ($key === 'ticket' && Ticket::$record && $right === UPDATE) || ($key === 'config' && ($right === UPDATE || ($right === READ && self::$readsConfig))) || ($key === 'bookmark_public' && $right === READ && SavedSearch::$record); }
     }
     class Html {
         public static function hidden(string $name, array $options): string { return ''; }
@@ -420,6 +421,76 @@ namespace {
     check(Modules::enabled('mailer'), 'live state after conflict clears');
     $baseline = Config::$values;
     $save = static fn($section, $input) => Modules::save($section, $input + ['complete'=>'1', 'revision'=>Modules::revision()]);
+    check(!Modules::selected([])['performance'], 'performance defaults off');
+    $diagnosis = proc_open([PHP_BINARY, __DIR__ . '/fixtures/performance-check.php'], [], $pipes);
+    check(is_resource($diagnosis) && proc_close($diagnosis) === 0, 'read-only performance checks');
+    $save('toggle', ['module'=>'performance', 'enabled'=>'0']);
+    check(GlpiPlugin\Superpowers\Performance::options()['idle'] === '15', 'workspace interval unchanged by default');
+    foreach (['0', '16', ['60']] as $invalid) {
+        try {
+            $save('performance', ['idle'=>$invalid]);
+            check(false, 'invalid idle interval accepted');
+        } catch (InvalidArgumentException) {
+        }
+    }
+    $save('performance', ['refresh'=>'1', 'measure'=>'1', 'idle'=>'60']);
+    check(GlpiPlugin\Superpowers\Performance::options()['idle'] === '60', 'workspace interval persisted');
+    check(!Modules::active('performance'), 'performance settings never activate hooks');
+    try {
+        $save('performance', ['measure'=>['1']]);
+        throw new RuntimeException('invalid measurement flag accepted');
+    } catch (InvalidArgumentException) {
+    }
+    $checkEditors = static function (): void {
+        global $PLUGIN_HOOKS;
+        $previous = $_GET;
+        foreach (['workspace'=>true, 'workspace&tab=overview'=>true, 'searches'=>true, 'searches&tab=overview'=>true,
+            'searches&tab=details'=>false, 'workspace&tab=profiles'=>false, 'profiles'=>false, 'performance'=>false] as $route=>$expected) {
+            parse_str('section=' . $route, $_GET);
+            foreach (['/plugins/superpowers/front/config.php', '/front/config.php'] as $path) {
+                $PLUGIN_HOOKS = [];
+                $_SERVER['REQUEST_URI'] = $path . '?section=' . $route;
+                plugin_init_superpowers();
+                $editor = $expected && str_contains($path, '/superpowers/');
+                foreach (['add_javascript'=>'js/search-groups.js', 'add_css'=>'css/search-groups.css'] as $hook=>$asset) {
+                    check(in_array($asset, $PLUGIN_HOOKS[$hook]['superpowers'] ?? [], true) === $editor, "$asset on $path: $route");
+                }
+            }
+        }
+        $_GET = $previous;
+    };
+    $checkEditors();
+    $save('toggle', ['module'=>'performance', 'enabled'=>'1']);
+    $checkEditors();
+    foreach (['central.php'=>2, 'ticket.php'=>2, 'ticket.form.php'=>1, 'search.php'=>1, 'knowbaseitem.php'=>1, 'user.php'=>0] as $route=>$count) {
+        $PLUGIN_HOOKS = [];
+        $_SERVER['REQUEST_URI'] = '/front/' . $route;
+        plugin_init_superpowers();
+        $scripts = $PLUGIN_HOOKS['add_javascript']['superpowers'] ?? [];
+        check(count(preg_grep('~^js/performance-~', $scripts)) === $count, 'performance assets: ' . $route);
+        check(!str_contains(json_encode($PLUGIN_HOOKS), 'superpowers-timing'), 'no timing panel without config read');
+    }
+    Session::$readsConfig = true;
+    foreach ([true, false] as $measure) {
+        $save('performance', $measure ? ['measure'=>'1'] : []);
+        $PLUGIN_HOOKS = [];
+        $_SERVER['REQUEST_URI'] = '/front/central.php';
+        plugin_init_superpowers();
+        check(str_contains(json_encode($PLUGIN_HOOKS), 'superpowers-timing') === $measure, 'admin timing panel follows measurement');
+        check(in_array('js/performance-timing.js', $PLUGIN_HOOKS['add_javascript']['superpowers'] ?? [], true) === $measure, 'timing script follows measurement');
+    }
+    Session::$readsConfig = false;
+    $_SESSION['glpilanguage'] = 'de_DE';
+    $plain = ['js/logo.js', 'js/branding.js', 'js/performance-timing.js'];
+    $PLUGIN_HOOKS = ['add_javascript' => ['superpowers' => $plain]];
+    GlpiPlugin\Superpowers\Core\Integration\PageAssets::finish(false);
+    check($PLUGIN_HOOKS['add_javascript']['superpowers'] === $plain, 'no dictionary for locale-independent scripts');
+    $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/header.js';
+    GlpiPlugin\Superpowers\Core\Integration\PageAssets::finish(false);
+    check(str_starts_with($PLUGIN_HOOKS['add_javascript']['superpowers'][0], 'js/locales/de.js?rev='), 'mixed pages still translate before scripts run');
+    unset($_SESSION['glpilanguage']);
+    $_SERVER['REQUEST_URI'] = '/front/ticket.form.php?id=42';
+    Config::$values = $baseline;
     $save('toggle', ['module'=>'rules', 'enabled'=>'0']);
     $settings = ['observer'=>'wait', 'rejection'=>'close', 'protect_date'=>'1', 'date_profiles'=>['5'], 'reject_types'=>['3']];
     $save('rules', $settings);

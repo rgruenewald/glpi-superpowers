@@ -364,7 +364,12 @@ window.SuperpowersSidebar = function (output, options) {
       toggle.dataset.bsOriginalTitle = label;
       if (toggle.title) toggle.title = label;
     };
+    let lastBreakpoint;
     const layout = () => {
+      // One resize can notify both media queries before GLPI replaces the spinner.
+      const breakpoint = wide.matches ? 'wide' : desktop.matches ? 'desktop' : 'mobile';
+      if (context.coalesceSidebar && breakpoint === lastBreakpoint) return;
+      lastBreakpoint = breakpoint;
       const resizing = open !== undefined;
       open = desktop.matches && (preferred ? preferred === 'open' : wide.matches);
       panel.classList.toggle('pinned', desktop.matches);

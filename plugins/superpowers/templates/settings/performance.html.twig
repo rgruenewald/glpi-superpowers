@@ -1,0 +1,29 @@
+{% import '@superpowers/settings/controls.html.twig' as controls %}
+<section class="sp-card mb-3">
+    {{ controls.check('refresh', __('Refresh dashboards only when visible', 'superpowers'), options.refresh) }}
+    <p class="form-hint">{{ __('On the home page and ticket list, missed automatic updates run once when the dashboard returns to view.', 'superpowers') }}</p>
+    <label class="form-label" for="sp-idle">{{ __('Workspace ticket list: refresh interval after one minute of inactivity (seconds)', 'superpowers') }}</label>
+    <select class="form-select" id="sp-idle" name="idle" aria-describedby="sp-idle-help">
+        {% for seconds in ['15', '30', '60', '120'] %}
+            <option value="{{ seconds }}" {{ options.idle == seconds ? 'selected' : '' }}>{{ seconds }}</option>
+        {% endfor %}
+    </select>
+    <p class="form-hint" id="sp-idle-help">{{ __('The default is 15 seconds. With 30, 60 or 120 seconds, the list (including saved searches) checks for overdue updates when you return to the tab or move the pointer. Editing and selections still pause refresh.', 'superpowers') }}</p>
+    {{ controls.check('measure', __('Measure page loads locally for all users', 'superpowers'), options.measure) }}
+    <p class="form-hint">{{ __('With the module active, reload the home page and expand “Page load” at the bottom (administrators only). No storage or transmission.', 'superpowers') }}</p>
+</section>
+<section class="sp-card">
+    <h3>{{ __('System check', 'superpowers') }}</h3>
+    <p>{{ checks.opcacheFull is null ? __('OPcache status unavailable. Check whether PHP OPcache is enabled for web requests.', 'superpowers') : (checks.opcacheFull ? __('PHP OPcache is full. Review memory and script limits.', 'superpowers') : __('PHP OPcache is active.', 'superpowers')) }}</p>
+    {% set unknown = __('Not verifiable', 'superpowers') %}
+    <dl>
+        <dt>{{ __('Debug mode', 'superpowers') }}</dt>
+        <dd>{{ checks.debug is null ? unknown : (checks.debug ? __('Disable debug mode before comparing times.', 'superpowers') : __('Debug mode is off for this session.', 'superpowers')) }}</dd>
+        <dt>{{ __('Local GLPI cache directory', 'superpowers') }}</dt>
+        <dd>{{ checks.cacheWritable is null ? unknown : (checks.cacheWritable ? __('Writable by PHP.', 'superpowers') : __('Not writable. Check the web service account permissions.', 'superpowers')) }}</dd>
+        <dt>{{ __('Database: general query log', 'superpowers') }}</dt>
+        <dd>{{ checks.generalLog is null ? unknown : (checks.generalLog ? __('Enabled. Check with the database administrator whether continuous logging is necessary.', 'superpowers') : __('General query log disabled.', 'superpowers')) }}</dd>
+        <dt>{{ __('Automatic actions in GLPI mode', 'superpowers') }}</dt>
+        <dd>{{ checks.webTasks is null ? unknown : (checks.webTasks ? __('Actions are waiting. Verify the system scheduler before switching suitable actions to CLI mode.', 'superpowers') : __('No actions waiting in GLPI mode.', 'superpowers')) }}</dd>
+    </dl>
+</section>

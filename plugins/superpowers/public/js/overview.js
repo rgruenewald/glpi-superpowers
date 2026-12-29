@@ -141,7 +141,7 @@
       },true);
     }
     const search = createTicketSearch(container);
-    const resultsChanged = autoRefresh(output);
+    const resultsChanged = autoRefresh(output, context.idleSeconds);
     const refresh = () => {
       previews.close();
       resultsChanged();

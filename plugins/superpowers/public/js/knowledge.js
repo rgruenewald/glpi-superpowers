@@ -7,7 +7,7 @@ function initKnowledgeReader() {
     const tree = document.querySelector('[data-glpi-kb-aside-tree]');
     const id = article?.dataset.glpiKbItemId;
     if (!meta || document.querySelector('.sp-kb')) return;
-    const language = window.SuperpowersLocale || 'en';
+    const language = window.SuperpowersLocale || meta.dataset.locale || 'en';
     if (!tree || !body) {
         // GLPI loads the main aside asynchronously.
         const observer = new MutationObserver(() => {
@@ -244,8 +244,8 @@ function initKnowledgeReader() {
         panel.append(chips, notice);
         let data, pendingIndex;
         const endpoint = window.CFG_GLPI.root_doc + '/plugins/superpowers/ajax/knowledge_filters.php';
-        async function fetchFilters(choicesOnly) {
-            const response = await fetch(endpoint + (choicesOnly ? '?choices=1' : ''), { redirect: 'error' });
+        async function fetchFilters(queryString) {
+            const response = await fetch(endpoint + queryString, { redirect: 'error' });
             if (!response.ok) throw new Error();
             return response.json();
         }
@@ -390,7 +390,7 @@ function initKnowledgeReader() {
                 // The first caller applies the latest shared state when the index arrives.
                 if (pendingIndex) return;
                 try {
-                    pendingIndex = fetchFilters(false);
+                    pendingIndex = fetchFilters('?index=1');
                     data.articles = (await pendingIndex).articles;
                 } catch {
                     pendingIndex = null;
@@ -440,7 +440,7 @@ function initKnowledgeReader() {
             filters.textContent = '…';
             try {
                 const stored = read(':filters');
-                const index = await fetchFilters(!needsIndex(stored));
+                const index = await fetchFilters(needsIndex(stored) ? '' : '?choices=1');
                 filters.replaceChildren();
                 if (index.entities.length > 1) {
                     for (const { id, name } of index.entities) names.set(id, name);

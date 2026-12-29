@@ -22,9 +22,11 @@ async function reader(t, fixture, onFilter) {
         const url = new URL(route.request().url());
         if (url.pathname === '/plugins/superpowers/ajax/knowledge_filters.php') {
             if (await onFilter?.(url.search) === false) return route.fulfill({ status: 503 });
-            return route.fulfill({ json: { types: true, entities: [
+            const articles = { 2: { type: 'internal', entity: '0' }, 3: { type: 'faq', entity: '1' } };
+            if (url.search === '?index=1') return route.fulfill({ json: { articles } });
+            return route.fulfill({ json: { types: true, entities: fixture.entities ?? [
                 { id: '0', name: 'Root', parent: null }, { id: '1', name: 'Branch', parent: '0' },
-            ], articles: url.searchParams.has('choices') ? undefined : { 2: { type: 'internal', entity: '0' }, 3: { type: 'faq', entity: '1' } } } });
+            ], articles: url.searchParams.has('choices') ? undefined : articles } });
         }
         if (url.pathname === '/Knowbase/Aside/Search') {
             return route.fulfill({ body: url.searchParams.get('contains') === 'print'
@@ -57,6 +59,19 @@ async function reader(t, fixture, onFilter) {
     await page.goto('https://kb.test/article?id=1');
     return { page, init };
 }
+
+test('Reader sorts entities in the supplied locale without a browser dictionary', async t => {
+    const { page, init } = await reader(t, { entities: [
+        { id: '0', name: 'Ñandú', parent: null }, { id: '1', name: 'Nube', parent: '0' },
+    ] });
+    await page.evaluate(() => {
+        document.querySelector('meta[name="superpowers-knowledge"]').dataset.locale = 'es-ES';
+        sessionStorage.setItem('sp-kb:/article:a:filters', JSON.stringify({ entity: '0' }));
+    });
+    await init();
+    await page.getByRole('button', { name: 'Entity filter: Ñandú' }).click();
+    assert.deepEqual(await page.locator('.sp-kb-choices button').allTextContents(), ['Any', 'Nube', 'Ñandú']);
+});
 
 test('Stored entity applies before the picker builds its choices once on first open', async t => {
     const requests = [];
@@ -471,7 +486,7 @@ async function delayedIndex(t) {
     const requests = [];
     const { page, init } = await reader(t, { toolbar: true }, search => {
         requests.push(search);
-        if (!search && requests.length === 2) return index.promise;
+        if (search === '?index=1' && requests.length === 2) return index.promise;
     });
     await page.evaluate(() => {
         const fetch = window.fetch;
@@ -499,7 +514,7 @@ async function delayedIndex(t) {
         await faq.click();
         await filters.locator('.sp-kb-entity').click();
         await filters.getByRole('button', { name: 'Root', exact: true }).click();
-        assert.deepEqual(requests, ['?choices=1', '']);
+        assert.deepEqual(requests, ['?choices=1', '?index=1']);
     }
     return { page, input, hits, star, faq, starts, saved, requests, selectBoth, release: index.resolve };
 }
@@ -527,7 +542,7 @@ test('Delayed index failure retains the latest favorite selection and allows ret
     await hits.nth(1).waitFor();
     await faq.click();
     await page.getByText('Results: 1', { exact: true }).waitFor();
-    assert.deepEqual(requests, ['?choices=1', '', '']);
+    assert.deepEqual(requests, ['?choices=1', '?index=1', '?index=1']);
     assert.deepEqual(await hits.allTextContents(), ['Queue']);
 });
 
@@ -566,7 +581,7 @@ test('Restored favorites defer the article index, share concurrent changes and r
     let nextIndex;
     const { page, init } = await reader(t, { toolbar: true }, search => {
         requests.push(search);
-        if (!search) return nextIndex;
+        if (search === '?index=1') return nextIndex;
     });
     const key = 'sp-kb:/article:a:filters';
     const saved = () => page.evaluate(key => JSON.parse(sessionStorage.getItem(key)), key);
@@ -606,7 +621,7 @@ test('Restored favorites defer the article index, share concurrent changes and r
     assert.equal(await chip.isVisible(), true);
     assert.equal(await queue.isVisible(), false);
     assert.deepEqual(await saved(), favorites);
-    assert.deepEqual(requests, ['?choices=1', '']);
+    assert.deepEqual(requests, ['?choices=1', '?index=1']);
 
     let release;
     nextIndex = new Promise(resolve => { release = resolve; });
@@ -620,5 +635,5 @@ test('Restored favorites defer the article index, share concurrent changes and r
     assert.equal(await queue.isVisible(), true);
     await filters.getByText('Internal', { exact: true }).click();
     assert.equal(await queue.isVisible(), false);
-    assert.deepEqual(requests, ['?choices=1', '', '']);
+    assert.deepEqual(requests, ['?choices=1', '?index=1', '?index=1']);
 });

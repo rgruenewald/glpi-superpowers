@@ -4115,3 +4115,93 @@ msgstr "The attachments could not be saved. No email was sent."
 
 msgid "Notification settings changed elsewhere. Nothing was saved. Reload the page and try again."
 msgstr "Notification settings changed elsewhere. Nothing was saved. Reload the page and try again."
+
+msgid "Performance"
+msgstr "Performance"
+
+msgid "Defer hidden dashboard updates and check page load times locally."
+msgstr "Defer hidden dashboard updates and check page load times locally."
+
+msgid "Refresh dashboards only when visible"
+msgstr "Refresh dashboards only when visible"
+
+msgid "On the home page and ticket list, missed automatic updates run once when the dashboard returns to view."
+msgstr "On the home page and ticket list, missed automatic updates run once when the dashboard returns to view."
+
+msgid "Measure page loads locally for all users"
+msgstr "Measure page loads locally for all users"
+
+msgid "With the module active, reload the home page and expand “Page load” at the bottom (administrators only). No storage or transmission."
+msgstr "With the module active, reload the home page and expand “Page load” at the bottom (administrators only). No storage or transmission."
+
+msgid "Page load"
+msgstr "Page load"
+
+msgid "First byte (including network and server):"
+msgstr "First byte (including network and server):"
+
+msgid "Load event finished:"
+msgstr "Load event finished:"
+
+msgid "Resources recorded by the browser:"
+msgstr "Resources recorded by the browser:"
+
+msgid "Both times start at navigation. Do not add them. The resource count includes cached files and may be incomplete. These values do not show when the page became usable."
+msgstr "Both times start at navigation. Do not add them. The resource count includes cached files and may be incomplete. These values do not show when the page became usable."
+
+msgid "System check"
+msgstr "System check"
+
+msgid "PHP OPcache is active."
+msgstr "PHP OPcache is active."
+
+msgid "OPcache status unavailable. Check whether PHP OPcache is enabled for web requests."
+msgstr "OPcache status unavailable. Check whether PHP OPcache is enabled for web requests."
+
+msgid "Disable debug mode before comparing times."
+msgstr "Disable debug mode before comparing times."
+
+msgid "Workspace ticket list: refresh interval after one minute of inactivity (seconds)"
+msgstr "Workspace ticket list: refresh interval after one minute of inactivity (seconds)"
+
+msgid "The default is 15 seconds. With 30, 60 or 120 seconds, the list (including saved searches) checks for overdue updates when you return to the tab or move the pointer. Editing and selections still pause refresh."
+msgstr "The default is 15 seconds. With 30, 60 or 120 seconds, the list (including saved searches) checks for overdue updates when you return to the tab or move the pointer. Editing and selections still pause refresh."
+
+msgid "Debug mode is off for this session."
+msgstr "Debug mode is off for this session."
+
+msgid "Not verifiable"
+msgstr "Not verifiable"
+
+msgid "PHP OPcache is full. Review memory and script limits."
+msgstr "PHP OPcache is full. Review memory and script limits."
+
+msgid "Debug mode"
+msgstr "Debug mode"
+
+msgid "Local GLPI cache directory"
+msgstr "Local GLPI cache directory"
+
+msgid "Writable by PHP."
+msgstr "Writable by PHP."
+
+msgid "Not writable. Check the web service account permissions."
+msgstr "Not writable. Check the web service account permissions."
+
+msgid "Database: general query log"
+msgstr "Database: general query log"
+
+msgid "Enabled. Check with the database administrator whether continuous logging is necessary."
+msgstr "Enabled. Check with the database administrator whether continuous logging is necessary."
+
+msgid "General query log disabled."
+msgstr "General query log disabled."
+
+msgid "Automatic actions in GLPI mode"
+msgstr "Automatic actions in GLPI mode"
+
+msgid "Actions are waiting. Verify the system scheduler before switching suitable actions to CLI mode."
+msgstr "Actions are waiting. Verify the system scheduler before switching suitable actions to CLI mode."
+
+msgid "No actions waiting in GLPI mode."
+msgstr "No actions waiting in GLPI mode."

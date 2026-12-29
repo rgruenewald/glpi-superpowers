@@ -57,6 +57,10 @@ final class Board
             ];
             if ($list) {
                 $context += self::entities();
+                if (Modules::active('performance')) {
+                    $context['idleSeconds'] = (int) Performance::options()['idle'];
+                    $context['coalesceSidebar'] = true;
+                }
                 if ($quick = QuickSettings::context()) {
                     $quick['transfer'] = self::canUseDetails() && in_array((string) ($_SESSION['glpiactiveprofile']['id'] ?? 0),
                         explode(',', WorkspaceSettings::get('transfer_profiles')), true);

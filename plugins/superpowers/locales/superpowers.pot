@@ -4008,3 +4008,93 @@ msgstr ""
 
 msgid "Notification settings changed elsewhere. Nothing was saved. Reload the page and try again."
 msgstr ""
+
+msgid "Performance"
+msgstr ""
+
+msgid "Defer hidden dashboard updates and check page load times locally."
+msgstr ""
+
+msgid "Refresh dashboards only when visible"
+msgstr ""
+
+msgid "On the home page and ticket list, missed automatic updates run once when the dashboard returns to view."
+msgstr ""
+
+msgid "Measure page loads locally for all users"
+msgstr ""
+
+msgid "With the module active, reload the home page and expand “Page load” at the bottom (administrators only). No storage or transmission."
+msgstr ""
+
+msgid "Page load"
+msgstr ""
+
+msgid "First byte (including network and server):"
+msgstr ""
+
+msgid "Load event finished:"
+msgstr ""
+
+msgid "Resources recorded by the browser:"
+msgstr ""
+
+msgid "Both times start at navigation. Do not add them. The resource count includes cached files and may be incomplete. These values do not show when the page became usable."
+msgstr ""
+
+msgid "System check"
+msgstr ""
+
+msgid "PHP OPcache is active."
+msgstr ""
+
+msgid "OPcache status unavailable. Check whether PHP OPcache is enabled for web requests."
+msgstr ""
+
+msgid "Disable debug mode before comparing times."
+msgstr ""
+
+msgid "Workspace ticket list: refresh interval after one minute of inactivity (seconds)"
+msgstr ""
+
+msgid "The default is 15 seconds. With 30, 60 or 120 seconds, the list (including saved searches) checks for overdue updates when you return to the tab or move the pointer. Editing and selections still pause refresh."
+msgstr ""
+
+msgid "Debug mode is off for this session."
+msgstr ""
+
+msgid "Not verifiable"
+msgstr ""
+
+msgid "PHP OPcache is full. Review memory and script limits."
+msgstr ""
+
+msgid "Debug mode"
+msgstr ""
+
+msgid "Local GLPI cache directory"
+msgstr ""
+
+msgid "Writable by PHP."
+msgstr ""
+
+msgid "Not writable. Check the web service account permissions."
+msgstr ""
+
+msgid "Database: general query log"
+msgstr ""
+
+msgid "Enabled. Check with the database administrator whether continuous logging is necessary."
+msgstr ""
+
+msgid "General query log disabled."
+msgstr ""
+
+msgid "Automatic actions in GLPI mode"
+msgstr ""
+
+msgid "Actions are waiting. Verify the system scheduler before switching suitable actions to CLI mode."
+msgstr ""
+
+msgid "No actions waiting in GLPI mode."
+msgstr ""

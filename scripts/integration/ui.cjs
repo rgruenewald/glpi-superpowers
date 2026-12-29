@@ -53,7 +53,7 @@ async function settings(page, enable) {
     await saved(page);
     await expect(form.locator('[role=alert].alert-danger:visible')).toHaveCount(0);
     await form.locator('a[href^="config.php#sp-"]').click();
-    await expect(root.locator('article')).toHaveCount(7);
+    await expect(root.locator('article')).toHaveCount(8);
   };
   if (enable) {
     await expect(root.locator('[aria-checked=true]')).toHaveCount(0);
@@ -65,7 +65,8 @@ async function settings(page, enable) {
     await page.reload();
     await expect(root.locator('[aria-checked=true]')).toHaveCount(0);
     const tiles = root.locator('article');
-    await expect(tiles).toHaveCount(7);
+    await expect(tiles).toHaveCount(8);
+    await expect(root.locator('article#sp-performance [role=switch]')).toHaveAttribute('aria-checked', 'false');
     await expect(root.locator('article#sp-spam [role=switch]')).toHaveAttribute('aria-checked', 'false');
     await expect(root.locator('article#sp-rules')).toBeVisible();
     for (const [width, columns] of [[1440,3], [390,1], [1440,3]]) {
@@ -706,6 +707,18 @@ async function check(browser, mode) {
     return;
   }
   if (mode === 'fresh') {
+    for (const performance of [false, true]) {
+      await page.goto(config);
+      await toggle(page, 'performance', performance);
+      for (const section of ['workspace', 'workspace&tab=overview', 'searches', 'searches&tab=overview', 'workspace&tab=details', 'profiles', 'performance']) {
+        expect((await page.goto(config + '?section=' + section)).status()).toBe(200);
+        const overview = /^(workspace|searches)(&tab=overview)?$/.test(section);
+        await expect(page.locator('script[src*="/search-groups.js"]')).toHaveCount(Number(overview));
+        await expect(page.locator('#sp-group-editor #sp-add-group')).toHaveCount(Number(overview));
+      }
+    }
+    await page.goto(config);
+    await toggle(page, 'performance', false);
     await page.goto(config + '?section=rules');
     const protect = page.locator('form[data-autosave] [name=protect_date][type=checkbox]');
     await expect(page.locator('[data-fallback] button')).not.toBeVisible();

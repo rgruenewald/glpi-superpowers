@@ -12,7 +12,7 @@ The plugin follows the language in your GLPI user preferences. It supports Engli
 
 ## Configure modules
 
-Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with configuration `UPDATE` permission. All **seven modules** start **off** on a fresh install.
+Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with configuration `UPDATE` permission. All **eight modules** start **off** on a fresh install.
 
 ![Seven modules, only Ticket Workspace enabled](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
 
@@ -23,6 +23,22 @@ Open **Setup → Plugins → GLPI Superpowers** (`front/config.php`) with config
 - Edits to existing features and profile changes alone do not enable a module. Use the switch in the module overview. On detail pages, you can also select **Active** or **Inactive** next to the heading to toggle the module.
 - When you select a feature without assigned profiles, the list opens. Selecting the first profile saves both choices together. Removing the last profile requires confirmation: the feature returns to GLPI standard, or the module turns off if no usable feature remains.
 - Profile selections control **UI availability only** — they never grant GLPI ticket, entity, or search permissions.
+
+### Performance
+
+On the home page and ticket list, GLPI loads overdue dashboard updates once when the dashboard becomes visible again. Turn on automatic refresh in GLPI as usual. Initial loading, manual actions and ticket search stay unchanged.
+
+If you switch profiles or entities in another tab, reload this page. The new profile may not have access to the previous dashboard.
+
+**Workspace ticket list: refresh interval after one minute of inactivity (seconds)**: The default is 15 seconds. With 30, 60 or 120 seconds, the list (including saved searches) checks for overdue updates when you return to the tab or move the pointer. Editing and selections still pause refresh. With these longer intervals, refresh also pauses while the results have keyboard focus. An expanded active section in the vertical menu alone does not pause it.
+
+When widening the window automatically opens the Workspace sidebar, it requests saved ticket searches only once. GLPI calculates the counts as usual.
+
+System check reads PHP OPcache and session debug status. Optional local measurement also covers ticket details, global search and the knowledge base. Measure page loads locally for all users. With the module active, reload the home page and expand “Page load” at the bottom (administrators only). No storage or transmission.
+
+Both times start at navigation. Do not add them. The resource count includes cached files and may be incomplete. These values do not show when the page became usable. Compare several reloads of the same page with the same profile and cache conditions. Switching measurement off takes effect on the next full load. `window.superpowersTiming`: `responseMs`, `loadMs`, `resources`.
+
+Only the Performance settings page checks whether PHP OPcache is full, whether PHP can write to the local GLPI cache directory, whether the database general query log is enabled and whether any automatic actions are waiting in GLPI mode. Waiting does not mean overdue. Check the system scheduler before switching actions to CLI. The check does not test remote cache availability or CLI execution. Missing permissions or unavailable information leave the status unknown.
 
 ### Navigation & Appearance
 

@@ -24,6 +24,8 @@ class Migration
 }
 class Session
 {
+    public const NORMAL_MODE = 0;
+    public const DEBUG_MODE = 2;
     public static function isCron(): bool {}
     public static function checkLoginUser() {}
     public static function checkRight($module, $right) {}
@@ -153,6 +155,7 @@ class Config extends CommonDBTM
 }
 class CronTask extends CommonDBTM
 {
+    public static function mustRunWebTasks(): bool {}
     public function getFromDBbyName(string $itemtype, string $name): bool {}
     public static function register(string $itemtype, string $name, int $frequency, array $options = []): bool {}
     public static function unregister(string $plugin): bool {}

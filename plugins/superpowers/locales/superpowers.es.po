@@ -4010,3 +4010,93 @@ msgstr "No se pudieron guardar los archivos adjuntos. No se envió ningún corre
 
 msgid "Notification settings changed elsewhere. Nothing was saved. Reload the page and try again."
 msgstr "La configuración de notificaciones se modificó en otro lugar. No se guardó ningún cambio. Recarga la página y vuelve a intentarlo."
+
+msgid "Performance"
+msgstr "Rendimiento"
+
+msgid "Defer hidden dashboard updates and check page load times locally."
+msgstr "Aplazar actualizaciones de paneles ocultos y consultar tiempos de carga localmente."
+
+msgid "Refresh dashboards only when visible"
+msgstr "Actualizar los paneles solo cuando estén visibles"
+
+msgid "On the home page and ticket list, missed automatic updates run once when the dashboard returns to view."
+msgstr "En el inicio y la lista de tickets, las actualizaciones automáticas pendientes se realizan una sola vez cuando el panel vuelve a verse."
+
+msgid "Measure page loads locally for all users"
+msgstr "Medir la carga localmente para todos los usuarios"
+
+msgid "With the module active, reload the home page and expand “Page load” at the bottom (administrators only). No storage or transmission."
+msgstr "Con el módulo activo, vuelva a cargar el inicio y abra «Carga de página» al pie (solo administradores). Sin almacenamiento ni envío."
+
+msgid "Page load"
+msgstr "Carga de página"
+
+msgid "First byte (including network and server):"
+msgstr "Primer byte (incluye red y servidor):"
+
+msgid "Load event finished:"
+msgstr "Fin del evento de carga:"
+
+msgid "Resources recorded by the browser:"
+msgstr "Recursos registrados por el navegador:"
+
+msgid "Both times start at navigation. Do not add them. The resource count includes cached files and may be incomplete. These values do not show when the page became usable."
+msgstr "Ambos tiempos se miden desde el inicio de la navegación. No los sume. El recuento incluye archivos en caché y puede estar incompleto. Estos valores no indican cuándo se pudo usar la página."
+
+msgid "System check"
+msgstr "Diagnóstico del sistema"
+
+msgid "PHP OPcache is active."
+msgstr "PHP OPcache está activo."
+
+msgid "OPcache status unavailable. Check whether PHP OPcache is enabled for web requests."
+msgstr "Estado desconocido. Compruebe si PHP OPcache está activo para las solicitudes web."
+
+msgid "Disable debug mode before comparing times."
+msgstr "Desactive el modo de depuración antes de comparar tiempos."
+
+msgid "Workspace ticket list: refresh interval after one minute of inactivity (seconds)"
+msgstr "Lista de tickets de Workspace: intervalo de actualización tras un minuto de inactividad (segundos)"
+
+msgid "The default is 15 seconds. With 30, 60 or 120 seconds, the list (including saved searches) checks for overdue updates when you return to the tab or move the pointer. Editing and selections still pause refresh."
+msgstr "El valor predeterminado es 15 segundos. Con 30, 60 o 120 segundos, la lista (incluidas las búsquedas guardadas) comprueba si hay actualizaciones pendientes al volver a la pestaña o mover el puntero. La edición y la selección siguen pausando la actualización."
+
+msgid "Debug mode is off for this session."
+msgstr "El modo de depuración está desactivado en esta sesión."
+
+msgid "Not verifiable"
+msgstr "No se puede comprobar"
+
+msgid "PHP OPcache is full. Review memory and script limits."
+msgstr "PHP OPcache está lleno. Revise los límites de memoria y de scripts."
+
+msgid "Debug mode"
+msgstr "Modo de depuración"
+
+msgid "Local GLPI cache directory"
+msgstr "Directorio de caché local de GLPI"
+
+msgid "Writable by PHP."
+msgstr "PHP puede escribir."
+
+msgid "Not writable. Check the web service account permissions."
+msgstr "Sin acceso de escritura. Revise los permisos de la cuenta del servicio web."
+
+msgid "Database: general query log"
+msgstr "Base de datos: registro general de consultas"
+
+msgid "Enabled. Check with the database administrator whether continuous logging is necessary."
+msgstr "Activo. Consulte al administrador de la base de datos si es necesario el registro continuo."
+
+msgid "General query log disabled."
+msgstr "Registro general de consultas desactivado."
+
+msgid "Automatic actions in GLPI mode"
+msgstr "Acciones automáticas en modo GLPI"
+
+msgid "Actions are waiting. Verify the system scheduler before switching suitable actions to CLI mode."
+msgstr "Hay acciones en espera. Compruebe el planificador del sistema antes de pasar las acciones compatibles al modo CLI."
+
+msgid "No actions waiting in GLPI mode."
+msgstr "No hay acciones en espera en modo GLPI."

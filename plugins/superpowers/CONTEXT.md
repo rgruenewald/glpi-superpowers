@@ -1,6 +1,6 @@
 # superpowers — project context
 
-One GLPI plugin for daily ticket work. All seven modules are independently selectable and off on a fresh install. GLPI owns tickets, saved searches, entities and permissions. Disabling a module retains its settings. See [module boundaries](../../docs/plugin-strategy.md).
+One GLPI plugin for daily ticket work. All eight modules are independently selectable and off on a fresh install. GLPI owns tickets, saved searches, entities and permissions. Disabling a module retains its settings. See [module boundaries](../../docs/plugin-strategy.md).
 
 ## Identity
 
@@ -12,8 +12,9 @@ One GLPI plugin for daily ticket work. All seven modules are independently selec
 
 ## Module boundaries
 
+- **Performance** (`src/Performance.php`) scopes automatic refresh to visible dashboards and optionally measures page loads in memory for all users. Only profiles with configuration read and update rights get the translated page-end disclosure. First byte includes network and server time; load completion is not an interaction metric, and buffered resources are not a request count. After a suspended tab returns, the current dashboard instance catches up once if its interval elapsed, even if the browser delayed the timer. It never replaces GLPI search or AJAX handlers. Workspace ticket lists retain their 15-second polling guard by default. Opt-in idle intervals (30/60/120 seconds after one inactive minute) slow only automatic polling and recheck due results on tab or pointer return. Adaptive intervals run from request start. The next asynchronous result replacement must not move that deadline or clear filter edits made in flight. Adaptive checks protect keyboard focus within results and ignore only the passive, expanded active section of GLPI’s vertical menu. `PerformanceCheck` runs only on its admin settings page with configuration read and update rights. Two read-only queries check the general query log flag and GLPI’s waiting web actions. Local cache permissions and OPcache capacity do not establish remote cache or scheduler health.
 - **Navigation** (`src/Navigation.php`) owns the logo destination, shortcuts and session landing. It does not require the workspace.
-- **Knowledge Base** enhances article and FAQ routes with shortcuts, native GLPI search excerpts, navigation and image zoom. The reader does not modify stored article content or grant access. The module switch, article view and profile selection control activation, not the standalone plugin flag. With preview search, `ajax/knowledge_filters.php` loads only filter metadata from GLPI's permission-scoped browse query and active entities. The browser intersects this with GLPI rows and native favorites without changing the active entity.
+- **Knowledge Base** enhances article and FAQ routes with shortcuts, native GLPI search excerpts, navigation and image zoom. The reader does not modify stored article content or grant access. Reader labels and the sort locale arrive in page metadata. Logo, branding, reader and performance scripts alone do not require the browser translation dictionary. The module switch, article view and profile selection control activation, not the standalone plugin flag. With preview search, `ajax/knowledge_filters.php` loads only filter metadata from GLPI's permission-scoped browse query and active entities. After loading choices, the reader requests only the article index on first use of a type or entity filter, without querying entity names again. Restoring those filters still loads choices and index together. The browser intersects this with GLPI rows and native favorites without changing the active entity.
 - **Ticket Workspace** (`src/Board.php`, `src/WorkspaceSettings.php`) registers overview and details separately. `src/TicketDetails.php` is the workspace context, not the mailer's ticket-creation form.
 - **Ticket rules** (`src/TicketRules.php`, `src/TicketRuleSettings.php`) applies optional server-side rules for opening dates, solution types, observer replies and rejected solutions independently of the workspace.
 - **Ticketmailer** handles direct email and mounts the native private note. Its specific contract follows below.
@@ -26,6 +27,8 @@ One GLPI plugin for daily ticket work. All seven modules are independently selec
 - `src/SettingsView.php` prepares data for `templates/settings/`. Keep Twig autoescaping on; the existing GLPI controls and self-escaping PHP fragments are exceptions, not a way to insert submitted HTML. Ticketmailer uses a separate revision per editable form (global switches, template or creation policy per entity). Its profile selection still belongs to the module revision. Autosave reads the relevant revision when dequeuing, not when the change was made.
 
 ## Workspace search and worklist
+
+Load the search group editor and its stylesheet only for Workspace overview settings, including the legacy `front/config.php?section=searches` link, independently of Performance.
 
 `StandardFilters::catalog()` defines section order, preset representatives, manual assignments and hidden shared searches for both the landing picker and the sidebar. `public/js/overview-sidebar.js` attaches available native rows after GLPI loads them. Personal searches stay out of the landing picker. A matching search can represent a preset, but deletion must recheck **all** matching IDs and current permissions under lock (`src/SharedSearchRemoval.php`).
 

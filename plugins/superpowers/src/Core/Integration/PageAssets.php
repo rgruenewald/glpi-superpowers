@@ -19,7 +19,6 @@ final class PageAssets
                 $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/marketplace.js';
             }
             if (str_ends_with($path, '/superpowers/front/config.php')) {
-                $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/search-groups.css';
                 $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/tiles.css';
                 $layoutEditor = ($_GET['section'] ?? '') === 'navigation' && ($_GET['tab'] ?? 'layout') === 'layout';
                 if (($_GET['tab'] ?? '') === 'branding') {
@@ -27,7 +26,12 @@ final class PageAssets
                     $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/brand-editor.js';
                 }
                 $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/modules.css';
-                $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/search-groups.js';
+                $section = $_GET['section'] ?? '';
+                $legacySearches = $section === 'searches' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST';
+                if (($section === 'workspace' || $legacySearches) && ($_GET['tab'] ?? 'overview') === 'overview') {
+                    $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/search-groups.css';
+                    $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/search-groups.js';
+                }
                 $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/modules.js';
                 $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/autosave.js';
             }
@@ -80,10 +84,21 @@ final class PageAssets
         // GLPI fetches its own JS dictionaries asynchronously. Our scripts also
         // render before DOM ready, so load the selected compiled subset first.
         $language = Language::current();
-        if ($language !== 'en' && !empty($PLUGIN_HOOKS['add_javascript']['superpowers'])) {
+        if ($language === 'en') {
+            return;
+        }
+        $scripts = $PLUGIN_HOOKS['add_javascript']['superpowers'] ?? [];
+        if (array_diff($scripts, [
+            'js/performance-dashboard.js', 'js/performance-timing.js',
+            'js/logo.js', 'js/branding.js', 'js/knowledge.js',
+        ])) {
             $file = "js/locales/$language.js";
             $revision = hash_file('sha256', dirname(__DIR__, 3) . '/public/' . $file);
             array_unshift($PLUGIN_HOOKS['add_javascript']['superpowers'], "$file?rev=$revision");
+        } elseif (($index = array_search('js/knowledge.js', $scripts, true)) !== false) {
+            // Older cached readers rely on the dictionary for locale-aware sorting.
+            $PLUGIN_HOOKS['add_javascript']['superpowers'][$index] .= '?rev='
+                . hash_file('sha256', dirname(__DIR__, 3) . '/public/js/knowledge.js');
         }
     }
 }

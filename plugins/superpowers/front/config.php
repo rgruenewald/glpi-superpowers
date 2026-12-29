@@ -18,16 +18,18 @@ $url = $GLOBALS['CFG_GLPI']['root_doc'] . '/plugins/superpowers/front/config.php
 $labels = [
     'navigation' => __('Navigation & Appearance', 'superpowers'),
     'workspace' => 'Ticket Workspace',
+    'performance' => __('Performance', 'superpowers'),
     'rules' => __('Ticket rules', 'superpowers'),
     'mailer' => 'Ticketmailer',
     'notifications' => __('Agent notifications', 'superpowers'),
     'knowledge' => __('Knowledge base', 'superpowers'),
 ];
 $icons = [
-    'navigation' => 'compass', 'workspace' => 'layout-dashboard', 'rules' => 'adjustments',
+    'performance' => 'gauge', 'navigation' => 'compass', 'workspace' => 'layout-dashboard', 'rules' => 'adjustments',
     'mailer' => 'mail', 'notifications' => 'bell', 'knowledge' => 'book',
 ];
 $descriptions = [
+    'performance' => __('Defer hidden dashboard updates and check page load times locally.', 'superpowers'),
     'rules' => __('Protect opening dates and control status changes after replies and solutions.', 'superpowers'),
     'navigation' => __('Choose the menu position, shortcuts and start page for agents.', 'superpowers'),
     'workspace' => __('Group saved ticket searches in the sidebar. Agents can reply, create tasks and add documents directly in the ticket timeline.', 'superpowers'),
@@ -59,7 +61,7 @@ if (!$posted && $tabs && ($tab === 'profiles' || ($_GET['section'] ?? '') === 'p
 $audiencePost = $posted && isset($_POST['feature']) && in_array($section, ['navigation', 'workspace', 'knowledge', 'mailer'], true);
 if (!is_string($section) || $section === 'spam' || (!isset($labels[$section]) && $section !== '' && !($posted && $section === 'toggle'))
     || ($tab !== null && (!is_string($tab) || !isset($tabs[$tab])))
-    || ($posted && !$audiencePost && !$tabs && !in_array($section, ['toggle', 'notifications', 'knowledge', 'rules'], true))) {
+    || ($posted && !$audiencePost && !$tabs && !in_array($section, ['toggle', 'notifications', 'knowledge', 'rules', 'performance'], true))) {
     throw new Glpi\Exception\Http\BadRequestHttpException();
 }
 $inline = $posted && ($_POST['inline_save'] ?? '') === '1' && $section !== 'toggle';

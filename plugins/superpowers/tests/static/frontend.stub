@@ -1,4 +1,9 @@
 <?php
+namespace Glpi\Kernel;
+class Kernel
+{
+    public static function getCacheRootDir(): string {}
+}
 namespace Glpi\Exception\Http;
 
 class AccessDeniedHttpException extends \RuntimeException {}

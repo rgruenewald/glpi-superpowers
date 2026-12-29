@@ -12,7 +12,7 @@ Das Plugin verwendet die Sprache Ihres GLPI-Benutzerkontos. Deutsch, Englisch, F
 
 ## Module einrichten
 
-Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** (`front/config.php`) mit Konfigurations-`UPDATE`-Recht. Alle **sieben Module** starten nach einer Neuinstallation **ausgeschaltet**.
+Öffnen Sie **Konfiguration → Plugins → GLPI Superpowers** (`front/config.php`) mit Konfigurations-`UPDATE`-Recht. Alle **acht Module** starten nach einer Neuinstallation **ausgeschaltet**.
 
 ![Sieben Module, nur Ticket Workspace ist aktiv](https://raw.githubusercontent.com/wiki/rgruenewald/glpi-superpowers/images/v3/module-hub-en.png)
 
@@ -23,6 +23,22 @@ Das Plugin verwendet die Sprache Ihres GLPI-Benutzerkontos. Deutsch, Englisch, F
 - Änderungen an bestehenden Funktionen und reine Profilkorrekturen schalten kein Modul ein. Verwenden Sie den Schalter in der Modulübersicht. Auf den Detailseiten können Sie das Modul auch über **Aktiv** oder **Inaktiv** neben der Überschrift umschalten.
 - Wenn Sie eine Funktion ohne zugewiesene Profile wählen, öffnet sich die Profilauswahl. Mit dem ersten Profil speichern Sie beide Einstellungen zusammen. Entfernen Sie das letzte Profil, fragt das Plugin nach: Entweder wird die Funktion auf den GLPI-Standard zurückgesetzt oder das Modul wird ausgeschaltet, wenn keine nutzbare Funktion übrig bleibt.
 - Profilauswahlen steuern **ausschließlich die UI-Verfügbarkeit** — sie erteilen niemals GLPI-Ticket-, Einheits- oder Suchrechte.
+
+### Performance
+
+Auf Startseite und Ticketliste lädt GLPI fällige Dashboard-Aktualisierungen einmal nach, sobald das Dashboard wieder sichtbar ist. Aktivieren Sie die automatische Aktualisierung wie gewohnt in GLPI. Erstaufruf, manuelle Aktionen und Ticketsuche bleiben unverändert.
+
+Wenn Sie in einem anderen Tab das Profil oder die Entität wechseln, laden Sie diese Seite neu. Das neue Profil hat möglicherweise keinen Zugriff auf das bisherige Dashboard.
+
+**Workspace-Ticketliste: Aktualisierungsintervall nach einer Minute Inaktivität (Sekunden)**: Standard sind 15 Sekunden. Bei 30, 60 oder 120 Sekunden prüft die Liste auch bei gespeicherten Suchen sofort bei Tab-Rückkehr oder Mausbewegung, ob eine Aktualisierung fällig ist. Bearbeitung und Auswahl pausieren die Aktualisierung weiterhin. Bei diesen längeren Intervallen pausiert die Aktualisierung auch, solange der Tastaturfokus in der Ergebnisliste liegt. Ein aufgeklappter aktiver Bereich im vertikalen Menü allein hält sie nicht an.
+
+Wenn sich die Workspace-Seitenleiste beim Vergrößern des Fensters automatisch öffnet, fordert sie die gespeicherten Ticketsuchen nur einmal an. GLPI berechnet die Trefferzahlen wie gewohnt.
+
+Die Systemprüfung liest den Status von PHP OPcache und den Debug-Modus der Sitzung. Die optionale lokale Messung erfasst auch Ticketdetails, globale Suche und Wissensdatenbank. Seitenladezeiten für alle Benutzer lokal messen. Bei aktivem Modul die Startseite neu laden und unten „Seitenaufbau“ aufklappen (nur für Administratoren). Keine Speicherung oder Übertragung.
+
+Beide Zeiten zählen ab dem Seitenaufruf. Nicht addieren. Die Anzahl kann unvollständig sein und zählt auch Dateien aus dem Cache. Wann die Seite bedienbar war, zeigen diese Werte nicht. Dieselbe Seite mit gleichem Profil und vergleichbarem Cache mehrmals neu laden und die Werte vergleichen. Das Abschalten greift beim nächsten vollständigen Laden. `window.superpowersTiming`: `responseMs`, `loadMs`, `resources`.
+
+Nur die Seite mit den Performance-Einstellungen prüft, ob PHP OPcache voll ist, ob PHP in das lokale GLPI-Cacheverzeichnis schreiben darf, ob das allgemeine Abfrageprotokoll der Datenbank aktiv ist und ob automatische Aktionen im GLPI-Modus warten. Wartend heißt nicht überfällig. Prüfen Sie vor der Umstellung auf CLI die Aufgabenplanung des Systems. Die Prüfung testet weder externe Caches noch die CLI-Ausführung. Fehlen Rechte oder Informationen, bleibt der Status unbekannt.
 
 ### Navigation & Darstellung
 
