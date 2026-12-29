@@ -20,7 +20,7 @@
 
 ### Upgrade from 3.4.1
 
-* Back up the database and files, run the standard plugin update and reload open GLPI tabs. No schema migration or settings changes are required. The supported GLPI range remains 12.0.x.
+* Back up the database and files, then run the standard plugin update in GLPI. The update automatically migrates the database schema for spam protection, adding two columns and an index. No manual SQL or settings changes are required. Reload open GLPI tabs after the update. The supported GLPI range remains 12.0.x.
 
 ## [3.4.1]
 

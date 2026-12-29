@@ -179,6 +179,19 @@ and indexes, including `idx_followup`. For schema changes keep that method and
 and basename to `plugins/superpowers/tests/static/migrations.sha256`. Never
 replace existing entries or edit snapshot manifests to make a check pass.
 
+Two historical filenames do not match the plugin version. The 3.4.2 code
+already includes both changes relative to 3.4.1:
+
+| Immutable SQL record | Change applied by the GLPI update |
+| --- | --- |
+| `update-3.4.3.sql` | Spam events: `hold_message_id` and `idx_hold_message` |
+| `update-3.4.4.sql` | Spam cursors: `cycle_max_uid` |
+
+Do not wait for those version numbers or replay these files manually.
+If 3.4.3 or 3.4.4 needs a new schema change, use `update-3.4.3-additional.sql`
+or `update-3.4.4-additional.sql` respectively. Both names match the existing
+`update-*.sql` inventory without replacing a recorded migration.
+
 After Docker image
 source changes rebuild the local tag with the version in docker/glpi/Dockerfile:
 
