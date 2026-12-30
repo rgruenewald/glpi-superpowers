@@ -49,7 +49,7 @@ final class PreferenceTab extends CommonGLPI
             'notify_assignment' => __('Assignments to me', 'superpowers'),
         ];
         $url = $CFG_GLPI['root_doc'] . '/plugins/superpowers/front/preferences.php';
-        echo '<details class="card p-3 mb-2"><summary>'
+        echo '<details class="card sp-glass-tile p-3 mb-2"><summary>'
             . htmlescape(__('Change notifications for several entities', 'superpowers')) . '</summary>'
             . '<form data-sp-presets method="post" action="' . htmlescape($url) . '"><p class="mt-2">'
             . htmlescape(__('A preset replaces all four switches. Child entities inherit changes unless they have their own settings.', 'superpowers'))
@@ -73,7 +73,7 @@ final class PreferenceTab extends CommonGLPI
             . '<input type="hidden" name="entity_scope" value="' . Preferences::entityScope($user, $entities) . '">'
             . '<button type="submit" class="btn btn-primary">' . htmlescape(__('Apply preset', 'superpowers'))
             . '</button></form></details>';
-        echo '<form class="card" data-autosave data-sp-preferences method="post" action="' . htmlescape($url) . '">';
+        echo '<form class="card sp-glass-tile" data-autosave data-sp-preferences method="post" action="' . htmlescape($url) . '">';
         echo '<div class="card-body"><table class="table align-middle mb-0"><thead><tr class="d-none d-lg-table-row">';
         foreach ([__('Entity', 'superpowers'), ...array_values($labels)] as $label) {
             echo '<th scope="col" class="text-wrap">' . htmlescape($label) . '</th>';

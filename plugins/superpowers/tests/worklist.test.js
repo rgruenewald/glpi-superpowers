@@ -19,6 +19,26 @@ async function openTicket(t) {
     return page;
 }
 
+test('worklist distinguishes open states without color and wraps long ticket subjects', async t => {
+    const page = await openTicket(t);
+    await page.evaluate(() => {
+        const page = ['New', 'Assigned', 'Planned', 'Waiting'].map((status, i) => ({
+            id:i+1, state:i+1, status, title:'Konferenzgebäude'.repeat(3),
+        }));
+        window.fetch = async () => ({ok:true, json:async () => ({page, recent:[]})});
+    });
+    await page.addStyleTag({path:require.resolve('../public/css/details.css')});
+    await loadWorkspace(page, 'details');
+    await page.click('.sp-queue-toggle');
+    // The test shell does not load GLPI's Tabler icon font.
+    await page.addStyleTag({content:'.sp-queue-rows .ti::before { content:"●" }'});
+    const marks = page.locator('.sp-queue-rows a [data-state]');
+    await marks.first().waitFor();
+    assert.equal(await marks.evaluateAll(nodes => new Set(nodes.map(i => i.className)).size), 4);
+    const subject = page.locator('.sp-queue-rows a span').first();
+    assert.ok(await subject.evaluate(el => el.clientWidth > 0 && el.scrollWidth <= el.clientWidth));
+});
+
 test('100 tickets: compact and full worklists preserve order and lookup; only full can isolate priority', async t => {
     const page = await openTicket(t);
     const markup = await page.content();

@@ -1,9 +1,9 @@
 #sp-detail-settings .sp-placement {
   display:grid; grid-template-columns:12rem minmax(0,1fr) minmax(10rem,40%);
-  gap:1rem; align-items:center; padding:.75rem 0; border-top:var(--sp-line);
+  gap:var(--sp-section); align-items:center; padding:var(--sp-inset) 0; border-top:var(--sp-line);
 }
 #sp-detail-settings .sp-placement .sp-ticket-example { grid-row:auto; }
-#sp-detail-settings .sp-placement b { min-width:0; }
+#sp-detail-settings .sp-placement b { min-width:0; overflow-wrap:anywhere; }
 #sp-detail-settings [data-placement=menu] b { justify-self:end; border:var(--sp-line); box-shadow:0 2px 4px #0001; }
 #sp-detail-settings [data-placement=hide] b { background:none; text-decoration:line-through; color:var(--tblr-secondary); }
 @container (max-width: 38rem) {
@@ -15,7 +15,7 @@
 #sp-detail-settings .sp-layout-heading button:first-of-type { flex:1; font-size:14px; font-weight:600; justify-content:start; white-space:normal; text-align:start; }
 #sp-detail-settings .sp-layout-heading i:last-child { margin-left:auto; }
 #sp-detail-settings .sp-label { width:26%; font-size:13px; }
-#sp-detail-settings .sp-value { flex:1; padding:6px 10px; background:var(--tblr-bg-surface); border:1px solid var(--tblr-border-color); border-radius:6px; }
+#sp-detail-settings .sp-value { flex:1; padding:6px 10px; background:var(--tblr-bg-surface); border:1px solid var(--tblr-border-color); border-radius:var(--sp-control); }
 #sp-detail-settings [data-key=status] .sp-value:before { content:''; display:inline-block; width:10px; height:10px; background:#2879d9; border-radius:50%; margin-right:6px; }
 #sp-detail-settings .btn-icon { width:28px; height:30px; flex:none; margin:0; }
 #sp-detail-settings .ti-grip-vertical { cursor:grab; color:var(--tblr-secondary); padding:6px 2px; }

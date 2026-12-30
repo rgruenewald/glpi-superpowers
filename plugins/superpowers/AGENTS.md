@@ -10,6 +10,10 @@ Project operating rules for agents. Product facts live in `CONTEXT.md` and the v
 4. **v1 contract** (`docs/archive/contracts/ticket-mailer/`): historical only; ignore when it conflicts with v2
 5. **Local `.agent/` state:** unversioned working material, not a source of project rules
 
+## UI contract
+
+- Read and follow [DESIGN.md](DESIGN.md) for all user-facing changes, including PHP/JS-generated markup, Twig, dialogs and styles. Keep its component rules, scoped tokens and rendered checks in sync.
+
 ## Before changing behavior
 
 - Read the owning v2 acceptance criterion and the relevant skill under the repository root’s `.agents/skills/`.

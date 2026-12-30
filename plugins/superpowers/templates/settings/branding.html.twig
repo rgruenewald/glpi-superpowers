@@ -34,7 +34,7 @@
         <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
             <h3 class="mb-0" id="sp-color-title">{{ __('Color scheme', 'superpowers') }}</h3>
             {% set modes = {light: __('Light mode', 'superpowers'), dark: __('Dark mode', 'superpowers')} %}
-            <div class="sp-header-modes sp-brand-switch" role="radiogroup" aria-labelledby="sp-color-title">
+            <div class="sp-header-modes sp-brand-switch" role="group" aria-labelledby="sp-color-title">
                 {% for mode, title in modes %}
                     <button type="button" class="btn" data-switch="{{ mode }}" aria-controls="sp-palettes-{{ mode }}" aria-pressed="{{ mode == 'light' ? 'true' : 'false' }}">
                         <i aria-hidden="true" class="ti ti-{{ mode == 'light' ? 'sun' : 'moon' }}"></i>{{ title }}

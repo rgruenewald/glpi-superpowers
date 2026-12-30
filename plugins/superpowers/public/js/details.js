@@ -16,6 +16,13 @@
     return node;
   }
 
+  function statusIcon(state) {
+    const glyphs = {2:'user', 3:'calendar', 4:'clock', 5:'circle', 6:'circle-check-filled', 10:'help-circle'};
+    const mark = icon(glyphs[state] || 'circle-filled');
+    mark.dataset.state = state;
+    return mark;
+  }
+
   function button(label, classes) {
     const control = element('button', classes, label);
     control.type = 'button';
@@ -542,7 +549,7 @@
   }
 
   const modules = window.SuperpowersDetails;
-  const ui = {t, element, icon, button, small};
+  const ui = {t, element, icon, statusIcon, button, small};
   const {arrange, saveDetails, styleDropdowns, requireReload, lockForReload, readyForReload} = modules.fields({...ui, overview, post});
   const {worklist} = modules.worklist(ui);
   const {renderTimeline} = modules.timeline(ui);

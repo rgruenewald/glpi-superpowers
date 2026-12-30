@@ -77,12 +77,13 @@
   text-align: start;
   overflow-wrap: anywhere;
 }
+.sp-kb-hit[aria-pressed=true] { font-weight: 600; }
 .sp-kb-hit[aria-pressed=true], .sp-kb-hit:hover, .sp-kb-link:hover {
   background: var(--tblr-primary-lt);
   color: var(--tblr-primary-lt-fg);
 }
-.sp-kb-hit:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-.sp-kb-image { border: 0; border-radius: .5rem; background: var(--tblr-bg-surface); max-width: 95vw; }
+:is(.sp-kb-hit, .sp-kb-link):focus-visible, :is(.sp-kb-bar, .sp-kb-options, .sp-kb-image) button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.sp-kb-image { border: 1px solid var(--tblr-border-color); border-radius: 16px; background: var(--tblr-bg-surface); color: var(--tblr-body-color); max-width: 95vw; max-height: 95dvh; overflow: auto; }
 .sp-kb-image::backdrop { background: rgb(0 0 0 / 65%); }
 .sp-kb-image img { display: block; margin-block-start: 1rem; max-width: 87vw; max-height: 78vh; object-fit: contain; }
 /* Use the ticket workspace's compact page gutter and single action row. */
@@ -213,8 +214,8 @@ body:has(.sp-kb) .page-body > .container-fluid { padding: 0 !important; }
   color: var(--tblr-body-color);
   background: var(--tblr-bg-surface);
   border: 1px solid var(--tblr-border-color);
-  border-radius: .75rem;
-  box-shadow: var(--tblr-box-shadow);
+  border-radius: 12px;
+  box-shadow: 0 8px 26px rgb(16 35 64 / 16%);
   & > .badge { margin: 0 !important; max-width: 80vw !important; justify-content: flex-start; }
 }
 /* Keep GLPI's own expand control when the toolbar toggle is disabled or hidden. */
@@ -263,7 +264,7 @@ body:has(.sp-kb:not([hidden])) [data-main-page-aside="knowbaseitem"] {
     margin: 0 -.5rem .25rem !important;
     padding: .125rem .375rem .125rem .75rem;
     background: var(--tblr-primary-lt);
-    border-radius: .75rem;
+    border-radius: 12px;
     & > [data-glpi-kb-subject] { font-size: 1rem; font-weight: 600 !important; line-height: 1.375; overflow-wrap: anywhere; min-width: 0; }
     & > .ms-auto { gap: .25rem !important; flex-shrink: 0; }
     & :is(.sp-kb-pin, [data-glpi-share-button], [data-action=toggle-edit], [data-glpi-kb-dots]) {
@@ -290,7 +291,7 @@ body:has(.sp-kb:not([hidden])) [data-main-page-aside="knowbaseitem"] {
   max-width: calc(100vw - 1rem);
   max-height: 70dvh;
   overflow: auto;
-  border-radius: .75rem;
+  border-radius: 12px;
   padding: .375rem;
   & .dropdown-header { text-transform: none; font-size: .75rem; font-weight: 600; letter-spacing: normal; padding: .375rem .625rem; }
   & .dropdown-header:not(:first-child) { border-top: 1px solid var(--tblr-border-color); margin-top: .25rem; padding-top: .625rem; }

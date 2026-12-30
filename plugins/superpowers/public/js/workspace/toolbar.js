@@ -32,7 +32,9 @@
     more.dataset.bsAutoClose = 'outside';
     more.dataset.bsPopperConfig = JSON.stringify({strategy: 'fixed'});
     more.setAttribute('aria-expanded', 'false');
-    const menu = element('div', 'dropdown-menu dropdown-menu-end sp-tools');
+    // When the toolbar wraps, the trigger starts beside the pinned sidebar.
+    // Let Popper shift at the viewport edge instead of aligning over the sidebar.
+    const menu = element('div', 'dropdown-menu sp-tools');
     menu.setAttribute('aria-label', t("More ticket actions"));
     // Originalelemente behalten, insbesondere die Ereignisse für Spalten und Export.
     menu.append(...actions);

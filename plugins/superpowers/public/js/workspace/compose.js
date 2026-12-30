@@ -1,6 +1,6 @@
 (window.SuperpowersDetails ??= {}).compose = function (dependencies) {
   'use strict';
-  const {button, context, element, icon, small, t} = dependencies;
+  const {button, context, element, icon, statusIcon, small, t} = dependencies;
 
   function previewText(html) {
     const template = document.createElement('template');
@@ -684,8 +684,7 @@
         for (const option of select.options) {
           const state = states[option.value] || current;
           const label = !option.value && status?.selectedOptions[0] ? status.selectedOptions[0].text : option.text;
-          const mark = icon(({5:'circle',6:'circle-check-filled',10:'help-circle'})[state] || 'circle-filled');
-          mark.dataset.state = state;
+          const mark = statusIcon(state);
           if (option.selected) {
             trigger.replaceChildren(mark.cloneNode(),label,icon('chevron-down'));
             trigger.setAttribute('aria-label',t("Status afterwards: ")+label);

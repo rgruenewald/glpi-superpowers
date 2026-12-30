@@ -1,6 +1,6 @@
 (window.SuperpowersDetails ??= {}).worklist = function (dependencies) {
   'use strict';
-  const {button, element, icon, small, t} = dependencies;
+  const {button, element, icon, statusIcon, small, t} = dependencies;
 
   function queueGroup(row, group) {
     switch (group) {
@@ -137,8 +137,8 @@
       const link = element('a','');
       link.dataset.queueKey = 'ticket:'+row.id;
       link.href = data.root + '/front/ticket.form.php?id=' + row.id;
-      const mark = icon(({5:'circle',6:'circle-check-filled',10:'help-circle'})[row.state] || 'circle-filled');
-      mark.dataset.state = row.state; mark.title = row.status;
+      const mark = statusIcon(row.state);
+      mark.title = row.status;
       link.append(mark,element('small','','#' + row.id),element('span','',row.title));
       link.title = row.status + ' · ' + row.title;
       link.setAttribute('aria-label','#' + row.id + ', ' + row.status + ', ' + row.title);

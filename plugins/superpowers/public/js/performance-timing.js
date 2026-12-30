@@ -7,8 +7,9 @@
         const [title, response, load, count, note] = JSON.parse(labels);
         const panel = document.createElement('details');
         panel.id = 'sp-timing';
-        panel.className = 'my-2 d-print-none';
+        panel.className = 'my-2 mx-3 p-3 border rounded-3 bg-body d-print-none text-break';
         const summary = document.createElement('summary');
+        summary.className = 'fw-semibold';
         summary.textContent = title;
         panel.append(summary);
         for (const text of [response + ' ' + responseMs + ' ms', load + ' ' + loadMs + ' ms', count + ' ' + resources, note]) {

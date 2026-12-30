@@ -414,10 +414,8 @@ summary.sp-heading {
 .sp-sidebar:has(.sp-find:not(.d-none)) > .card-header { min-height: 44px; }
 .sp-sidebar .sp-search-group .savedsearches-item { cursor: pointer; }
 .sp-save-dialog {
-  width: min(24rem, 94vw); color: var(--tblr-body-color); background: var(--tblr-bg-surface);
-  border: 1px solid var(--tblr-border-color); border-radius: 16px; padding: 1.25rem;
+  width: min(24rem, 94vw); max-height: 90dvh;
 }
-.sp-save-dialog::backdrop { background: #10192755; }
 .sp-save-dialog form { display: grid; gap: .75rem; }
 .sp-save-dialog [role=status]:empty, .sp-save-dialog button[hidden] { display: none; }
 .sp-delete-private {
@@ -571,7 +569,7 @@ summary.sp-heading {
   display: inline-flex; gap: .35rem; align-items: center; margin: 0;
   border: 1px solid var(--tblr-border-color);
   color: var(--tblr-body-color); background-color: var(--tblr-bg-surface);
-  font-size: .8125rem; line-height: 1.125rem; border-radius: .35rem; padding: 0 .55rem; height: 32px;
+  font-size: .8125rem; line-height: 1.125rem; border-radius: var(--sp-control, 8px); padding: 0 .55rem; height: 32px;
   width: 9rem; max-width: 100%; justify-content: flex-start;
 }
 .search-controls .sp-more { height: 32px; border: 1px solid var(--tblr-border-color); }
@@ -580,7 +578,7 @@ summary.sp-heading {
 .sp-list-button:is(.sp-chosen, :hover, [aria-expanded=true]) { background: var(--glpi-badge-bg); color: var(--glpi-badge-fg); }
 .search-controls .sp-preset-menu {
   width: min(17rem, 90vw); padding: .35rem; border-radius: .7rem;
-  box-shadow: 0 8px 26px #162c501f; border: 1px solid var(--tblr-border-color);
+  box-shadow: var(--sp-float, 0 8px 26px #162c501f); border: 1px solid var(--tblr-border-color);
 }
 .sp-preset-list { max-height: min(55vh, 24rem); overflow: auto; }
 .sp-preset-menu .dropdown-item {

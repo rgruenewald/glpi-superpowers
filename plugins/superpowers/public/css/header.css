@@ -12,7 +12,7 @@
 .page > .secondary-bar.sp-header-replaced { display: none !important; }
 .topbar .sp-header-actions { display: flex; align-items: center; gap: .35rem; flex-shrink: 0; }
 .topbar .sp-header-actions .sp-new { height: 32px; white-space: nowrap; gap: .35rem; padding-inline: .7rem; }
-.topbar .sp-global-toggle { height: 32px; width: 32px; background: #ffffff19; color: inherit; border: 0; }
+.topbar .sp-global-toggle { height: 32px; width: 32px; border-radius: 8px; background: #ffffff19; color: inherit; border: 0; }
 .topbar .sp-global-toggle:is(:hover, :focus-visible, .show) { background: #ffffff30; }
 .topbar .sp-global-panel { width: min(21rem, calc(100vw - 1.5rem)); }
 .topbar .sp-wide-search .sp-global-toggle { display: none; }
@@ -27,7 +27,7 @@
 }
 .topbar .sp-wide-search .input-group-text button { color: inherit; height: 30px; min-height: 0; width: 32px; }
 .topbar .sp-wide-search input::placeholder { color: inherit; opacity: .85; }
-.topbar .sp-wide-search .input-group:focus-within { outline: 2px solid currentColor; border-radius: .4rem; }
+.topbar .sp-wide-search .input-group:focus-within { outline: 2px solid currentColor; border-radius: 8px; }
 @media (max-width: 1199px) {
   .topbar .sp-header-actions { order: 0; margin-inline-start: auto; }
 }
@@ -60,3 +60,5 @@
   }
   @keyframes sp-header-start { from { visibility: hidden; height: 0; min-height: 0; padding-block: 0; overflow: hidden; } }
 }
+
+.topbar .sp-header-actions :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }

@@ -9,7 +9,7 @@
 
 .superpowers-mail-panel {
 	border: 1px solid var(--tblr-border-color);
-	border-radius: var(--tblr-border-radius);
+	border-radius: var(--sp-menu, 12px);
 	background: var(--tblr-bg-surface);
 }
 
@@ -411,6 +411,27 @@
 	margin: 0 !important;
 }
 
+/* Standalone compose has no tiles.css. Match the switch geometry and
+   the same contrast pairs as settings; defer to GLPI in forced colors. */
+@media (forced-colors: none) {
+    :is(.superpowers-compose, .superpowers-note-actions) .form-switch input.form-check-input {
+        appearance: none;
+        width: 2.25rem;
+        height: 1.375rem;
+        border: 2px solid var(--tblr-body-color, #172436);
+        border-radius: 2rem;
+        background: radial-gradient(circle, #172436 54%, transparent 58%) left center / 1.125rem 1.125rem no-repeat #f3f6fa;
+        &:checked {
+            background: radial-gradient(circle, white 54%, transparent 58%) right center / 1.125rem 1.125rem no-repeat #35485f;
+            background-color: color-mix(in srgb, var(--tblr-primary, #206bc4) 48%, #101a28);
+        }
+        &:focus-visible {
+            outline: 2px solid var(--tblr-body-color, #172436);
+            outline-offset: 2px;
+        }
+    }
+}
+
 [data-superpowers-panel="internal_note"] .superpowers-status-toggle {
 	display: inline-flex;
 	align-items: center;
@@ -531,9 +552,9 @@
 }
 
 .superpowers-recipient-chip--mailbox {
-	background: #fff3cd;
+	background: var(--sp-warning-bg, #fff3cd);
 	border-color: #e0a800;
-	color: #664d03;
+	color: var(--sp-warning-fg, #664d03);
 }
 
 .superpowers-recipient-warning {
@@ -1092,13 +1113,13 @@ body.superpowers-compose-active .superpowers-timeline-action {
     opacity: 0;
 }
 .superpowers-delivery-mode label:has(:checked) {
-    background: #e9f1fb;
-    color: #15569e;
+    background: var(--sp-info-bg, #e9f1fb);
+    color: var(--sp-info-fg, #15569e);
     font-weight: 600;
 }
 .superpowers-delivery-mode label:has([value=internal_note]:checked) {
-    background: #fff3cd;
-    color: #664d03;
+    background: var(--sp-warning-bg, #fff3cd);
+    color: var(--sp-warning-fg, #664d03);
 }
 .superpowers-delivery-mode label:focus-within {
     outline: 2px solid var(--tblr-primary, #206bc4);
@@ -1157,8 +1178,8 @@ body.superpowers-compose-active .superpowers-timeline-action {
 }
 .superpowers-compose details[open] > summary {
     border-color: var(--tblr-primary);
-    background: #e9f1fb;
-    color: #15569e;
+    background: var(--sp-info-bg, #e9f1fb);
+    color: var(--sp-info-fg, #15569e);
 }
 .superpowers-compose details[open] > summary::after { transform: rotate(225deg); }
 .superpowers-compose summary:focus-visible {
@@ -1310,7 +1331,7 @@ body.superpowers-compose-active .superpowers-timeline-action {
 .superpowers-file-picker[popover] {
   position:fixed; margin:0; width:min(480px,calc(100vw - 24px)); max-height:45dvh; overflow:auto;
   color:var(--tblr-body-color); background:var(--tblr-bg-surface); border:1px solid var(--tblr-border-color);
-  padding:12px; border-radius:14px; box-shadow:0 10px 38px #14233c30;
+  padding:var(--sp-inset, 12px); border-radius:var(--sp-menu, 12px); box-shadow:var(--sp-float, 0 8px 26px #162c501f);
 }
 .superpowers-file-picker[popover] .superpowers-attachments { margin:0; padding:0; list-style:none; }
 .superpowers-file-picker[popover] li:not([hidden]) { display:flex; align-items:center; justify-content:space-between; padding:8px; border-radius:8px; gap:8px; }
@@ -1329,4 +1350,25 @@ body.tox-fullscreen #itil-object-container #itil-timeline :is(.superpowers-edito
 body.tox-fullscreen #itil-object-container.sp-work #itil-timeline #superpowers-dock :is(.superpowers-editor,.superpowers-note-editor) .tox-tinymce.tox-fullscreen {
   position:fixed!important; inset:0!important; width:100vw!important; height:100dvh!important; max-height:none!important;
   z-index:2000!important; border-radius:0!important; background:var(--tblr-bg-surface);
+}
+
+/* Standalone compose has no workspace stylesheet. Keep the send lock inline in JS. */
+:is([data-glpi-theme-dark="1"], [data-bs-theme=dark]) .superpowers-compose {
+    --sp-warning-bg: #463719;
+    --sp-warning-fg: #ffdd88;
+    --sp-info-bg: #193550;
+    --sp-info-fg: #aed6ff;
+}
+.superpowers-compose :is(button, a[href], summary):focus-visible,
+.superpowers-file-picker button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+}
+#superpowers-sending-overlay .spinner-border {
+    color: var(--tblr-body-color);
+    box-shadow: 0 0 0 .75rem var(--tblr-bg-surface);
+    background: var(--tblr-bg-surface);
+}
+@media (prefers-reduced-motion: reduce) {
+    #superpowers-sending-overlay .spinner-border { animation: none; }
 }

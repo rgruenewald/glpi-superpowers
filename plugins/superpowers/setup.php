@@ -123,6 +123,7 @@ function plugin_superpowers_register_modules(array $active, string $path, ?array
     if ($active['notifications'] && NotificationSettings::enabled('notifications')) {
         Notifications::register();
         if (str_ends_with($path, '/front/preference.php')) {
+            $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/tiles.css';
             $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/autosave.js';
         }
         if ($active['mailer']) {
@@ -167,8 +168,11 @@ function plugin_superpowers_register_modules(array $active, string $path, ?array
             $PLUGIN_HOOKS['timeline_actions']['superpowers'] = [GlpiPlugin\Superpowers\Spam\Mark::class, 'timeline'];
         }
         $menu = (array) ($PLUGIN_HOOKS['menu_toadd']['superpowers']['helpdesk'] ?? []);
-        if (str_ends_with($path, '/superpowers/front/spam.php') && in_array($_GET['tab'] ?? '', ['setup', 'held'], true)) {
-            $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/autosave.js';
+        if (str_ends_with($path, '/superpowers/front/spam.php')) {
+            $PLUGIN_HOOKS['add_css']['superpowers'][] = 'css/tiles.css';
+            if (in_array($_GET['tab'] ?? '', ['setup', 'held'], true)) {
+                $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/autosave.js';
+            }
         }
         $menu[] = GlpiPlugin\Superpowers\Spam\Management::class;
         $PLUGIN_HOOKS['menu_toadd']['superpowers']['helpdesk'] = $menu;

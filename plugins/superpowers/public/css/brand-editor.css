@@ -1,7 +1,7 @@
 #sp-logo-drop {
-    padding: 1rem; border: 2px dashed var(--tblr-border-color); border-radius: .75rem;
+    padding: var(--sp-section); border: 2px dashed var(--tblr-border-color); border-radius: var(--sp-menu);
 }
-#sp-logo-drop.sp-drag-over {
+#sp-logo-drop:focus-within, #sp-logo-drop.sp-drag-over {
     border-color: var(--tblr-primary); background: color-mix(in srgb, var(--tblr-primary) 12%, transparent);
 }
 #sp-logo-drop[aria-busy=true] { cursor: progress; }
@@ -20,12 +20,9 @@
 }
 .sp-brand-mark[data-shape="circle"] { width: 4rem; border-radius: 50%; }
 .sp-brand-mark[data-shape="rounded"] { border-radius: .75rem; }
-.sp-brand-switch { max-width: 100%; }
-.sp-brand-switch .btn { white-space: normal; }
-.sp-brand-switch [aria-pressed=true] { background: var(--tblr-primary); color: var(--tblr-primary-fg); font-weight: 600; }
 .sp-brand-mode { min-width: 0; }
 #sp-brand-editor .sp-palettes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: .6rem; margin-bottom: 1rem; }
-#sp-brand-editor .sp-palette span { padding: .35rem .5rem; gap: .4rem; min-height: 2.4rem; font-size: .82rem; }
+#sp-brand-editor .sp-palette span { padding: .35rem .5rem; gap: .4rem; min-height: 2.4rem; font-size: var(--sp-caption); }
 #sp-brand-editor .sp-palette label { display: flex; flex-direction: column; }
 @media (min-width: 1440px) {
     #sp-brand-editor .sp-palettes { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
@@ -36,9 +33,8 @@
 .sp-paint [data-color]:invalid { border-color: var(--tblr-danger); }
 #sp-brand-editor .sp-brand-mode + .sp-brand-mode { margin-top: 1rem; }
 @media (max-width: 575px) {
-    #sp-brand-editor .sp-palettes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .sp-brand-switch .btn { padding-inline: .5rem; }
-    #sp-brand-editor .sp-palette span { padding-inline: .35rem; gap: .25rem; font-size: .78rem; }
+    #sp-brand-editor .sp-palette span { padding-inline: .35rem; gap: .25rem; }
 }
 .sp-paint:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem),1fr)); gap: .75rem; margin-bottom: 1rem; }
 .sp-paint .form-control-color { max-width: 3rem; padding: .3rem; }
@@ -88,8 +84,8 @@
 @container (max-width: 30rem) {
     .sp-demo-header, .sp-demo-workspace, .sp-demo-search, .sp-demo-row { padding: .4rem; gap: .35rem; }
     .sp-demo-header > i, .sp-demo-search > :first-child + span, .sp-demo-row > :first-child { display: none; }
-    .sp-demo-row { grid-template-columns: 1fr 34%; font-size: .72rem; }
+    .sp-demo-row { grid-template-columns: 1fr 34%; font-size: .75rem; }
     .sp-demo-pages { gap: .45rem; }
-    .sp-demo-header .sp-demo-action { font-size: .7rem; padding: .35rem; }
+    .sp-demo-header .sp-demo-action { font-size: .75rem; padding: .35rem; }
     .sp-brand-demo .sp-brand-mark { max-width: 3.2rem; }
 }

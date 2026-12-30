@@ -1,4 +1,5 @@
 .sp-navigation .nav-link { gap: .35rem; }
+.sp-navigation .nav-link:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .sp-menu-hidden, .sp-navigation > li[hidden] { display: none !important; }
 .sp-navigation, .sp-navigation > li { min-width: 0; }
 @media (min-width: 1200px) {

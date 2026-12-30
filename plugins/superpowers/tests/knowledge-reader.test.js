@@ -274,7 +274,9 @@ for (const choose of [false, true]) {
         if (choose) await input.press('ArrowDown');
         await page.evaluate(() => window.release());
         await page.locator('.sp-kb-hit').nth(1).waitFor();
-        assert.equal(await page.locator('.sp-kb-hit[aria-pressed=true]').textContent(), choose ? 'Printer' : 'Queue');
+        const selected = page.locator('.sp-kb-hit[aria-pressed=true]');
+        assert.equal(await selected.textContent(), choose ? 'Printer' : 'Queue');
+        assert.equal(await selected.evaluate(el => getComputedStyle(el).fontWeight), '600');
         assert.equal(await page.locator('.sp-kb-preview a').getAttribute('href'), 'https://kb.test/article?id=' + (choose ? 2 : 3));
         if (choose) {
             assert.equal(await page.locator('.sp-kb-hit:focus').textContent(), 'Printer');

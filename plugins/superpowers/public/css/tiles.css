@@ -1,3 +1,113 @@
+/* Superpowers surface language. Keep standalone assets independent (DESIGN.md). */
+:where(#superpowers-settings, #sp-spam-management, [data-sp-preferences], .sp-glass-tile,
+    .sp-ticket-grid, .sp-ticket-peek, .sp-work, .superpowers-compose, .superpowers-file-picker,
+    .sp-actions-pop, .sp-work-menu, .sp-entity-choices, .sp-quick-dialog, .sp-transfer-dialog,
+    .sp-save-dialog, .sp-question, .sp-template-browser, .sp-disable-dialog, #sp-save-status) {
+    --sp-gap: .5rem;
+    --sp-inset: .75rem;
+    --sp-section: 1rem;
+    --sp-control: 8px;
+    --sp-menu: 12px;
+    --sp-surface: 16px;
+    --sp-caption: .8125rem;
+    --sp-heading: 1.125rem;
+    --sp-float: 0 8px 26px rgb(16 35 64 / 16%);
+    --sp-paper: var(--tblr-bg-surface, Canvas);
+}
+/* Opaque task surfaces; only the scrim separates them from the page. */
+dialog:is(.sp-disable-dialog, .sp-transfer-dialog, .sp-save-dialog, .sp-quick-dialog, .sp-question, .sp-template-browser) {
+    box-sizing: border-box;
+    max-inline-size: calc(100vw - 1.5rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--tblr-border-color);
+    border-radius: var(--sp-surface);
+    padding: clamp(1rem, 3vw, 1.5rem);
+    background: var(--sp-paper);
+    color: var(--tblr-body-color);
+    box-shadow: var(--sp-float);
+
+    &::backdrop { background: rgb(12 25 46 / 42%); }
+    & > :is(h2, h3) { font-size: var(--sp-heading); font-weight: 600; line-height: 1.3; }
+}
+.sp-disable-dialog { width: min(28rem, 94vw); max-height: 90dvh; }
+
+/* Small floating menus only. Never put a filter on a dock ancestor. */
+:is(.sp-actions-pop, .sp-entity-choices, .sp-work-menu, .superpowers-file-picker):popover-open {
+    background: var(--sp-paper);
+    color: var(--tblr-body-color);
+    border: 1px solid var(--tblr-border-color);
+    border-radius: var(--sp-menu);
+    box-shadow: var(--sp-float);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+@supports (backdrop-filter: blur(1px)) and (background: color-mix(in srgb, white, transparent)) {
+    @media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)) {
+        :is(.sp-actions-pop, .sp-entity-choices, .sp-work-menu):popover-open {
+            background: color-mix(in srgb, var(--sp-paper) 94%, transparent);
+            backdrop-filter: blur(12px) saturate(115%);
+        }
+    }
+}
+
+:where(#superpowers-settings, #sp-spam-management, [data-sp-preferences], details.sp-glass-tile,
+    .sp-entity-choices, .sp-actions-pop, .sp-work-menu, .sp-selection, .sp-sidebar,
+    .sp-quick-dialog, .sp-transfer-dialog, .sp-save-dialog, .sp-question, .sp-template-browser,
+    .sp-disable-dialog)
+    :is(button, a[href], summary, [role=button], [role=switch]):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+}
+@media (forced-colors: active) {
+    :is(#superpowers-settings .sp-tiles > .card, .sp-ticket-grid .search-card, .sp-glass-tile.card) {
+        outline: 1px solid CanvasText;
+    }
+}
+
+/* Use the same track on module buttons and native form switches. Keep the
+   edge independent of the primary (Auror uses a light amber). */
+:is(#superpowers-settings, [data-sp-preferences], #sp-group-editor, .sp-transfer-dialog)
+    :is(.sp-switch span, .form-switch input.form-check-input) {
+    --sp-thumb: #172436;
+    --sp-track: #f3f6fa;
+    --sp-end: left;
+    appearance: none;
+    display: inline-block;
+    flex: none;
+    width: 2.25rem;
+    height: 1.375rem;
+    border: 2px solid var(--tblr-body-color, #172436);
+    border-radius: 2rem;
+    background: radial-gradient(circle, var(--sp-thumb) 54%, transparent 58%)
+        var(--sp-end) center / 1.125rem 1.125rem no-repeat var(--sp-track);
+
+    &:is(.sp-switch[aria-checked=true] span, :checked) {
+        --sp-end: right;
+        --sp-thumb: white;
+        --sp-track: #35485f;
+        @supports (color: color-mix(in srgb, black, white)) {
+            --sp-track: color-mix(in srgb, var(--tblr-primary, #206bc4) 48%, #101a28);
+        }
+    }
+    &:focus-visible {
+        outline: 2px solid var(--tblr-body-color, #172436);
+        outline-offset: 2px;
+    }
+    @media (forced-colors: active) {
+        forced-color-adjust: none;
+        border-color: ButtonText;
+        outline-color: ButtonText;
+        --sp-thumb: ButtonText;
+        --sp-track: ButtonFace;
+        &:is(.sp-switch[aria-checked=true] span, :checked) {
+            --sp-thumb: HighlightText;
+            --sp-track: Highlight;
+        }
+    }
+}
+
 /* Keep the settings header and tabs on the page, not inside another tile. */
 form#superpowers-settings.card,
 #superpowers-settings .sp-detail.sp-settings,
@@ -22,21 +132,22 @@ form#superpowers-settings.card,
 .sp-ticket-grid .search-card > .masssearchform,
 .sp-ticket-grid .sp-sidebar.pinned,
 .sp-ticket-peek.card,
-.sp-glass-tile.card {
+.sp-glass-tile.card:not(:where(.sp-work-menu)) {
     --sp-rim: #ffffffed;
     --sp-light: #ffffffb0;
     --sp-edge: #607b9c20;
-    --tblr-card-border-radius: 16px;
-    --tblr-card-inner-border-radius: 15px;
+    --tblr-card-border-radius: var(--sp-surface);
+    --tblr-card-inner-border-radius: calc(var(--sp-surface) - 1px);
     border: 0;
-    border-radius: 16px;
-    background: linear-gradient(155deg, var(--tblr-bg-surface, white) 5%, color-mix(in srgb, var(--tblr-bg-surface, white) 94%, #709dcc) 90%);
+    border-radius: var(--sp-surface);
+    background: var(--sp-paper);
+    background-image: linear-gradient(155deg, var(--sp-paper) 5%, color-mix(in srgb, var(--sp-paper) 94%, #709dcc) 90%);
     box-shadow: inset 0 0 0 1px var(--sp-rim), inset 0 0 0 2px var(--sp-light),
         inset 0 0 5px 2px var(--sp-edge), 0 1px 3px #1e345010;
 }
-[data-bs-theme=dark] #superpowers-settings :is(.sp-tiles > .card, .sp-settings .sp-card, .sp-settings .sp-view, .list-group-item),
-[data-bs-theme=dark] .sp-ticket-grid :is(.search-card, .masssearchform, .sp-sidebar.pinned),
-[data-bs-theme=dark] :is(.sp-ticket-peek.card, .sp-glass-tile.card) {
+:is([data-glpi-theme-dark="1"], [data-bs-theme=dark]) #superpowers-settings :is(.sp-tiles > .card, .sp-settings .sp-card, .sp-settings .sp-view, .list-group-item),
+:is([data-glpi-theme-dark="1"], [data-bs-theme=dark]) .sp-ticket-grid :is(.search-card, .masssearchform, .sp-sidebar.pinned),
+:is([data-glpi-theme-dark="1"], [data-bs-theme=dark]) :is(.sp-ticket-peek.card, .sp-glass-tile.card) {
     --sp-rim: #d3e6ff38;
     --sp-light: #d3e6ff14;
     --sp-edge: #080e1a4d;
@@ -62,8 +173,31 @@ form#superpowers-settings.card,
 .sp-target-tree { max-height: min(32dvh, 300px); overflow:auto; }
 .sp-target-tree button { display:flex; gap:8px; align-items:center; white-space: normal; border-radius:8px; padding-block:8px; }
 .sp-target-tree button:hover { background:var(--tblr-primary-lt); color:var(--tblr-primary); }
-.sp-entity-choices:popover-open { display:flex; flex-direction:column; position:fixed; inset:auto; margin:0; padding:8px; gap:6px; width:min(360px,calc(100vw - 16px)); border-radius:12px; }
+.sp-entity-choices:popover-open { display:flex; flex-direction:column; position:fixed; inset:auto; margin:0; padding:var(--sp-gap); gap:6px; width:min(360px,calc(100vw - 16px)); max-height:calc(100dvh - 16px); }
 .sp-entity-choices .sp-destination:not([hidden]) { display:flex; align-items:center; }
 .sp-entity-choices .sp-destination[hidden],.sp-entity-choices [hidden] { display:none!important; }
 .sp-destination button { flex:1; min-width:0; text-align:start; overflow-wrap:anywhere; }
 .sp-destination a { flex:none; }
+
+#sp-save-status {
+    z-index: 1050;
+    max-inline-size: min(28rem, 94vw);
+    max-block-size: 50dvh;
+    overflow: auto;
+    border-radius: var(--sp-menu);
+    box-shadow: var(--sp-float);
+}
+#sp-save-status .btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+#sp-spam-management :is(summary, .nav-link), [data-sp-preferences] th { overflow-wrap: anywhere; }
+[data-sp-preferences] .form-switch span { overflow-wrap: anywhere; }
+#sp-spam-management summary {
+    display: grid;
+    place-items: center;
+    min-inline-size: 1.5rem;
+    min-block-size: 1.5rem;
+    border-radius: var(--sp-control);
+    cursor: pointer;
+}
+#sp-spam-management summary:hover, #sp-spam-management details[open] > summary {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+}

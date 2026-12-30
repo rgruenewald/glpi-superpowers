@@ -14,8 +14,7 @@
     const groupsChanged = () => raw && (raw.value !== savedGroups || standards?.value !== savedStandards);
     let raw;
     const notice = document.createElement('div');
-    notice.className = 'position-fixed bottom-0 end-0 m-2 p-3 rounded shadow text-break';
-    notice.style.cssText = 'z-index:1050;max-width:min(28rem,94vw)';
+    notice.className = 'position-fixed bottom-0 end-0 m-2 p-3 text-break';
     notice.setAttribute('role', 'status');
     notice.id = 'sp-save-status';
     notice.hidden = true;
@@ -60,8 +59,7 @@
 
     function confirmDisable({message, confirmTitle, confirmAction}) {
         const dialog = document.createElement('dialog');
-        dialog.className = 'rounded border-0 shadow p-4 bg-body text-body';
-        dialog.style.width = 'min(28rem, 94vw)';
+        dialog.className = 'sp-disable-dialog';
         dialog.setAttribute('aria-labelledby', 'sp-disable-title');
         dialog.setAttribute('aria-describedby', 'sp-disable-message');
         dialog.innerHTML = '<h3 id="sp-disable-title"></h3><p id="sp-disable-message"></p>' +
