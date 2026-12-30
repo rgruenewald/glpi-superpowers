@@ -6,6 +6,10 @@
 
 Estas notas explican los cambios relevantes para usuarios y administradores desde la wiki anterior, que describía la versión 2.4.0. No sustituyen a los archivos de cada versión ni al historial completo de cambios. Comprueba la versión instalada antes de dar por disponible una función aún no publicada.
 
+## GLPI Superpowers 4.1.0
+
+La lista de trabajo y el editor de correo usan los mismos iconos para los estados de los tickets. Los interruptores tienen más contraste en los temas claros y oscuros. Tras actualizar desde la versión 4.0.0, recargue las pestañas abiertas. Se conserva la configuración.
+
 ## GLPI Superpowers 3.4.0
 
 El módulo opcional protege la fecha de apertura y gestiona las respuestas de observadores, el cierre y el rechazo de soluciones. Ticket Workspace añade acciones rápidas opcionales, destinos favoritos y sugerencias de solicitantes que requieren confirmación.

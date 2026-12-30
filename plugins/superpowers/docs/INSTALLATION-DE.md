@@ -50,9 +50,11 @@ Der Postfachschutz vergleicht Empfänger mit den E-Mail-Anmeldungen aktiver GLPI
 1. Sichern Sie GLPI-Datenbank und Dokumentverzeichnis nach Ihrem regulären Wartungsverfahren.
 2. Ersetzen Sie das Pluginverzeichnis durch das neue Release. Der Verzeichnisname bleibt `superpowers`.
 3. Führen Sie die GLPI-Pluginaktualisierung über die Administration oder CLI aus.
-4. Prüfen Sie die angezeigte Version und die unten genannten Funktionstests.
+4. Prüfen Sie, ob GLPI Version `4.1.0` anzeigt, und führen Sie die unten genannten Funktionstests aus.
 
-Die Migration ergänzt bestehende Versandprotokolle um Verlauf- und Postfachschutzinformationen. Installationsschema und Versionsmigrationen liegen unter `sql/`. Behandeln Sie einen fehlgeschlagenen Upgrade nicht als erfolgreich; prüfen Sie die GLPI-Protokolle und Ihr Wiederherstellungsverfahren.
+Beim Update von 4.0.0 ändern sich weder Datenbankschema noch Einstellungen. Laden Sie offene Tabs neu, damit die neuen Stile und Skripte wirksam werden.
+
+Bei älteren Installationen ergänzt die Migration bestehende Versandprotokolle um Verlauf- und Postfachschutzinformationen. Installationsschema und Versionsmigrationen liegen unter `sql/`. Behandeln Sie einen fehlgeschlagenen Upgrade nicht als erfolgreich; prüfen Sie die GLPI-Protokolle und Ihr Wiederherstellungsverfahren.
 
 ## Konfiguration
 

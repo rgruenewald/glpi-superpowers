@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.1.0]
+
+### Interface and accessibility
+
+* Settings, ticket views and dialogs share spacing, focus indicators and higher-contrast switches. Small floating menus use a translucent surface when supported. Reading and editing areas stay opaque.
+* The worklist and mail editor use distinct icons for ticket states. Long subjects and labels wrap on narrow screens. The ticket actions menu stays accessible when the toolbar wraps beside the sidebar.
+* Dark styles follow GLPI's active palette. Selected knowledge base search results stand out even without color.
+
+### Upgrade from 4.0.0
+
+Back up the GLPI database and files, then use GLPI's normal plugin update process. Reload open tabs to refresh styles and scripts. No database migration or configuration changes are required from 4.0.0. Module choices, permissions and mail delivery behavior are unchanged. Compatibility remains GLPI 12.0.x with PHP 8.3 or later as supported by GLPI.
+
 ## [4.0.0]
 
 ### Breaking change for standalone plugins

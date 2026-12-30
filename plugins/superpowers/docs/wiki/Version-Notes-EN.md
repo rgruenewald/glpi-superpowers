@@ -6,6 +6,10 @@
 
 These notes explain the behavior relevant to users and administrators since the previous wiki, which described 2.4.0. They are not a replacement for release artifacts or the full changelog. Check your installed version before assuming an unreleased feature is available.
 
+## GLPI Superpowers 4.1.0
+
+The worklist and mail editor use the same ticket status icons. Switches have stronger contrast in light and dark themes. After updating from 4.0.0, reload open tabs. No settings need to change.
+
 ## GLPI Superpowers 3.4.0
 
 The optional Ticket rules module protects opening dates and handles observer replies, closure and rejected solutions. Ticket Workspace adds optional quick actions, favorite transfer destinations and requester suggestions that require confirmation.
