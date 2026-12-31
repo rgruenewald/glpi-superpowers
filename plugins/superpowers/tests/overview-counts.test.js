@@ -110,6 +110,9 @@ async function historyPage(t) {
     await page.evaluate(() => {
         window.bootstrap = {Dropdown:{getInstance() {}}};
         window.output = document.querySelector('.search-display-data');
+        const meta = document.querySelector('meta[name="ticketworkspace-overview"]');
+        meta.content = JSON.stringify({...JSON.parse(meta.content),scope:'1:0',activeEntity:1});
+        output.querySelector('.search-controls').insertAdjacentHTML('beforeend','<div class="middle-controls"></div>');
         window.template = output.innerHTML;
         window.changes = [];
         const view = {push_history:true, getItemtype:() => 'Ticket', refreshResults() {
@@ -137,6 +140,29 @@ test('quick filter waits for the replacement card without stealing focus', async
         output.innerHTML = template;
     });
     assert.equal(await page.locator('#other:focus').count(), 1);
+});
+
+test('saving a private filter after Back restores the session search and reloads the sidebar', async t => {
+    const page = await historyPage(t);
+    await page.route('https://glpi.invalid/front/ticket.php*', route => route.fulfill({contentType:'text/html',body:'Restored'}));
+    await page.route('**/ajax/savedsearch.php', route => route.fulfill({json:{success:true}}));
+    await page.evaluate(() => { output.innerHTML = template.replace('notold','new'); });
+    await page.locator('.sp-save-view').click();
+    await page.getByLabel('Filter name').fill('Current view');
+    await page.goBack();
+    assert.equal(new URL(page.url()).search, '');
+    assert.deepEqual(await page.evaluate(() => changes), [true]);
+    const [post, navigation] = await Promise.all([
+        page.waitForRequest('**/ajax/savedsearch.php'),
+        page.waitForRequest(request => request.isNavigationRequest()),
+        page.getByRole('button', {name:'Save',exact:true}).click(),
+    ]);
+    const saved = new URLSearchParams(post.postData()).get('url');
+    assert.equal(new URL(saved, page.url()).searchParams.get('criteria[0][value]'), 'new');
+    const restored = new URL(navigation.url()).searchParams;
+    assert.equal(restored.get('criteria[0][field]'), '12');
+    assert.equal(restored.get('criteria[0][value]'), 'notold');
+    assert.equal(restored.get('reset'), 'reset');
 });
 
 test('Back defers card replacement until the single-ticket note dialog closes', async t => {

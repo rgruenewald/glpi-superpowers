@@ -270,7 +270,8 @@
           save.textContent = t("Saved");
           cancel.disabled = false;
           cancel.textContent = t("Close");
-          location.reload();
+          if (dialog.dataset.spReplay) dialog.close('saved');
+          else location.reload();
         } catch {
           save.hidden = true;
           cancel.textContent = t("Close");

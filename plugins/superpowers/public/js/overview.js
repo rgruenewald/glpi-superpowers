@@ -117,7 +117,7 @@
     let restoreFocus;
     const quickHistory = new Map();
     // GLPI pushes a URL but does not restore the result card on Back/Forward.
-    function replay() {
+    function replay(event) {
       if (!output.isConnected) return;
       // Keep the draft and its source card together. Multiple traversals
       // while editing share one close listener and replay the latest URL.
@@ -128,6 +128,10 @@
         return;
       }
       const target = quickHistory.get(location.href);
+      // A new private filter also needs GLPI to rebuild the saved-search panel.
+      if (event.type === 'close' && event.target.returnValue === 'saved') {
+        return location.replace(target || location.href);
+      }
       if (target) return updateList(new URL(target), true);
       // Native GLPI AJAX history entries and links are not known to us.
       // Reload the URL so GLPI restores the exact native result state instead
