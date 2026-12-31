@@ -14,6 +14,8 @@ Install one GLPI plugin and choose your modules under **Setup → Plugins → GL
 
 The worklist and mail editor use the same icons for ticket states. Switch position and keyboard focus remain visible in light and dark themes. Floating menus respect reduced transparency where the browser supports it.
 
+Ticket Workspace updates supported quick filters and sorts without reloading the page. The optional Performance module can pause refreshes for off-screen lists and measure when a workspace control becomes usable.
+
 ## Ticketmailer
 
 Give your GLPI support team a ticket-based email composer with **To, CC, BCC, rich text, and attachments**. Send through your existing GLPI SMTP settings and keep the outbound message in the ticket timeline and a durable send log.

@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.2.0]
+
+### Ticket Workspace
+
+* Supported quick filters and sorts update the native GLPI list in place. Back and Forward wait for open editing dialogs. Saving a private filter after going back preserves the filter you edited and restores the requested search.
+* Ticket lists can apply grouping on the first search. Grouping by creation or update date uses a shorter database query for supported searches. Complex searches retain the native fallback.
+* Ticket details request only new log entries after a save. If the timeline changed concurrently and an entry cannot be placed reliably, reload the history when prompted.
+
+### Optional Performance module
+
+* Adaptive refresh pauses when the list is outside the viewport. Optional browser timing records when a workspace control becomes reachable, not when the entire page is ready.
+* The search and timeline improvements do not require the Performance module.
+
+### Upgrade from 4.1.0
+
+Back up the GLPI database and files, run the normal plugin update and reload open tabs. No schema migration or configuration changes are required from 4.1.0. Module choices, ticket permissions and mail delivery behavior are unchanged. Compatibility remains GLPI 12.0.x with PHP 8.3 or later as supported by GLPI.
+
 ## [4.1.0]
 
 ### Interface and accessibility

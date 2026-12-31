@@ -6,6 +6,10 @@
 
 Estas notas explican los cambios relevantes para usuarios y administradores desde la wiki anterior, que describía la versión 2.4.0. No sustituyen a los archivos de cada versión ni al historial completo de cambios. Comprueba la versión instalada antes de dar por disponible una función aún no publicada.
 
+## GLPI Superpowers 4.2.0
+
+Los filtros rápidos y la ordenación actualizan la lista de tickets sin recargar la página cuando es posible. Al guardar, la vista del ticket solicita solo las entradas nuevas del historial. Tras actualizar desde la versión 4.1.0, recargue las pestañas abiertas. La configuración se conserva.
+
 ## GLPI Superpowers 4.1.0
 
 La lista de trabajo y el editor de correo usan los mismos iconos para los estados de los tickets. Los interruptores tienen más contraste en los temas claros y oscuros. Tras actualizar desde la versión 4.0.0, recargue las pestañas abiertas. Se conserva la configuración.

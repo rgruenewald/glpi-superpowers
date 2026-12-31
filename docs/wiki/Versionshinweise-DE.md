@@ -6,6 +6,10 @@
 
 Diese Hinweise erklären die für Benutzer und Administratoren relevanten Änderungen seit dem bisherigen Wiki zu 2.4.0. Sie ersetzen weder Release-Pakete noch das vollständige Changelog. Vor der Nutzung unveröffentlichter Funktionen die tatsächlich installierte Version prüfen.
 
+## GLPI Superpowers 4.2.0
+
+Schnellfilter und Sortierung aktualisieren die Ticketliste nach Möglichkeit ohne Seitenwechsel. Beim Speichern lädt GLPI nur neue Protokolleinträge in die Ansicht. Laden Sie nach dem Update von 4.1.0 offene Tabs neu. Ihre Einstellungen bleiben erhalten.
+
 ## GLPI Superpowers 4.1.0
 
 Arbeitsliste und E-Mail-Editor verwenden dieselben Symbole für den Ticketstatus. Schalter sind in hellen und dunklen Farbschemata besser erkennbar. Laden Sie nach dem Update von 4.0.0 offene Tabs neu. Ihre Einstellungen bleiben erhalten.

@@ -6,6 +6,10 @@
 
 Estas notas explicam o que mudou para usuários e administradores desde a versão anterior da wiki, que descrevia a versão 2.4.0. Não substituem os arquivos das versões publicadas nem o histórico completo de alterações. Confira a versão instalada antes de contar com um recurso ainda não lançado.
 
+## GLPI Superpowers 4.2.0
+
+Os filtros rápidos e a ordenação atualizam a lista de chamados sem recarregar a página sempre que possível. Após salvar, a visualização do chamado solicita apenas os novos registros do histórico. Após atualizar da versão 4.1.0, recarregue as abas abertas. As configurações são mantidas.
+
 ## GLPI Superpowers 4.1.0
 
 A lista de trabalho e o editor de e-mail usam os mesmos ícones para os estados dos chamados. Os interruptores têm mais contraste nos temas claros e escuros. Após atualizar a partir da versão 4.0.0, recarregue as abas abertas. As configurações são mantidas.

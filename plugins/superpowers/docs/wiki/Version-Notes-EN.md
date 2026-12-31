@@ -6,6 +6,10 @@
 
 These notes explain the behavior relevant to users and administrators since the previous wiki, which described 2.4.0. They are not a replacement for release artifacts or the full changelog. Check your installed version before assuming an unreleased feature is available.
 
+## GLPI Superpowers 4.2.0
+
+Quick filters and sorting update the ticket list in place when possible. After a save, the ticket view requests only new log entries. Reload open tabs after upgrading from 4.1.0. Your settings are preserved.
+
 ## GLPI Superpowers 4.1.0
 
 The worklist and mail editor use the same ticket status icons. Switches have stronger contrast in light and dark themes. After updating from 4.0.0, reload open tabs. No settings need to change.
