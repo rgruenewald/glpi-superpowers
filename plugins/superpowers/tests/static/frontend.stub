@@ -8,6 +8,8 @@ namespace Glpi\Exception\Http;
 
 class AccessDeniedHttpException extends \RuntimeException {}
 
+class BadRequestHttpException extends \RuntimeException {}
+
 namespace Glpi\Toolbox;
 
 final class FrontEnd

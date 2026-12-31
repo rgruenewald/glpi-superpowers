@@ -42,9 +42,9 @@ final class TicketGroups
         $params['export_all'] = 1;
         $data = Search::prepareDatasForSearch(Ticket::class, $params, [$field]);
         $visible = array_fill_keys(array_map('intval', explode(',', (string) ($request['visible'] ?? ''))), true);
-        // For simple numeric primary sorts each key occupies one contiguous run. Secondary
+        // For numeric keys and date periods each key occupies one contiguous run. Secondary
         // ordering cannot affect its start. Leave complex filters and other sorts to GLPI.
-        $aggregate = in_array($field, [3, 12], true) && (int) ($data['search']['sort'][0] ?? 0) === $field
+        $aggregate = in_array($field, [3, 12, 15, 19], true) && (int) ($data['search']['sort'][0] ?? 0) === $field
             && !array_diff($data['search']['sort'], [1, 2, 3, 12, 15, 19])
             && count($visible) <= 1000 && empty($data['search']['metacriteria']) && empty($data['search']['all_search']);
         foreach ($data['search']['criteria'] as $rule) {
@@ -63,12 +63,25 @@ final class TicketGroups
         $query = $data['sql']['search'];
         $sql = $query->getQuery();
         $bindings = $query->getParams();
+        $today = date('Y-m-d');
+        $yesterday = date('Y-m-d', strtotime('yesterday'));
+        $monday = date('Y-m-d', strtotime('monday this week'));
         if ($aggregate) {
             $direction = ($data['search']['order'][0] ?? null) === 'ASC' ? 'ASC' : 'DESC';
             $column = 'ITEM_Ticket_' . $field;
             $slots = implode(',', array_fill(0, count($visible), '?'));
-            $sql = "SELECT $column, CASE WHEN id IN ($slots) THEN id END AS member_id, COUNT(*) AS quantity
-                    FROM ($sql) AS tickets GROUP BY $column, member_id ORDER BY $column $direction";
+            $keyColumn = $column;
+            if ($field === 15 || $field === 19) {
+                // Match PHP's local boundaries, including Sunday on a Monday.
+                // A fixed-width period key avoids returning every timestamp to PHP.
+                $keyColumn = 'period_key';
+                $sql = "SELECT id, CASE WHEN DATE($column) > ? THEN 4 WHEN DATE($column) = ? THEN 3
+                        WHEN DATE($column) = ? THEN 2 WHEN DATE($column) >= ? THEN 1 ELSE 0 END AS period_key
+                        FROM ($sql) AS dated";
+                $bindings = [$today, $today, $yesterday, $monday, ...$bindings];
+            }
+            $sql = "SELECT $keyColumn, CASE WHEN id IN ($slots) THEN id END AS member_id, COUNT(*) AS quantity
+                    FROM ($sql) AS tickets GROUP BY $keyColumn, member_id ORDER BY $keyColumn $direction";
             $bindings = array_merge(array_keys($visible), $bindings);
         }
         $db = DBConnection::getReadConnection();
@@ -82,13 +95,12 @@ final class TicketGroups
         $peopleOnly = ($field === 4 || $field === 5) && ($request['summary_view'] ?? null) === 'people'
             && ($request['visible'] ?? '') === '';
         $unassigned = null;
-        $today = date('Y-m-d');
-        $yesterday = date('Y-m-d', strtotime('yesterday'));
-        $monday = date('Y-m-d', strtotime('monday this week'));
         while ($row = $db->fetchAssoc($result)) {
             $raw = (string) ($row['ITEM_Ticket_' . $field] ?? '');
             $key = $raw;
-            if ($field === 15 || $field === 19) {
+            if (isset($row['period_key'])) {
+                $key = ['older', 'week', 'yesterday', 'today', 'future'][(int) $row['period_key']];
+            } elseif ($field === 15 || $field === 19) {
                 $day = substr($raw, 0, 10);
                 $key = match (true) {
                     $day > $today => 'future',

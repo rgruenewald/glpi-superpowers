@@ -1,6 +1,6 @@
 (window.SuperpowersOverview ??= {}).search = function (dependencies) {
   'use strict';
-  const {button, context, element, root, storagePrefix, t} = dependencies;
+  const {button, context, element, root, storagePrefix, t, groupedUrl = url => url} = dependencies;
 
   // Die action der aktuellen GLPI-Ergebniskarte enthält die angewandten Kriterien
   // und Sortierung, auch nach AJAX und bei einer URL ohne Suchparameter.
@@ -149,7 +149,7 @@
       const {saved, query} = state.view;
       try { sessionStorage.removeItem(storageKey); } catch { /* optional */ }
       if (Number(saved) > 0) location.assign(root + '/front/savedsearch.php?action=load&id=' + Number(saved));
-      else location.assign(root + '/front/ticket.php?' + query);
+      else location.assign(groupedUrl(new URL(root + '/front/ticket.php?' + query, location.origin)));
     };
     clear.addEventListener('click', reset);
     input.addEventListener('input', () => { clear.hidden = !state && !input.value; });
@@ -197,7 +197,7 @@
           sessionStorage.setItem(storageKey, JSON.stringify({key: criteriaKey(params), term, view, filtered: grouped}));
         } catch { /* Suche bleibt auch ohne Sitzungsspeicher möglich. */ }
       }
-      location.assign(url);
+      location.assign(groupedUrl(url));
     });
     return {form, sync, get activeTerm() { return state?.term; }};
   }

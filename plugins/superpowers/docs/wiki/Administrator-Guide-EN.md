@@ -38,6 +38,8 @@ System check reads PHP OPcache and session debug status. Optional local measurem
 
 Both times start at navigation. Do not add them. The resource count includes cached files and may be incomplete. These values do not show when the page became usable. Compare several reloads of the same page with the same profile and cache conditions. Switching measurement off takes effect on the next full load. `window.superpowersTiming`: `responseMs`, `loadMs`, `resources`.
 
+At 30, 60 or 120 seconds, automatic polling also pauses while the list is outside the viewport. Performance preloads the search or detail fields script for the current view. With local measurement enabled, run `performance.getEntriesByName("superpowers:workspace-ready")[0]?.startTime` in the browser console for milliseconds from navigation to the first successful check: the search box or ticket details toggle is initialized, visible and reachable at its center. No value means no successful check. This does not measure the whole page or click latency.
+
 Only the Performance settings page checks whether PHP OPcache is full, whether PHP can write to the local GLPI cache directory, whether the database general query log is enabled and whether any automatic actions are waiting in GLPI mode. Waiting does not mean overdue. Check the system scheduler before switching actions to CLI. The check does not test remote cache availability or CLI execution. Missing permissions or unavailable information leave the status unknown.
 
 ### Navigation & Appearance

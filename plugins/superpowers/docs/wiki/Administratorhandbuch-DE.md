@@ -38,6 +38,8 @@ Die Systemprüfung liest den Status von PHP OPcache und den Debug-Modus der Sitz
 
 Beide Zeiten zählen ab dem Seitenaufruf. Nicht addieren. Die Anzahl kann unvollständig sein und zählt auch Dateien aus dem Cache. Wann die Seite bedienbar war, zeigen diese Werte nicht. Dieselbe Seite mit gleichem Profil und vergleichbarem Cache mehrmals neu laden und die Werte vergleichen. Das Abschalten greift beim nächsten vollständigen Laden. `window.superpowersTiming`: `responseMs`, `loadMs`, `resources`.
 
+Bei 30, 60 oder 120 Sekunden pausieren automatische Abfragen auch außerhalb des sichtbaren Bereichs. Das Performance-Modul lädt je nach Ansicht das Skript für die Suche oder die Detailfelder vor. Bei lokaler Messung zeigt die Browser-Konsole mit `performance.getEntriesByName("superpowers:workspace-ready")[0]?.startTime` die Millisekunden ab dem Seitenaufruf bis zur ersten erfolgreichen Prüfung: Das Suchfeld oder der Schalter für die Ticketdetails ist eingerichtet, sichtbar und in der Mitte erreichbar. Ohne erfolgreichen Treffer fehlt der Wert. Er misst weder die gesamte Seite noch die Antwortzeit eines Klicks.
+
 Nur die Seite mit den Performance-Einstellungen prüft, ob PHP OPcache voll ist, ob PHP in das lokale GLPI-Cacheverzeichnis schreiben darf, ob das allgemeine Abfrageprotokoll der Datenbank aktiv ist und ob automatische Aktionen im GLPI-Modus warten. Wartend heißt nicht überfällig. Prüfen Sie vor der Umstellung auf CLI die Aufgabenplanung des Systems. Die Prüfung testet weder externe Caches noch die CLI-Ausführung. Fehlen Rechte oder Informationen, bleibt der Status unbekannt.
 
 ### Navigation & Darstellung

@@ -24,20 +24,6 @@
     return control;
   }
 
-  function labelNewTicket() {
-    for (const link of document.querySelectorAll('a.btn-primary:has(> .ti-plus)')) {
-      if (link.getAttribute('href') !== root + '/front/ticket.form.php') continue;
-      const labels = link.querySelectorAll(':scope > span:is([aria-hidden=true], .visually-hidden)');
-      if (!labels.length || [...labels].some(label => label.childElementCount)) continue;
-      link.classList.add('sp-new');
-      link.setAttribute('aria-label', t("New ticket"));
-      link.setAttribute('data-bs-original-title', t("New ticket"));
-      if (link.title) link.title = t("New ticket");
-      labels.forEach(label => label.remove());
-      link.append(element('strong', '', t("New ticket")));
-    }
-  }
-
   // GLPI allows both day-first and month-first dates with hyphens.
   function ticketDate(text) {
     const match = text?.match(/^([0-9]{2}|[0-9]{4})[./-]([0-9]{2})[./-]([0-9]{2}|[0-9]{4}) ([0-9]{2}:[0-9]{2}(?::[0-9]{2})?)$/);
@@ -50,7 +36,6 @@
   }
 
   function init() {
-    labelNewTicket();
     if (location.pathname !== root + '/front/ticket.php') return;
     const container = document.querySelector('.search_page > [data-glpi-search-container]');
     const output = container?.querySelector('.search-display-data');
@@ -78,10 +63,14 @@
     const modules = window.SuperpowersOverview;
     const ui = {t, element, button, root};
     const quick = context.quick && modules.quickActions?.({...ui,context});
-    const query = modules.search({...ui, context, storagePrefix});
+    const query = modules.search({...ui, context, storagePrefix, groupedUrl});
     const {createTicketSearch, criteriaKey, saveViewButton} = query;
     const menus = modules.menus({...ui, listUrl: query.listUrl});
     const {dimensions} = menus;
+    // Use the session hint only if this browser has no current or legacy choice.
+    if (dimensions.has(context.groupBy) && preference('groupBy') == null && preference('groupStatus') == null) {
+      unsaved.set('groupBy', context.groupBy);
+    }
     // Carry only unsaved display choices across list navigation, never in the request or saved search.
     const loaded = new URLSearchParams(location.search);
     const validGroup = value => value === 'none' || dimensions.has(value);
@@ -96,23 +85,105 @@
       if (validStyle(style)) unsaved.set('statusStyle', style);
       history.replaceState(history.state, '', location.pathname + location.search + (anchor || ''));
     }
-    function navigateList(url, replace = false) {
+    function groupedUrl(url) {
+      const field = preference('groupBy') ?? (preference('groupStatus') === '1' ? '12' : '');
+      if (dimensions.has(field) && url.searchParams.get('sort[0]') !== field) {
+        menus.orderByGroup(url, '', field);
+      }
+      // GLPI keeps this parameter with the native search. Never promote
+      // fragment-only choices from read-only storage into the request.
+      url.searchParams.delete('sp_group');
+      if (!unsaved.has('groupBy') && (dimensions.has(field) || context.groupBy)) {
+        url.searchParams.set('sp_group', dimensions.has(field) ? field : 'none');
+      }
       if (unsaved.size) {
         const group = unsaved.get('groupBy') === '' ? 'none' : unsaved.get('groupBy');
         const style = unsaved.get('statusStyle');
         url.hash += '#sp-view=' + (validGroup(group) ? group : '') + ':' + (validStyle(style) ? style : '');
-        // A fragment change alone would not remount the result card.
-        if (url.search === location.search) {
-          history.replaceState(history.state, '', url);
-          location.reload();
-          return;
-        }
+      }
+      return url;
+    }
+    function navigateList(url, replace = false) {
+      groupedUrl(url);
+      // A fragment change alone would not remount the result card.
+      if (unsaved.size && url.search === location.search) {
+        history.replaceState(history.state, '', url);
+        location.reload();
+        return;
       }
       if (replace) location.replace(url);
       else location.assign(url);
     }
+    let restoreFocus;
+    const quickHistory = new Map();
+    // GLPI pushes a URL but does not restore the result card on Back/Forward.
+    function replay() {
+      if (!output.isConnected) return;
+      // Keep the draft and its source card together. Multiple traversals
+      // while editing share one close listener and replay the latest URL.
+      const dialog = document.querySelector('.sp-quick-dialog[open], .sp-save-dialog[open]');
+      if (dialog) {
+        dialog.dataset.spReplay = '1';
+        dialog.addEventListener('close', replay, {once:true});
+        return;
+      }
+      const target = quickHistory.get(location.href);
+      if (target) return updateList(new URL(target), true);
+      // Native GLPI AJAX history entries and links are not known to us.
+      // Reload the URL so GLPI restores the exact native result state instead
+      // of leaving the previous result card in place.
+      location.replace(location.href);
+    }
+    function updateList(url, replaying = false) {
+      const fallback = () => replaying ? location.replace(url) : navigateList(url);
+      const $ = window.jQuery;
+      const native = output.querySelector('form.search-form-container[action]');
+      // Keep navigation for saved searches, drafts, repeated inputs and legacy views.
+      if (!native || typeof $ !== 'function' || $.active || unsaved.size || url.hash || location.hash
+        || url.searchParams.has('savedsearches_id') || native.querySelector('[name=savedsearches_id]')?.value > 0
+        || output.querySelector('.massive_action_checkbox:checked, .search-form-container .collapse.show')) {
+        return fallback();
+      }
+      const view = $(output).data('js_class')?.getView?.();
+      if (view?.push_history !== true || view.embedded_mode || typeof view.refreshResults !== 'function'
+        || view.getItemtype?.() !== 'Ticket') return fallback();
+      groupedUrl(url);
+      const overrides = {start:replaying ? Number(url.searchParams.get('start')) || 0 : 0};
+      for (const [key, value] of url.searchParams) {
+        if (key === 'reset' || key === 'start') continue;
+        if (!/^(?:criteria|metacriteria|sort|order)\[/.test(key)
+          && !['sp_group','is_deleted','browse','unpublished','as_map'].includes(key)) return fallback();
+        if (Object.hasOwn(overrides, key)) return fallback();
+        overrides[key] = value;
+      }
+      // GLPI 12 serializes the form synchronously. Do not mix the previous
+      // criteria or sort with the complete replacement, or send reset (which
+      // makes GLPI discard all overrides). GLPI owns AJAX, history and errors.
+      const inputs = [...native.elements].filter(input => !input.disabled && /^(?:criteria|metacriteria|sort|order)\[/.test(input.name));
+      const previous = view.sort_state;
+      const origin = location.href;
+      const restore = query.listUrl(native);
+      const start = new URL(native.action).searchParams.get('start');
+      if (start) restore.searchParams.set('start', start);
+      restoreFocus = document.activeElement?.closest('.sp-quick-sort') ? '.sp-quick-sort' : '.sp-quick-filters';
+      try {
+        inputs.forEach(input => { input.disabled = true; });
+        view.sort_state = null;
+        if (replaying) view.push_history = false;
+        view.refreshResults(overrides);
+        if (!replaying && location.href !== origin) {
+          if (!quickHistory.size) window.addEventListener('popstate', replay);
+          quickHistory.set(origin, restore.href);
+          quickHistory.set(location.href, url.href);
+        }
+      } finally {
+        if (replaying) view.push_history = true;
+        view.sort_state = previous;
+        inputs.forEach(input => { input.disabled = false; });
+      }
+    }
     const {changeEntity, mountEntity, waitForEntity} = modules.entities({...ui, ...menus, alphabet, context});
-    const {quickFilters, quickSort} = modules.filters({...ui, ...menus, ...query, alphabet, context, navigateList});
+    const {quickFilters, quickSort} = modules.filters({...ui, ...menus, ...query, alphabet, context, navigateList:updateList});
     const {ticketGroups} = modules.groups({
       ...ui, ...menus, alphabet, preference, navigateList, quickSort, criteriaKey, listUrl: query.listUrl,
     });
@@ -133,7 +204,7 @@
       history.replaceState(history.state, '', location.pathname + '?' + loaded + location.hash);
     }
     const syncSidebar = window.SuperpowersSidebar?.(output, {
-      context, root, storagePrefix, t, alphabet, element, button, criteriaKey, changeEntity, searchGroups,
+      context, root, storagePrefix, t, alphabet, element, button, criteriaKey, changeEntity, searchGroups, groupedUrl,
     });
     for (const event of ['click','auxclick','contextmenu']) {
       output.addEventListener(event,e => {
@@ -150,6 +221,7 @@
       if (middle && !middle.closest('form')) middle.before(search.form);
       else container.prepend(search.form);
       search.sync();
+      window.superpowersMeasureControl?.(search.form.querySelector('input[type="search"]'));
       const label = output.querySelector('.show-search-filters span');
       if (label && !label.childElementCount) {
         const name = label.textContent.trim();
@@ -167,6 +239,13 @@
       }
       updateResults(container);
       if (quick) quick(output);
+      if (restoreFocus) {
+        // GLPI can remove the old card a task before inserting the new one.
+        if (document.activeElement === document.body) {
+          output.querySelector(restoreFocus + ' .sp-list-button')?.focus({preventScroll:true});
+        }
+        if (document.activeElement !== document.body) restoreFocus = null;
+      }
       rememberWorkGroup(output);
       if (middle && !middle.closest('form')) {
         const controls = middle.parentElement;

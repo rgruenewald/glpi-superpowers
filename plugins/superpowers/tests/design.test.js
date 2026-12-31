@@ -20,6 +20,81 @@ async function surface(t) {
     return page;
 }
 
+test('native ticket controls stay visible before workspace scripts, even if they never run', async t => {
+    const page = await surface(t);
+    await page.evaluate(() => {
+        document.head.insertAdjacentHTML('beforeend', '<meta name="ticketworkspace-overview" data-list="1"><meta name="sp-ticket-details">');
+        document.body.innerHTML = '<div class="page-body"><div class="search_page"><div class="search-container" data-glpi-search-container><button>Search</button></div></div></div>'
+            + '<div id="navigationheader">Ticket</div><div class="card-tabs"><nav id="tabspanel"><button>Tab</button></nav></div>';
+    });
+    for (const width of [1440, 360]) {
+        await page.setViewportSize({width, height:800});
+        for (const dark of ['0','1']) {
+            await page.evaluate(value => document.documentElement.dataset.glpiThemeDark = value, dark);
+            assert.deepEqual(await page.locator('.search-container,#navigationheader,#tabspanel').evaluateAll(nodes =>
+                nodes.map(node => getComputedStyle(node).visibility)), ['visible','visible','visible']);
+            assert.equal(await page.locator('.page-body').evaluate(node => getComputedStyle(node).paddingLeft), '8px');
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        }
+    }
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator('button:focus').textContent(), 'Search');
+});
+
+test('ticket startup reserves the sidebar grip and the detail page gutter', async t => {
+    const page = await surface(t);
+    await page.setViewportSize({width:1440,height:900});
+    await page.evaluate(() => {
+        document.head.insertAdjacentHTML('beforeend', '<meta name="ticketworkspace-overview" data-list="1">');
+        document.body.innerHTML = '<div class="search_page" style="display:flex"><aside class="saved-searches-panel ticket d-none" hidden></aside>'
+            + '<div data-glpi-search-container><button>Search</button></div></div>';
+    });
+    const reserved = () => page.locator('.search_page').evaluate(node => getComputedStyle(node, '::before').width);
+    assert.equal(await reserved(), '248px');
+    await page.locator('.search_page').evaluate(node => node.classList.add('sp-ticket-grid'));
+    assert.notEqual(await reserved(), '248px');
+    await page.evaluate(() => {
+        document.head.insertAdjacentHTML('beforeend', '<meta name="sp-ticket-details">');
+        document.body.innerHTML = '<div class="page-body" style="margin:24px;padding:16px"><div class="container-fluid" style="padding:16px"><div id="navigationheader">Ticket</div></div></div>';
+    });
+    const position = () => page.locator('#navigationheader').evaluate(node => node.getBoundingClientRect().top);
+    const before = await position();
+    await page.locator('.container-fluid').evaluate(node => node.insertAdjacentHTML('beforeend', '<div class="sp-work"></div>'));
+    assert.equal(await position(), before);
+});
+
+test('sidebar startup uses saved width and visibility only on desktop', async t => {
+    const page = await surface(t);
+    await page.route('https://glpi.invalid/front/ticket.php', route => route.fulfill({contentType:'text/html', body:
+        '<meta name="ticketworkspace-overview" data-list="1"><div class="search_page" style="display:flex">' +
+        '<aside class="saved-searches-panel ticket d-none"><div id="itemtype-filtered"></div></aside>' +
+        '<div data-glpi-search-container><div class="search-display-data"><button class="show-saved-searches" data-itemtype="Ticket"></button></div></div></div>'}));
+    for (const [width,visibility,stored,settings,expected] of [
+        [1440,'closed',330,{},40], [1440,'open',330,{},338], [1080,'open',550,{},1080 * .34 + 8],
+        [1080,null,330,{},40], [1440,'closed',330,{visibility:false,width:false},248], [390,'open',330,{},0],
+    ]) {
+        await page.setViewportSize({width,height:800});
+        await page.goto('https://glpi.invalid/front/ticket.php');
+        await page.addStyleTag({path:require.resolve('../public/css/overview.css')});
+        await page.addStyleTag({content:'body{margin:0}.d-none{display:none!important}*{box-sizing:border-box}'});
+        await page.evaluate(([visibility, stored, sidebar]) => {
+            const key = 'ticketworkspace..7.sidebar';
+            if (visibility) localStorage.setItem(key, visibility);
+            else localStorage.removeItem(key);
+            localStorage.setItem(key+'.width', stored);
+            document.querySelector('meta').content = JSON.stringify({user:7,sidebar});
+            document.querySelector('.search_page').style.width = '100%';
+        }, [visibility,stored,settings]);
+        await page.addScriptTag({path:require.resolve('../public/js/overview-sidebar.js')});
+        const left = () => page.locator('[data-glpi-search-container]').evaluate(node => node.getBoundingClientRect().left);
+        const before = await left();
+        await require('./workspace-assets.cjs').loadWorkspace(page, 'overview');
+        assert.equal(await page.locator('.sp-sidebar-rail').count(), 1);
+        assert.equal(await left(), before, width + ' ' + visibility);
+        assert.ok(Math.abs(before - expected) < .02, width + ' ' + visibility);
+    }
+});
+
 function luminance(png, x) {
     const offset = (Math.floor(png.height / 2) * png.width + x) * 4;
     return [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {

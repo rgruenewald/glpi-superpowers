@@ -165,6 +165,39 @@ test('card replacement retains the saved title and revision and detaches old han
         return listeners.filter(item => item.type === type).length;
     };
     await loadWorkspace(page, 'details');
+    const scans = await page.evaluate(async () => {
+        const tabs = document.querySelector('#tabspanel');
+        const timeline = document.querySelector('#itil-timeline');
+        let count = 0;
+        tabs.querySelectorAll = function (...args) {
+            count++;
+            return Element.prototype.querySelectorAll.apply(this, args);
+        };
+        const note = timeline.appendChild(document.createElement('span'));
+        for (let i = 0; i < 10; i++) {
+            note.textContent = String(i);
+            await Promise.resolve();
+        }
+        note.remove();
+        await Promise.resolve();
+        delete tabs.querySelectorAll;
+        return count;
+    });
+    assert.equal(scans, 0, 'timeline edits must not rescan the tab bar');
+    const titleHidden = await page.evaluate(async () => {
+        const block = document.createElement('div');
+        block.className = 'ITILContent';
+        block.innerHTML = '<div class="read-only-content"><div class="card-title card-header">Original</div></div>';
+        document.querySelector('#itil-timeline').append(block);
+        await Promise.resolve();
+        const title = block.querySelector('.card-title');
+        const duplicate = title.hidden;
+        title.textContent = 'New title';
+        await Promise.resolve();
+        block.remove();
+        return [duplicate, title.hidden];
+    });
+    assert.deepEqual(titleHidden, [true, false]);
     const start = async () => {
         await page.locator('.sp-options > button').dispatchEvent('show.bs.dropdown');
         await page.getByRole('button', {name:'Getting started'}).click();
@@ -417,9 +450,26 @@ test('saving ticket status refreshes the task reminder without changing the read
     assert.deepEqual(await page.evaluate(() => window.reads), ['status','status']);
 });
 
+test('ticket tabs stay native until GLPI selects a tab', async t => {
+    const page = await freshPage(t);
+    await page.setContent(`<meta name="sp-ticket-details" content='{"id":1,"features":{"knowledge":false}}'>` +
+        '<div id="navigationheader"></div><div class="card-tabs"><nav id="tabspanel">' +
+        '<button data-bs-toggle="tab" data-bs-target="#tab-Ticket_main-1">Ticket</button>' +
+        '<button data-bs-toggle="tab" data-bs-target="#other">Other</button></nav>' +
+        '<div class="tab-content"><div id="tab-Ticket_main-1"></div><div id="other"></div></div></div>');
+    await page.evaluate(() => { window.bootstrap = {Dropdown:class {},Tab:class {}}; });
+    await loadWorkspace(page, 'details');
+    const tabs = page.locator('#tabspanel');
+    assert.equal(await tabs.evaluate(node => node.classList.contains('sp-ticket-tabs')), false);
+    await tabs.locator('button').last().evaluate(node => node.classList.add('active'));
+    assert.equal(await tabs.evaluate(node => node.classList.contains('sp-ticket-tabs')), true);
+});
+
 async function logTimeline(t, visible = false) {
     const page = await freshPage(t);
     page.setDefaultTimeout(2500);
+    await page.route('https://fixture.invalid/ticket', route => route.fulfill({contentType:'text/html', body:'<main id="ticket"></main>'}));
+    await page.goto('https://fixture.invalid/ticket');
     await page.setContent(`<meta name="sp-ticket-details" content='{"id":1,"user":1,"root":"","layout":{"fields":{},"groups":{}},"features":{"logs":${visible},"agenda":false}}'>
         <div id="navigationheader"></div><div class="card-tabs"><nav id="tabspanel">
         <button class="active" data-bs-toggle="tab" data-bs-target="#tab-Ticket_main-1">Ticket</button></nav>
@@ -439,7 +489,7 @@ async function logTimeline(t, visible = false) {
         });
         // Deliberately allow responses after abort to exercise stale response handling.
         window.fetch = (url, options) => new Promise(resolve => {
-            if (url.startsWith('/ajax/common.tabs.php?')) calls.push({resolve,signal:options.signal});
+            if (url.startsWith('/plugins/superpowers/ajax/ticket_logs.php?')) calls.push({resolve,signal:options.signal,url});
         });
     });
     await loadWorkspace(page, 'details');
@@ -450,9 +500,10 @@ async function logTimeline(t, visible = false) {
         count:() => page.evaluate(() => calls.length),
         ids:() => page.evaluate(() => [...card.querySelectorAll('.Log')].map(log => log.id)),
         reply:(index, ids) => page.evaluate(([i, logs]) => {
-            const entries = logs?.map(id => `<div class="timeline-item Log" data-itemtype="Log" id="Log_${id}" data-items-id="${id}">
-                <div class="timeline-content"><div class="card-body"><b>Change ${id}</b><script>unexpected()</script></div></div></div>`).join('');
-            calls[i].resolve({ok:!!logs,text:async () => `<div id="itil-timeline"><div class="itil-timeline">${entries}</div></div>`});
+            const entries = logs?.[0] && typeof logs[0] === 'object' ? logs
+                : logs?.filter(id => id > 1).map(id => ({id, before:id === 2 ? 'Log_1' : logs.includes(2) ? 'Log_2' : 'Log_1', text:'Change ' + id,
+                by:'<b>Author</b><script>unexpected()</script>', time:'12:00'})).reverse();
+            calls[i].resolve({ok:!!logs,json:async () => ({entries})});
         }, [index,ids]),
     };
 }
@@ -472,6 +523,7 @@ test('timeline logs coalesce hidden saves and refresh once on label or keyboard 
     assert.deepEqual(await ids(),['Log_3','Log_2','Log_1']);
     assert.equal(await page.locator('#Log_3 .sp-log-update > span').textContent(),'Change 3');
     assert.equal(await page.locator('.Log :is(b,script),.Log.d-none').count(),0);
+    assert.equal(await page.evaluate(() => calls[0].url), '/plugins/superpowers/ajax/ticket_logs.php?id=1&after=1');
     await filter.press('Space');
     await filter.press('Space');
     assert.equal(await count(),1);
@@ -503,6 +555,43 @@ test('timeline logs invalidate superseded responses and ignore a removed card', 
     await page.evaluate(() => card.remove());
     await reply(3,[5,3,1]);
     assert.deepEqual(await ids(),['Log_3','Log_1']);
+});
+
+test('timeline logs use the actual non-log successor anchor', async t => {
+    const {page,save,reply,ids} = await logTimeline(t,true);
+    await page.evaluate(() => {
+        const node = document.createElement('div');
+        node.id = 'ITILFollowup_9';
+        node.className = 'timeline-item ITILFollowup';
+        document.querySelector('.itil-timeline').append(node);
+    });
+    await save();
+    await reply(0, [{id:3,before:'ITILFollowup_9',text:'Change 3'}]);
+    await page.waitForSelector('#Log_3');
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.itil-timeline > .timeline-item')].map(node => node.id)),
+        ['Log_1','Log_3','ITILFollowup_9']);
+});
+
+test('timeline logs retry when the current anchor disappears during loading', async t => {
+    const {page,filter,status,save,count,reply} = await logTimeline(t,true);
+    await save();
+    await page.evaluate(() => document.querySelector('#Log_1')?.remove());
+    await reply(0, [{id:3,before:'Log_1',text:'Change 3'}]);
+    await page.waitForFunction(() => document.querySelector('.sp-log-status')?.textContent === 'Saved. Reload for history.');
+    assert.equal(await page.locator('#Log_3').count(), 0);
+    assert.equal(await status.isVisible(), true);
+    await page.evaluate(() => {
+        const node = document.createElement('div');
+        node.id = 'Log_1';
+        node.className = 'timeline-item Log';
+        document.querySelector('.itil-timeline').append(node);
+    });
+    await filter.click();
+    await filter.click();
+    assert.equal(await count(), 2);
+    await reply(1, [{id:3,before:'Log_1',text:'Change 3'}]);
+    await page.waitForSelector('#Log_3');
+    assert.equal(await status.isVisible(), false);
 });
 
 test('timeline logs retry on reopening without replacing a newer conflict message', async t => {

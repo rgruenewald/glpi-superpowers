@@ -48,6 +48,28 @@ final class PageAssets
         $PLUGIN_HOOKS['add_javascript']['superpowers'][] = 'js/detail-settings.js';
     }
 
+    public static function preloadWorkspace(): void
+    {
+        global $PLUGIN_HOOKS;
+        $scripts = $PLUGIN_HOOKS['add_javascript']['superpowers'] ?? [];
+        foreach (['js/workspace/search.js', 'js/workspace/fields.js'] as $script) {
+            if (in_array($script, $scripts, true)) {
+                self::preload($script, '');
+            }
+        }
+    }
+
+    private static function preload(string $script, string $suffix): void
+    {
+        global $PLUGIN_HOOKS;
+        $root = rtrim($GLOBALS['CFG_GLPI']['root_doc'] ?? '', '/');
+        $version = \Glpi\Toolbox\FrontEnd::getVersionCacheKey(PLUGIN_SUPERPOWERS_VERSION);
+        $PLUGIN_HOOKS['add_header_tag' . $suffix]['superpowers'][] = [
+            'tag' => 'link',
+            'properties' => ['rel' => 'preload', 'as' => 'script', 'href' => "$root/plugins/superpowers/$script?v=$version"],
+        ];
+    }
+
     public static function finish(bool $layoutEditor): void
     {
         global $PLUGIN_HOOKS;
@@ -66,12 +88,7 @@ final class PageAssets
                 if (!in_array($script, ['js/navigation.js', 'js/header.js', 'js/overview.js', 'js/details.js', 'js/branding.js'], true)) {
                     continue;
                 }
-                $root = rtrim($GLOBALS['CFG_GLPI']['root_doc'] ?? '', '/');
-                $version = \Glpi\Toolbox\FrontEnd::getVersionCacheKey(PLUGIN_SUPERPOWERS_VERSION);
-                $PLUGIN_HOOKS['add_header_tag' . $suffix]['superpowers'][] = [
-                    'tag' => 'link',
-                    'properties' => ['rel' => 'preload', 'as' => 'script', 'href' => "$root/plugins/superpowers/$script?v=$version"],
-                ];
+                self::preload($script, $suffix);
             }
         }
         // The editor also needs the native menu when the module or the current profile is disabled.

@@ -45,7 +45,11 @@ class ExecutionTests(unittest.TestCase):
 
     def test_workspace_contract(self):
         expected = reports['expected_cases']()
-        self.assertEqual(len(expected), 8)
+        self.assertEqual(len(expected), 10)
+        self.assertIn(('workspace-smoke.spec.js',
+                       'Performance measures mounted controls and reuses only the current workspace preload'), expected)
+        self.assertIn(('workspace-smoke.spec.js',
+                       'Ticket grouping reaches the native first response after a search reset'), expected)
         self.assertIn(('workspace-smoke.spec.js',
                        'Compact worklist requires disabled queue tools and preserves ticket access'), expected)
         self.check_inventory(expected)

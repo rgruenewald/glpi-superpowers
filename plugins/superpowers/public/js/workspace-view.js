@@ -1,3 +1,29 @@
+// Shared by the list and the ticket form, independently of list controls.
+(() => {
+  'use strict';
+  if (!window.document?.querySelector('meta[name="ticketworkspace-overview"]')) return;
+  const t = window.SuperpowersTranslate || (text => text);
+  const root = window.CFG_GLPI?.root_doc || '';
+  function labelNewTicket() {
+    for (const link of document.querySelectorAll('a.btn-primary:has(> .ti-plus)')) {
+      if (link.getAttribute('href') !== root + '/front/ticket.form.php') continue;
+      const labels = link.querySelectorAll(':scope > span:is([aria-hidden=true], .visually-hidden)');
+      if (!labels.length || [...labels].some(label => label.childElementCount)) continue;
+      link.classList.add('sp-new');
+      link.setAttribute('aria-label', t("New ticket"));
+      link.setAttribute('data-bs-original-title', t("New ticket"));
+      if (link.title) link.title = t("New ticket");
+      labels.forEach(label => label.remove());
+      const title = document.createElement('strong');
+      title.textContent = t("New ticket");
+      link.append(title);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', labelNewTicket, {once:true});
+  else labelNewTicket();
+})();
+
 // Only a presentation hint. GLPI owns page membership, order and authorization.
 (() => {
   'use strict';
@@ -6,20 +32,30 @@
 
   // GLPI adapter: the applied form and visible ticket links are authoritative after AJAX.
   // Do not store search text, ticket content or a second set of search rules.
+  const pages = new WeakMap();
   function resultPage(output) {
     const native = output.querySelector('form.search-form-container[action]');
     if (!native) return;
-    const applied = new URL(native.action).searchParams;
-    const deleted = native.querySelector('input[type="hidden"][name="is_deleted"]');
-    if (deleted) applied.set('is_deleted', deleted.value);
-    const saved = Number(native.querySelector('input[name=savedsearches_id]')?.value || applied.get('savedsearches_id'));
-    const ids = [...output.querySelectorAll('.sp-open-ticket [data-searchopt-content-id="1"] a[href*="/front/ticket.form.php?"]')]
-      .map(link => Number(new URL(link.href).searchParams.get('id'))).filter(id => Number.isSafeInteger(id) && id > 0);
-    return {applied, saved, ids};
+    const deleted = native.querySelector('input[type="hidden"][name="is_deleted"]')?.value;
+    const selection = native.querySelector('input[name=savedsearches_id]')?.value;
+    const links = output.querySelectorAll('.sp-open-ticket [data-searchopt-content-id="1"] a[href*="/front/ticket.form.php?"]');
+    if (!links.length || links.length > 100) return;
+    // Rows may move or disappear without replacement of the native form.
+    const previous = pages.get(native);
+    const action = native.action;
+    const hrefs = Array.from(links, link => link.href);
+    if (previous?.action === action && previous.deleted === deleted && previous.selection === selection
+      && previous.hrefs.length === hrefs.length && hrefs.every((href, i) => href === previous.hrefs[i])) return previous;
+    const applied = new URL(action).searchParams;
+    if (deleted !== undefined) applied.set('is_deleted', deleted);
+    const saved = Number(selection || applied.get('savedsearches_id'));
+    const ids = hrefs.map(href => Number(new URL(href).searchParams.get('id'))).filter(id => Number.isSafeInteger(id) && id > 0);
+    const page = {action, deleted, selection, hrefs, applied, saved, ids};
+    pages.set(native, page);
+    return page;
   }
 
-  function resultGroup({applied, saved}, context, searchGroups) {
-    if (saved > 0) return searchGroups.get(saved);
+  function resultGroup({applied}, context) {
     if (applied.get('is_deleted') === '1') return;
     const signature = params => {
       if (params.get('criteria[0][link]') === 'AND') params.delete('criteria[0][link]');
@@ -39,11 +75,14 @@
     if (!context.viewKey) return;
     const key = storageKey(root, context.user);
     try {
-      sessionStorage.removeItem(key);
       const page = resultPage(output);
-      if (!page?.ids.length || page.ids.length > 100) return;
-      const label = resultGroup(page, context, searchGroups);
-      if (label) sessionStorage.setItem(key, JSON.stringify({viewKey: context.viewKey, label, ids: page.ids}));
+      // Saved group names can arrive late with the GLPI sidebar.
+      const label = page?.ids.length && (page.saved > 0 ? searchGroups.get(page.saved)
+        : (page.preset ??= resultGroup(page, context) || ''));
+      const value = label ? JSON.stringify({viewKey: context.viewKey, label, ids: page.ids}) : null;
+      if (sessionStorage.getItem(key) === value) return;
+      if (value) sessionStorage.setItem(key, value);
+      else sessionStorage.removeItem(key);
     } catch { /* The worklist can always use its generic heading. */ }
   }
 

@@ -38,6 +38,8 @@ O diagnóstico verifica o PHP OPcache e o modo de depuração da sessão. A medi
 
 Os dois tempos contam desde o início da navegação. Não os some. A contagem inclui arquivos em cache e pode estar incompleta. Esses valores não indicam quando foi possível usar a página. Compare várias recargas da mesma página com o mesmo perfil e cache semelhante. A desativação entra em vigor no próximo carregamento completo. `window.superpowersTiming`: `responseMs`, `loadMs`, `resources`.
 
+Com 30, 60 ou 120 segundos, as consultas automáticas também pausam quando a lista está fora da área visível. O script de pesquisa ou dos campos de detalhes é pré-carregado conforme a tela. Com a medição local, `performance.getEntriesByName("superpowers:workspace-ready")[0]?.startTime` no console do navegador indica os milissegundos desde a navegação até a primeira verificação bem-sucedida: o campo de pesquisa ou o botão de detalhes está inicializado, visível e acessível no centro. Sem sucesso, não há valor. Isso não mede a página inteira nem a latência de um clique.
+
 Somente a página de configurações de desempenho verifica se o PHP OPcache está cheio, se o PHP pode gravar no diretório de cache local do GLPI, se o log geral de consultas está ativo e se há ações automáticas em espera no modo GLPI. Em espera não significa em atraso. Confira o agendador do sistema antes de mudar para o modo CLI. A verificação não testa caches remotos nem a execução pela CLI. Sem permissões ou informações suficientes, o estado permanece desconhecido.
 
 ### Navegação e aparência

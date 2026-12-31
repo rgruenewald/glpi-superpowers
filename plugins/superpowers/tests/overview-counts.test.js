@@ -103,6 +103,65 @@ async function openFilters(page, query, available) {
     await page.goto('https://glpi.invalid/front/ticket.php');
 }
 
+async function historyPage(t) {
+    const page = await newPage(t);
+    page.setDefaultTimeout(3000);
+    await openFilters(page, 'criteria[0][field]=12&criteria[0][value]=notold', {unread:87101});
+    await page.evaluate(() => {
+        window.bootstrap = {Dropdown:{getInstance() {}}};
+        window.output = document.querySelector('.search-display-data');
+        window.template = output.innerHTML;
+        window.changes = [];
+        const view = {push_history:true, getItemtype:() => 'Ticket', refreshResults() {
+            changes.push(this.push_history);
+            if (this.push_history) history.pushState({}, '', '?start=0');
+            output.replaceChildren();
+        }};
+        window.jQuery = () => ({data:() => ({getView:() => view})});
+    });
+    await loadWorkspace(page, 'overview');
+    await page.locator('.sp-quick-filters').getByText('Unread', {exact:true}).click();
+    assert.deepEqual(await page.evaluate(() => changes), [true]);
+    return page;
+}
+
+test('quick filter waits for the replacement card without stealing focus', async t => {
+    const page = await historyPage(t);
+    await page.evaluate(() => { output.innerHTML = template; });
+    assert.equal(await page.locator('.sp-quick-filters .sp-list-button').evaluate(node => node === document.activeElement), true);
+    await page.goBack();
+    await page.evaluate(() => {
+        const other = document.body.appendChild(document.createElement('button'));
+        other.id = 'other';
+        other.focus();
+        output.innerHTML = template;
+    });
+    assert.equal(await page.locator('#other:focus').count(), 1);
+});
+
+test('Back defers card replacement until the single-ticket note dialog closes', async t => {
+    const page = await historyPage(t);
+    await page.evaluate(() => { output.innerHTML = template; });
+    await page.addScriptTag({path:require.resolve('../public/js/workspace/quick-write.js')});
+    await page.evaluate(async () => {
+        window.fetch = async (_, {body}) => Response.json(body.has('revision') ? {noted:11} : {revision:'v1'});
+        const element = (tag, className, text='') => Object.assign(document.createElement(tag), {className,textContent:text});
+        const write = SuperpowersOverview.quickWrite({root:'', t:s=>s, element, button:(label,c)=>element('button',c,label)});
+        await write({card:output.querySelector('.search-card'), action:'note', ids:[11],
+            anchor:output.querySelector('.sp-list-button'), label:'Note'});
+    });
+    const dialog = page.locator('.sp-quick-dialog');
+    await dialog.locator('textarea').fill('Draft');
+    await page.goBack();
+    assert.deepEqual(await page.evaluate(() => changes), [true]);
+    assert.equal(await page.locator('.search-card').count(), 1);
+    assert.equal(await dialog.locator('textarea').inputValue(), 'Draft');
+    await dialog.getByText('Note', {exact:true}).and(dialog.locator('button')).click();
+    await dialog.getByText('Close', {exact:true}).click();
+    await page.waitForFunction(() => changes.length > 1);
+    assert.deepEqual(await page.evaluate(() => changes), [true,false]);
+});
+
 test('closed quick filters discard delayed counts and retry only unfinished requests', async t => {
     const page = await newPage(t);
     page.setDefaultTimeout(2500);

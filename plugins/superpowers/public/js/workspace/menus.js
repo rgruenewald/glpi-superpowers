@@ -58,7 +58,10 @@
     week: t("Earlier this week"), older: t("Older"), future: t("Future")};
 
   function orderedUrl(native, previous, next) {
-    const url = listUrl(native);
+    return orderByGroup(listUrl(native), previous, next);
+  }
+
+  function orderByGroup(url, previous, next) {
     const params = url.searchParams;
     const sorts = [];
     for (const key of [...params.keys()]) {
@@ -81,6 +84,8 @@
     return url;
   }
 
+  // Do not share across GLPI result replacements, even for the same URL.
+  const pending = new Map();
   async function summary(native, field, ids = null) {
     const params = listUrl(native).searchParams;
     params.set('dimension', field);
@@ -92,9 +97,19 @@
       if (ids === null) params.set('summary_view', 'people');
     }
     if (ids?.length) params.set('visible', ids.join(','));
-    const response = await fetch(root + '/plugins/superpowers/ajax/ticket_groups.php?' + params, {cache: 'no-store'});
-    if (!response.ok) throw new Error('Ticket groups unavailable');
-    return response.json();
+    const url = root + '/plugins/superpowers/ajax/ticket_groups.php?' + params;
+    if (!pending.has(native)) pending.set(native, new Map());
+    const requests = pending.get(native);
+    if (!requests.has(url)) {
+      requests.set(url, fetch(url, {cache: 'no-store'}).then(response => {
+        if (!response.ok) throw new Error('Ticket groups unavailable');
+        return response.json();
+      }).finally(() => {
+        requests.delete(url);
+        if (!requests.size) pending.delete(native);
+      }));
+    }
+    return requests.get(url);
   }
 
   function groupName(field, group) {
@@ -167,5 +182,5 @@
   }
 
   return {dimensions, fieldIcons, shortField, listMenu, choice, clearChoice, advancedRules, menuSearch,
-    groupName, summary, orderedUrl};
+    groupName, summary, orderedUrl, orderByGroup};
 };

@@ -1,5 +1,21 @@
 (() => {
     'use strict';
+    // Workspace calls this only after installing its handlers. No document-wide
+    // observer, synthetic clicks, control names or ticket data in the trace.
+    let recorded = false;
+    window.superpowersMeasureControl = control => {
+        if (recorded || !control || typeof performance.mark !== 'function') return;
+        requestAnimationFrame(() => {
+            if (recorded || document.hidden || !control.isConnected || control.matches(':disabled, [aria-disabled="true"]')
+                || control.closest('[inert]') || control.checkVisibility?.({opacityProperty:true, visibilityProperty:true}) === false) return;
+            const rect = control.getBoundingClientRect();
+            if (!rect.width || !rect.height || !control.contains(document.elementFromPoint(
+                rect.left + rect.width / 2, rect.top + rect.height / 2))) return;
+            performance.mark('superpowers:workspace-ready');
+            recorded = true;
+        });
+    };
+
     function showTiming({responseMs, loadMs, resources}) {
         const labels = document.querySelector('meta[name="superpowers-timing"]')?.content;
         const main = document.querySelector('main#page');

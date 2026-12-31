@@ -65,7 +65,19 @@
     const headers = [...table.tHead.rows[0].cells];
     const header = id => headers.find(th => th.dataset.searchoptId === id);
     const ticketLink = 'a[href^="' + root + '/front/ticket.form.php?"]';
-    const get = (row, id) => row.querySelector(':scope > td[data-searchopt-content-id="' + id + '"]');
+    // Resolve direct cells once per render; never cache across GLPI updates.
+    const cells = new Map();
+    const subjects = new Map();
+    for (const row of rows) {
+      const fields = new Map();
+      for (const cell of row.cells) {
+        const id = cell.dataset.searchoptContentId;
+        if (id && cell.tagName === 'TD' && !fields.has(id)) fields.set(id, cell);
+      }
+      cells.set(row, fields);
+      subjects.set(row, fields.get('1')?.querySelector(ticketLink));
+    }
+    const get = (row, id) => cells.get(row).get(id);
     table.classList.add('sp-tickets');
     const names = {'1': t("Subject"), '2': t("No."), '4': shortField('4'),
       '5': shortField('5'), '19': shortField('19'), '15': shortField('15')};
@@ -79,7 +91,7 @@
     }
     // Keep sorted columns available as native sort targets, including their direction.
     const merge = ['4', '80'].filter(id => header(id)?.dataset.sortOrder === 'nosort'
-      && rows.every(row => get(row, '1')?.querySelector(ticketLink) && get(row, id)));
+      && rows.every(row => subjects.get(row) && get(row, id)));
     for (const id of merge) header(id).classList.add('sp-merged');
     const now = new Date();
     const today = now.toDateString();
@@ -88,7 +100,7 @@
     const statusTargets = [];
     for (const row of rows) {
       const title = get(row, '1');
-      const link = title?.querySelector(ticketLink);
+      const link = subjects.get(row);
       if (link) {
         row.classList.add('sp-open-ticket');
         const number = get(row, '2')?.textContent.trim();
@@ -144,7 +156,7 @@
         || window.getSelection()?.toString()) return;
       const cell = event.target.closest('td[data-searchopt-content-id]');
       const row = cell?.closest('tr.sp-open-ticket');
-      if (row) get(row, '1').querySelector(ticketLink)?.click();
+      if (row) row.querySelector(':scope > td[data-searchopt-content-id="1"]')?.querySelector(ticketLink)?.click();
     });
     const info = card.querySelector('.page-infos');
     const range = info?.textContent.trim().match(/^(?:Zeige|Showing|Affichage de) ([0-9]+) (?:bis|to|à) ([0-9]+) (?:von|of|sur) ([0-9]+) (?:Zeilen|rows|entries|lignes|entrées)$/i);

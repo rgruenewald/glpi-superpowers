@@ -202,6 +202,9 @@ function plugin_superpowers_register_modules(array $active, string $path, ?array
             GlpiPlugin\Superpowers\TimelineAuthors::register();
         }
         Board::register();
+        if (!empty($active['performance']) && !isset($_GET['embed'])) {
+            PageAssets::preloadWorkspace();
+        }
     }
     if ($active['knowledge']) {
         KnowledgeSettings::register($path);

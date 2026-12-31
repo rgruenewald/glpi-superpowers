@@ -44,18 +44,17 @@ final class Board
         }
         $list = $path === $front . 'ticket.php';
         $form = $path === $front . 'ticket.form.php';
-        if (($list || ($form && WorkspaceSettings::enabled('details'))) && WorkspaceSettings::enabled('overview')) {
+        if (($list || $form) && WorkspaceSettings::enabled('overview')) {
             $scripts = $list ? ['js/workspace-view.js', 'js/overview-sidebar.js'] : ['js/workspace-view.js'];
             foreach ($scripts as $script) {
                 $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['superpowers'][] = $script;
             }
-        }
-        if (($list || $form) && WorkspaceSettings::enabled('overview')) {
             $context = [
                 'agent' => $agent,
                 'user' => (int) Session::getLoginUserID(),
             ];
             if ($list) {
+                $context['groupBy'] = self::prepareGrouping();
                 $context += self::entities();
                 if (Modules::active('performance')) {
                     $context['idleSeconds'] = (int) Performance::options()['idle'];
@@ -116,10 +115,15 @@ final class Board
                     $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = "css/$style.css";
                 }
             }
-            self::assets('overview', $list ? [
-                ...(isset($context['quick']) ? ['entity-picker', 'native-actions', 'quick-write', 'quick-actions'] : []),
-                'criteria', 'search', 'menus', 'entities', 'filters', 'groups', 'previews', 'toolbar', 'results',
-            ] : []);
+            if ($list) {
+                self::assets('overview', [
+                    ...(isset($context['quick']) ? ['entity-picker', 'native-actions', 'quick-write', 'quick-actions'] : []),
+                    'criteria', 'search', 'menus', 'entities', 'filters', 'groups', 'previews', 'toolbar', 'results',
+                ]);
+            } else {
+                // Only the shared creation link needs the overview styles on forms.
+                self::assets('overview', null);
+            }
         }
         if ($form && self::canUseDetails() && self::positiveId($_GET['id'] ?? null)) {
             $ticket = new Ticket();
@@ -137,17 +141,68 @@ final class Board
                 if (!in_array('css/tiles.css', $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'] ?? [], true)) {
                     $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = 'css/tiles.css';
                 }
+                self::assets('details', ['criteria', 'entity-picker', 'fields', 'worklist', 'timeline', 'compose', 'editor']);
             }
-            self::assets('details', ['criteria', 'entity-picker', 'fields', 'worklist', 'timeline', 'compose', 'editor']);
         }
     }
 
-    /** @param list<string> $dependencies */
-    private static function assets(string $module, array $dependencies): void
+    /** GLPI 12 passes $_GET to QueryBuilder after registering the page assets.
+     * It remembers search parameters in the session, including our display hint.
+     * Never copy criteria or perform a second search to discover the sort order.
+     */
+    private static function prepareGrouping(): ?string
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET' || isset($_GET['embed'])) {
+            return null;
+        }
+        $previous = $_SESSION['glpisearch'][Ticket::class] ?? [];
+        $group = $_GET['sp_group'] ?? $previous['sp_group'] ?? null;
+        if ($group === 'none') {
+            return '';
+        }
+        if (!in_array($group, ['12', '80', '5', '4', '19', '15', '3', '7'], true)) {
+            return null;
+        }
+        if (!empty($_GET['start']) || (!isset($_GET['sp_group']) && (isset($_GET['sort'])
+            || isset($_GET['order']) || !empty($_GET['savedsearches_id'])))) {
+            return $group;
+        }
+        $source = isset($_GET['sort']) ? $_GET : (isset($_GET['reset']) ? Ticket::getDefaultSearchRequest() : $previous);
+        // Ticket::getDefaultSearchRequest() uses scalars, the search form uses arrays.
+        $sort = (array) ($source['sort'] ?? []);
+        $order = (array) ($source['order'] ?? []);
+        if (isset($_GET['reset'])) {
+            // QueryBuilder clears the old session before copying the new parameters.
+            $_GET['sp_group'] = $group;
+        }
+        if (self::positiveId($sort[0] ?? null) === (int) $group) {
+            return $group;
+        }
+        $fields = [(int) $group];
+        $directions = [in_array($group, ['19', '15', '3'], true) ? 'DESC' : 'ASC'];
+        foreach ($sort as $index => $field) {
+            if (!self::positiveId($field)) {
+                return $group;
+            }
+            if ((int) $field !== (int) $group) {
+                $fields[] = (int) $field;
+                $directions[] = ($order[$index] ?? null) === 'DESC' ? 'DESC' : 'ASC';
+            }
+        }
+        $_GET['sort'] = $fields;
+        $_GET['order'] = $directions;
+        return $group;
+    }
+
+    /** @param list<string>|null $dependencies null registers only the stylesheet */
+    private static function assets(string $module, ?array $dependencies): void
     {
         global $PLUGIN_HOOKS;
 
         $PLUGIN_HOOKS[Hooks::ADD_CSS]['superpowers'][] = "css/$module.css";
+        if ($dependencies === null) {
+            return;
+        }
         foreach ($dependencies as $dependency) {
             $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['superpowers'][] = "js/workspace/$dependency.js";
         }

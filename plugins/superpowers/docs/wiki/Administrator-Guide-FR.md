@@ -38,6 +38,8 @@ Le diagnostic vérifie PHP OPcache et le mode débogage de la session. La mesure
 
 Les deux durées partent du début de la navigation. Ne les additionnez pas. Le décompte inclut les fichiers en cache et peut être incomplet. Ces valeurs ne disent pas quand la page est devenue utilisable. Comparez plusieurs rechargements de la même page avec le même profil et un cache comparable. La désactivation prend effet au prochain chargement complet. `window.superpowersTiming`: `responseMs`, `loadMs`, `resources`.
 
+À 30, 60 ou 120 secondes, les requêtes automatiques sont aussi suspendues quand la liste est hors écran. Le script de recherche ou des champs de détail est préchargé selon la vue. Avec la mesure locale, `performance.getEntriesByName("superpowers:workspace-ready")[0]?.startTime` dans la console du navigateur donne les millisecondes depuis la navigation jusqu’au premier contrôle réussi : le champ de recherche ou le bouton des détails est initialisé, visible et accessible en son centre. Sinon, aucune valeur ne figure. Ce contrôle ne mesure ni la page entière ni le délai de réponse à un clic.
+
 Seule la page des paramètres de performance vérifie si PHP OPcache est plein, si PHP peut écrire dans le répertoire du cache local de GLPI, si le journal général des requêtes est activé et si des actions automatiques sont en attente en mode GLPI. Une action en attente n’est pas forcément en retard. Vérifiez le planificateur système avant de passer au mode CLI. Le contrôle ne teste ni les caches distants ni l’exécution CLI. Si les droits ou les informations manquent, le statut reste inconnu.
 
 ### Navigation et apparence

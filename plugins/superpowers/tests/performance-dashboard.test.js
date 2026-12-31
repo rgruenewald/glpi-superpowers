@@ -121,6 +121,25 @@ test('admin page load disclosure is keyboard accessible and uses plain text only
     assert.deepEqual(requests, []);
 });
 
+test('workspace readiness includes only the first mounted and reachable control', async t => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    await page.setContent('<button hidden>Private title</button><input type=search>');
+    await page.addScriptTag({path: require.resolve('../public/js/performance-timing.js')});
+    const marks = () => page.evaluate(() => performance.getEntriesByName('superpowers:workspace-ready').map(e => e.startTime));
+    await page.evaluate(() => window.superpowersMeasureControl(document.querySelector('button')));
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
+    assert.deepEqual(await marks(), []);
+    await page.evaluate(() => window.superpowersMeasureControl(document.querySelector('input')));
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
+    const first = await marks();
+    assert.equal(first.length, 1);
+    await page.evaluate(() => window.superpowersMeasureControl(document.querySelector('input')));
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
+    assert.deepEqual(await marks(), first);
+});
+
 test('local measurement exposes only three integers and never sends a request', async t => {
     const browser = await chromium.launch();
     t.after(() => browser.close());

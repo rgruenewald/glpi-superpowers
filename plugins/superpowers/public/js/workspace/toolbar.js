@@ -110,13 +110,21 @@
         refresh();
       }
     };
+    let inViewport = true;
+    const observer = adaptive && window.IntersectionObserver ? new window.IntersectionObserver(entries => {
+      const wasVisible = inViewport;
+      inViewport = entries[entries.length - 1].isIntersecting;
+      if (!wasVisible && inViewport) refresh();
+    }) : null;
     const stop = () => {
+      observer?.disconnect();
       clearInterval(timer);
       document.removeEventListener?.('visibilitychange', visibility);
       if (adaptive) document.removeEventListener('pointermove', resume);
     };
     const refresh = () => {
       if (!output.isConnected) return stop();
+      if (!inViewport) return;
       if (adaptive && Date.now() - lastActivity >= 60000 && Date.now() - lastChange < idleSeconds * 1000) return;
       const $ = window.jQuery;
       if (typeof $ !== 'function' || $.active || filtersDirty || document.hidden || !navigator.onLine || Date.now() - lastChange < interval) return;
@@ -167,6 +175,7 @@
       }
     };
     const timer = setInterval(refresh, interval);
+    observer?.observe(output);
     document.addEventListener('visibilitychange', visibility);
     if (adaptive) {
       document.addEventListener('pointermove', resume);

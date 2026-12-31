@@ -8,7 +8,8 @@ const source = readFileSync(new URL('../public/js/workspace-view.js', import.met
 test('native search page to worklist: bind the group to the ordered result, user and current scope', () => {
   const window = {};
   const storage = new Map();
-  const sessionStorage = { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value),
+  let writes = 0;
+  const sessionStorage = { getItem: key => storage.get(key), setItem: (key, value) => { writes++; storage.set(key, value); },
     removeItem: key => storage.delete(key) };
   runInNewContext(source, { window, sessionStorage, URL, URLSearchParams });
   const view = window.SuperpowersView;
@@ -23,6 +24,14 @@ test('native search page to worklist: bind the group to the ordered result, user
   }};
   const result = {page:ids.map(id => ({id})), viewKey:data.viewKey};
   const groups = new Map([[42,'Support']]);
+  view.remember(output, data, groups, '');
+  assert.equal(view.heading(data, result), 'Meine Tickets');
+  view.remember(output, data, groups, '');
+  assert.equal(writes, 1, 'opening a result does not rewrite an unchanged page');
+  ids.reverse();
+  view.remember(output, data, groups, '');
+  assert.equal(view.heading(data, result), undefined, 'same form with reordered rows invalidates the hint');
+  ids.reverse();
   view.remember(output, data, groups, '');
   assert.equal(view.heading(data, result), 'Meine Tickets');
   assert.equal(view.heading({...data, user:8}, result), undefined);

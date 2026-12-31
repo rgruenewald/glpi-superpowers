@@ -162,7 +162,7 @@ namespace {
         public array $fields = [];
         public function getID(): int { return 7; }
         public function getEntityID(): int { return 1; }
-        public function can(int $id, int $right): bool { return $id === 7 && $this->getFromDB($id); }
+        public function can(int $id, int $right): bool { return ($id === 7 || ($id === 42 && $right === READ)) && $this->getFromDB($id); }
         public static function canCreate(): bool { return true; }
         public static function canView(): bool { return true; }
     }
@@ -228,8 +228,11 @@ namespace {
         public array $messages = [];
         public int $pendingReads = 0;
         public int $matchQueries = 0;
-        public function request($query): array {
+        public function request($query): array|ArrayIterator {
             $table = $query['FROM'] ?? '';
+            if ($table === 'glpi_plugin_superpowers_senders') {
+                return new ArrayIterator([['email'=>'sender@example.test']]);
+            }
             if (is_string($table) && isset($this->relations[$table])) {
                 check($query === ['FROM'=>$table, 'WHERE'=>['tickets_id'=>7], 'ORDERBY'=>'id'], 'full ordered relation rows');
                 $this->relationReads[] = $table;
@@ -361,6 +364,9 @@ namespace {
         check(in_array('js/header.js', $scripts, true) === $active['navigation'], 'global header follows navigation');
         $links = array_column(array_column($PLUGIN_HOOKS['add_header_tag']['superpowers'] ?? [], 'properties'), 'href');
         check(in_array('/plugins/superpowers/' . $detailsScript . '?v=cache-' . PLUGIN_SUPERPOWERS_VERSION, $links, true) === $active['workspace'], 'preload only enabled ticket scripts');
+        $fields = '/plugins/superpowers/js/workspace/fields.js?v=cache-' . PLUGIN_SUPERPOWERS_VERSION;
+        check(count(array_keys($links, $fields, true)) === (int) ($active['performance'] && $active['workspace']), 'preload only registered detail fields with performance');
+        check(!str_contains(implode(',', $links), 'workspace/search.js'), 'no list preload on forms');
         check(!in_array('css/compact.css', $css, true), 'legacy appearance never overrides native table spacing');
         check(in_array('public/js/compose-dock.js', $scripts, true) === $active['mailer'], 'mailer');
         $uploads = 'public/js/compose-attachments.js';

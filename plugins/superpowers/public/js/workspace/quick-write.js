@@ -166,7 +166,8 @@
       cancel.textContent = t("Close");
       cancel.focus();
       dialog.addEventListener('close',()=>{
-        if (!done.size || !card.isConnected) return;
+        // A deferred history replay refreshes the destination instead.
+        if (!done.size || !card.isConnected || dialog.dataset.spReplay) return;
         const output = card.closest('.search-display-data');
         const view = output && window.jQuery?.(output).data('js_class')?.getView();
         if (!view) return;

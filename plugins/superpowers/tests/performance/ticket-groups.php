@@ -27,9 +27,11 @@ foreach (['glpi_tickets', 'glpi_tickets_users'] as $table) {
 }
 $DB->doQuery("INSERT INTO glpi_tickets (id, name, status, priority, date_mod, is_deleted)
     SELECT seq, CONCAT('Synthetic ', seq), MOD(seq - 1, 6) + 1, MOD(seq - 1, 5) + 1,
-        TIMESTAMP('2025-01-01') + INTERVAL seq SECOND, seq > 30000 FROM seq_1_to_30001");
+        CURRENT_DATE - INTERVAL 10 DAY + INTERVAL MOD(seq, 14) DAY + INTERVAL seq SECOND, seq > 30000 FROM seq_1_to_30001");
 $DB->doQuery('INSERT INTO glpi_tickets_users (tickets_id, users_id, type)
     SELECT seq, 2, 2 FROM seq_1_to_30000 WHERE MOD(seq, 3) = 0');
+
+$DB->doQuery('UPDATE glpi_tickets SET date = date_mod');
 
 function sample(string $name, callable $run): mixed
 {
@@ -74,6 +76,23 @@ foreach ([12, 3, 5] as $field) {
                 throw new RuntimeException('Incorrect group jump');
             }
         }
+    }
+}
+// Compare the aggregate with the full native result, including period boundaries.
+foreach ([[19, 'ASC'], [19, 'DESC'], [15, 'ASC'], [15, 'DESC']] as [$field, $direction]) {
+    $request = $all + ['sort' => [$field, 2], 'order' => [$direction, 'ASC'], 'visible' => '1,5,9,10,11,12,30001'];
+    $summary = sample("date-$field-$direction", static function () use ($request, $field) {
+        $result = TicketGroups::summary($field, $request);
+        ksort($result['membership']);
+        return $result;
+    });
+    // Force the fallback with a nested AND without changing the result set.
+    $fallback = $request;
+    $fallback['criteria'] = [['link'=>'AND', 'criteria'=>$request['criteria']]];
+    $native = TicketGroups::summary($field, $fallback);
+    ksort($native['membership']);
+    if ($summary !== $native || $summary['total'] !== 30000 || count($summary['membership']) !== 6) {
+        throw new RuntimeException('Incorrect period groups or membership');
     }
 }
 function presetCount(array $query, bool $baseline): ?int

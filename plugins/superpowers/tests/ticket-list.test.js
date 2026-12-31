@@ -3,6 +3,42 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const newPage = require('./browser-page.cjs')();
 
+test('new searches request grouping on the first navigation', async t => {
+    const page = await newPage(t);
+    await page.route('https://glpi.test/**', route => route.fulfill({contentType:'text/html', body:
+        `<meta name="ticketworkspace-overview" content='{"user":7}'>
+        <div class="search_page"><div data-glpi-search-container><div class="search-display-data"></div></div></div>`}));
+    await page.goto('https://glpi.test/front/ticket.php');
+    await page.evaluate(() => localStorage.setItem('ticketworkspace..7.groupBy', '12'));
+    await loadWorkspace(page, 'overview');
+    await page.locator('.sp-query input').first().fill('example', {timeout:3000});
+    const request = page.waitForRequest(r => r.isNavigationRequest(), {timeout:3000});
+    await page.locator('.sp-query').evaluate(form => form.requestSubmit());
+    const params = new URL((await request).url()).searchParams;
+    assert.equal(params.get('sort[0]'), '12');
+    assert.equal(params.get('sp_group'), '12');
+    assert.equal(params.get('sort[1]'), '19');
+    assert.equal(params.get('order[1]'), 'DESC');
+});
+
+test('identical group requests share only in-flight work', async t => {
+    const page = await newPage(t);
+    await page.addScriptTag({path: require.resolve('../public/js/workspace/menus.js')});
+    const counts = await page.evaluate(async () => {
+        let calls = 0;
+        window.fetch = async () => { calls++; return Response.json({groups:[]}); };
+        const {summary} = SuperpowersOverview.menus({root:'', t:s => s, listUrl:() => new URL('https://glpi.test/')});
+        const form = document.createElement('form');
+        await Promise.all([summary(form,'12',[1]), summary(form,'12',[1]), summary(form,'12',[2])]);
+        const first = calls;
+        await summary(form,'12',[1]);
+        const refreshed = calls;
+        await Promise.all([summary(form,'12',[1]), summary(document.createElement('form'),'12',[1])]);
+        return [first, refreshed, calls];
+    });
+    assert.deepEqual(counts, [2,3,5]);
+});
+
 test('ticket form labels the creation link without initializing list sorting', async t => {
     const page = await newPage(t);
     await page.route('https://glpi.test/**', route => route.fulfill({contentType:'text/html', body:
@@ -15,7 +51,7 @@ test('ticket form labels the creation link without initializing list sorting', a
             constructor(...args) { super(...args); window.sorters++; }
         };
     });
-    await page.addScriptTag({path: require.resolve('../public/js/overview.js')});
+    await page.addScriptTag({path: require.resolve('../public/js/workspace-view.js')});
     assert.equal(await page.locator('a').textContent(), 'New ticket');
     assert.equal(await page.evaluate(() => window.sorters), 0);
 });

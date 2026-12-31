@@ -5,6 +5,8 @@ import sys
 import xml.etree.ElementTree as ET
 
 SMOKE = [
+    'Performance measures mounted controls and reuses only the current workspace preload',
+    'Ticket grouping reaches the native first response after a search reset',
     'Compact worklist requires disabled queue tools and preserves ticket access',
     'Group-only ticket is unassigned in both overview and worklist',
     'Private search switches to its saved entity and limits results',

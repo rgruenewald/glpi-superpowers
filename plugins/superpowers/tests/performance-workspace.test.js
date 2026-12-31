@@ -4,7 +4,8 @@ const {readFileSync} = require('node:fs');
 const {runInNewContext} = require('node:vm');
 const toolbar = readFileSync(require.resolve('../public/js/workspace/toolbar.js'), 'utf8');
 
-function simulate(seconds) {
+function simulate(seconds, observe = false) {
+  let notify, disconnected = false;
   const events = {}, calls = [];
   let tick, now = 0;
   const view = {push_history: true, refreshResults() {
@@ -19,10 +20,16 @@ function simulate(seconds) {
   const document = {addEventListener(key, fn) { this[key] = fn; }, removeEventListener(key) { delete this[key]; },
     querySelector(selector) { return this.modal && selector.includes('.modal.show'); }};
   const window = {jQuery: () => ({data: () => ({getView: () => view})})};
+  if (observe) window.IntersectionObserver = class {
+    constructor(fn) { notify = fn; }
+    observe(node) { assert.equal(node, output); }
+    disconnect() { disconnected = true; }
+  };
   runInNewContext(toolbar, {window, document, navigator: {onLine: true}, Date: {now: () => now},
     setInterval(fn, ms) { assert.equal(ms, 15000); tick = fn; }, clearInterval() { tick = null; }});
   const changed = window.SuperpowersOverview.toolbar({}).autoRefresh(output, seconds);
   return {document, output, calls, view, changed, window,
+    intersect(isIntersecting) { notify([{isIntersecting}]); }, disconnected: () => disconnected,
     advance(n) { while (n--) { now += 15000; tick?.(); } },
     dirty() { events.input.forEach(fn => fn({target: {closest: () => true}})); },
   };
@@ -169,6 +176,24 @@ test('Adaptive polling keeps keyboard focus on result links until focus leaves',
   s.output.keyboardFocus = false;
   s.advance(1);
   assert.equal(s.calls.length, 4);
+});
+
+test('Adaptive polling pauses outside the viewport and catches up only once', () => {
+  const s = simulate(60, true);
+  s.intersect(false);
+  s.advance(8);
+  assert.equal(s.calls.length, 0);
+  s.intersect(true);
+  s.intersect(true);
+  assert.deepEqual(s.calls, [[120000,false]]);
+  s.intersect(false);
+  s.advance(4);
+  s.dirty();
+  s.intersect(true);
+  assert.equal(s.calls.length, 1);
+  s.output.isConnected = false;
+  s.advance(1);
+  assert.equal(s.disconnected(), true);
 });
 
 test('Returning to a visible idle list catches up once, not while dragging', () => {

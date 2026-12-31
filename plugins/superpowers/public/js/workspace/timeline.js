@@ -33,35 +33,38 @@
       status.textContent = t("Loading …");
       status.hidden = false;
       const controller = request = new AbortController();
-      const params = new URLSearchParams({_glpi_tab:'Ticket$main',_target:data.root+'/front/ticket.form.php',_itemtype:'Ticket',id:data.id});
+      let after = 0;
+      for (const node of history.children) {
+        if (/^Log_[0-9]+$/.test(node.id)) after = Math.max(after, Number(node.id.slice(4)));
+      }
+      const params = new URLSearchParams({id:data.id, after});
       try {
-        const response = await fetch(data.root+'/ajax/common.tabs.php?'+params,{cache:'no-store',redirect:'error',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(12000)])});
+        const response = await fetch(data.root+'/plugins/superpowers/ajax/ticket_logs.php?'+params,
+          {cache:'no-store',redirect:'error',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(12000)])});
         if (!response.ok) throw Error();
-        // Never mount the tab or execute its scripts. Only copy new log text, in GLPI order.
-        const template = document.createElement('template');
-        template.innerHTML = await response.text();
+        const {entries} = await response.json();
         if (controller.signal.aborted || !history.isConnected) return;
-        const entries = [...template.content.querySelectorAll('#itil-timeline > .itil-timeline > .timeline-item[data-itemtype]')];
-        if (!entries.length) throw Error();
-        const known = new Map([...history.children].map(node=>[node.id || node.dataset.itemtype,node]));
-        let before = null;
-        for (const entry of entries.reverse()) {
-          const existing = known.get(entry.id || entry.dataset.itemtype);
-          if (existing) { before = existing; continue; }
-          if (!entry.matches('.Log') || !/^Log_\d+$/.test(entry.id)) continue;
-          format(entry);
-          const body = entry.querySelector('.timeline-content .card-body');
-          if (!body) continue;
-          body.querySelectorAll('script,style,.tooltip-invisible,.timeline-item-buttons,.visually-hidden').forEach(node=>node.remove());
-          const meta = body.querySelector('.timeline-header');
-          const stamp = meta?.querySelector('.creator .badge > span:has(.ti-clock)');
-          const time = stamp?.dataset.bsOriginalTitle || stamp?.title || stamp?.textContent.trim();
-          const by = meta?.querySelector('[id^="user_"]')?.textContent.trim();
-          meta?.remove();
+        if (!Array.isArray(entries)) throw Error();
+        // Validate every placement against the current DOM before mutating it.
+        // A request may outlive a tab replacement or a concurrent timeline edit.
+        const current = new Map([...history.children].map(node => [node.id || node.dataset.itemtype, node]));
+        const returned = new Set(entries.filter(entry => Number.isSafeInteger(entry.id)).map(entry => 'Log_' + entry.id));
+        for (const entry of entries) {
+          if (entry.before && !current.has(entry.before) && !returned.has(entry.before)) {
+            pending = true;
+            status.textContent = t("Saved. Reload for history.");
+            status.hidden = false;
+            return;
+          }
+        }
+        const knownNow = current;
+        // Tail first: an anchor may itself be a newly inserted log.
+        for (const {id, before, time, by, text} of entries) {
+          if (!Number.isSafeInteger(id) || id <= after || knownNow.has('Log_' + id)) continue;
           const log = element('div','timeline-item Log text-muted');
-          log.id = entry.id;
+          log.id = 'Log_' + id;
           log.dataset.itemtype = 'Log';
-          log.dataset.itemsId = entry.dataset.itemsId;
+          log.dataset.itemsId = id;
           const content = element('div','timeline-content sp-log-update');
           const header = element('div','timeline-header d-flex');
           const creator = element('div','creator d-flex');
@@ -73,12 +76,13 @@
           badge.append(date,element('span','',by));
           creator.append(badge);
           header.append(creator);
-          content.append(header,element('span','',body.textContent.trim()));
+          content.append(header,element('span','',text));
           decorate(log,content,header,data,data.features || {});
           log.append(content);
           format(log);
-          history.insertBefore(log,before);
-          before = log;
+          const anchorNode = knownNow.get(before);
+          history.insertBefore(log, anchorNode?.parentNode === history ? anchorNode : null);
+          knownNow.set(log.id, log);
         }
         status.hidden = true;
       } catch {

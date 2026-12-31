@@ -1,7 +1,24 @@
+// Apply browser-only preferences before the remaining list modules load.
+// CSS supplies the breakpoint default until this script can access storage.
+(() => {
+  const meta = document.querySelector('meta[name="ticketworkspace-overview"][data-list="1"]');
+  if (!meta?.content || !window.matchMedia?.('(min-width: 992px)').matches) return;
+  const grid = document.querySelector('.search_page:not(.sp-ticket-grid):has(> .saved-searches-panel.ticket.d-none)');
+  if (!grid) return;
+  try {
+    const {user, sidebar = {}} = JSON.parse(meta.content);
+    const key = 'ticketworkspace.' + (window.CFG_GLPI?.root_doc || '') + '.' + user + '.sidebar';
+    const preference = sidebar.visibility === false ? null : localStorage.getItem(key);
+    const open = preference ? preference === 'open' : matchMedia('(min-width: 1200px)').matches;
+    const width = open && sidebar.width !== false ? Number(localStorage.getItem(key + '.width')) || 240 : 240;
+    grid.style.setProperty('--sp-start-space', (open ? Math.max(220, Math.min(480, width)) + 8 : 40) + 'px');
+  } catch { /* Leave the CSS default in place if storage is unavailable. */ }
+})();
+
 // Adapt the server catalog to GLPI's lazy-loaded, permission-filtered rows.
 window.SuperpowersSidebar = function (output, options) {
   'use strict';
-  const {context, root, storagePrefix, t, alphabet, element, button, criteriaKey, changeEntity, searchGroups} = options;
+  const {context, root, storagePrefix, t, alphabet, element, button, criteriaKey, changeEntity, searchGroups, groupedUrl = url => url} = options;
   const sections = Array.isArray(context.groups) ? context.groups.filter(group =>
     typeof group?.label === 'string' && group.label.trim() && Array.isArray(group.ids)) : [];
   sections.push({label: t("Other searches"), ids: []},
@@ -57,7 +74,8 @@ window.SuperpowersSidebar = function (output, options) {
     } else {
       const row = element('div', 'savedsearches-item list-group-item search-line d-flex align-items-center pe-1');
       const label = element('a', 'd-block saved-searches-link text-truncate', name);
-      label.href = root + '/front/ticket.php?reset=reset&' + query;
+      const url = groupedUrl(new URL(root + '/front/ticket.php?reset=reset&' + query, location.origin));
+      label.href = url.pathname + url.search + url.hash;
       row.append(label);
       presetKeys.set(row, presetKey(new URLSearchParams(query)));
       if (sidebar.counts !== false && context.showCounts) badges.push(row);

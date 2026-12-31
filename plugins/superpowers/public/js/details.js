@@ -191,9 +191,10 @@
   }
 
   function workspace(card,header) {
+    if (card.classList.contains('sp-work')) return;
     const data = ticket;
     const sidebar = card.querySelector('.itil-right-side');
-    if (!data || !sidebar || !card.querySelector('#itil-timeline') || card.classList.contains('sp-work')) return;
+    if (!sidebar || !card.querySelector('#itil-timeline')) return;
     const controller = new AbortController();
     const {signal} = controller;
     mounted = {card, controller};
@@ -391,6 +392,7 @@
       header.classList.remove('sp-queue-open');
     });
     requestAnimationFrame(fit);
+    window.superpowersMeasureControl?.(focus);
   }
   // Keep GLPI's tab handlers, form targets and access checks on the original controls.
   function quickGuide(toggle) {
@@ -475,6 +477,14 @@
     back.addEventListener('click', () => main.click());
     wrapper.before(back);
     const current = () => main.classList.contains('active');
+    const titleSelector = '.ITILContent .read-only-content > .card-title.card-header';
+    function syncTitle(card) {
+      const heading = card.querySelector(titleSelector);
+      if (heading && !heading.childElementCount) {
+        const title = heading.textContent.trim();
+        heading.hidden = !!title && !!header.querySelector('h1')?.textContent.includes(title);
+      }
+    }
     const sync = () => {
       if (mounted && !mounted.card.isConnected) {
         mounted.controller.abort();
@@ -482,21 +492,27 @@
       }
       const card = current() && document.querySelector('#itil-object-container');
       if (card) workspace(card,header);
-      const compact = (!current() || !!mounted) && canCompact();
+      // GLPI initially renders tabs without a selection. Do not collapse
+      // and reopen the rail while it selects and loads the main pane.
+      const secondary = !current() && tabs.querySelector('.active[data-bs-toggle="tab"]');
+      const compact = (!!secondary || !!mounted) && canCompact();
       // Keep native navigation (including GLPI's mobile selector) available.
       tabs.classList.toggle('sp-ticket-tabs', compact);
       // On first load GLPI can insert the tabs before the actual ticket card.
       wrapper.hidden = !compact && !(current() && mounted && available(main) && supported(main));
       back.hidden = !compact || current();
-      if (!current()) return;
-      const heading = card?.querySelector('.ITILContent .read-only-content > .card-title.card-header');
-      if (heading && !heading.childElementCount) {
-        const title = heading.textContent.trim();
-        heading.hidden = !!title && !!header.querySelector('h1')?.textContent.includes(title);
-      }
+      if (card) syncTitle(card);
     };
     tabs.addEventListener('shown.bs.tab', sync);
-    const observer = new MutationObserver(sync);
+    const observer = new MutationObserver(records => {
+      // GLPI may insert the card in stages. Only reconcile the tabs for
+      // changes outside an already mounted card, including its replacement.
+      const card = mounted?.card;
+      if (!card?.isConnected || records.some(({target}) => !card.contains(target))) return sync();
+      if (current() && records.some(({target, addedNodes}) => target.matches(titleSelector)
+        || Array.from(addedNodes).some(node => node.nodeType === 1
+          && (node.matches(titleSelector) || node.querySelector(titleSelector))))) syncTitle(card);
+    });
     observer.observe(content, {childList: true, subtree: true});
     observer.observe(tabs, {childList: true, subtree: true, attributes: true,
       attributeFilter: ['class', 'hidden', 'disabled', 'aria-disabled', 'data-bs-target', 'data-bs-toggle']});

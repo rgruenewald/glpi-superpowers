@@ -50,8 +50,28 @@ The database still evaluates the permission-filtered result. For simple status
 and priority primary sorts, it returns aggregated counts plus requested member
 IDs instead of every row. Last-sample incremental PHP peak usage fell from
 2,425,496 to 61,720 bytes for status and from 2,507,608 to 61,504 for priority.
-Other dimensions, complex filters, unsupported sorts and pages with more than
+Date grouping also has an aggregate path (below). Other dimensions, complex
+filters, unsupported sorts and pages with more than
 1,000 requested IDs retain the full native ordered scan. No speedup is claimed
 for that fallback or for individual counts under varying host load. Separate
 native count SQL is used only when GLPI would itself use that total; otherwise
 GLPI computes it. No result or permission cache is introduced.
+
+## Date grouping
+
+Use the same fixture with the pre-date-aggregation version of TicketGroups.php
+from 90de445. The fixture distributes creation and update timestamps across
+14 days and checks both directions against an equivalent nested filter that
+uses the native ordered scan. GLPI 12.0.3, PHP 8.6.1, 30,000 tickets, one
+warm-up and seven samples. Median in ms for the summary, not page load:
+
+| Primary sort | Before | After |
+| --- | ---: | ---: |
+| Updated ascending | 54.80 | 20.29 |
+| Updated descending | 59.32 | 17.15 |
+| Created ascending | 53.74 | 17.07 |
+| Created descending | 51.90 | 17.27 |
+
+All four output hashes matched. Last-sample incremental PHP peak usage dropped
+from 2,425,872 to 57,800 bytes. The database still evaluates the native search
+and returns period counts and membership for requested IDs.

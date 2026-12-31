@@ -349,13 +349,20 @@ summary.sp-heading {
   }
 }
 /* Keep the GLPI scroll containers and sticky footer; reserve the same gutter on all sides. */
+html:has(meta[name="ticketworkspace-overview"][data-list="1"]) .page-body:has(.search_page > [data-glpi-search-container]),
 .page-body:has(.sp-ticket-grid) {
   --glpi-content-margin: 16px;
   padding-inline: 8px;
   margin-top: 8px;
 }
+html:has(meta[name="ticketworkspace-overview"][data-list="1"]) .search_page:has(> [data-glpi-search-container]),
 .sp-ticket-grid.search_page { margin-inline: 0; }
+html:has(meta[name="ticketworkspace-overview"][data-list="1"]) .search_page > [data-glpi-search-container],
 .sp-ticket-grid.search_page > .search-container { margin-inline: 0; min-width: 0; }
+html:has(meta[name="ticketworkspace-overview"][data-list="1"]) .search_page:not(.sp-ticket-grid) > [data-glpi-search-container] {
+  .search-card:has(> .masssearchform) { border: 0; }
+  .search-card > .search-header { padding: 0 0 8px !important; height: auto !important; min-height: 36px; border: 0; }
+}
 .sp-ticket-grid > .sp-sidebar-rail[aria-expanded=true] { margin-inline-end: 0; }
 .sp-ticket-grid > .sp-sidebar-rail[aria-expanded=false] { margin-inline-end: 8px; }
 .sp-ticket-grid .sp-sidebar.sp-compact > .card-header { height: 45px; flex-shrink: 0; }
@@ -665,13 +672,12 @@ summary.sp-heading {
   }
 }
 
-/* Never wait indefinitely for a missing plugin script. */
+/* Reserve space only when the native sidebar is actually present and hidden. */
 @media (scripting: enabled) {
-  html:has(meta[name="ticketworkspace-overview"][data-list="1"]) .search_page:not(:has(.sp-query)) > :is(.search-container,.saved-searches-panel) {
-    animation: sp-list-start 650ms step-end;
-  }
-  @media (min-width: 1200px) {
-    html:has(meta[name="ticketworkspace-overview"][data-list="1"]) .search_page:not(:has(.sp-query))::before {
+  @media (min-width: 992px) {
+    html:has(meta[name="ticketworkspace-overview"][data-list="1"]) .search_page:has(> .saved-searches-panel.ticket.d-none):not(.sp-ticket-grid)::before {
+      --sp-default-space: 40px;
+      @media (min-width: 1200px) { --sp-default-space: 248px; }
       content: ''; width: 0; padding: 0; flex: none;
       animation: sp-filter-space 650ms step-end;
     }
@@ -694,8 +700,14 @@ summary.sp-heading {
     background: repeating-linear-gradient(transparent 0 12px, var(--tblr-border-color) 12px 20px, transparent 20px 32px);
     max-width: 70%;
   }
-  @keyframes sp-filter-space { from { width: 240px; background: var(--tblr-bg-surface); } }
-  @keyframes sp-list-start { from { visibility: hidden; } }
+  /* Match the panel's 220px minimum and 34% maximum, plus its 8px rail.
+     A collapsed rail uses only 40px, below either open-panel limit. */
+  @keyframes sp-filter-space {
+    from {
+      width: min(var(--sp-start-space, var(--sp-default-space)), max(228px, 34% + 8px));
+      background: var(--tblr-bg-surface);
+    }
+  }
 }
 
 /* Keep errors and user searches. Only suppress GLPI's empty personal list. */

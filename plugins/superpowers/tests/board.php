@@ -26,6 +26,8 @@ namespace GlpiPlugin\Superpowers {
         }
     }
 
+    final class TicketDetails { public static function context(\Ticket $ticket, string $root): array { return ['id'=>42]; } }
+    final class TimelineAuthors { public static function request(\Ticket $ticket): array { return []; } }
     final class QuickSettings { public static function context(): array { return []; } }
     final class Modules
     {
@@ -90,8 +92,8 @@ namespace {
     final class Ticket
     {
         public static bool $visible = true;
-        public function can(int $id, int $right): bool { return false; }
-        public static function getDefaultSearchRequest(): array { return ['criteria'=>[['field'=>12,'value'=>'notold']]]; }
+        public function can(int $id, int $right): bool { return $id === 42 && $right === READ; }
+        public static function getDefaultSearchRequest(): array { return ['criteria'=>[['field'=>12,'value'=>'notold']], 'sort'=>19, 'order'=>'DESC']; }
         public static function canCreate(): bool { return true; }
         public static function canView(): bool { return self::$visible; }
     }
@@ -334,6 +336,7 @@ namespace {
     $_SESSION['interface'] = 'central';
     $before = Board::viewKey();
     check(registerPage('ticket.form') === [], 'new ticket unchanged');
+    check(registerPage('ticket.form', ['id'=>99]) === [], 'no assets for an unreadable ticket');
     $assets = json_decode(file_get_contents(__DIR__ . '/fixtures/workspace-assets.json'), true, flags: JSON_THROW_ON_ERROR);
     check(registerPage('ticket.form', ['id' => 42])['js']['superpowers'] === $assets['details'], 'independent details');
     WorkspaceSettings::$config['agent_profiles'] = '183';
@@ -346,7 +349,10 @@ namespace {
     check(registerPage('ticket.form', ['id' => 42])['js']['superpowers'] === $assets['details'], 'no overview context for excluded profile');
     unset(WorkspaceSettings::$config['profiles_overview']);
     foreach ([[], ['id' => 42]] as $query) {
-        $meta = registerPage('ticket.form', $query)['header']['superpowers'][0]['properties'];
+        $formHooks = registerPage('ticket.form', $query);
+        check(in_array('js/workspace-view.js', $formHooks['js']['superpowers'], true)
+            && !in_array('js/overview.js', $formHooks['js']['superpowers'], true), 'label without list bootstrap');
+        $meta = $formHooks['header']['superpowers'][0]['properties'];
         check($meta['name'] === 'ticketworkspace-overview' && $meta['data-list'] === '0', 'form overview marker');
         $formContext = json_decode($meta['content'], true, flags: JSON_THROW_ON_ERROR);
         check($formContext['user'] === 72 && $formContext['agent'] === true && !array_key_exists('groups', $formContext), 'form overview without groups');
@@ -361,6 +367,21 @@ namespace {
     check($context['entity'] === 'All entities' && $context['scope'] === 'all', 'explicit all');
     check($context['privateScopes'] === [8 => '1:0'], 'only valid private scopes');
     check(!$context['manageGroups'] && $context['sidebar']['compact'] && !$context['sidebar']['tabs'], 'compact reader view');
+    // GLPI 12 QueryBuilder keeps request parameters in the ticket search session.
+    $_SESSION['glpisearch']['Ticket'] = ['sp_group'=>'12', 'sort'=>[19,12,2], 'order'=>['DESC','ASC','DESC']];
+    $direct = registerPage('ticket');
+    check($_GET['sort'] === [12,19,2] && $_GET['order'] === ['ASC','DESC','DESC'], 'group before the first search');
+    check(json_decode($direct['header']['superpowers'][0]['properties']['content'], true)['groupBy'] === '12', 'session group in context');
+    registerPage('ticket', ['reset'=>'reset','criteria'=>[['field'=>12]]]);
+    check($_GET['sort'] === [12,19] && $_GET['order'] === ['ASC','DESC'] && $_GET['sp_group'] === '12' && $_GET['criteria'] === [['field'=>12]], 'reset keeps criteria and group, not old sorts');
+    registerPage('ticket', ['savedsearches_id'=>42, 'sp_group'=>'3', 'sort'=>[19], 'order'=>['ASC']]);
+    check($_GET['sort'] === [3,19] && $_GET['order'] === ['DESC','ASC'], 'saved grouping precedes session');
+    foreach ([['sort'=>[2], 'order'=>['DESC']], ['sp_group'=>'none','savedsearches_id'=>42],
+        ['sp_group'=>['12']], ['sp_group'=>'99'], ['start'=>25], ['embed'=>1]] as $explicit) {
+        registerPage('ticket', $explicit);
+        check($_GET === $explicit, 'explicit sorting, pagination, invalid groups and embeds stay native');
+    }
+    unset($_SESSION['glpisearch']);
     $_SESSION['glpientity_fullstructure'] = false;
     $_SESSION['glpiactiveprofile']['entities'] = [['id' => 0, 'is_recursive' => true]];
     $entities = static fn() => json_decode(registerPage('ticket')['header']['superpowers'][0]['properties']['content'], true);
